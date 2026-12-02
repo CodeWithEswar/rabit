@@ -1,0 +1,50 @@
+---
+title: "SplitButton"
+description: "Combine a primary action with a keyboard-accessible menu of alternatives."
+---
+
+## Preview
+
+<ComponentPreview
+  group="actions"
+  name="split-button"
+  source={`"use client"
+
+import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.SplitButton
+        onClick={() => UI.toast.success("Draft saved")}
+        actions={[
+          {
+            id: "snapshot",
+            label: "Save a snapshot",
+            onSelect: () => UI.toast.success("Snapshot saved"),
+          },
+        ]}
+        menuLabel="More save actions"
+      >
+        Save draft
+      </UI.SplitButton>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `SplitButton` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property    | Type           | Purpose                                      |
+| ----------- | -------------- | -------------------------------------------- |
+| `actions`   | `MenuAction[]` | Provides alternative actions with callbacks. |
+| `menuLabel` | `string`       | Labels the menu trigger.                     |
+| `onClick`   | `function`     | Runs the primary action.                     |
+
+## Use cases
+
+Use when a frequent action needs fast access and related alternatives need less emphasis.

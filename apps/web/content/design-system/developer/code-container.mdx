@@ -1,0 +1,42 @@
+---
+title: "CodeContainer"
+description: "Display code with independent overflow, wrapping, copying, and expansion."
+---
+
+## Preview
+
+<ComponentPreview
+  group="developer"
+  name="code-container"
+  source={`"use client"
+
+import * as UI from "@rabit/ui"
+import * as React from "react"
+
+export function Example() {
+  const snippet =
+    'import { Button } from "@rabit/ui"\\n\\nexport function SaveButton() {\\n  return <Button variant="primary">Save changes</Button>\\n}'
+  return (
+    <>
+      <UI.CodeContainer code={snippet} filename="button.tsx" language="tsx" />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `CodeContainer` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property              | Type      | Purpose                              |
+| --------------------- | --------- | ------------------------------------ |
+| `code`                | `string`  | Preserves the exact copyable source. |
+| `filename / language` | `string`  | Supplies the header label.           |
+| `defaultWrapped`      | `boolean` | Sets the initial wrapping mode.      |
+| `tools`               | `boolean` | Toggles the toolbar actions.         |
+
+## Use cases
+
+Use for snippets that need meaningful whitespace. Keep long lines in the code region.

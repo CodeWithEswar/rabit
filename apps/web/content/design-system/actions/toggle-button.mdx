@@ -1,0 +1,47 @@
+---
+title: "ToggleButton"
+description: "Expose a binary setting with an explicit pressed state."
+---
+
+## Preview
+
+<ComponentPreview
+  group="actions"
+  name="toggle-button"
+  source={`"use client"
+
+import * as UI from "@rabit/ui"
+import { Icon } from "@rabit/ui/icons"
+import * as React from "react"
+
+export function Example() {
+  const [wrapped, setWrapped] = React.useState(false)
+  return (
+    <>
+      <UI.ToggleButton
+        pressed={wrapped}
+        onClick={() => setWrapped(!wrapped)}
+        leading={<Icon name="wrap-text" size={16} />}
+      >
+        Wrap text
+      </UI.ToggleButton>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `ToggleButton` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property  | Type             | Purpose                                           |
+| --------- | ---------------- | ------------------------------------------------- |
+| `pressed` | `boolean`        | Controls the pressed appearance and aria-pressed. |
+| `onClick` | `function`       | Updates the state.                                |
+| `variant` | `Button variant` | Sets visual emphasis.                             |
+
+## Use cases
+
+Use for toolbar modes such as line wrapping or a persistent view option.

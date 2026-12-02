@@ -1,0 +1,75 @@
+---
+id: "cs.algorithms.sorting.comparison-guide"
+title: "Sorting Comparison Guide"
+description: "Registry-driven comparison matrix and side-by-side live benchmarks comparing all twelve sorting algorithms across time, space, stability, and adaptivity."
+subject: "algorithms"
+chapter: "sorting"
+difficulty: "intermediate"
+status: "published"
+tags: ["Sorting", "Comparison", "Matrix", "Benchmarks"]
+prerequisites:
+  - "cs.algorithms.sorting.complexity-analysis"
+  - "cs.algorithms.sorting.stability"
+objectives:
+  - "Filter and inspect verified complexity, stability, and storage bounds across all twelve algorithms"
+  - "Interpret comparison vs. shift vs. auxiliary write counts accurately on shared inputs"
+  - "Compare classic O(n log n) algorithms against adaptive quadratic and distribution algorithms"
+related:
+  - "cs.algorithms.sorting.choosing-an-algorithm"
+  - "cs.algorithms.sorting.practice"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Sorting Overview"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+## Live registry-derived sorting matrix
+
+Every row below is derived directly from `@rabit/algorithm-engine`'s canonical production registry—guaranteeing complete alignment with the interactive visualizations and workspace metrics.
+
+<SortingComparisonTable />
+
+## Interpreting operation counts fairly
+
+Comparing algorithms by "swaps alone" misleads learners when algorithms differ in memory operations:
+- **Bubble Sort & Selection Sort** perform `swaps` (2 main array writes per exchange).
+- **Insertion Sort & Shell Sort** extract a floating key and execute **shifts** (`1` main write per shift plus `1` final insertion).
+- **Merge Sort, Counting Sort, & Radix Sort** write into **auxiliary temporary buffers** first before copying/scattering cleanly.
+
+Always inspect **Comparisons**, **Swaps/Shifts**, **Main Writes**, and **Auxiliary Writes** together!
+
+## Live side-by-side experiments
+
+### 1. Adaptive quadratics vs. Selection & Shell on nearly sorted input
+
+<AlgorithmComparison
+  algorithms={["insertion-sort", "bubble-sort", "selection-sort", "shell-sort"]}
+  preset="nearly-sorted"
+/>
+
+### 2. $\Theta(n \log n)$ comparison trio: Merge vs. Quick vs. Heap
+
+<AlgorithmComparison
+  algorithms={["merge-sort", "quick-sort", "heap-sort"]}
+  preset="nearly-sorted"
+/>
+
+### 3. Exchange evolution: Bubble vs. Cocktail Shaker vs. Comb
+
+<AlgorithmComparison
+  algorithms={["bubble-sort", "cocktail-shaker-sort", "comb-sort"]}
+  preset="nearly-sorted"
+/>
+
+<KnowledgeCheck
+  kind="single"
+  question="Among O(1) in-place comparison sorts guaranteeing strict O(n log n) worst-case runtime, which single algorithm in this matrix qualifies?"
+  choices={[
+    "Merge Sort (needs Theta(n) auxiliary buffer)",
+    "Quick Sort (O(n²) worst-case time & O(n) stack risk)",
+    "Heap Sort (iterative O(1) auxiliary space + O(n log n) worst time)",
+    "Shell Sort (depends on gap schedule)"
+  ]}
+  answer={2}
+  explanation="Heap Sort combines true iterative O(1) extra storage with an unconditional O(n log n) worst-case time upper bound."
+/>

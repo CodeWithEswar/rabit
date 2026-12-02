@@ -1,0 +1,1760 @@
+{
+  "generatedAt": "2026-11-30T08:14:38.086Z",
+  "sourceVersion": "knowledge-14",
+  "subjects": [
+    {
+      "id": "getting-started",
+      "slug": "getting-started",
+      "title": "Getting started",
+      "description": "Find your way around Rabit’s documentation and set up a reading workspace.",
+      "href": "/docs/getting-started",
+      "articleCount": 2,
+      "totalMinutes": 2,
+      "chapters": [
+        {
+          "id": "docs.getting-started",
+          "title": "Getting started",
+          "href": "/docs/getting-started",
+          "articleId": "getting-started",
+          "description": "Find a Rabit guide, jump between sections, and make the reading area your own."
+        },
+        {
+          "id": "docs.getting-started.reading",
+          "title": "Reading preferences",
+          "href": "/docs/getting-started/reading",
+          "articleId": "getting-started/reading",
+          "description": "Choose a reading width, adjust navigation, and make code easier to follow."
+        }
+      ]
+    },
+    {
+      "id": "authoring",
+      "slug": "authoring",
+      "title": "Content authoring",
+      "description": "Write Markdown and MDX guides for the Rabit repository.",
+      "href": "/docs/authoring",
+      "articleCount": 2,
+      "totalMinutes": 4,
+      "chapters": [
+        {
+          "id": "docs.authoring",
+          "title": "Content authoring",
+          "href": "/docs/authoring",
+          "articleId": "authoring",
+          "description": "Organize repository-managed articles, add frontmatter, and preview drafts with Rabit’s shared content engine."
+        },
+        {
+          "id": "docs.authoring.syntax.code-and-diagrams",
+          "title": "Code and diagrams",
+          "href": "/docs/authoring/syntax/code-and-diagrams",
+          "articleId": "authoring/syntax/code-and-diagrams",
+          "description": "Write fenced code, terminal snippets, equations, tables, and Mermaid diagrams with Rabit’s content engine."
+        }
+      ]
+    },
+    {
+      "id": "data-structures",
+      "slug": "data-structures",
+      "title": "Data Structures",
+      "description": "Organize and manipulate data with arrays, stacks, trees, and graphs.",
+      "href": "/docs/data-structures",
+      "articleCount": 5,
+      "totalMinutes": 11,
+      "chapters": [
+        {
+          "id": "cs.data-structures.arrays.introduction",
+          "title": "Arrays",
+          "href": "/docs/data-structures/arrays/introduction",
+          "articleId": "data-structures/arrays/introduction",
+          "description": "Contiguous memory indexing, stride arithmetic, cache locality, and dynamic array resizing bounds."
+        },
+        {
+          "id": "cs.data-structures.graphs.introduction",
+          "title": "Graphs",
+          "href": "/docs/data-structures/graphs/introduction",
+          "articleId": "data-structures/graphs/introduction",
+          "description": "Vertices, directed vs. undirected edges, adjacency representations, DAG cycle invariants, and BFS traversal."
+        },
+        {
+          "id": "cs.data-structures.overview",
+          "title": "Data Structures",
+          "href": "/docs/data-structures",
+          "articleId": "data-structures",
+          "description": "Organize and access memory efficiently across contiguous arrays, stacks, hierarchical trees, and connected graphs."
+        },
+        {
+          "id": "cs.data-structures.stacks.introduction",
+          "title": "Stacks",
+          "href": "/docs/data-structures/stacks/introduction",
+          "articleId": "data-structures/stacks/introduction",
+          "description": "Last-in, first-out discipline, push/pop contracts, balanced delimiter parsing, and execution call frames."
+        },
+        {
+          "id": "cs.data-structures.trees.introduction",
+          "title": "Trees",
+          "href": "/docs/data-structures/trees/introduction",
+          "articleId": "data-structures/trees/introduction",
+          "description": "Rooted acyclic hierarchies, structural terminology, depth-first vs. breadth-first traversal, and binary tree bounds."
+        }
+      ]
+    },
+    {
+      "id": "algorithms",
+      "slug": "algorithms",
+      "title": "Algorithms",
+      "description": "Solve computational problems through complexity analysis, searching, sorting, and recurrence.",
+      "href": "/docs/algorithms",
+      "articleCount": 5,
+      "totalMinutes": 11,
+      "chapters": [
+        {
+          "id": "cs.algorithms.complexity.asymptotic-notation",
+          "title": "Asymptotic Notation",
+          "href": "/docs/algorithms/complexity/asymptotic-notation",
+          "articleId": "algorithms/complexity/asymptotic-notation",
+          "description": "Characterize algorithm scalability with Big-O, Theta, and Omega bounds across time and auxiliary space."
+        },
+        {
+          "id": "cs.algorithms.overview",
+          "title": "Algorithms",
+          "href": "/docs/algorithms",
+          "articleId": "algorithms",
+          "description": "Design correct procedures, reason about asymptotic bounds, and trace searching, sorting, and recurrence relationships."
+        },
+        {
+          "id": "cs.algorithms.searching.binary-search",
+          "title": "Binary Search",
+          "href": "/docs/algorithms/searching/binary-search",
+          "articleId": "algorithms/searching/binary-search",
+          "description": "Halve sorted search intervals with strict loop invariants, overflow-safe midpoint arithmetic, and lower-bound lookup."
+        },
+        {
+          "id": "cs.algorithms.searching.linear-search",
+          "title": "Linear Search",
+          "href": "/docs/algorithms/searching/linear-search",
+          "articleId": "algorithms/searching/linear-search",
+          "description": "Sequential membership testing on unsorted collections, best/average/worst bounds, and sentinel scans."
+        },
+        {
+          "id": "cs.algorithms.sorting.fundamentals",
+          "title": "Sorting Fundamentals",
+          "href": "/docs/algorithms/sorting/fundamentals",
+          "articleId": "algorithms/sorting/fundamentals",
+          "description": "Order invariants, stability, in-place mutation, insertion sort adaptivity, and O(n log n) merge sort."
+        }
+      ]
+    }
+  ],
+  "articles": [
+    {
+      "id": "docs.getting-started",
+      "slug": "getting-started",
+      "route": "/docs/getting-started",
+      "filePath": "docs/getting-started/index.mdx",
+      "subject": "getting-started",
+      "subjectTitle": "Getting started",
+      "chapter": null,
+      "chapterTitle": null,
+      "order": 10,
+      "status": "published",
+      "title": "Getting started",
+      "description": "Find a Rabit guide, jump between sections, and make the reading area your own.",
+      "difficulty": "Beginner",
+      "tags": ["Guide", "Navigation"],
+      "prerequisites": [],
+      "related": ["/docs/getting-started/reading", "/docs/authoring"],
+      "objectives": [],
+      "complexity": null,
+      "references": [],
+      "authors": [],
+      "updated": null,
+      "reviewedAt": null,
+      "readingTime": {
+        "minutes": 1,
+        "proseWords": 141,
+        "codeLines": 0,
+        "mathExpressions": 0,
+        "diagrams": 0,
+        "isEstimate": true
+      },
+      "headings": [
+        {
+          "level": 2,
+          "title": "Find a guide",
+          "anchor": "find-a-guide"
+        },
+        {
+          "level": 2,
+          "title": "Read an article",
+          "anchor": "read-an-article"
+        },
+        {
+          "level": 3,
+          "title": "Work with examples",
+          "anchor": "work-with-examples"
+        },
+        {
+          "level": 2,
+          "title": "Choose where to go next",
+          "anchor": "choose-where-to-go-next"
+        }
+      ],
+      "internalLinks": [
+        "/docs",
+        "/docs/getting-started/reading",
+        "/docs/authoring"
+      ],
+      "revision": "5feeb060ae53"
+    },
+    {
+      "id": "docs.getting-started.reading",
+      "slug": "getting-started/reading",
+      "route": "/docs/getting-started/reading",
+      "filePath": "docs/getting-started/reading.mdx",
+      "subject": "getting-started",
+      "subjectTitle": "Getting started",
+      "chapter": "reading",
+      "chapterTitle": "Reading",
+      "order": 20,
+      "status": "published",
+      "title": "Reading preferences",
+      "description": "Choose a reading width, adjust navigation, and make code easier to follow.",
+      "difficulty": "Beginner",
+      "tags": ["Reading", "Accessibility"],
+      "prerequisites": ["docs.getting-started"],
+      "related": [],
+      "objectives": [],
+      "complexity": null,
+      "references": [],
+      "authors": [],
+      "updated": null,
+      "reviewedAt": null,
+      "readingTime": {
+        "minutes": 1,
+        "proseWords": 162,
+        "codeLines": 0,
+        "mathExpressions": 0,
+        "diagrams": 0,
+        "isEstimate": true
+      },
+      "headings": [
+        {
+          "level": 2,
+          "title": "Standard, wide, and focus modes",
+          "anchor": "standard-wide-and-focus-modes"
+        },
+        {
+          "level": 3,
+          "title": "Resize the sidebar",
+          "anchor": "resize-the-sidebar"
+        },
+        {
+          "level": 2,
+          "title": "Code and appearance",
+          "anchor": "code-and-appearance"
+        },
+        {
+          "level": 2,
+          "title": "Keyboard navigation",
+          "anchor": "keyboard-navigation"
+        }
+      ],
+      "internalLinks": [],
+      "revision": "79df70e3032d"
+    },
+    {
+      "id": "docs.authoring",
+      "slug": "authoring",
+      "route": "/docs/authoring",
+      "filePath": "docs/authoring/index.mdx",
+      "subject": "authoring",
+      "subjectTitle": "Content authoring",
+      "chapter": null,
+      "chapterTitle": null,
+      "order": 10,
+      "status": "published",
+      "title": "Content authoring",
+      "description": "Organize repository-managed articles, add frontmatter, and preview drafts with Rabit’s shared content engine.",
+      "difficulty": "Beginner",
+      "tags": ["Markdown", "MDX"],
+      "prerequisites": ["docs.getting-started"],
+      "related": ["/docs/authoring/syntax/code-and-diagrams"],
+      "objectives": [],
+      "complexity": null,
+      "references": [],
+      "authors": [],
+      "updated": null,
+      "reviewedAt": null,
+      "readingTime": {
+        "minutes": 1,
+        "proseWords": 168,
+        "codeLines": 0,
+        "mathExpressions": 0,
+        "diagrams": 0,
+        "isEstimate": true
+      },
+      "headings": [
+        {
+          "level": 2,
+          "title": "Add an article",
+          "anchor": "add-an-article"
+        },
+        {
+          "level": 3,
+          "title": "Describe the page",
+          "anchor": "describe-the-page"
+        },
+        {
+          "level": 2,
+          "title": "Choose the right format",
+          "anchor": "choose-the-right-format"
+        },
+        {
+          "level": 2,
+          "title": "Check the result",
+          "anchor": "check-the-result"
+        }
+      ],
+      "internalLinks": ["/docs/authoring/syntax/code-and-diagrams"],
+      "revision": "2ce1f04c2130"
+    },
+    {
+      "id": "docs.authoring.syntax.code-and-diagrams",
+      "slug": "authoring/syntax/code-and-diagrams",
+      "route": "/docs/authoring/syntax/code-and-diagrams",
+      "filePath": "docs/authoring/syntax/code-and-diagrams.mdx",
+      "subject": "authoring",
+      "subjectTitle": "Content authoring",
+      "chapter": "syntax",
+      "chapterTitle": "Syntax",
+      "order": 20,
+      "status": "published",
+      "title": "Code and diagrams",
+      "description": "Write fenced code, terminal snippets, equations, tables, and Mermaid diagrams with Rabit’s content engine.",
+      "difficulty": "Beginner",
+      "tags": ["Markdown", "Mermaid", "Shiki"],
+      "prerequisites": ["docs.authoring"],
+      "related": ["/docs/authoring", "/docs/getting-started/reading"],
+      "objectives": [],
+      "complexity": null,
+      "references": [],
+      "authors": [],
+      "updated": null,
+      "reviewedAt": null,
+      "readingTime": {
+        "minutes": 3,
+        "proseWords": 235,
+        "codeLines": 7,
+        "mathExpressions": 2,
+        "diagrams": 1,
+        "isEstimate": true
+      },
+      "headings": [
+        {
+          "level": 2,
+          "title": "Fenced code",
+          "anchor": "fenced-code"
+        },
+        {
+          "level": 3,
+          "title": "Useful fence options",
+          "anchor": "useful-fence-options"
+        },
+        {
+          "level": 3,
+          "title": "Group equivalent examples",
+          "anchor": "group-equivalent-examples"
+        },
+        {
+          "level": 2,
+          "title": "Mermaid diagrams",
+          "anchor": "mermaid-diagrams"
+        },
+        {
+          "level": 2,
+          "title": "Equations",
+          "anchor": "equations"
+        }
+      ],
+      "internalLinks": [],
+      "revision": "6a13f35c68b3"
+    },
+    {
+      "id": "cs.data-structures.arrays.introduction",
+      "slug": "data-structures/arrays/introduction",
+      "route": "/docs/data-structures/arrays/introduction",
+      "filePath": "docs/data-structures/arrays/introduction.mdx",
+      "subject": "data-structures",
+      "subjectTitle": "Data Structures",
+      "chapter": "arrays",
+      "chapterTitle": "Arrays",
+      "order": 10,
+      "status": "published",
+      "title": "Arrays",
+      "description": "Contiguous memory indexing, stride arithmetic, cache locality, and dynamic array resizing bounds.",
+      "difficulty": "Beginner",
+      "tags": ["Arrays", "Memory Layout", "Amortized Analysis"],
+      "prerequisites": ["cs.data-structures.overview"],
+      "related": [
+        "cs.data-structures.stacks.introduction",
+        "cs.algorithms.searching.linear-search"
+      ],
+      "objectives": [
+        "Compute contiguous byte offsets from base address and index",
+        "Distinguish fixed-capacity arrays from dynamically resized buffers",
+        "Recognize O(1) indexed access versus O(n) middle insertion trade-offs"
+      ],
+      "complexity": {
+        "best": "O(1)",
+        "average": "O(1)",
+        "worst": "O(n)",
+        "space": "O(n)",
+        "notes": "O(1) indexed access; interior shift takes O(n)"
+      },
+      "references": [
+        {
+          "title": "Introduction to Algorithms (4th ed.) — Chapter 10 & Dynamic Tables",
+          "author": "Cormen, Leiserson, Rivest, and Stein",
+          "organization": "MIT Press"
+        }
+      ],
+      "authors": [],
+      "updated": null,
+      "reviewedAt": null,
+      "readingTime": {
+        "minutes": 3,
+        "proseWords": 226,
+        "codeLines": 0,
+        "mathExpressions": 11,
+        "diagrams": 1,
+        "isEstimate": true
+      },
+      "headings": [
+        {
+          "level": 2,
+          "title": "Contiguous memory representation",
+          "anchor": "contiguous-memory-representation"
+        },
+        {
+          "level": 2,
+          "title": "Static vs. dynamic capacity",
+          "anchor": "static-vs-dynamic-capacity"
+        },
+        {
+          "level": 2,
+          "title": "Working with arrays safely",
+          "anchor": "working-with-arrays-safely"
+        },
+        {
+          "level": 2,
+          "title": "Complexity breakdown",
+          "anchor": "complexity-breakdown"
+        }
+      ],
+      "internalLinks": [],
+      "revision": "7c5171ea5b80"
+    },
+    {
+      "id": "cs.data-structures.graphs.introduction",
+      "slug": "data-structures/graphs/introduction",
+      "route": "/docs/data-structures/graphs/introduction",
+      "filePath": "docs/data-structures/graphs/introduction.mdx",
+      "subject": "data-structures",
+      "subjectTitle": "Data Structures",
+      "chapter": "graphs",
+      "chapterTitle": "Graphs",
+      "order": 20,
+      "status": "published",
+      "title": "Graphs",
+      "description": "Vertices, directed vs. undirected edges, adjacency representations, DAG cycle invariants, and BFS traversal.",
+      "difficulty": "Intermediate",
+      "tags": ["Graphs", "BFS", "DAG"],
+      "prerequisites": ["cs.data-structures.trees.introduction"],
+      "related": [
+        "cs.data-structures.stacks.introduction",
+        "cs.algorithms.overview"
+      ],
+      "objectives": [
+        "Model relationships as vertex and edge sets G = (V, E)",
+        "Compare adjacency list space O(V + E) against matrix space O(V^2)",
+        "Run breadth-first search using a visited set to handle cycles safely"
+      ],
+      "complexity": {
+        "best": "O(V + E)",
+        "average": "O(V + E)",
+        "worst": "O(V + E)",
+        "space": "O(V + E)",
+        "notes": "BFS and DFS visit each vertex and edge once on adjacency lists"
+      },
+      "references": [
+        {
+          "title": "Introduction to Algorithms (4th ed.) — Elementary Graph Algorithms",
+          "author": "Cormen, Leiserson, Rivest, and Stein",
+          "organization": "MIT Press"
+        }
+      ],
+      "authors": [],
+      "updated": null,
+      "reviewedAt": null,
+      "readingTime": {
+        "minutes": 2,
+        "proseWords": 181,
+        "codeLines": 0,
+        "mathExpressions": 4,
+        "diagrams": 1,
+        "isEstimate": true
+      },
+      "headings": [
+        {
+          "level": 2,
+          "title": "Vertices, edges, and representations",
+          "anchor": "vertices-edges-and-representations"
+        },
+        {
+          "level": 2,
+          "title": "Comparing representations",
+          "anchor": "comparing-representations"
+        },
+        {
+          "level": 2,
+          "title": "Breadth-first reachability",
+          "anchor": "breadth-first-reachability"
+        }
+      ],
+      "internalLinks": [],
+      "revision": "a0c2b1c40e66"
+    },
+    {
+      "id": "cs.data-structures.overview",
+      "slug": "data-structures",
+      "route": "/docs/data-structures",
+      "filePath": "docs/data-structures/index.mdx",
+      "subject": "data-structures",
+      "subjectTitle": "Data Structures",
+      "chapter": null,
+      "chapterTitle": null,
+      "order": 30,
+      "status": "published",
+      "title": "Data Structures",
+      "description": "Organize and access memory efficiently across contiguous arrays, stacks, hierarchical trees, and connected graphs.",
+      "difficulty": "Beginner",
+      "tags": ["Data Structures", "Memory Layout", "Complexity"],
+      "prerequisites": [],
+      "related": [
+        "/docs/algorithms",
+        "/docs/algorithms/complexity/asymptotic-notation"
+      ],
+      "objectives": [
+        "Relate logical access patterns to physical memory layout",
+        "Compare contiguous arrays against pointer-linked structures",
+        "Choose stacks, trees, or graphs based on operation invariants"
+      ],
+      "complexity": null,
+      "references": [
+        {
+          "title": "Introduction to Algorithms (4th ed.)",
+          "author": "Cormen, Leiserson, Rivest, and Stein",
+          "organization": "MIT Press"
+        }
+      ],
+      "authors": [],
+      "updated": null,
+      "reviewedAt": null,
+      "readingTime": {
+        "minutes": 2,
+        "proseWords": 124,
+        "codeLines": 0,
+        "mathExpressions": 0,
+        "diagrams": 1,
+        "isEstimate": true
+      },
+      "headings": [
+        {
+          "level": 2,
+          "title": "Why representation shapes performance",
+          "anchor": "why-representation-shapes-performance"
+        },
+        {
+          "level": 2,
+          "title": "Core topics in this collection",
+          "anchor": "core-topics-in-this-collection"
+        },
+        {
+          "level": 2,
+          "title": "Choosing between structures",
+          "anchor": "choosing-between-structures"
+        }
+      ],
+      "internalLinks": [
+        "/docs/data-structures/arrays/introduction",
+        "/docs/data-structures/stacks/introduction",
+        "/docs/data-structures/trees/introduction",
+        "/docs/data-structures/graphs/introduction"
+      ],
+      "revision": "2a1500957819"
+    },
+    {
+      "id": "cs.data-structures.stacks.introduction",
+      "slug": "data-structures/stacks/introduction",
+      "route": "/docs/data-structures/stacks/introduction",
+      "filePath": "docs/data-structures/stacks/introduction.mdx",
+      "subject": "data-structures",
+      "subjectTitle": "Data Structures",
+      "chapter": "stacks",
+      "chapterTitle": "Stacks",
+      "order": 40,
+      "status": "published",
+      "title": "Stacks",
+      "description": "Last-in, first-out discipline, push/pop contracts, balanced delimiter parsing, and execution call frames.",
+      "difficulty": "Beginner",
+      "tags": ["Stacks", "LIFO", "Parsing"],
+      "prerequisites": ["cs.data-structures.arrays.introduction"],
+      "related": [
+        "cs.data-structures.trees.introduction",
+        "cs.data-structures.graphs.introduction"
+      ],
+      "objectives": [
+        "Specify push, pop, and peek invariants for a LIFO container",
+        "Differentiate the abstract stack structure from runtime call-stack segments",
+        "Implement delimiter validation in linear time and auxiliary space"
+      ],
+      "complexity": {
+        "best": "O(1)",
+        "average": "O(1)",
+        "worst": "O(1)",
+        "space": "O(n)",
+        "notes": "Fixed-capacity stack operations run in O(1); dynamic backing resizes in O(1) amortized"
+      },
+      "references": [
+        {
+          "title": "Introduction to Algorithms (4th ed.) — Elementary Data Structures",
+          "author": "Cormen, Leiserson, Rivest, and Stein",
+          "organization": "MIT Press"
+        }
+      ],
+      "authors": [],
+      "updated": null,
+      "reviewedAt": null,
+      "readingTime": {
+        "minutes": 2,
+        "proseWords": 190,
+        "codeLines": 0,
+        "mathExpressions": 0,
+        "diagrams": 1,
+        "isEstimate": true
+      },
+      "headings": [
+        {
+          "level": 2,
+          "title": "The LIFO discipline",
+          "anchor": "the-lifo-discipline"
+        },
+        {
+          "level": 2,
+          "title": "Validating nested delimiters",
+          "anchor": "validating-nested-delimiters"
+        },
+        {
+          "level": 2,
+          "title": "Complexity summary",
+          "anchor": "complexity-summary"
+        }
+      ],
+      "internalLinks": [],
+      "revision": "d406d0dae3c0"
+    },
+    {
+      "id": "cs.data-structures.trees.introduction",
+      "slug": "data-structures/trees/introduction",
+      "route": "/docs/data-structures/trees/introduction",
+      "filePath": "docs/data-structures/trees/introduction.mdx",
+      "subject": "data-structures",
+      "subjectTitle": "Data Structures",
+      "chapter": "trees",
+      "chapterTitle": "Trees",
+      "order": 50,
+      "status": "published",
+      "title": "Trees",
+      "description": "Rooted acyclic hierarchies, structural terminology, depth-first vs. breadth-first traversal, and binary tree bounds.",
+      "difficulty": "Intermediate",
+      "tags": ["Trees", "Recursion", "Traversals"],
+      "prerequisites": ["cs.data-structures.stacks.introduction"],
+      "related": [
+        "cs.data-structures.graphs.introduction",
+        "cs.algorithms.searching.binary-search"
+      ],
+      "objectives": [
+        "Define root, leaf, height, depth, and acyclic invariants precisely",
+        "Trace pre-order, in-order, post-order, and level-order traversals",
+        "Relate balanced binary tree height O(log n) to worst-case skewed trees O(n)"
+      ],
+      "complexity": {
+        "best": "O(1)",
+        "average": "O(log n)",
+        "worst": "O(n)",
+        "space": "O(h)",
+        "notes": "Traversal visits every node in O(n); balanced BST search runs in O(log n)"
+      },
+      "references": [
+        {
+          "title": "Introduction to Algorithms (4th ed.) — Binary Search Trees",
+          "author": "Cormen, Leiserson, Rivest, and Stein",
+          "organization": "MIT Press"
+        }
+      ],
+      "authors": [],
+      "updated": null,
+      "reviewedAt": null,
+      "readingTime": {
+        "minutes": 2,
+        "proseWords": 212,
+        "codeLines": 0,
+        "mathExpressions": 7,
+        "diagrams": 1,
+        "isEstimate": true
+      },
+      "headings": [
+        {
+          "level": 2,
+          "title": "Hierarchical structure invariants",
+          "anchor": "hierarchical-structure-invariants"
+        },
+        {
+          "level": 2,
+          "title": "Tree traversal implementation",
+          "anchor": "tree-traversal-implementation"
+        }
+      ],
+      "internalLinks": [],
+      "revision": "f3b5c2c12950"
+    },
+    {
+      "id": "cs.algorithms.complexity.asymptotic-notation",
+      "slug": "algorithms/complexity/asymptotic-notation",
+      "route": "/docs/algorithms/complexity/asymptotic-notation",
+      "filePath": "docs/algorithms/complexity/asymptotic-notation.mdx",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "chapter": "complexity",
+      "chapterTitle": "Complexity",
+      "order": 10,
+      "status": "published",
+      "title": "Asymptotic Notation",
+      "description": "Characterize algorithm scalability with Big-O, Theta, and Omega bounds across time and auxiliary space.",
+      "difficulty": "Beginner",
+      "tags": ["Complexity", "Big-O", "Mathematics"],
+      "prerequisites": ["cs.algorithms.overview"],
+      "related": [
+        "cs.algorithms.searching.linear-search",
+        "cs.algorithms.searching.binary-search"
+      ],
+      "objectives": [
+        "Separate upper bounds (Big-O), lower bounds (Omega), and tight bounds (Theta)",
+        "Distinguish auxiliary space from total input space",
+        "Identify constant, logarithmic, linear, linearithmic, and quadratic scaling"
+      ],
+      "complexity": {
+        "best": "O(1)",
+        "average": "O(n)",
+        "worst": "O(n^2)",
+        "space": "O(1) aux",
+        "notes": "Benchmark ordering spans constant, logarithmic, linear, linearithmic, and quadratic classes"
+      },
+      "references": [
+        {
+          "title": "Introduction to Algorithms (4th ed.) — Growth of Functions",
+          "author": "Cormen, Leiserson, Rivest, and Stein",
+          "organization": "MIT Press"
+        }
+      ],
+      "authors": [],
+      "updated": null,
+      "reviewedAt": null,
+      "readingTime": {
+        "minutes": 3,
+        "proseWords": 129,
+        "codeLines": 0,
+        "mathExpressions": 21,
+        "diagrams": 0,
+        "isEstimate": true
+      },
+      "headings": [
+        {
+          "level": 2,
+          "title": "Measuring growth instead of wall-clock milliseconds",
+          "anchor": "measuring-growth-instead-of-wall-clock-milliseconds"
+        },
+        {
+          "level": 2,
+          "title": "Auxiliary space vs. input memory",
+          "anchor": "auxiliary-space-vs-input-memory"
+        },
+        {
+          "level": 2,
+          "title": "Common growth rates compared",
+          "anchor": "common-growth-rates-compared"
+        }
+      ],
+      "internalLinks": [],
+      "revision": "b938bf2264ae"
+    },
+    {
+      "id": "cs.algorithms.overview",
+      "slug": "algorithms",
+      "route": "/docs/algorithms",
+      "filePath": "docs/algorithms/index.mdx",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "chapter": null,
+      "chapterTitle": null,
+      "order": 30,
+      "status": "published",
+      "title": "Algorithms",
+      "description": "Design correct procedures, reason about asymptotic bounds, and trace searching, sorting, and recurrence relationships.",
+      "difficulty": "Beginner",
+      "tags": ["Algorithms", "Complexity", "Invariants"],
+      "prerequisites": ["cs.data-structures.overview"],
+      "related": [
+        "/docs/data-structures",
+        "/docs/algorithms/complexity/asymptotic-notation"
+      ],
+      "objectives": [
+        "Formalize correctness using preconditions and loop invariants",
+        "Quantify growth rates with Big-O, Theta, and Omega notation",
+        "Apply divide-and-conquer reasoning to searching and sorting"
+      ],
+      "complexity": null,
+      "references": [
+        {
+          "title": "Introduction to Algorithms (4th ed.)",
+          "author": "Cormen, Leiserson, Rivest, and Stein",
+          "organization": "MIT Press"
+        }
+      ],
+      "authors": [],
+      "updated": null,
+      "reviewedAt": null,
+      "readingTime": {
+        "minutes": 2,
+        "proseWords": 112,
+        "codeLines": 0,
+        "mathExpressions": 5,
+        "diagrams": 1,
+        "isEstimate": true
+      },
+      "headings": [
+        {
+          "level": 2,
+          "title": "Correctness before micro-optimization",
+          "anchor": "correctness-before-micro-optimization"
+        },
+        {
+          "level": 2,
+          "title": "Study sequence",
+          "anchor": "study-sequence"
+        }
+      ],
+      "internalLinks": [
+        "/docs/algorithms/complexity/asymptotic-notation",
+        "/docs/algorithms/searching/linear-search",
+        "/docs/algorithms/searching/binary-search",
+        "/docs/algorithms/sorting/fundamentals"
+      ],
+      "revision": "2dd009cfde89"
+    },
+    {
+      "id": "cs.algorithms.searching.binary-search",
+      "slug": "algorithms/searching/binary-search",
+      "route": "/docs/algorithms/searching/binary-search",
+      "filePath": "docs/algorithms/searching/binary-search.mdx",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "chapter": "searching",
+      "chapterTitle": "Searching",
+      "order": 40,
+      "status": "published",
+      "title": "Binary Search",
+      "description": "Halve sorted search intervals with strict loop invariants, overflow-safe midpoint arithmetic, and lower-bound lookup.",
+      "difficulty": "Beginner",
+      "tags": ["Searching", "Divide and Conquer", "Invariants"],
+      "prerequisites": [
+        "cs.data-structures.arrays.introduction",
+        "cs.algorithms.complexity.asymptotic-notation",
+        "cs.algorithms.searching.linear-search"
+      ],
+      "related": [
+        "cs.algorithms.sorting.fundamentals",
+        "cs.data-structures.trees.introduction"
+      ],
+      "objectives": [
+        "Prove termination and correctness via closed-interval loop invariants",
+        "Compute overflow-safe midpoints using left + Math.floor((right - left) / 2)",
+        "Adapt standard lookup into first-occurrence lower-bound predicates"
+      ],
+      "complexity": {
+        "best": "O(1)",
+        "average": "O(log n)",
+        "worst": "O(log n)",
+        "space": "O(1)",
+        "notes": "Iterative binary search uses O(1) auxiliary space and requires sorted random access"
+      },
+      "references": [
+        {
+          "title": "Introduction to Algorithms (4th ed.) — Divide-and-Conquer & Recurrences",
+          "author": "Cormen, Leiserson, Rivest, and Stein",
+          "organization": "MIT Press"
+        },
+        {
+          "title": "Extra, Extra - Read All About It: Nearly All Binary Searches and Mergesorts are Broken",
+          "author": "Joshua Bloch",
+          "organization": "Google Research Blog"
+        }
+      ],
+      "authors": [],
+      "updated": null,
+      "reviewedAt": null,
+      "readingTime": {
+        "minutes": 2,
+        "proseWords": 186,
+        "codeLines": 0,
+        "mathExpressions": 2,
+        "diagrams": 1,
+        "isEstimate": true
+      },
+      "headings": [
+        {
+          "level": 2,
+          "title": "Halving sorted state spaces",
+          "anchor": "halving-sorted-state-spaces"
+        },
+        {
+          "level": 2,
+          "title": "Loop invariant & midpoint safety",
+          "anchor": "loop-invariant--midpoint-safety"
+        },
+        {
+          "level": 2,
+          "title": "Worked trace",
+          "anchor": "worked-trace"
+        },
+        {
+          "level": 2,
+          "title": "Reference implementations",
+          "anchor": "reference-implementations"
+        },
+        {
+          "level": 2,
+          "title": "Complexity comparison",
+          "anchor": "complexity-comparison"
+        }
+      ],
+      "internalLinks": [],
+      "revision": "d84fe9f7b8ee"
+    },
+    {
+      "id": "cs.algorithms.searching.linear-search",
+      "slug": "algorithms/searching/linear-search",
+      "route": "/docs/algorithms/searching/linear-search",
+      "filePath": "docs/algorithms/searching/linear-search.mdx",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "chapter": "searching",
+      "chapterTitle": "Searching",
+      "order": 50,
+      "status": "published",
+      "title": "Linear Search",
+      "description": "Sequential membership testing on unsorted collections, best/average/worst bounds, and sentinel scans.",
+      "difficulty": "Beginner",
+      "tags": ["Searching", "Arrays", "Scanning"],
+      "prerequisites": [
+        "cs.data-structures.arrays.introduction",
+        "cs.algorithms.complexity.asymptotic-notation"
+      ],
+      "related": ["cs.algorithms.searching.binary-search"],
+      "objectives": [
+        "Establish correctness when no ordering invariant holds",
+        "Contrast O(n) unsorted lookup cost against O(n log n) pre-sorting",
+        "Analyze best, average, and worst comparison counts cleanly"
+      ],
+      "complexity": {
+        "best": "O(1)",
+        "average": "O(n)",
+        "worst": "O(n)",
+        "space": "O(1)",
+        "notes": "Requires zero ordering preconditions on the input sequence"
+      },
+      "references": [
+        {
+          "title": "The Art of Computer Programming, Vol. 3 — Sequential Searching",
+          "author": "Donald E. Knuth",
+          "organization": "Addison-Wesley"
+        }
+      ],
+      "authors": [],
+      "updated": null,
+      "reviewedAt": null,
+      "readingTime": {
+        "minutes": 2,
+        "proseWords": 125,
+        "codeLines": 0,
+        "mathExpressions": 5,
+        "diagrams": 1,
+        "isEstimate": true
+      },
+      "headings": [
+        {
+          "level": 2,
+          "title": "Scanning when data is unordered",
+          "anchor": "scanning-when-data-is-unordered"
+        },
+        {
+          "level": 2,
+          "title": "Implementation",
+          "anchor": "implementation"
+        },
+        {
+          "level": 2,
+          "title": "When linear beats binary search",
+          "anchor": "when-linear-beats-binary-search"
+        }
+      ],
+      "internalLinks": [],
+      "revision": "5ea014c4bc23"
+    },
+    {
+      "id": "cs.algorithms.sorting.fundamentals",
+      "slug": "algorithms/sorting/fundamentals",
+      "route": "/docs/algorithms/sorting/fundamentals",
+      "filePath": "docs/algorithms/sorting/fundamentals.mdx",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "chapter": "sorting",
+      "chapterTitle": "Sorting",
+      "order": 60,
+      "status": "published",
+      "title": "Sorting Fundamentals",
+      "description": "Order invariants, stability, in-place mutation, insertion sort adaptivity, and O(n log n) merge sort.",
+      "difficulty": "Intermediate",
+      "tags": ["Sorting", "Stability", "Divide and Conquer"],
+      "prerequisites": [
+        "cs.algorithms.complexity.asymptotic-notation",
+        "cs.algorithms.searching.binary-search"
+      ],
+      "related": [
+        "cs.algorithms.searching.binary-search",
+        "cs.data-structures.arrays.introduction"
+      ],
+      "objectives": [
+        "Define stability and in-place space bounds rigorously",
+        "Contrast adaptive O(n) best-case insertion sort against merge sort",
+        "Understand the Omega(n log n) decision-tree bound for comparison sorting"
+      ],
+      "complexity": {
+        "best": "O(n)",
+        "average": "O(n log n)",
+        "worst": "O(n log n)",
+        "space": "O(n)",
+        "notes": "Merge sort guarantees O(n log n) worst-case stably; insertion sort runs O(n) on nearly sorted inputs"
+      },
+      "references": [
+        {
+          "title": "Introduction to Algorithms (4th ed.) — Sorting and Order Statistics",
+          "author": "Cormen, Leiserson, Rivest, and Stein",
+          "organization": "MIT Press"
+        }
+      ],
+      "authors": [],
+      "updated": null,
+      "reviewedAt": null,
+      "readingTime": {
+        "minutes": 2,
+        "proseWords": 148,
+        "codeLines": 0,
+        "mathExpressions": 5,
+        "diagrams": 1,
+        "isEstimate": true
+      },
+      "headings": [
+        {
+          "level": 2,
+          "title": "Order invariants, stability, and memory",
+          "anchor": "order-invariants-stability-and-memory"
+        },
+        {
+          "level": 2,
+          "title": "Adaptive Insertion Sort & Deterministic Merge Sort",
+          "anchor": "adaptive-insertion-sort--deterministic-merge-sort"
+        },
+        {
+          "level": 2,
+          "title": "Trade-off matrix",
+          "anchor": "trade-off-matrix"
+        }
+      ],
+      "internalLinks": [],
+      "revision": "b6c5845f2156"
+    }
+  ],
+  "graph": {
+    "generatedAt": "2026-11-30T08:14:38.084Z",
+    "nodes": [
+      {
+        "id": "subject:getting-started",
+        "type": "subject",
+        "label": "Getting started",
+        "route": "/docs/getting-started",
+        "subject": "getting-started"
+      },
+      {
+        "id": "subject:authoring",
+        "type": "subject",
+        "label": "Content authoring",
+        "route": "/docs/authoring",
+        "subject": "authoring"
+      },
+      {
+        "id": "subject:data-structures",
+        "type": "subject",
+        "label": "Data Structures",
+        "route": "/docs/data-structures",
+        "subject": "data-structures"
+      },
+      {
+        "id": "subject:algorithms",
+        "type": "subject",
+        "label": "Algorithms",
+        "route": "/docs/algorithms",
+        "subject": "algorithms"
+      },
+      {
+        "id": "chapter:algorithms.complexity",
+        "type": "chapter",
+        "label": "Complexity",
+        "subject": "algorithms"
+      },
+      {
+        "id": "cs.algorithms.complexity.asymptotic-notation",
+        "type": "article",
+        "label": "Asymptotic Notation",
+        "route": "/docs/algorithms/complexity/asymptotic-notation",
+        "subject": "algorithms",
+        "difficulty": "Beginner"
+      },
+      {
+        "id": "cs.algorithms.overview",
+        "type": "article",
+        "label": "Algorithms",
+        "route": "/docs/algorithms",
+        "subject": "algorithms",
+        "difficulty": "Beginner"
+      },
+      {
+        "id": "chapter:algorithms.searching",
+        "type": "chapter",
+        "label": "Searching",
+        "subject": "algorithms"
+      },
+      {
+        "id": "cs.algorithms.searching.binary-search",
+        "type": "article",
+        "label": "Binary Search",
+        "route": "/docs/algorithms/searching/binary-search",
+        "subject": "algorithms",
+        "difficulty": "Beginner"
+      },
+      {
+        "id": "cs.algorithms.searching.linear-search",
+        "type": "article",
+        "label": "Linear Search",
+        "route": "/docs/algorithms/searching/linear-search",
+        "subject": "algorithms",
+        "difficulty": "Beginner"
+      },
+      {
+        "id": "chapter:algorithms.sorting",
+        "type": "chapter",
+        "label": "Sorting",
+        "subject": "algorithms"
+      },
+      {
+        "id": "cs.algorithms.sorting.fundamentals",
+        "type": "article",
+        "label": "Sorting Fundamentals",
+        "route": "/docs/algorithms/sorting/fundamentals",
+        "subject": "algorithms",
+        "difficulty": "Intermediate"
+      },
+      {
+        "id": "docs.authoring",
+        "type": "article",
+        "label": "Content authoring",
+        "route": "/docs/authoring",
+        "subject": "authoring",
+        "difficulty": "Beginner"
+      },
+      {
+        "id": "chapter:authoring.syntax",
+        "type": "chapter",
+        "label": "Syntax",
+        "subject": "authoring"
+      },
+      {
+        "id": "docs.authoring.syntax.code-and-diagrams",
+        "type": "article",
+        "label": "Code and diagrams",
+        "route": "/docs/authoring/syntax/code-and-diagrams",
+        "subject": "authoring",
+        "difficulty": "Beginner"
+      },
+      {
+        "id": "chapter:data-structures.arrays",
+        "type": "chapter",
+        "label": "Arrays",
+        "subject": "data-structures"
+      },
+      {
+        "id": "cs.data-structures.arrays.introduction",
+        "type": "article",
+        "label": "Arrays",
+        "route": "/docs/data-structures/arrays/introduction",
+        "subject": "data-structures",
+        "difficulty": "Beginner"
+      },
+      {
+        "id": "chapter:data-structures.graphs",
+        "type": "chapter",
+        "label": "Graphs",
+        "subject": "data-structures"
+      },
+      {
+        "id": "cs.data-structures.graphs.introduction",
+        "type": "article",
+        "label": "Graphs",
+        "route": "/docs/data-structures/graphs/introduction",
+        "subject": "data-structures",
+        "difficulty": "Intermediate"
+      },
+      {
+        "id": "cs.data-structures.overview",
+        "type": "article",
+        "label": "Data Structures",
+        "route": "/docs/data-structures",
+        "subject": "data-structures",
+        "difficulty": "Beginner"
+      },
+      {
+        "id": "chapter:data-structures.stacks",
+        "type": "chapter",
+        "label": "Stacks",
+        "subject": "data-structures"
+      },
+      {
+        "id": "cs.data-structures.stacks.introduction",
+        "type": "article",
+        "label": "Stacks",
+        "route": "/docs/data-structures/stacks/introduction",
+        "subject": "data-structures",
+        "difficulty": "Beginner"
+      },
+      {
+        "id": "chapter:data-structures.trees",
+        "type": "chapter",
+        "label": "Trees",
+        "subject": "data-structures"
+      },
+      {
+        "id": "cs.data-structures.trees.introduction",
+        "type": "article",
+        "label": "Trees",
+        "route": "/docs/data-structures/trees/introduction",
+        "subject": "data-structures",
+        "difficulty": "Intermediate"
+      },
+      {
+        "id": "docs.getting-started",
+        "type": "article",
+        "label": "Getting started",
+        "route": "/docs/getting-started",
+        "subject": "getting-started",
+        "difficulty": "Beginner"
+      },
+      {
+        "id": "chapter:getting-started.reading",
+        "type": "chapter",
+        "label": "Reading",
+        "subject": "getting-started"
+      },
+      {
+        "id": "docs.getting-started.reading",
+        "type": "article",
+        "label": "Reading preferences",
+        "route": "/docs/getting-started/reading",
+        "subject": "getting-started",
+        "difficulty": "Beginner"
+      },
+      {
+        "id": "concept:time-complexity",
+        "type": "concept",
+        "label": "Time Complexity",
+        "route": "/docs/algorithms/complexity/asymptotic-notation"
+      },
+      {
+        "id": "concept:auxiliary-space",
+        "type": "concept",
+        "label": "Auxiliary Space",
+        "route": "/docs/algorithms/complexity/asymptotic-notation"
+      },
+      {
+        "id": "concept:search-invariant",
+        "type": "concept",
+        "label": "Loop Invariant",
+        "route": "/docs/algorithms/searching/binary-search"
+      },
+      {
+        "id": "concept:lifo",
+        "type": "concept",
+        "label": "LIFO (Last-In, First-Out)",
+        "route": "/docs/data-structures/stacks/introduction"
+      },
+      {
+        "id": "concept:stack-memory-vs-stack-ds",
+        "type": "concept",
+        "label": "Call Stack vs. Stack Data Structure",
+        "route": "/docs/data-structures/stacks/introduction"
+      },
+      {
+        "id": "concept:adjacency-list",
+        "type": "concept",
+        "label": "Adjacency List",
+        "route": "/docs/data-structures/graphs/introduction"
+      }
+    ],
+    "edges": [
+      {
+        "from": "subject:algorithms",
+        "to": "chapter:algorithms.complexity",
+        "type": "parent"
+      },
+      {
+        "from": "chapter:algorithms.complexity",
+        "to": "cs.algorithms.complexity.asymptotic-notation",
+        "type": "parent"
+      },
+      {
+        "from": "cs.algorithms.overview",
+        "to": "cs.algorithms.complexity.asymptotic-notation",
+        "type": "prerequisite"
+      },
+      {
+        "from": "cs.algorithms.overview",
+        "to": "cs.algorithms.complexity.asymptotic-notation",
+        "type": "recommended_next"
+      },
+      {
+        "from": "cs.algorithms.complexity.asymptotic-notation",
+        "to": "cs.algorithms.searching.linear-search",
+        "type": "related"
+      },
+      {
+        "from": "cs.algorithms.complexity.asymptotic-notation",
+        "to": "cs.algorithms.searching.binary-search",
+        "type": "related"
+      },
+      {
+        "from": "subject:algorithms",
+        "to": "cs.algorithms.overview",
+        "type": "parent"
+      },
+      {
+        "from": "cs.data-structures.overview",
+        "to": "cs.algorithms.overview",
+        "type": "prerequisite"
+      },
+      {
+        "from": "cs.data-structures.overview",
+        "to": "cs.algorithms.overview",
+        "type": "recommended_next"
+      },
+      {
+        "from": "cs.algorithms.overview",
+        "to": "cs.data-structures.overview",
+        "type": "related"
+      },
+      {
+        "from": "cs.algorithms.overview",
+        "to": "cs.algorithms.complexity.asymptotic-notation",
+        "type": "related"
+      },
+      {
+        "from": "subject:algorithms",
+        "to": "chapter:algorithms.searching",
+        "type": "parent"
+      },
+      {
+        "from": "chapter:algorithms.searching",
+        "to": "cs.algorithms.searching.binary-search",
+        "type": "parent"
+      },
+      {
+        "from": "cs.data-structures.arrays.introduction",
+        "to": "cs.algorithms.searching.binary-search",
+        "type": "prerequisite"
+      },
+      {
+        "from": "cs.data-structures.arrays.introduction",
+        "to": "cs.algorithms.searching.binary-search",
+        "type": "recommended_next"
+      },
+      {
+        "from": "cs.algorithms.complexity.asymptotic-notation",
+        "to": "cs.algorithms.searching.binary-search",
+        "type": "prerequisite"
+      },
+      {
+        "from": "cs.algorithms.complexity.asymptotic-notation",
+        "to": "cs.algorithms.searching.binary-search",
+        "type": "recommended_next"
+      },
+      {
+        "from": "cs.algorithms.searching.linear-search",
+        "to": "cs.algorithms.searching.binary-search",
+        "type": "prerequisite"
+      },
+      {
+        "from": "cs.algorithms.searching.linear-search",
+        "to": "cs.algorithms.searching.binary-search",
+        "type": "recommended_next"
+      },
+      {
+        "from": "cs.algorithms.searching.binary-search",
+        "to": "cs.algorithms.sorting.fundamentals",
+        "type": "related"
+      },
+      {
+        "from": "cs.algorithms.searching.binary-search",
+        "to": "cs.data-structures.trees.introduction",
+        "type": "related"
+      },
+      {
+        "from": "chapter:algorithms.searching",
+        "to": "cs.algorithms.searching.linear-search",
+        "type": "parent"
+      },
+      {
+        "from": "cs.data-structures.arrays.introduction",
+        "to": "cs.algorithms.searching.linear-search",
+        "type": "prerequisite"
+      },
+      {
+        "from": "cs.data-structures.arrays.introduction",
+        "to": "cs.algorithms.searching.linear-search",
+        "type": "recommended_next"
+      },
+      {
+        "from": "cs.algorithms.complexity.asymptotic-notation",
+        "to": "cs.algorithms.searching.linear-search",
+        "type": "prerequisite"
+      },
+      {
+        "from": "cs.algorithms.complexity.asymptotic-notation",
+        "to": "cs.algorithms.searching.linear-search",
+        "type": "recommended_next"
+      },
+      {
+        "from": "cs.algorithms.searching.linear-search",
+        "to": "cs.algorithms.searching.binary-search",
+        "type": "related"
+      },
+      {
+        "from": "subject:algorithms",
+        "to": "chapter:algorithms.sorting",
+        "type": "parent"
+      },
+      {
+        "from": "chapter:algorithms.sorting",
+        "to": "cs.algorithms.sorting.fundamentals",
+        "type": "parent"
+      },
+      {
+        "from": "cs.algorithms.complexity.asymptotic-notation",
+        "to": "cs.algorithms.sorting.fundamentals",
+        "type": "prerequisite"
+      },
+      {
+        "from": "cs.algorithms.complexity.asymptotic-notation",
+        "to": "cs.algorithms.sorting.fundamentals",
+        "type": "recommended_next"
+      },
+      {
+        "from": "cs.algorithms.searching.binary-search",
+        "to": "cs.algorithms.sorting.fundamentals",
+        "type": "prerequisite"
+      },
+      {
+        "from": "cs.algorithms.searching.binary-search",
+        "to": "cs.algorithms.sorting.fundamentals",
+        "type": "recommended_next"
+      },
+      {
+        "from": "cs.algorithms.sorting.fundamentals",
+        "to": "cs.algorithms.searching.binary-search",
+        "type": "related"
+      },
+      {
+        "from": "cs.algorithms.sorting.fundamentals",
+        "to": "cs.data-structures.arrays.introduction",
+        "type": "related"
+      },
+      {
+        "from": "subject:authoring",
+        "to": "docs.authoring",
+        "type": "parent"
+      },
+      {
+        "from": "docs.getting-started",
+        "to": "docs.authoring",
+        "type": "prerequisite"
+      },
+      {
+        "from": "docs.getting-started",
+        "to": "docs.authoring",
+        "type": "recommended_next"
+      },
+      {
+        "from": "docs.authoring",
+        "to": "docs.authoring.syntax.code-and-diagrams",
+        "type": "related"
+      },
+      {
+        "from": "subject:authoring",
+        "to": "chapter:authoring.syntax",
+        "type": "parent"
+      },
+      {
+        "from": "chapter:authoring.syntax",
+        "to": "docs.authoring.syntax.code-and-diagrams",
+        "type": "parent"
+      },
+      {
+        "from": "docs.authoring",
+        "to": "docs.authoring.syntax.code-and-diagrams",
+        "type": "prerequisite"
+      },
+      {
+        "from": "docs.authoring",
+        "to": "docs.authoring.syntax.code-and-diagrams",
+        "type": "recommended_next"
+      },
+      {
+        "from": "docs.authoring.syntax.code-and-diagrams",
+        "to": "docs.authoring",
+        "type": "related"
+      },
+      {
+        "from": "docs.authoring.syntax.code-and-diagrams",
+        "to": "docs.getting-started.reading",
+        "type": "related"
+      },
+      {
+        "from": "subject:data-structures",
+        "to": "chapter:data-structures.arrays",
+        "type": "parent"
+      },
+      {
+        "from": "chapter:data-structures.arrays",
+        "to": "cs.data-structures.arrays.introduction",
+        "type": "parent"
+      },
+      {
+        "from": "cs.data-structures.overview",
+        "to": "cs.data-structures.arrays.introduction",
+        "type": "prerequisite"
+      },
+      {
+        "from": "cs.data-structures.overview",
+        "to": "cs.data-structures.arrays.introduction",
+        "type": "recommended_next"
+      },
+      {
+        "from": "cs.data-structures.arrays.introduction",
+        "to": "cs.data-structures.stacks.introduction",
+        "type": "related"
+      },
+      {
+        "from": "cs.data-structures.arrays.introduction",
+        "to": "cs.algorithms.searching.linear-search",
+        "type": "related"
+      },
+      {
+        "from": "subject:data-structures",
+        "to": "chapter:data-structures.graphs",
+        "type": "parent"
+      },
+      {
+        "from": "chapter:data-structures.graphs",
+        "to": "cs.data-structures.graphs.introduction",
+        "type": "parent"
+      },
+      {
+        "from": "cs.data-structures.trees.introduction",
+        "to": "cs.data-structures.graphs.introduction",
+        "type": "prerequisite"
+      },
+      {
+        "from": "cs.data-structures.trees.introduction",
+        "to": "cs.data-structures.graphs.introduction",
+        "type": "recommended_next"
+      },
+      {
+        "from": "cs.data-structures.graphs.introduction",
+        "to": "cs.data-structures.stacks.introduction",
+        "type": "related"
+      },
+      {
+        "from": "cs.data-structures.graphs.introduction",
+        "to": "cs.algorithms.overview",
+        "type": "related"
+      },
+      {
+        "from": "subject:data-structures",
+        "to": "cs.data-structures.overview",
+        "type": "parent"
+      },
+      {
+        "from": "cs.data-structures.overview",
+        "to": "cs.algorithms.overview",
+        "type": "related"
+      },
+      {
+        "from": "cs.data-structures.overview",
+        "to": "cs.algorithms.complexity.asymptotic-notation",
+        "type": "related"
+      },
+      {
+        "from": "subject:data-structures",
+        "to": "chapter:data-structures.stacks",
+        "type": "parent"
+      },
+      {
+        "from": "chapter:data-structures.stacks",
+        "to": "cs.data-structures.stacks.introduction",
+        "type": "parent"
+      },
+      {
+        "from": "cs.data-structures.arrays.introduction",
+        "to": "cs.data-structures.stacks.introduction",
+        "type": "prerequisite"
+      },
+      {
+        "from": "cs.data-structures.arrays.introduction",
+        "to": "cs.data-structures.stacks.introduction",
+        "type": "recommended_next"
+      },
+      {
+        "from": "cs.data-structures.stacks.introduction",
+        "to": "cs.data-structures.trees.introduction",
+        "type": "related"
+      },
+      {
+        "from": "cs.data-structures.stacks.introduction",
+        "to": "cs.data-structures.graphs.introduction",
+        "type": "related"
+      },
+      {
+        "from": "subject:data-structures",
+        "to": "chapter:data-structures.trees",
+        "type": "parent"
+      },
+      {
+        "from": "chapter:data-structures.trees",
+        "to": "cs.data-structures.trees.introduction",
+        "type": "parent"
+      },
+      {
+        "from": "cs.data-structures.stacks.introduction",
+        "to": "cs.data-structures.trees.introduction",
+        "type": "prerequisite"
+      },
+      {
+        "from": "cs.data-structures.stacks.introduction",
+        "to": "cs.data-structures.trees.introduction",
+        "type": "recommended_next"
+      },
+      {
+        "from": "cs.data-structures.trees.introduction",
+        "to": "cs.data-structures.graphs.introduction",
+        "type": "related"
+      },
+      {
+        "from": "cs.data-structures.trees.introduction",
+        "to": "cs.algorithms.searching.binary-search",
+        "type": "related"
+      },
+      {
+        "from": "subject:getting-started",
+        "to": "docs.getting-started",
+        "type": "parent"
+      },
+      {
+        "from": "docs.getting-started",
+        "to": "docs.getting-started.reading",
+        "type": "related"
+      },
+      {
+        "from": "docs.getting-started",
+        "to": "docs.authoring",
+        "type": "related"
+      },
+      {
+        "from": "subject:getting-started",
+        "to": "chapter:getting-started.reading",
+        "type": "parent"
+      },
+      {
+        "from": "chapter:getting-started.reading",
+        "to": "docs.getting-started.reading",
+        "type": "parent"
+      },
+      {
+        "from": "docs.getting-started",
+        "to": "docs.getting-started.reading",
+        "type": "prerequisite"
+      },
+      {
+        "from": "docs.getting-started",
+        "to": "docs.getting-started.reading",
+        "type": "recommended_next"
+      },
+      {
+        "from": "cs.algorithms.complexity.asymptotic-notation",
+        "to": "concept:time-complexity",
+        "type": "related"
+      },
+      {
+        "from": "cs.algorithms.complexity.asymptotic-notation",
+        "to": "concept:auxiliary-space",
+        "type": "related"
+      },
+      {
+        "from": "cs.algorithms.searching.binary-search",
+        "to": "concept:search-invariant",
+        "type": "related"
+      },
+      {
+        "from": "cs.data-structures.stacks.introduction",
+        "to": "concept:lifo",
+        "type": "related"
+      },
+      {
+        "from": "cs.data-structures.stacks.introduction",
+        "to": "concept:stack-memory-vs-stack-ds",
+        "type": "related"
+      },
+      {
+        "from": "cs.data-structures.graphs.introduction",
+        "to": "concept:adjacency-list",
+        "type": "related"
+      }
+    ]
+  }
+}

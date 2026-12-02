@@ -1,0 +1,106 @@
+---
+id: "cs.algorithms.complexity.asymptotic-notation"
+title: "Asymptotic Notation"
+description: "Characterize algorithm scalability with Big-O, Theta, and Omega bounds across time and auxiliary space."
+subject: "algorithms"
+chapter: "complexity"
+difficulty: "beginner"
+status: "published"
+tags: ["Complexity", "Big-O", "Mathematics"]
+prerequisites:
+  - "cs.algorithms.overview"
+objectives:
+  - "Separate upper bounds (Big-O), lower bounds (Omega), and tight bounds (Theta)"
+  - "Distinguish auxiliary space from total input space"
+  - "Identify constant, logarithmic, linear, linearithmic, and quadratic scaling"
+complexity:
+  best: "O(1)"
+  average: "O(n)"
+  worst: "O(n^2)"
+  space: "O(1) aux"
+  notes: "Benchmark ordering spans constant, logarithmic, linear, linearithmic, and quadratic classes"
+related:
+  - "cs.algorithms.searching.linear-search"
+  - "cs.algorithms.searching.binary-search"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Growth of Functions"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+## Measuring growth instead of wall-clock milliseconds
+
+Wall-clock timing varies by compiler, CPU temperature, and cache state. <GlossaryTerm id="time-complexity" /> evaluates how operation counts scale asymptotically as input size $n \to \infty$, ignoring machine-specific constant factors and lower-order terms.
+
+- **$O(g(n))$ (Upper bound):** $f(n)$ grows no faster than $c \cdot g(n)$ beyond some threshold $n_0$.
+- **$\Omega(g(n))$ (Lower bound):** $f(n)$ grows at least as fast as $c \cdot g(n)$ beyond $n_0$.
+- **$\Theta(g(n))$ (Tight bound):** Both $O(g(n))$ and $\Omega(g(n))$ hold simultaneously.
+
+$$
+0 \le c_1 g(n) \le f(n) \le c_2 g(n) \quad \forall n \ge n_0
+$$
+
+## Auxiliary space vs. input memory
+
+When estimating memory cost, separate input storage from <GlossaryTerm id="auxiliary-space" />. Iterative binary search scans an $n$-element array ($O(n)$ held by the caller) using only three local indices ($O(1)$ auxiliary space), whereas naive recursion allocates $O(\log n)$ call frames.
+
+## Common growth rates compared
+
+<ComplexityTable
+  title="Asymptotic growth classes (1M inputs benchmark scale)"
+  rows={[
+    {
+      algorithm: "Constant — O(1)",
+      best: "1",
+      average: "1",
+      worst: "1",
+      space: "O(1)",
+      notes: "Array indexing, hash lookup without collisions",
+    },
+    {
+      algorithm: "Logarithmic — O(log n)",
+      best: "~1",
+      average: "~20",
+      worst: "~20",
+      space: "O(1)",
+      notes: "Binary search on 1,048,576 items needs at most 21 probes",
+    },
+    {
+      algorithm: "Linear — O(n)",
+      best: "1",
+      average: "5e5",
+      worst: "1e6",
+      space: "O(1)",
+      notes: "Single sequential pass (linear search, sum)",
+    },
+    {
+      algorithm: "Linearithmic — O(n log n)",
+      best: "~2e7",
+      average: "~2e7",
+      worst: "~2e7",
+      space: "O(n)",
+      notes: "Comparison-based sorting lower bound (merge sort)",
+    },
+  ]}
+/>
+
+<CommonMistakes title="Common notation misunderstandings">
+  <ul>
+    <li>
+      Equating Big-O with “worst-case runtime”: Big-O is an upper-bound operator
+      that can describe best-case, average-case, or worst-case functions
+      separately.
+    </li>
+    <li>
+      Dropping distinct input variables: processing two unrelated inputs of
+      lengths $n$ and $m$ is $O(n + m)$, not $O(n)$.
+    </li>
+  </ul>
+</CommonMistakes>
+
+<KnowledgeCheck
+  question="If an algorithm takes 5n^2 + 30n + 120 elementary operations on input size n, what is its tight asymptotic bound?"
+  choices={["Theta(n)", "Theta(n log n)", "Theta(n^2)"]}
+  answer={2}
+  explanation="For large n, the quadratic term 5n^2 dominates linear and constant terms, giving Theta(n^2)."
+/>

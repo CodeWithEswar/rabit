@@ -1,0 +1,115 @@
+---
+id: "cs.algorithms.sorting.bucket-sort"
+title: "Bucket Sort"
+description: "Scatter-gather distribution sorting partitioning numeric intervals into k ordered buckets, locally insertion-sorting each bucket, and concatenating."
+algorithmId: bucket-sort
+category: sorting
+subject: algorithms
+chapter: sorting
+status: published
+tags: ["Sorting", "Bucket Sort", "Scatter Gather", "Distribution", "Hybrid"]
+prerequisites:
+  - "cs.algorithms.sorting.insertion-sort"
+  - "cs.algorithms.sorting.counting-sort"
+objectives:
+  - "Partition [min..max] into k ordered interval boundaries deterministically"
+  - "Analyze expected linear O(n + k) performance under uniform spread vs Θ(n²) skewed collapse"
+  - "Document Rabit's registered integer domain [-999999, 999999] and k in [1..32]"
+related:
+  - "cs.algorithms.sorting.counting-sort"
+  - "cs.algorithms.sorting.insertion-sort"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Section 8.4: Bucket Sort"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+<AlgorithmHero algorithmId="bucket-sort" />
+
+## Scatter, locally sort, and concatenate
+
+**Bucket Sort** divides an input value range $[\min, \max]$ into $k$ ordered sub-intervals ("buckets"), scatters every item into its matching bucket index, sorts each non-empty bucket locally via **Insertion Sort**, and concatenates buckets sequentially from `0` to `k - 1`.
+
+In Rabit's registered implementation:
+- Supported input domain is signed safe integers inside `[-999999, 999999]` (`n <= 128`).
+- Configurable bucket counts span `k in [1, 32]`.
+- Given nonzero range $\text{span} = \max - \min$, bucket index maps monotonically via normalized clamping:
+
+$$
+b(v) = \min\!\left(k - 1,\; \left\lfloor \frac{(v - \min) \cdot k}{\text{span} + 1} \right\rfloor\right)
+$$
+
+## Uniform vs. skewed distributions
+
+<Callout tone="warning" title="Expected O(n + k) assumes uniform key distribution">
+  Unlike Counting Sort's deterministic $\Theta(n + k)$ guarantee, Bucket Sort is **only linear in expectation** when keys land roughly evenly across buckets. If extreme outliers stretch `max` while `n - 1` keys cluster inside bucket `0`, Insertion Sort inside that single dense bucket drops runtime back to $\Theta(n^2 + k)$!
+</Callout>
+
+## Interactive execution & guided walkthrough
+
+<AlgorithmStepper
+  algorithmId="bucket-sort"
+  preset="classic"
+  walkthroughId="scatter-gather"
+/>
+
+<AlgorithmEmbed
+  algorithmId="bucket-sort"
+  preset="classic"
+  mode="compact"
+/>
+
+<ExecutionTraceTable algorithmId="bucket-sort" preset="classic" maxRows={12} />
+
+## Synchronized multi-language implementations
+
+<SourceCodeTabs
+  algorithmId="bucket-sort"
+  languages={["pseudocode", "typescript", "javascript", "python", "c", "cpp", "java"]}
+/>
+
+<CodeWalkthrough algorithmId="bucket-sort" />
+
+## Complexity, conditional stability & memory
+
+<ComplexityCard algorithmId="bucket-sort" />
+
+<MemoryDiagram
+  algorithmId="bucket-sort"
+  blocks={[
+    { name: "k = 5 ordered buckets", role: "Θ(n + k) scatter buffers", values: ["B0", "B1", "B2 (empty)", "B3", "B4"] },
+    { name: "Local Insertion Sort", role: "Strict > preserves order", values: ["Conditional stability"] }
+  ]}
+/>
+
+- **Conditional stability:** Because keys append to each bucket left-to-right during scatter and local Insertion Sort uses strict `>` comparisons, equal keys keep original arrival order across the whole gather step! Changing local sorting to an unstable sorter would break overall stability.
+- **Empty buckets:** Empty buckets cost $O(1)$ skip checks during local sort and emit $0$ writes during concatenation.
+
+<StabilityDemo algorithmId="bucket-sort" />
+
+<AlgorithmLimitations algorithmId="bucket-sort" />
+
+<AlgorithmComparison algorithms={["bucket-sort", "counting-sort", "insertion-sort"]} preset="descending" />
+
+<RelatedAlgorithms algorithmId="bucket-sort" />
+
+<PredictionChallenge
+  algorithmId="bucket-sort"
+  sampleValues={[42, 32, 33, 52, 37, 47, 51]}
+  targetMetric="writes"
+/>
+
+<KnowledgeCheck
+  kind="single"
+  question="What causes Bucket Sort to fall from O(n + k) back to worst-case O(n^2 + k) runtime?"
+  choices={[
+    "Empty buckets crash array concatenation",
+    "Skewed key clustering places nearly all n items into a single bucket sorted by quadratic local Insertion Sort",
+    "Normalization divides every integer by zero unconditionally",
+    "Using more than 2 buckets breaks monotonicity"
+  ]}
+  answer={1}
+  explanation="Local Insertion Sort costs Theta(m^2) on a bucket holding m items; when one skewed bucket holds m ~ n elements, total work collapses to Theta(n^2)."
+/>
+
+<AlgorithmPlaygroundLink algorithmId="bucket-sort" />

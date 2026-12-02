@@ -1,0 +1,42 @@
+---
+title: "Textarea"
+description: "Allow editing across multiple lines with a vertical resize handle."
+---
+
+## Preview
+
+<ComponentPreview
+  group="forms"
+  name="textarea"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Textarea
+        aria-label="Release note"
+        placeholder="Describe the change…"
+        maxLength={360}
+        showCount
+      />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Textarea` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property    | Type      | Purpose                                       |
+| ----------- | --------- | --------------------------------------------- |
+| `rows`      | `number`  | Provides the initial row count.               |
+| `maxLength` | `number`  | Limits input length.                          |
+| `showCount` | `boolean` | Displays the current length and limit.        |
+| `readOnly`  | `boolean` | Keeps text selectable while preventing edits. |
+
+## Use cases
+
+Use for descriptions and notes. Pair a character count with a clear limit when needed.

@@ -1,0 +1,44 @@
+---
+title: "SegmentedControl"
+description: "Change a compact, mutually exclusive view or mode."
+---
+
+## Preview
+
+<ComponentPreview
+  group="navigation"
+  name="segmented-control"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.SegmentedControl
+        label="Preview density"
+        options={[
+          { value: "compact", label: "Compact" },
+          { value: "comfortable", label: "Comfortable" },
+        ]}
+        defaultValue="compact"
+      />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `SegmentedControl` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property               | Type       | Purpose                                 |
+| ---------------------- | ---------- | --------------------------------------- |
+| `options`              | `Choice[]` | Lists the mutually exclusive positions. |
+| `label`                | `string`   | Names the group.                        |
+| `value / defaultValue` | `string`   | Sets the active option.                 |
+| `onValueChange`        | `function` | Receives a selection.                   |
+
+## Use cases
+
+Use for a small set of short mode labels. Use Tabs for separate content panels.

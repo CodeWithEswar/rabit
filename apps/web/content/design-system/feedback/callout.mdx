@@ -1,0 +1,39 @@
+---
+title: "Callout"
+description: "Highlight reference information with a semantic tone and clear wording."
+---
+
+## Preview
+
+<ComponentPreview
+  group="feedback"
+  name="callout"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Callout title="Important" variant="important">
+        Build consistent foundations before introducing feature-specific
+        components.
+      </UI.Callout>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Callout` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property   | Type                                                          | Purpose                   |
+| ---------- | ------------------------------------------------------------- | ------------------------- |
+| `variant`  | `information, note, tip, important, warning, danger, success` | Sets color and icon.      |
+| `title`    | `ReactNode`                                                   | Summarizes the message.   |
+| `children` | `ReactNode`                                                   | Supplies the explanation. |
+
+## Use cases
+
+Use in documentation to separate a caution, tip, or important requirement from nearby prose.

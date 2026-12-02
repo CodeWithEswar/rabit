@@ -1,0 +1,41 @@
+---
+title: "FullscreenContainer"
+description: "Enlarge a technical view inside a modal with an obvious exit."
+---
+
+## Preview
+
+<ComponentPreview
+  group="developer"
+  name="fullscreen-container"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.FullscreenContainer
+        title="Expanded preview"
+        trigger={<UI.Button variant="outline">Expand preview</UI.Button>}
+      >
+        <UI.Panel>This content has room to expand with the viewport.</UI.Panel>
+      </UI.FullscreenContainer>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `FullscreenContainer` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property   | Type           | Purpose                        |
+| ---------- | -------------- | ------------------------------ |
+| `title`    | `string`       | Names the modal.               |
+| `trigger`  | `ReactElement` | Supplies the opener.           |
+| `children` | `ReactNode`    | Provides the expanded content. |
+
+## Use cases
+
+Use for code, diagrams, and other technical content that benefits from more space.

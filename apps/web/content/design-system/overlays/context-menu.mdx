@@ -1,0 +1,45 @@
+---
+title: "ContextMenu"
+description: "Expose actions for an object through right-click and the keyboard context-menu gesture."
+---
+
+## Preview
+
+<ComponentPreview
+  group="overlays"
+  name="context-menu"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.ContextMenu
+        actions={[
+          {
+            id: "copy",
+            label: "Copy file path",
+            onSelect: () => UI.toast.info("Copy file path selected"),
+          },
+        ]}
+      >
+        <UI.Button variant="outline">Right-click this example</UI.Button>
+      </UI.ContextMenu>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `ContextMenu` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property   | Type           | Purpose                                  |
+| ---------- | -------------- | ---------------------------------------- |
+| `children` | `ReactElement` | Provides the target of the context menu. |
+| `actions`  | `MenuAction[]` | Supplies selectable callbacks.           |
+
+## Use cases
+
+Keep essential actions available through visible controls as well as the context menu.

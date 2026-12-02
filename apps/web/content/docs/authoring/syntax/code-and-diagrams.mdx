@@ -1,0 +1,78 @@
+---
+id: "docs.authoring.syntax.code-and-diagrams"
+title: "Code and diagrams"
+description: "Write fenced code, terminal snippets, equations, tables, and Mermaid diagrams with Rabit’s content engine."
+subject: "authoring"
+chapter: "syntax"
+difficulty: "beginner"
+status: "published"
+tags: ["Markdown", "Mermaid", "Shiki"]
+prerequisites: ["docs.authoring"]
+related: ["/docs/authoring", "/docs/getting-started/reading"]
+---
+
+## Fenced code
+
+Put the language after the opening fence to enable Shiki highlighting. Use `filename` to name the example and `numbers` to show line numbers. The wrap control changes the display while preserving the original source.
+
+```typescript filename="metadata.ts" numbers {2}
+const article = { title: "Code and diagrams", tags: ["Markdown", "Mermaid"] }
+const summary = {
+  title: article.title,
+  topics: article.tags.join(", "),
+  url: "/docs/authoring/syntax/code-and-diagrams",
+  collection: "Rabit documentation",
+}
+```
+
+### Useful fence options
+
+| Option      | Example value | What it changes             | Reader control                | When to use it                      | Applies to      |
+| :---------- | :------------ | :-------------------------- | :---------------------------- | :---------------------------------- | :-------------- |
+| `filename`  | `metadata.ts` | Displayed file name         | Copy or download              | Show the natural file extension     | Any language    |
+| `start`     | `start=12`    | First displayed line number | Line number toggle            | Match a referenced file excerpt     | Numbered blocks |
+| `wrap`      | `wrap=false`  | Default line wrapping       | Wrap toggle                   | Preserve a comparison on long lines | Any language    |
+| `focus`     | `focus=4,6`   | Lines given visual emphasis | Read with other lines visible | Call attention to a changed branch  | Any language    |
+| `collapsed` | `collapsed`   | Initial expanded state      | Expand or collapse            | Present a long example compactly    | Longer blocks   |
+
+### Group equivalent examples
+
+Use code tabs when the same example appears in several languages. The reader’s preferred language is selected when it is available.
+
+<CodeGroup
+  examples={[
+    {
+      language: "typescript",
+      filename: "title.ts",
+      code: 'const title = "Code and diagrams"\nconsole.log(title)',
+    },
+    {
+      language: "python",
+      filename: "title.py",
+      code: 'title = "Code and diagrams"\nprint(title)',
+    },
+  ]}
+/>
+
+## Mermaid diagrams
+
+Use a Mermaid fence to include a diagram. Give it a title and explain the important relationships in the surrounding text. The diagram below shows the repository content path from a source file to an article.
+
+```mermaid title="Rabit content flow"
+flowchart LR
+  Source[Repository MDX] --> Compile[Fumadocs compiler]
+  Compile --> Article[Rabit article]
+```
+
+## Equations
+
+Use inline math for values such as $O(\log n)$. Use a display block for longer expressions.
+
+$$
+T(n) = T(\lfloor n/2 \rfloor) + 1
+$$
+
+<Note>
+  Include the reasoning in prose as well as the equation or diagram so readers
+  can follow it in either format.
+</Note>

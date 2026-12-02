@@ -1,0 +1,43 @@
+---
+title: "SidebarItem"
+description: "Use compact active emphasis for a destination in a narrow rail."
+---
+
+## Preview
+
+<ComponentPreview
+  group="navigation"
+  name="sidebar-item"
+  source={`import * as UI from "@rabit/ui"
+import { Icon } from "@rabit/ui/icons"
+
+export function Example() {
+  return (
+    <>
+      <UI.SidebarItem
+        href="/design-system/forms/select"
+        icon={<Icon name="filter" size={16} />}
+        active
+      >
+        Select
+      </UI.SidebarItem>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `SidebarItem` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property       | Type        | Purpose                  |
+| -------------- | ----------- | ------------------------ |
+| `href`         | `string`    | Defines the destination. |
+| `active`       | `boolean`   | Marks the current page.  |
+| `icon / count` | `ReactNode` | Adds optional context.   |
+
+## Use cases
+
+Use inside a labelled sidebar section and keep labels concise.

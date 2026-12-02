@@ -1,0 +1,39 @@
+---
+title: "Separator"
+description: "Separate adjacent controls or content with a thin semantic rule."
+---
+
+## Preview
+
+<ComponentPreview
+  group="layout"
+  name="separator"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Stack>
+        <UI.Text variant="small">Source</UI.Text>
+        <UI.Separator />
+        <UI.Text variant="small">Output</UI.Text>
+      </UI.Stack>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Separator` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property      | Type                     | Purpose                                                |
+| ------------- | ------------------------ | ------------------------------------------------------ |
+| `orientation` | `horizontal or vertical` | Sets the axis.                                         |
+| `decorative`  | `boolean`                | Hides a redundant separator from assistive technology. |
+
+## Use cases
+
+Use a rule where spacing alone does not make the grouping obvious.

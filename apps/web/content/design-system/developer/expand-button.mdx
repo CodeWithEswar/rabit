@@ -1,0 +1,43 @@
+---
+title: "ExpandButton"
+description: "Open an enlarged view through a compact labelled action."
+---
+
+## Preview
+
+<ComponentPreview
+  group="developer"
+  name="expand-button"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.FullscreenContainer
+        title="Expanded code"
+        trigger={<UI.ExpandButton label="Expand example" />}
+      >
+        <UI.CodeContainer
+          code={"export const theme = 'Solid Bevel'"}
+          tools={false}
+        />
+      </UI.FullscreenContainer>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `ExpandButton` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property  | Type       | Purpose                             |
+| --------- | ---------- | ----------------------------------- |
+| `label`   | `string`   | Names the expanded view.            |
+| `onClick` | `function` | Supports a custom expansion action. |
+
+## Use cases
+
+Pair with FullscreenContainer or an equivalent accessible view.

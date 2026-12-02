@@ -1,0 +1,106 @@
+---
+id: "cs.algorithms.sorting.fundamentals"
+title: "Sorting Fundamentals"
+description: "Order invariants, comparators, inversions, swaps vs. shifts vs. writes, stability, and how sorting families transform arrays."
+subject: "algorithms"
+chapter: "sorting"
+difficulty: "beginner"
+status: "published"
+tags: ["Sorting", "Invariants", "Comparators", "Inversions"]
+prerequisites:
+  - "cs.algorithms.complexity.asymptotic-notation"
+  - "cs.data-structures.arrays.introduction"
+objectives:
+  - "Define total ordering, element identities, and inversion counts precisely"
+  - "Distinguish comparisons from swaps, shifts, and array writes"
+  - "Recognize sorted prefixes, sorted suffixes, partitions, buffers, and gaps"
+related:
+  - "cs.algorithms.sorting.complexity-analysis"
+  - "cs.algorithms.sorting.stability"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Sorting and Order Statistics"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+  - title: "The Art of Computer Programming, Vol. 3: Sorting and Searching"
+    author: "Donald E. Knuth"
+    organization: "Addison-Wesley"
+---
+
+## Arrays, identities, and total ordering
+
+Every item inside Rabit Algorithm Lab carries both a numeric **key value** and an immutable **element identity** (`#0`, `#1`, `#2`, ... assigned at input index). Tracking identities alongside values lets you observe whether two equal numbers (`2A` and `2B`) keep their initial left-to-right relationship after sorting.
+
+For sorting to produce an unambiguous permutation, a comparator must impose a **total order** (reflexive, antisymmetric, and transitive) so any pair $(a, b)$ satisfies exactly one ordering verdict without cycles.
+
+<AlgorithmArray
+  caption="Every element retains its initial identity tag across duplicates"
+  items={[
+    { value: 4, tag: "A", state: "active", pointer: "orig #0" },
+    { value: 2, tag: "A", state: "default", pointer: "orig #1" },
+    { value: 4, tag: "B", state: "comparing", pointer: "orig #2" },
+    { value: 2, tag: "B", state: "default", pointer: "orig #3" }
+  ]}
+/>
+
+## Core array operations: swaps, shifts, reads, and writes
+
+Counting operations accurately requires separating four distinct primitive actions rather than collapsing them together:
+
+- **Comparison:** Reading two keys (`a[i]` and `a[j]`, or `a[j]` and a floating `key`) without mutating memory.
+- **Swap:** Exchanging two array slots using a temporary scalar (`temp = a[i]; a[i] = a[j]; a[j] = temp`), performing **2 main array writes**.
+- **Shift:** Sliding a single element one slot (or `gap` slots) to fill a logical hole (`a[j + 1] = a[j]`), costing **1 main write** per shift rather than 2.
+- **Auxiliary write:** Writing into a temporary buffer, count table, output slice, or distribution bucket rather than mutating the primary input array directly.
+
+<Callout tone="important" title="Shifts are cheaper than swaps">
+  Replacing a 3-assignment swap (`2` array writes + temp) with Insertion Sort's key extraction and rightward shifts cuts writes roughly in half on disordered regions.
+</Callout>
+
+## Inversions measure disorder
+
+An **inversion** is any index pair $(i, j)$ with $i < j$ and $a[i] > a[j]$. A sorted array has $0$ inversions, while a strictly reversed $n$-element array attains the maximum $\frac{n(n-1)}{2}$ inversions.
+
+Every swap of adjacent inverted elements eliminates exactly $1$ inversion; hence any sorting algorithm limited to adjacent exchanges (Bubble Sort, Insertion Sort, Cocktail Shaker Sort) requires at least as many steps as the input's initial inversion count $I$, running in $\Theta(n + I)$. Non-adjacent swaps (Shell Sort, Comb Sort, Quick Sort) remove multiple inversions in a single step!
+
+## Structural patterns across sorting families
+
+```mermaid title="How five sorting strategies reshape array structure"
+flowchart LR
+  Unsorted[Unsorted Array] --> Prefix["Sorted Prefix: Selection · Insertion"]
+  Unsorted --> Suffix["Sorted Suffix: Bubble · Heap"]
+  Unsorted --> Split["Divide / Partition: Merge · Quick"]
+  Unsorted --> Stride["Gap Stride h > 1: Shell · Comb"]
+  Unsorted --> Dist["Value/Digit Map: Counting · Radix · Bucket"]
+```
+
+- **Sorted prefix & sorted suffix:** Selection and Insertion grow ordered structure from left to right (`[0..i-1]`); Bubble and Heap Lock elements from right to left (`[n-k..n-1]`). Cocktail Shaker contracts **both** boundaries inward simultaneously.
+- **Partitioning & recursion:** Quick Sort chooses a pivot and rearranges `< pivot` and `>= pivot` partitions before recursing; Merge Sort splits half-open intervals `[lo, hi)` blindly first and establishes order upward during merging.
+- **Gap-based traversal:** Shell Sort and Comb Sort compare indices distance $h > 1$ apart so small keys ("turtles") leap left rapidly before a final gap-1 cleanup pass.
+- **Distribution sorting:** Counting, Radix, and Bucket Sort map keys into count histograms, digit slots, or value buckets without comparing whole input pairs directly.
+
+## Live operation-count comparison
+
+Compare Bubble Sort (adjacent swaps), Insertion Sort (key shifts), and Selection Sort (single swap per pass) executing side by side on a nearly sorted dataset:
+
+<AlgorithmComparison
+  algorithms={["bubble-sort", "insertion-sort", "selection-sort"]}
+  preset="nearly-sorted"
+/>
+
+<AlgorithmStepper
+  algorithmId="insertion-sort"
+  preset="classic"
+  walkthroughId="key-insertion"
+/>
+
+<KnowledgeCheck
+  kind="single"
+  question="Why does Insertion Sort perform fewer main array writes than Bubble Sort for the same number of inversions?"
+  choices={[
+    "Insertion Sort avoids comparing keys entirely",
+    "A shift copies one neighbor (1 write) instead of exchanging two slots (2 writes per swap)",
+    "Bubble Sort allocates an auxiliary O(n) buffer",
+    "Selection Sort counts inversions first"
+  ]}
+  answer={1}
+  explanation="Bubble Sort writes two array slots on every adjacent exchange, whereas Insertion Sort lifts the key into a scalar register and performs 1 array write per shift before dropping the key once."
+/>

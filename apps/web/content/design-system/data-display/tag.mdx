@@ -1,0 +1,38 @@
+---
+title: "Tag"
+description: "Show a neutral topic, category, or classification."
+---
+
+## Preview
+
+<ComponentPreview
+  group="data-display"
+  name="tag"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Cluster>
+        <UI.Tag>TypeScript</UI.Tag>
+        <UI.Tag>Accessibility</UI.Tag>
+      </UI.Cluster>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Tag` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property    | Type        | Purpose                   |
+| ----------- | ----------- | ------------------------- |
+| `children`  | `ReactNode` | Names the classification. |
+| `className` | `string`    | Adjusts layout locally.   |
+
+## Use cases
+
+Use for categories. Choose Chip when clicking changes application state.

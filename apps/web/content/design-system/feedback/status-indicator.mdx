@@ -1,0 +1,40 @@
+---
+title: "StatusIndicator"
+description: "Pair a small semantic dot with an explicit status label."
+---
+
+## Preview
+
+<ComponentPreview
+  group="feedback"
+  name="status-indicator"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Cluster gap={16}>
+        <UI.StatusIndicator status="success">Operational</UI.StatusIndicator>
+        <UI.StatusIndicator status="warning">Pending</UI.StatusIndicator>
+        <UI.StatusIndicator status="danger">Failed</UI.StatusIndicator>
+        <UI.StatusIndicator status="note">Draft</UI.StatusIndicator>
+      </UI.Cluster>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `StatusIndicator` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property   | Type                                          | Purpose                   |
+| ---------- | --------------------------------------------- | ------------------------- |
+| `status`   | `success, warning, danger, note, information` | Sets semantic emphasis.   |
+| `children` | `ReactNode`                                   | Names the status in text. |
+
+## Use cases
+
+Use next to a service, build, or document state. Keep the visible words even when icons or color are available.

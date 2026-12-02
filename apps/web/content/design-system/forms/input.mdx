@@ -1,0 +1,37 @@
+---
+title: "Input"
+description: "Capture single-line text with native input behavior and Solid Bevel states."
+---
+
+## Preview
+
+<ComponentPreview
+  group="forms"
+  name="input"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Input aria-label="Project name" placeholder="rabit-ui" />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Input` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property                         | Type               | Purpose                              |
+| -------------------------------- | ------------------ | ------------------------------------ |
+| `type`                           | `string`           | Chooses the native input behavior.   |
+| `value / defaultValue`           | `string or number` | Supplies controlled or initial data. |
+| `aria-invalid`                   | `boolean`          | Marks invalid input.                 |
+| `disabled / readOnly / required` | `boolean`          | Uses the corresponding native state. |
+
+## Use cases
+
+Pair the input with a visible label in a real form and connect validation text with aria-describedby.

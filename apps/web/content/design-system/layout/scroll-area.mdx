@@ -1,0 +1,46 @@
+---
+title: "ScrollArea"
+description: "Let a wide or tall region scroll independently with keyboard focus."
+---
+
+## Preview
+
+<ComponentPreview
+  group="layout"
+  name="scroll-area"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.ScrollArea
+        label="Example scrolling region"
+        style={{ maxHeight: 110 }}
+      >
+        <UI.Stack>
+          {["Source", "Tokens", "Components", "Examples", "Guidelines"].map(
+            (label) => (
+              <UI.Panel key={label}>{label}</UI.Panel>
+            ),
+          )}
+        </UI.Stack>
+      </UI.ScrollArea>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `ScrollArea` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property            | Type         | Purpose                     |
+| ------------------- | ------------ | --------------------------- |
+| `label`             | `string`     | Names the scroll region.    |
+| `style / className` | `CSS values` | Defines the available size. |
+
+## Use cases
+
+Use when content must retain its intrinsic width or exceed a known height. Keep the visible page within its viewport.

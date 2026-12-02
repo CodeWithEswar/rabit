@@ -1,0 +1,35 @@
+---
+title: "ComplexityLabel"
+description: "Pair an algorithmic complexity expression with its meaning."
+---
+
+## Preview
+
+<ComponentPreview
+  group="developer"
+  name="complexity-label"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.ComplexityLabel label="Time complexity" value="O(n log n)" />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `ComplexityLabel` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property | Type     | Purpose                                        |
+| -------- | -------- | ---------------------------------------------- |
+| `value`  | `string` | Provides the complexity expression.            |
+| `label`  | `string` | Distinguishes time, space, or another measure. |
+
+## Use cases
+
+Use an explicit label when both time and space complexity appear together.

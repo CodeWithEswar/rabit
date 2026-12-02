@@ -1,0 +1,39 @@
+---
+title: "Cluster"
+description: "Wrap related actions or tags across lines when space runs out."
+---
+
+## Preview
+
+<ComponentPreview
+  group="layout"
+  name="cluster"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Cluster gap={8}>
+        <UI.Tag>TypeScript</UI.Tag>
+        <UI.Tag>CSS</UI.Tag>
+        <UI.Tag>Accessibility</UI.Tag>
+      </UI.Cluster>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Cluster` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property   | Type                  | Purpose                       |
+| ---------- | --------------------- | ----------------------------- |
+| `gap`      | `Spacing scale value` | Sets the space between items. |
+| `children` | `ReactNode`           | Provides the items to wrap.   |
+
+## Use cases
+
+Use for chips, compact action rows, and short metadata.

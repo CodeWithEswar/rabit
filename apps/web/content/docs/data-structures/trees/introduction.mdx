@@ -1,0 +1,116 @@
+---
+id: "cs.data-structures.trees.introduction"
+title: "Trees"
+description: "Rooted acyclic hierarchies, structural terminology, depth-first vs. breadth-first traversal, and binary tree bounds."
+subject: "data-structures"
+chapter: "trees"
+difficulty: "intermediate"
+status: "published"
+tags: ["Trees", "Recursion", "Traversals"]
+prerequisites:
+  - "cs.data-structures.stacks.introduction"
+objectives:
+  - "Define root, leaf, height, depth, and acyclic invariants precisely"
+  - "Trace pre-order, in-order, post-order, and level-order traversals"
+  - "Relate balanced binary tree height O(log n) to worst-case skewed trees O(n)"
+complexity:
+  best: "O(1)"
+  average: "O(log n)"
+  worst: "O(n)"
+  space: "O(h)"
+  notes: "Traversal visits every node in O(n); balanced BST search runs in O(log n)"
+related:
+  - "cs.data-structures.graphs.introduction"
+  - "cs.algorithms.searching.binary-search"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Binary Search Trees"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+## Hierarchical structure invariants
+
+A rooted tree is a connected undirected graph with $n$ nodes and exactly $n - 1$ edges containing no cycles. Every node other than the designated root has a single parent, while nodes with zero children are leaves. Height $h$ measures the longest downward path from the root to a leaf.
+
+```mermaid title="Sample binary tree hierarchy"
+flowchart TD
+  R((15)) --> L((8))
+  R --> RG((23))
+  L --> LL((4))
+  L --> LR((11))
+  RG --> RL((19))
+```
+
+## Tree traversal implementation
+
+Visiting every node in-order, pre-order, or post-order inspects each node and edge a constant number of times, taking $\Theta(n)$ time and $O(h)$ <GlossaryTerm id="auxiliary-space" /> on the call stack.
+
+<CodeGroup
+  examples={[
+    {
+      language: "typescript",
+      filename: "tree-traversal.ts",
+      code: `export interface TreeNode<T> {
+  readonly value: T
+  readonly left?: TreeNode<T>
+  readonly right?: TreeNode<T>
+}
+
+export function inorderValues<T>(node: TreeNode<T> | undefined): T[] {
+  const out: T[] = []
+  function visit(current: TreeNode<T> | undefined) {
+    if (!current) return
+    visit(current.left)
+    out.push(current.value)
+    visit(current.right)
+  }
+  visit(node)
+  return out
+}`,
+    },
+    {
+      language: "python",
+      filename: "tree_traversal.py",
+      code: `from dataclasses import dataclass
+from typing import Optional
+
+@dataclass(frozen=True)
+class TreeNode:
+value: int
+left: Optional["TreeNode"] = None
+right: Optional["TreeNode"] = None
+
+def inorder_values(root: Optional[TreeNode]) -> list[int]:
+out: list[int] = []
+def visit(node: Optional[TreeNode]) -> None:
+if node is None:
+return
+visit(node.left)
+out.append(node.value)
+visit(node.right)
+visit(root)
+return out`,
+},
+]}
+/>
+
+<CommonMistakes title="Tree analysis mistakes">
+  <ul>
+    <li>
+      Assuming every binary tree automatically has height $O(\log n)$ without
+      explicit balancing (unbalanced trees degenerate into linked lists of
+      height $O(n)$).
+    </li>
+    <li>
+      Forgetting base checks on empty subtrees (<code>undefined</code> /{" "}
+      <code>None</code>) during recursive traversal.
+    </li>
+  </ul>
+</CommonMistakes>
+
+<KnowledgeCheck
+  question="Which traversal visits the left subtree, then the current node, then the right subtree (producing sorted order on a valid Binary Search Tree)?"
+  choices={["Pre-order", "In-order", "Level-order"]}
+  answer={1}
+  explanation="In-order traversal visits left children <= node <= right children in ascending key order on a Binary Search Tree."
+/>

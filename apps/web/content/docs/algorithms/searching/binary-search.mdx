@@ -1,0 +1,237 @@
+---
+id: "cs.algorithms.searching.binary-search"
+title: "Binary Search"
+description: "Divide-and-conquer range-halving lookup over sorted random-access arrays supporting iterative/recursive search, duplicate boundaries, and lower/upper insertion bounds."
+algorithmId: binary-search
+category: searching
+subject: algorithms
+chapter: searching
+order: 2
+difficulty: "beginner"
+status: "published"
+tags: ["Algorithms", "Searching", "Binary Search", "Divide and Conquer", "Lower Bound", "Upper Bound"]
+prerequisites:
+  - "cs.data-structures.arrays.introduction"
+  - "cs.algorithms.complexity.asymptotic-notation"
+  - "cs.algorithms.searching.linear-search"
+objectives:
+  - "Prove termination and correctness across inclusive [low, high] and half-open [low, high) intervals"
+  - "Compute overflow-safe midpoints via low + Math.floor((high - low) / 2)"
+  - "Solve standard, first-occurrence, last-occurrence, all-occurrence, lower-bound, and upper-bound queries"
+  - "Compare O(log n) sorted probes against O(n) sequential search including preprocessing costs"
+related:
+  - "cs.algorithms.searching.index"
+  - "cs.algorithms.searching.linear-search"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Divide-and-Conquer & Recurrences"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+  - title: "The Art of Computer Programming, Vol. 3 — Section 6.2.1: Searching an Ordered Table"
+    author: "Donald E. Knuth"
+    organization: "Addison-Wesley"
+  - title: "Extra, Extra - Read All About It: Nearly All Binary Searches and Mergesorts are Broken"
+    author: "Joshua Bloch"
+    organization: "Google Research Blog"
+---
+
+<AlgorithmHero algorithmId="binary-search" />
+
+## 1. Core intuition & why sorting matters
+
+Binary Search finds a target (or an ordered insertion boundary) inside a **non-decreasing sorted random-access array** by examining the middle element `a[mid]` and discarding the half of the search space that cannot contain a valid answer.
+
+<LearningObjectives
+  objectives={[
+    "Understand why monotonic sorted ordering is a strict precondition for eliminating half of remaining candidates",
+    "Avoid signed 32-bit midpoint overflow using low + floor((high - low) / 2)",
+    "Distinguish inclusive [low, high] existence search from half-open [low, high) insertion bounds",
+    "Derive P_max(n) = floor(log2(n)) + 1 probes and O(log n) worst-case runtime"
+  ]}
+/>
+
+**Dictionary analogy:** When looking up a word in a printed dictionary, you do not read from page 1 onward. You open near the middle: if your word falls alphabetically *before* the page heading, you drop the entire right half; if *after*, you drop the entire left half. Every page check eliminates roughly half of what remains.
+
+## 2. Divide-and-conquer & boundary pointers
+
+Binary Search maintains two boundaries (`low` and `high`) framing the remaining candidate window, plus a computed midpoint `mid`:
+
+- **`low` pointer:** Left inclusive start of the active search region (initialized to `0`).
+- **`high` pointer:** Right boundary — inclusive (`n - 1`) in standard, first, and last searches (`[low, high]`), or **exclusive** (`n`) in lower/upper bound searches (`[low, high)`).
+- **`mid` pointer:** Lower midpoint computed strictly without signed overflow:
+
+$$\text{mid} = \text{low} + \left\lfloor \frac{\text{high} - \text{low}}{2} \right\rfloor$$
+
+### Why subtraction prevents integer overflow
+
+In fixed-width 32-bit signed integer languages (`C`, `C++`, `Java`), writing `(low + high) / 2` overflows into a negative integer whenever `low + high > 2^31 - 1` (`2,147,483,647`), causing out-of-bounds reads or crashes. Computing `high - low` first keeps intermediate arithmetic non-negative and strictly bounded by the array length.
+
+## 3. Control flow diagrams
+
+```mermaid title="Standard iterative Binary Search ([low, high] inclusive)"
+flowchart TD
+  Init["Set low = 0, high = n - 1"] --> Cond{"Is low <= high?"}
+  Cond -->|No| Miss["Return -1 (empty window)"]
+  Cond -->|Yes| Mid["mid = low + floor((high - low) / 2)"]
+  Mid --> Eq{"Does a[mid] equal target?"}
+  Eq -->|Yes| Hit["Return mid immediately"]
+  Eq -->|No| Ord{"Is a[mid] below target?"}
+  Ord -->|Yes| MoveL["Eliminate left half: low = mid + 1"] --> Cond
+  Ord -->|No| MoveR["Eliminate right half: high = mid - 1"] --> Cond
+```
+
+```mermaid title="First-occurrence vs Lower-bound narrowing"
+flowchart LR
+  MatchFirst["a[mid] == target (First)"] --> KeepLeft["Save result = mid, shrink high = mid - 1"]
+  BoundLB["a[mid] >= target (Lower Bound)"] --> TightenHigh["Keep mid possible: high = mid"]
+  BoundUB["a[mid] > target (Upper Bound)"] --> SkipEq["Advance low = mid + 1 when equal"]
+```
+
+### Guided interval-halving walkthrough (`[3, 8, 12, 19, 24, 31, 37, 42, 56, 68]`, target `37`)
+
+Expected probe sequence: midpoints **`4 (24)` → `7 (42)` → `5 (31)` → `6 (37)`**, completing in **4 probes** (`7` total value comparisons: `4` equality + `3` ordering).
+
+<AlgorithmStepper algorithmId="binary-search" walkthroughId="interval-halving" />
+
+## 4. Live interactive trace
+
+<AlgorithmEmbed algorithmId="binary-search" preset="classic" mode="full" />
+
+## 5. Six search modes & boundary conventions
+
+| Mode | Interval convention | Condition when `a[mid] === target` | Return type | Worst time |
+| :--- | :--- | :--- | :--- | :--- |
+| **Standard** | `[low, high]` | `return mid` immediately | `index` or `-1` | $\Theta(\log n)$ |
+| **First occurrence** | `[low, high]` | `result = mid; high = mid - 1` | Leftmost `index` or `-1` | $\Theta(\log n)$ |
+| **Last occurrence** | `[low, high]` | `result = mid; low = mid + 1` | Rightmost `index` or `-1` | $\Theta(\log n)$ |
+| **All occurrences** | Phase 1 + Phase 2 `[low, high]` | Runs First then Last, collects `[first..last]` | `number[]` | $O(\log n + k)$ |
+| **Lower bound** | `[low, high)` (half-open) | `high = mid` (first element `>= target`) | `0 .. n` | $\Theta(\log n)$ |
+| **Upper bound** | `[low, high)` (half-open) | `low = mid + 1` (first element `> target`) | `0 .. n` | $\Theta(\log n)$ |
+
+### Lower bound, upper bound & duplicate counting
+
+Because **Lower Bound** returns the first index `>= target` and **Upper Bound** returns the first index `> target`, subtracting them yields exact duplicate multiplicity in $O(\log n)$ time:
+
+$$\text{count} = \text{upperBound}(\text{target}) - \text{lowerBound}(\text{target})$$
+
+Notice that when `target` exceeds every array element, both boundaries converge cleanly to `array.length` (`n`), representing the insertion slot **after** the final element (`a[n]` is never read).
+
+<LowerUpperBoundDocsExplorer />
+
+### Key trace checkpoints
+
+<ExecutionTraceTable algorithmId="binary-search" preset="classic" maxRows={14} />
+
+## 6. Correctness & termination proofs
+
+### Standard search correctness (`[low, high]`)
+
+- **Loop invariant:** *If `target` occurs anywhere in `A`, at least one matching index resides within `[low, high]`.*
+  - **Initialization:** `[0, n - 1]` spans the entire array (vacuously empty if `n = 0`).
+  - **Maintenance:** Since `A` is non-decreasing, if `A[mid] < target`, every element in `[low..mid]` is strictly smaller than `target`, preserving the invariant on `[mid + 1, high]`. Symmetrically, if `A[mid] > target`, every element in `[mid..high]` exceeds `target`, preserving it on `[low, mid - 1]`.
+  - **Termination:** Either `A[mid] === target` returns a valid match, or `low > high` leaves `[low, high]` empty, proving `target` is absent (`-1`).
+
+### Termination bound (`high - low + 1` & `high - low`)
+
+In inclusive mode, the active window length $W = \text{high} - \text{low} + 1$ drops strictly on every non-matching iteration because updates always move strictly past `mid` (`mid + 1` or `mid - 1`). In half-open mode (`low < high`), `mid < high` always holds since $\lfloor (\text{high} - \text{low})/2 \rfloor < \text{high} - \text{low}$ when $\text{high} - \text{low} \ge 1$, guaranteeing `high = mid` strictly shrinks $W = \text{high} - \text{low}$. Writing `low = mid` without adjustment would stall when `high - low === 1` (`mid === low`), causing an infinite loop.
+
+## 7. Mathematical complexity analysis
+
+- **Recurrence:** Each non-matching probe shrinks the window to at most $\lfloor n / 2 \rfloor$:
+
+$$T(n) = T(\lfloor n / 2 \rfloor) + \Theta(1) \implies T(n) = \Theta(\log n)$$
+
+- **Exact maximum midpoint probes ($n > 0$):**
+
+$$P_{\max}(n) = \lfloor \log_2 n \rfloor + 1$$
+
+- **Best case:** $\Theta(1)$ in **Standard** search when `a[mid] === target` on probe 1; $\Theta(\log n)$ in First, Last, Lower Bound, and Upper Bound because they always shrink to convergence.
+- **Auxiliary space:** **$\Theta(1)$** for all iterative implementations; **$\Theta(\log n)$** stack frames for single-branch recursive Standard search; **$\Theta(k)$** output storage when materializing all $k$ indices in **All** mode.
+- **Preprocessing transparency:** Verifying sortedness runs in $O(n)$ comparisons; sorting unsorted input upfront costs $\Omega(n \log n)$ comparisons.
+
+<BinarySearchComplexityDocsExplorer />
+
+### Empirical probe & comparison explorer
+
+<ComplexityExplorer algorithmId="binary-search" initialSize={16} maxSize={64} />
+
+## 8. Multi-language reference implementations
+
+```ts title="binary-search.ts"
+export function binarySearch(array: readonly number[], target: number): number {
+  let low = 0
+  let high = array.length - 1
+  while (low <= high) {
+    const mid = low + Math.floor((high - low) / 2)
+    if (array[mid] === target) return mid
+    if (array[mid]! < target) low = mid + 1
+    else high = mid - 1
+  }
+  return -1
+}
+```
+
+Select **TypeScript**, **Python**, **JavaScript**, **C**, **C++**, **Java**, or **Pseudocode** below (see the interactive Algorithm Lab to inspect synchronized source for each mode and recursive call frames):
+
+<SourceCodeTabs algorithmId="binary-search" initialLanguage="python" />
+
+## 9. Binary Search vs. Linear Search (identical input)
+
+<LinearVsBinaryDocsComparison />
+
+## 10. Common mistakes to avoid
+
+1. **Searching unsorted input:** Running Binary Search on `[8, 3, 12]` silently skips the half holding the key. Always validate or establish sortedness upfront.
+2. **Overflowing `(low + high) / 2`:** Use `low + Math.floor((high - low) / 2)` (or `low + (high - low) / 2` in integer-dividing languages).
+3. **Mixing `low < high` with `high = n - 1`:** Loop termination skips the final candidate `a[low]`. Inclusive `[0, n - 1]` pairs with `low <= high` (`low = mid + 1`, `high = mid - 1`); half-open `[0, n)` pairs with `low < high` (`low = mid + 1`, `high = mid`).
+4. **Assuming Standard Binary Search returns the first duplicate:** On `[2, 4, 4, 4, 7, 9, 12]`, Standard hits index `3` first instead of index `1`. Use **First Occurrence** or **Lower Bound** for leftmost ties.
+5. **Treating insertion index `n` as an element:** Lower and Upper Bound return `n` when all elements are `<= target` — check `idx < a.length && a[idx] === target` before indexing `a[idx]`.
+
+## 11. Limitations & when not to use it
+
+<AlgorithmLimitations algorithmId="binary-search" />
+
+## 12. Practice & knowledge check
+
+<KnowledgeCheck
+  questions={[
+    {
+      id: "bs-doc-q1",
+      prompt: "Which range update avoids an infinite loop in standard inclusive [low, high] Binary Search when a[mid] > target?",
+      options: [
+        "high = mid",
+        "high = mid - 1",
+        "low = mid",
+        "low = mid - 1"
+      ],
+      correctIndex: 1,
+      explanation: "Because mid has already been compared and ruled out under standard equality search, high must step strictly below mid to high = mid - 1."
+    },
+    {
+      id: "bs-doc-q2",
+      prompt: "For sorted array [2, 4, 4, 4, 7, 9, 12] and target = 5, what do standard search and lowerBound(5) return?",
+      options: [
+        "Standard: -1, Lower bound: 4",
+        "Standard: 4, Lower bound: 4",
+        "Standard: -1, Lower bound: 7",
+        "Standard: 3, Lower bound: 3"
+      ],
+      correctIndex: 0,
+      explanation: "5 is absent (standard returns -1), while the first element >= 5 is a[4] = 7, so lowerBound returns insertion index 4."
+    },
+    {
+      id: "bs-doc-q3",
+      prompt: "What is P_max(1024), the worst-case number of midpoint probes for standard Binary Search?",
+      options: ["10", "11", "32", "512"],
+      correctIndex: 1,
+      explanation: "P_max(n) = floor(log2(1024)) + 1 = 10 + 1 = 11 probes."
+    }
+  ]}
+/>
+
+## 13. Explore interactively
+
+<AlgorithmPlaygroundLink algorithmId="binary-search" />
+
+## Related reading
+
+<RelatedAlgorithms algorithmId="binary-search" />

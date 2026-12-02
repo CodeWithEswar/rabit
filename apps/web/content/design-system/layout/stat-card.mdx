@@ -1,0 +1,40 @@
+---
+title: "StatCard"
+description: "Display one measured value and its label with tabular numerals."
+---
+
+## Preview
+
+<ComponentPreview
+  group="layout"
+  name="stat-card"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.StatCard
+        label="Learning progress"
+        value="65%"
+        description="Example value"
+      />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `StatCard` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property      | Type        | Purpose                     |
+| ------------- | ----------- | --------------------------- |
+| `label`       | `string`    | Names the measurement.      |
+| `value`       | `ReactNode` | Displays the current value. |
+| `description` | `string`    | Adds supporting context.    |
+
+## Use cases
+
+Use with a real measurement and make the unit clear.

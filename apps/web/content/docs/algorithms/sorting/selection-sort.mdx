@@ -1,0 +1,188 @@
+---
+id: "cs.algorithms.sorting.selection-sort"
+title: "Selection Sort"
+description: "Unsorted-suffix scanning selecting the minimum candidate per pass to minimize array writes with fixed quadratic comparisons."
+algorithmId: selection-sort
+category: sorting
+subject: algorithms
+chapter: sorting
+status: published
+tags: ["Sorting", "Selection Sort", "In-Place", "Minimum Candidate", "Unstable"]
+prerequisites:
+  - "cs.algorithms.sorting.fundamentals"
+  - "cs.algorithms.sorting.stability"
+objectives:
+  - "Trace candidate minimum selection, sorted prefix extension, and one-swap commits"
+  - "Explain why sorted inputs still require n(n - 1) / 2 comparisons"
+  - "Demonstrate instability caused by long-distance swaps on [2A, 2B, 1]"
+related:
+  - "cs.algorithms.sorting.heap-sort"
+  - "cs.algorithms.sorting.bubble-sort"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Exercise 2.2-2: Selection Sort"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+  - title: "The Art of Computer Programming, Vol. 3: Sorting by Selection"
+    author: "Donald E. Knuth"
+    organization: "Addison-Wesley"
+---
+
+<AlgorithmHero algorithmId="selection-sort" />
+
+## What Selection Sort does & core intuition
+
+Selection Sort partitions an array into a growing **sorted prefix** `[0..i-1]` and an **unsorted suffix** `[i..n-1]`. On pass $i$, it initializes candidate index `minIndex = i`, scans every remaining element $j \in [i+1..n-1]$, updates `minIndex` whenever `a[j] < a[minIndex]`, and performs **at most one exchange** placing the suffix minimum into destination `i`.
+
+<LearningObjectives
+  objectives={[
+    "Distinguish Selection Sort's fixed O(n²) comparisons from its O(n) write bound",
+    "Understand why early termination is impossible without inspecting every suffix key",
+    "Verify why jumping across unsorted equal elements violates stability"
+  ]}
+/>
+
+**Real-world analogy:** Searching a messy bookshelf for the absolute shortest remaining volume, picking it up directly, and trading places with whatever book sits in the next open left-hand slot—making only one physical relocation per shelf position regardless of how scrambled the rest looks.
+
+## Working principle
+
+```mermaid title="Selection Sort candidate search and single swap"
+flowchart TD
+  Outer["For i = 0 to n - 2"] --> Init["minIndex = i"]
+  Init --> Scan["For j = i + 1 to n - 1"]
+  Scan --> Check{"Is a[j] smaller than a[minIndex]?"}
+  Check -->|Yes| Update["minIndex = j"] --> NextJ
+  Check -->|No| NextJ["Next j"]
+  NextJ --> DoneScan{"End of suffix?"}
+  DoneScan -->|No| Scan
+  DoneScan -->|Yes| SwapChk{"minIndex != i?"}
+  SwapChk -->|Yes| DoSwap["Swap a[i] and a[minIndex]"] --> Outer
+  SwapChk -->|No| Skip["Skip self-swap"] --> Outer
+```
+
+## Worked trace on `[64, 25, 12, 22, 11]`
+
+<AlgorithmArray
+  caption="Pass 1 scans indices [1..4] to find overall minimum 11 at index 4"
+  items={[
+    { value: 64, state: "active", pointer: "dest i = 0" },
+    { value: 25, state: "default" },
+    { value: 12, state: "comparing", pointer: "candidate" },
+    { value: 22, state: "default" },
+    { value: 11, state: "comparing", pointer: "min = 4" }
+  ]}
+/>
+
+1. **Pass 1 (`i = 0`):** Scans `25, 12, 22, 11` $\to$ `minIndex = 4` (`11`). Swaps `[0]` and `[4]` $\to$ `[11 | 25, 12, 22, 64]`.
+2. **Pass 2 (`i = 1`):** Scans `12, 22, 64` $\to$ `minIndex = 2` (`12`). Swaps `[1]` and `[2]` $\to$ `[11, 12 | 25, 22, 64]`.
+3. **Pass 3 (`i = 2`):** Scans `22, 64` $\to$ `minIndex = 3` (`22`). Swaps `[2]` and `[3]` $\to$ `[11, 12, 22 | 25, 64]`.
+4. **Pass 4 (`i = 3`):** Scans `64` $\to$ `minIndex = 3` (`25`), `minIndex === i`, skips swap. Final array `[11, 12, 22, 25, 64]`.
+
+## Interactive execution & guided walkthrough
+
+<AlgorithmStepper
+  algorithmId="selection-sort"
+  preset="classic"
+  walkthroughId="minimum-selection"
+/>
+
+<AlgorithmEmbed
+  algorithmId="selection-sort"
+  preset="classic"
+  mode="compact"
+/>
+
+<ExecutionTraceTable algorithmId="selection-sort" preset="classic" maxRows={10} />
+
+## Synchronized multi-language implementations
+
+<SourceCodeTabs
+  algorithmId="selection-sort"
+  languages={["pseudocode", "typescript", "javascript", "python", "c", "cpp", "java"]}
+/>
+
+<CodeWalkthrough algorithmId="selection-sort" />
+
+## Correctness invariants
+
+- **Initialization:** At $i = 0$, the sorted prefix `a[0..-1]` is empty and trivially ordered; every suffix element exceeds it.
+- **Maintenance:** Finding the global minimum across `a[i..n-1]` guarantees no suffix item is smaller than `a[minIndex]`, while everything in `a[0..i-1]` is already $\le$ `a[minIndex]`. Exchanging `a[i]` with `a[minIndex]` extends the sorted prefix to `[0..i]`.
+- **Termination:** After $i = n - 2$, `[0..n-2]` is sorted and `a[n-1]` is $\ge$ all prefix elements, so `a[0..n-1]` is sorted.
+
+## Complexity analysis & write minimization
+
+<ComplexityCard algorithmId="selection-sort" />
+
+<Details title="Why sorted input still requires quadratic comparisons">
+
+Even when the array starts `[1, 2, 3, 4, 5]`, pass $i$ cannot verify that `a[i]` is minimum without reading all $n - 1 - i$ remaining candidates, because an unseen minimum could reside at index $n - 1$. Hence comparisons are strictly fixed:
+
+$$
+\sum_{i=0}^{n-2} (n - 1 - i) = \frac{n(n-1)}{2} = \Theta(n^2) \quad (\text{best} = \text{average} = \text{worst})
+$$
+
+By contrast, swaps happen **at most once per outer pass** ($\le n - 1$ swaps, $\le 2(n - 1)$ writes). When flash/EEPROM storage writes cost vastly more than reads, Selection Sort writes far less than Bubble or Insertion Sort!
+
+</Details>
+
+<ComplexityExplorer algorithmId="selection-sort" initialSize={16} maxSize={64} />
+
+## Instability demonstration
+
+<StabilityDemo algorithmId="selection-sort" />
+
+On `[2A, 2B, 1]`, pass 1 finds `minIndex = 2` (`1`) and swaps index `0` (`2A`) directly with index `2`, leaping `2A` over `2B` to produce `[1, 2B, 2A]`—permanently reversing duplicate arrival order.
+
+## Common implementation mistakes
+
+```ts
+// INCORRECT: swapping eagerly inside the inner loop turns Selection Sort into O(n^2) writes
+for (let i = 0; i < a.length - 1; i++) {
+  for (let j = i + 1; j < a.length; j++) {
+    if (a[j] < a[i]) swap(a, i, j) // Bug: repeated writes per pass instead of tracking minIndex!
+  }
+}
+```
+
+Track `minIndex` inside the inner scan and execute a single exchange (`if (minIndex !== i)`) after the inner loop finishes.
+
+<MemoryDiagram
+  algorithmId="selection-sort"
+  blocks={[
+    { name: "Array a[0..n-1]", role: "In-place mutation", values: [11, 12, 22, 25, 64] },
+    { name: "Scalars", role: "O(1) working vars", values: ["i", "j", "minIndex", "temp"] }
+  ]}
+/>
+
+<AlgorithmLimitations algorithmId="selection-sort" />
+
+## Comparison, interview prep & practice
+
+<AlgorithmComparison algorithms={["selection-sort", "insertion-sort", "heap-sort"]} preset="nearly-sorted" />
+
+<RelatedAlgorithms algorithmId="selection-sort" />
+
+<Details title="Interview Q: How does Heap Sort fix Selection Sort's O(n²) bottleneck?">
+Both maintain a growing sorted region by selecting extremes one at a time. Selection Sort pays $\Theta(n)$ linear scan work per selection; Heap Sort organizes the unsorted prefix as a binary max-heap so extracting the maximum and repairing heap order takes $O(\log n)$ instead of $O(n)$, lowering total runtime from $\Theta(n^2)$ to $\Theta(n \log n)$.
+</Details>
+
+<PredictionChallenge
+  algorithmId="selection-sort"
+  sampleValues={[64, 25, 12, 22, 11]}
+  targetMetric="comparisons"
+/>
+
+<KnowledgeCheck
+  kind="numeric"
+  question="What is the maximum possible number of SWAPS performed by canonical Selection Sort on n = 10 distinct reversed elements?"
+  numericAnswer={9}
+  explanation="At most n - 1 = 9 outer passes execute at most 1 swap each (actually 5 swaps for exact reversal [10..1] because pairs mirror, bounded above by n - 1 = 9)."
+/>
+
+<References
+  items={[
+    { title: "Introduction to Algorithms (4th ed.)", author: "Cormen et al.", organization: "MIT Press" },
+    { title: "The Art of Computer Programming, Vol. 3", author: "Donald E. Knuth", organization: "Addison-Wesley" }
+  ]}
+/>
+
+<AlgorithmPlaygroundLink algorithmId="selection-sort" />

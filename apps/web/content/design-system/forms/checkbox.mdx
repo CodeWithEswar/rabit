@@ -1,0 +1,38 @@
+---
+title: "Checkbox"
+description: "Let the user turn an independent option on or off."
+---
+
+## Preview
+
+<ComponentPreview
+  group="forms"
+  name="checkbox"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <label className="ui-choice">
+        <UI.Checkbox defaultChecked /> Include examples
+      </label>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Checkbox` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property                   | Type                       | Purpose                            |
+| -------------------------- | -------------------------- | ---------------------------------- |
+| `checked / defaultChecked` | `boolean or indeterminate` | Sets the current or initial state. |
+| `onCheckedChange`          | `function`                 | Receives checkbox changes.         |
+| `disabled`                 | `boolean`                  | Disables the control.              |
+
+## Use cases
+
+Use checkboxes for independent choices and for selecting multiple rows.

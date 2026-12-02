@@ -1,0 +1,40 @@
+---
+title: "SearchInput"
+description: "Add a search icon and an optional keyboard hint to a native search field."
+---
+
+## Preview
+
+<ComponentPreview
+  group="forms"
+  name="search-input"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.SearchInput
+        aria-label="Search components"
+        placeholder="Search components"
+        shortcut="Ctrl K"
+      />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `SearchInput` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property      | Type       | Purpose                                                     |
+| ------------- | ---------- | ----------------------------------------------------------- |
+| `shortcut`    | `string`   | Shows a keyboard hint when the enclosing app implements it. |
+| `placeholder` | `string`   | Provides an example query.                                  |
+| `onChange`    | `function` | Receives searchable text.                                   |
+
+## Use cases
+
+Use for a query field. Announce any resulting changes in the results region.

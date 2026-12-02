@@ -1,0 +1,32 @@
+---
+title: Foundation Studio
+description: Try Rabit’s shared application systems with live theme and viewport controls.
+---
+
+## Use the studio
+
+Choose a category in the workspace to test a form, data table, file picker, or overlay. Use **Properties** to change the preview theme, typeface, density, and viewport. **Source** shows the imports and usage for the selected category.
+
+<Note title="Preview isolation">
+  Changes to the preview theme stay in the preview. Reviews and preferences are
+  stored in this browser.
+</Note>
+
+## Use cases
+
+- Validate a conditional form and reopen a saved review.
+- Search and paginate the real asset registry, or export selected rows.
+- Check focus restoration after nested dialogs and confirmation prompts.
+
+## Import the foundation
+
+```tsx title="form.tsx"
+import { BoundField, useRabitForm } from "@rabit/foundation/forms"
+import { Input } from "@rabit/ui"
+
+const form = useRabitForm(reviewSchema, { defaultValues })
+
+<BoundField form={form} name="title" label="Review title" required>
+  {(field, attributes) => <Input {...field} {...attributes} />}
+</BoundField>
+```

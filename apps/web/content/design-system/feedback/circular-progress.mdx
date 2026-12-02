@@ -1,0 +1,36 @@
+---
+title: "CircularProgress"
+description: "Show progress in a compact ring with a readable percentage."
+---
+
+## Preview
+
+<ComponentPreview
+  group="feedback"
+  name="circular-progress"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.CircularProgress label="Build completed" value={65} size={64} />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `CircularProgress` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property      | Type     | Purpose                               |
+| ------------- | -------- | ------------------------------------- |
+| `value / max` | `number` | Describes progress through the total. |
+| `label`       | `string` | Names the indicator.                  |
+| `size`        | `number` | Sets the ring diameter in pixels.     |
+
+## Use cases
+
+Use when a compact square is appropriate. Prefer a linear progress bar for a longer horizontal area.

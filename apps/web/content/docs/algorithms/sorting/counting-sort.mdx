@@ -1,0 +1,143 @@
+---
+id: "cs.algorithms.sorting.counting-sort"
+title: "Counting Sort"
+description: "Non-comparison integer sorting via minimum-offset value-to-index frequency histograms, prefix sums, and right-to-left stable placement."
+algorithmId: counting-sort
+category: sorting
+subject: algorithms
+chapter: sorting
+status: published
+tags: ["Sorting", "Counting Sort", "Non-Comparison", "Prefix Sum", "Stable"]
+prerequisites:
+  - "cs.algorithms.sorting.fundamentals"
+  - "cs.algorithms.sorting.stability"
+objectives:
+  - "Compute offset-indexed frequency counts across bounded integer domains [min..max]"
+  - "Build cumulative prefix sums to locate exact final end positions"
+  - "Prove why backward output traversal guarantees stable duplicate placement in Θ(n + k)"
+related:
+  - "cs.algorithms.sorting.radix-sort"
+  - "cs.algorithms.sorting.bucket-sort"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Section 8.2: Counting Sort"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+  - title: "Information Sorting in the Application of Electronic Digital Computers to Business Operations"
+    author: "Harold H. Seward"
+    organization: "MIT Master's Thesis, 1954"
+---
+
+<AlgorithmHero algorithmId="counting-sort" />
+
+## Breaking the $\Omega(n \log n)$ comparison lower bound
+
+Because general comparison sorts ask binary `a[i] <= a[j]` questions, they require at least $\Omega(n \log n)$ steps. When keys are **bounded integers**, **Counting Sort** skips pairwise key comparisons completely and routes each integer straight into a frequency bucket!
+
+1. **Range discovery & negative offset:** Scan inputs to find $\min$ and $\max$, then compute span:
+   $$
+   k = \max - \min + 1
+   $$
+   Mapping value $v$ to index `idx = v - min` seamlessly supports zero and negative integers inside `[min..max]`.
+2. **Frequency count:** Tally `count[v - min]++`.
+3. **Cumulative prefix sum:** Transform `count` into inclusive ending positions (`count[c] += count[c - 1]`). Now `count[v - min]` tells us how many items are $\le v$.
+4. **Right-to-left stable placement:** Scan input backward (`i = n - 1` down to `0`), place `a[i]` at `output[--count[a[i] - min]]`, and copy back.
+
+<LearningObjectives
+  objectives={[
+    "Map signed bounded integers cleanly via v - min indexing",
+    "Understand why right-to-left output scanning keeps duplicates stable",
+    "Diagnose when large key span k makes Counting Sort memory-prohibitive"
+  ]}
+/>
+
+## Worked trace on `[4, 2, 2, 8, 3, 3, 1]`
+
+<AlgorithmArray
+  caption="Sorted output of [4, 2, 2, 8, 3, 3, 1] placed stably via prefix sums (min = 1, max = 8, k = 8)"
+  items={[
+    { value: 1, state: "sorted" },
+    { value: 2, tag: "A", state: "sorted", pointer: "orig #1" },
+    { value: 2, tag: "B", state: "sorted", pointer: "orig #2" },
+    { value: 3, tag: "A", state: "sorted", pointer: "orig #4" },
+    { value: 3, tag: "B", state: "sorted", pointer: "orig #5" },
+    { value: 4, state: "sorted" },
+    { value: 8, state: "sorted" }
+  ]}
+/>
+
+- **Counts (`v - 1` for values `1..8`):** `[1, 2, 2, 1, 0, 0, 0, 1]`.
+- **Prefix sums:** `[1, 3, 5, 6, 6, 6, 6, 7]` $\to$ `1` ends at idx `0`, `2` occupies `[1..2]`, `3` occupies `[3..4]`, `4` at `[5]`, `8` at `[6]`.
+- Scanning backwards places the rightmost `3B` into slot `4`, then earlier `3A` into slot `3` (`--count[2]`), guaranteeing exact duplicate preservation!
+
+## Interactive execution & guided walkthrough
+
+<AlgorithmStepper
+  algorithmId="counting-sort"
+  preset="classic"
+  walkthroughId="counting-pipeline"
+/>
+
+<AlgorithmEmbed
+  algorithmId="counting-sort"
+  preset="classic"
+  mode="compact"
+/>
+
+<ExecutionTraceTable algorithmId="counting-sort" preset="classic" maxRows={12} />
+
+## Synchronized multi-language implementations
+
+<SourceCodeTabs
+  algorithmId="counting-sort"
+  languages={["pseudocode", "typescript", "javascript", "python", "c", "cpp", "java"]}
+/>
+
+<CodeWalkthrough algorithmId="counting-sort" />
+
+## Complexity, storage & rejection conditions
+
+<ComplexityCard algorithmId="counting-sort" />
+
+$$
+\text{Time} = \Theta(n + k), \qquad \text{Auxiliary space} = \Theta(n + k), \qquad k = \max(a) - \min(a) + 1
+$$
+
+Rabit explicitly validates domain invariants: non-integer values and sparse multi-million ranges (e.g. `[1, 1_000_000]` where `k >> DEFAULT_COUNTING_MAX_RANGE`) are **rejected cleanly** instead of exhausting RAM on mostly-zero `count` buffers!
+
+<MemoryDiagram
+  algorithmId="counting-sort"
+  blocks={[
+    { name: "count[0..k-1]", role: "Θ(k) frequency / prefix", values: [1, 3, 5, 6, 6, 6, 6, 7] },
+    { name: "output[0..n-1]", role: "Θ(n) stable buffer", values: [1, 2, 2, 3, 3, 4, 8] }
+  ]}
+/>
+
+<StabilityDemo algorithmId="counting-sort" />
+
+```ts
+// INCORRECT: ignoring negative offset or iterating left-to-right!
+for (let i = 0; i < a.length; i++) {
+  out[--count[a[i]]] = a[i] // Bug 1: crashes on negative a[i] without "- min"; Bug 2: forward loop reverses duplicates!
+}
+```
+
+<AlgorithmLimitations algorithmId="counting-sort" />
+
+<AlgorithmComparison algorithms={["counting-sort", "radix-sort", "merge-sort"]} preset="descending" />
+
+<RelatedAlgorithms algorithmId="counting-sort" />
+
+<PredictionChallenge
+  algorithmId="counting-sort"
+  sampleValues={[4, 2, 2, 8, 3, 3, 1]}
+  targetMetric="writes"
+/>
+
+<KnowledgeCheck
+  kind="numeric"
+  question="For array [-5, 0, 12, -2], what count-buffer length k = max - min + 1 does offset Counting Sort allocate?"
+  numericAnswer={18}
+  explanation="k = 12 - (-5) + 1 = 18 slots covering offsets [-5..12]."
+/>
+
+<AlgorithmPlaygroundLink algorithmId="counting-sort" />

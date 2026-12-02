@@ -1,0 +1,39 @@
+---
+title: "TechnicalMetadata"
+description: "Show related technical measurements or attributes in a compact list."
+---
+
+## Preview
+
+<ComponentPreview
+  group="developer"
+  name="technical-metadata"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.TechnicalMetadata
+        entries={[
+          { label: "Runtime", value: "Node.js 24" },
+          { label: "Language", value: "TypeScript" },
+        ]}
+      />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `TechnicalMetadata` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property  | Type                 | Purpose                              |
+| --------- | -------------------- | ------------------------------------ |
+| `entries` | `{ label; value }[]` | Provides explicit labels and values. |
+
+## Use cases
+
+Use near code or reference sections where readers need concise technical context.

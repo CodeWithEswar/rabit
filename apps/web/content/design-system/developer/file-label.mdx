@@ -1,0 +1,34 @@
+---
+title: "FileLabel"
+description: "Identify a technical block by its filename."
+---
+
+## Preview
+
+<ComponentPreview
+  group="developer"
+  name="file-label"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.FileLabel>packages/ui/src/index.ts</UI.FileLabel>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `FileLabel` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property   | Type        | Purpose                        |
+| ---------- | ----------- | ------------------------------ |
+| `children` | `ReactNode` | Supplies the filename or path. |
+
+## Use cases
+
+Use when the snippet represents a specific file.

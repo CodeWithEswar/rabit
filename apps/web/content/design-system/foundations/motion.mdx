@@ -1,0 +1,18 @@
+---
+title: "Motion"
+description: "Spring easing, panel movement, and reduced motion in Solid Bevel."
+---
+
+## Interaction
+
+- Buttons compress slightly on press and settle on release. Try the [Button preview](../actions/button).
+- Switch thumbs use the shared spring curve when changing position. Try the [Switch preview](../forms/switch).
+- Menus open toward their final position. Dialogs rise into place, while sheets and drawers enter from their edges. Try the [Dialog preview](../overlays/dialog).
+
+## Timing
+
+Use `--duration-fast` for hover and press feedback, `--duration-spring` with `--ease-spring` for movement that settles, and `--duration-exit` with `--ease-exit` for dismissal. Use opacity and transforms to keep surrounding content in place.
+
+## Reduced motion
+
+Honor the system’s reduced-motion setting. Controls change state immediately, and the same keyboard and focus behavior applies.

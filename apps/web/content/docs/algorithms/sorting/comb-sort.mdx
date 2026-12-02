@@ -1,0 +1,155 @@
+---
+id: "cs.algorithms.sorting.comb-sort"
+title: "Comb Sort"
+description: "Dynamic shrinking-gap exchange sort scaling Bubble Sort across variable comparison bridges via floor(gap / shrinkFactor) until mandatory gap-1 convergence."
+algorithmId: comb-sort
+category: sorting
+subject: algorithms
+chapter: sorting
+status: published
+tags: ["Sorting", "Comb Sort", "Shrink Factor", "Gap Reduction", "Unstable"]
+prerequisites:
+  - "cs.algorithms.sorting.bubble-sort"
+  - "cs.algorithms.sorting.shell-sort"
+objectives:
+  - "Apply dynamic gap reduction max(1, floor(gap / k)) with default shrink factor 1.3"
+  - "Understand why zero swaps at gap > 1 NEVER finishes sorting"
+  - "Distinguish conventional Comb Sort from Comb Sort 11 and from Shell Sort"
+related:
+  - "cs.algorithms.sorting.shell-sort"
+  - "cs.algorithms.sorting.cocktail-shaker-sort"
+references:
+  - title: "A fast, easy sort (Byte Magazine, Vol. 16, No. 4)"
+    author: "Stephen Lacey and Richard Box"
+    organization: "Byte Magazine, 1991"
+---
+
+<AlgorithmHero algorithmId="comb-sort" />
+
+## Eliminating Bubble Sort turtles with shrinking gaps
+
+Bubble Sort suffers because small trailing values ("turtles") advance left by at most `1` position per pass. **Comb Sort** (introduced by Dobosiewicz and popularized by Lacey & Box, 1991) replaces fixed distance `1` with a shrinking **gap**, initialized to `n` and updated before every forward sweep via:
+
+$$
+\text{gap}_{\text{next}} = \max\!\left(1,\; \left\lfloor \frac{\text{gap}}{k} \right\rfloor\right), \qquad k = 1.3 \text{ (conventional default)}
+$$
+
+During each sweep, indices $i$ and $i + \text{gap}$ are compared and exchanged whenever `a[i] > a[i + gap]`.
+
+<Callout tone="warning" title="Gap-1 convergence invariant">
+  Recording 0 swaps during a pass where gap &gt; 1 does NOT prove the array is sorted (elements can still be misordered inside distinct mod-gap chains!). Termination holds ONLY when `gap === 1` AND an entire pass records `swapped === false`.
+</Callout>
+
+<LearningObjectives
+  objectives={[
+    "Compute shrinking gap chains deterministically across factors 1.1..2.0",
+    "Distinguish conventional Comb Sort (pure floor(gap / k)) from Comb Sort 11",
+    "Contrast Comb Sort's single forward gapped exchange sweep against Shell Sort's backward gapped insertion shifts"
+  ]}
+/>
+
+## Conventional Comb Sort vs. Comb Sort 11 & Shell Sort
+
+- **Conventional Comb Sort (Canonical in Rabit):** Uses pure `max(1, floor(gap / shrinkFactor))` across user-configurable factors $[1.1, 2.0]$ (default $1.3$). For $n = 12$ and $k = 1.3$, executed gaps progress `[9 -> 6 -> 4 -> 3 -> 2 -> 1]`.
+- **Comb Sort 11 heuristic (distinct variant):** Special-cases gaps `9` or `10` to `11` because `11 -> 8 -> 6 -> 4 -> 3 -> 2 -> 1` historically reduced trailing gap-1 sweeps on randomized data. Rabit explicitly documents this separately and runs canonical conventional Comb Sort so every shrink factor obeys one clean mathematical rule.
+- **Comb Sort vs. Shell Sort:** Both compare elements distance $h$ apart, yet Comb Sort performs a **single forward exchange sweep** per gap (`i = 0..n - 1 - gap`), whereas Shell Sort executes full backward gapped insertion shifts across each subsequence.
+
+## Worked trace at `k = 1.3` on `[8, 3, 7, 1, 5, 6, 4, 2, 12, 9, 11, 10]`
+
+<AlgorithmArray
+  caption="Pass 1 sets gap = floor(12 / 1.3) = 9, comparing bridges [0] vs [9], [1] vs [10], [2] vs [11]"
+  items={[
+    { value: 8, state: "comparing", pointer: "i = 0" },
+    { value: 3, state: "default" },
+    { value: 7, state: "default" },
+    { value: 1, state: "default" },
+    { value: 5, state: "default" },
+    { value: 6, state: "default" },
+    { value: 4, state: "default" },
+    { value: 2, state: "default" },
+    { value: 12, state: "default" },
+    { value: 9, state: "comparing", pointer: "j = 9 (gap 9)" },
+    { value: 11, state: "default" },
+    { value: 10, state: "default" }
+  ]}
+/>
+
+1. **Gap = 9:** `8<=9`, `3<=11`, `7<=10` $\to$ `0` swaps, yet array remains heavily unsorted!
+2. **Gap = 6, 4, 3, 2:** Long-distance exchanges rapidly drag `1`, `2`, `3`, `4` leftward across 6- and 3-slot bridges.
+3. **Gap = 1 Pass 6 & Pass 7:** First gap-1 sweep resolves 3 remaining adjacent inversions; Pass 7 checks `11` pairs with `0` swaps and terminates!
+
+## Interactive execution & guided walkthrough
+
+<AlgorithmStepper
+  algorithmId="comb-sort"
+  preset="classic"
+  walkthroughId="gap-reduction"
+/>
+
+<AlgorithmEmbed
+  algorithmId="comb-sort"
+  preset="classic"
+  mode="compact"
+/>
+
+<ExecutionTraceTable algorithmId="comb-sort" preset="classic" maxRows={12} />
+
+## Synchronized multi-language implementations
+
+<SourceCodeTabs
+  algorithmId="comb-sort"
+  languages={["pseudocode", "typescript", "javascript", "python", "c", "cpp", "java"]}
+/>
+
+<CodeWalkthrough algorithmId="comb-sort" />
+
+## Complexity, non-adaptivity & instability
+
+<ComplexityCard algorithmId="comb-sort" />
+
+- **Why metadata marks `adaptive: false`:** Even on a completely sorted array, `while (gap > 1 || swapped)` forces all logarithmic gap reductions (`n -> ... -> 1`) totaling $\sum_{g} (n - g) = \Theta(n \log n)$ comparisons before reaching `gap === 1`.
+- **Worst-case upper bound:** Adversarial interleaving leaving unresolved disorder until `gap === 1` pushes total work to $O(n^2)$.
+
+<ComplexityExplorer algorithmId="comb-sort" initialSize={16} maxSize={64} />
+
+<StabilityDemo algorithmId="comb-sort" />
+
+```ts
+// INCORRECT: two fatal Comb Sort termination bugs
+while (gap > 1 && swapped) { // Bug 1: breaks loop immediately if ANY gap > 1 pass had 0 swaps!
+  gap = Math.floor(gap / k)  // Bug 2: missing Math.max(1, ...) allows gap === 0 infinite loop!
+}
+```
+
+<AlgorithmLimitations algorithmId="comb-sort" />
+
+<AlgorithmComparison algorithms={["comb-sort", "shell-sort", "cocktail-shaker-sort"]} preset="nearly-sorted" />
+
+<RelatedAlgorithms algorithmId="comb-sort" />
+
+<PredictionChallenge
+  algorithmId="comb-sort"
+  sampleValues={[8, 3, 7, 1, 5, 6, 4, 2, 12, 9, 11, 10]}
+  targetMetric="comparisons"
+/>
+
+<KnowledgeCheck
+  kind="single"
+  question="What is the stopping condition for Comb Sort's outer while loop?"
+  choices={[
+    "gap > 1 && swapped",
+    "!(gap > 1 || swapped) — i.e., gap === 1 AND swapped === false after the pass",
+    "swapped === false after any pass regardless of gap",
+    "gap === 0"
+  ]}
+  answer={1}
+  explanation="Zero swaps with gap > 1 never confirms adjacent order; termination requires gap == 1 coupled with zero swaps on that complete pass."
+/>
+
+<References
+  items={[
+    { title: "A fast, easy sort", author: "Stephen Lacey and Richard Box", organization: "Byte Magazine, 1991" }
+  ]}
+/>
+
+<AlgorithmPlaygroundLink algorithmId="comb-sort" />

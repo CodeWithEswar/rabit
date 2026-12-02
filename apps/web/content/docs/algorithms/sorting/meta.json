@@ -1,0 +1,32 @@
+{
+  "title": "Sorting",
+  "description": "Comparison, non-comparison, hybrid, and shrinking-gap sorting algorithms with interactive visualizers and proofs.",
+  "pagesIndex": "index",
+  "pages": [
+    "fundamentals",
+    "complexity-analysis",
+    "stability",
+    "---Exchange Sorting---",
+    "bubble-sort",
+    "cocktail-shaker-sort",
+    "comb-sort",
+    "---Selection Sorting---",
+    "selection-sort",
+    "heap-sort",
+    "---Insertion Sorting---",
+    "insertion-sort",
+    "shell-sort",
+    "---Divide and Conquer---",
+    "merge-sort",
+    "quick-sort",
+    "---Distribution Sorting---",
+    "counting-sort",
+    "radix-sort",
+    "bucket-sort",
+    "---",
+    "comparison-guide",
+    "choosing-an-algorithm",
+    "interview-questions",
+    "practice"
+  ]
+}

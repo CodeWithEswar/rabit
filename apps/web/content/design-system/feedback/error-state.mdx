@@ -1,0 +1,37 @@
+---
+title: "ErrorState"
+description: "Explain a major error with clear context and a recovery action."
+---
+
+## Preview
+
+<ComponentPreview
+  group="feedback"
+  name="error-state"
+  source={`import { ErrorState } from "@/components/feedback"
+
+export function Example() {
+  return (
+    <ErrorState
+      error="500"
+      action={{ label: "Return to Rabit", href: "/" }}
+    />
+  )
+}`}
+/>
+
+## Usage
+
+Import `ErrorState` from `@/components/feedback`. Select a code in **Preview** to see its artwork and message. Use `layout="full-page"` for a route boundary.
+
+## Properties
+
+| Property | Type                   | Purpose                                        |
+| -------- | ---------------------- | ---------------------------------------------- |
+| `error`  | `Error asset name`     | Selects the matching illustration and message. |
+| `layout` | `compact or full-page` | Controls scale and heading level.              |
+| `action` | `FeedbackAction`       | Adds a recovery action.                        |
+
+## Use cases
+
+Use for failed regions or routes. Connect the action to the actual retry behavior.

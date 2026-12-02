@@ -1,0 +1,77 @@
+---
+title: "TableRow"
+description: "Group cells within a table header or body."
+---
+
+## Preview
+
+<ComponentPreview
+  group="data-display"
+  name="table-row"
+  source={`import * as UI from "@rabit/ui"
+
+function ExampleTable({
+striped,
+stickyHeader,
+caption = "Example build results",
+}: {
+striped?: boolean
+stickyHeader?: boolean
+caption?: string
+}) {
+return (
+
+<UI.Table label={caption} striped={striped} stickyHeader={stickyHeader}>
+<UI.TableCaption>{caption}</UI.TableCaption>
+<UI.TableHeader>
+<UI.TableRow>
+<UI.TableCell header>Component</UI.TableCell>
+<UI.TableCell header>Result</UI.TableCell>
+<UI.TableCell header numeric>
+Tests
+</UI.TableCell>
+</UI.TableRow>
+</UI.TableHeader>
+<UI.TableBody>
+<UI.TableRow>
+<UI.TableCell header scope="row">
+Button
+</UI.TableCell>
+<UI.TableCell>Passed</UI.TableCell>
+<UI.TableCell numeric>8</UI.TableCell>
+</UI.TableRow>
+<UI.TableRow>
+<UI.TableCell header scope="row">
+Select
+</UI.TableCell>
+<UI.TableCell>Passed</UI.TableCell>
+<UI.TableCell numeric>12</UI.TableCell>
+</UI.TableRow>
+</UI.TableBody>
+</UI.Table>
+)
+}
+
+export function Example() {
+  return (
+    <>
+      <ExampleTable />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `TableRow` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property    | Type                 | Purpose                             |
+| ----------- | -------------------- | ----------------------------------- |
+| `children`  | `TableCell elements` | Supplies the cells in column order. |
+| `className` | `string`             | Adds local row styling.             |
+
+## Use cases
+
+Use a row for one record. Use a row header when the first cell identifies the record.

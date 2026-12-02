@@ -1,0 +1,37 @@
+---
+title: "KeyValue"
+description: "Pair one term with its value in a semantic description list."
+---
+
+## Preview
+
+<ComponentPreview
+  group="data-display"
+  name="key-value"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.DescriptionList>
+        <UI.KeyValue label="Runtime" value="Node.js 24" />
+      </UI.DescriptionList>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `KeyValue` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property        | Type        | Purpose                             |
+| --------------- | ----------- | ----------------------------------- |
+| `label / value` | `ReactNode` | Supplies a term and its definition. |
+| `className`     | `string`    | Adjusts row layout.                 |
+
+## Use cases
+
+Use under DescriptionList for technical attributes and configuration.

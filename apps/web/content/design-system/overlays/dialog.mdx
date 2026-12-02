@@ -1,0 +1,53 @@
+---
+title: "Dialog"
+description: "Present an interactive task in a focus-trapped modal surface."
+---
+
+## Preview
+
+<ComponentPreview
+  group="overlays"
+  name="dialog"
+  source={`"use client"
+
+import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Dialog
+        title="Rename draft"
+        description="Give this example draft a short name."
+        trigger={<UI.Button variant="outline">Rename draft</UI.Button>}
+      >
+        <UI.Stack>
+          <UI.Input aria-label="Draft name" defaultValue="Rabit UI" />
+          <UI.DialogClose asChild>
+            <UI.Button onClick={() => UI.toast.success("Draft renamed")}>
+              Save changes
+            </UI.Button>
+          </UI.DialogClose>
+        </UI.Stack>
+      </UI.Dialog>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Dialog` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property             | Type           | Purpose                                     |
+| -------------------- | -------------- | ------------------------------------------- |
+| `title`              | `ReactNode`    | Provides the accessible dialog name.        |
+| `description`        | `ReactNode`    | Explains the task.                          |
+| `trigger`            | `ReactElement` | Opens the dialog using a focusable control. |
+| `open / defaultOpen` | `boolean`      | Sets the current or initial visibility.     |
+| `onOpenChange`       | `function`     | Receives opening and dismissal.             |
+
+## Use cases
+
+Use for a bounded task. Give keyboard users a visible exit and return focus to the opener.

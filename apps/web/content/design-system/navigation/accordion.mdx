@@ -1,0 +1,50 @@
+---
+title: "Accordion"
+description: "Reveal related sections with keyboard-accessible disclosure controls."
+---
+
+## Preview
+
+<ComponentPreview
+  group="navigation"
+  name="accordion"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Accordion
+        defaultValue="keyboard"
+        items={[
+          {
+            value: "keyboard",
+            title: "Keyboard",
+            content: "Use Arrow keys to move between headers.",
+          },
+          {
+            value: "focus",
+            title: "Focus",
+            content: "Each header is a native button.",
+          },
+        ]}
+      />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Accordion` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property               | Type               | Purpose                                      |
+| ---------------------- | ------------------ | -------------------------------------------- |
+| `items`                | `Accordion item[]` | Supplies unique values, titles, and content. |
+| `value / defaultValue` | `string`           | Sets the expanded section.                   |
+| `onValueChange`        | `function`         | Receives expansion changes.                  |
+
+## Use cases
+
+Use for related information that can be scanned by title before expansion.

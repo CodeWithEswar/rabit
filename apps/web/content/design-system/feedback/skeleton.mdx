@@ -1,0 +1,40 @@
+---
+title: "Skeleton"
+description: "Reserve the approximate layout while nearby content loads."
+---
+
+## Preview
+
+<ComponentPreview
+  group="feedback"
+  name="skeleton"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Stack aria-busy="true">
+        <UI.Skeleton style={{ width: "48%" }} />
+        <UI.Skeleton style={{ width: "100%" }} />
+        <UI.Skeleton style={{ width: "76%" }} />
+        <span className="sr-only">Loading example</span>
+      </UI.Stack>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Skeleton` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property            | Type         | Purpose                                            |
+| ------------------- | ------------ | -------------------------------------------------- |
+| `style / className` | `CSS values` | Match the expected geometry.                       |
+| `aria-hidden`       | `automatic`  | Keeps placeholder shapes out of the reading order. |
+
+## Use cases
+
+Keep skeletons close to final dimensions and name the loading region separately.

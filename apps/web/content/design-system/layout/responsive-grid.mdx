@@ -1,0 +1,39 @@
+---
+title: "ResponsiveGrid"
+description: "Fit columns to their available container width."
+---
+
+## Preview
+
+<ComponentPreview
+  group="layout"
+  name="responsive-grid"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.ResponsiveGrid minimum={140} gap={12}>
+        <UI.Panel>Canvas</UI.Panel>
+        <UI.Panel>Surface</UI.Panel>
+        <UI.Panel>Elevated</UI.Panel>
+      </UI.ResponsiveGrid>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `ResponsiveGrid` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property  | Type                  | Purpose                                            |
+| --------- | --------------------- | -------------------------------------------------- |
+| `minimum` | `number`              | Sets the preferred minimum column width in pixels. |
+| `gap`     | `Spacing scale value` | Sets the space between cells.                      |
+
+## Use cases
+
+Use for content collections that should respond to their container.

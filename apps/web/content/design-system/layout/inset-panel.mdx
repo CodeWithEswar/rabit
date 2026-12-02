@@ -1,0 +1,37 @@
+---
+title: "InsetPanel"
+description: "Set helper details apart with a recessed surface."
+---
+
+## Preview
+
+<ComponentPreview
+  group="layout"
+  name="inset-panel"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.InsetPanel>
+        Derived settings follow the workspace default.
+      </UI.InsetPanel>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `InsetPanel` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property    | Type        | Purpose                 |
+| ----------- | ----------- | ----------------------- |
+| `children`  | `ReactNode` | Provides inset content. |
+| `className` | `string`    | Adds layout classes.    |
+
+## Use cases
+
+Use for nested configuration details or secondary information.

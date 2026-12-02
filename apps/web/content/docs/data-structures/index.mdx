@@ -1,0 +1,78 @@
+---
+id: "cs.data-structures.overview"
+title: "Data Structures"
+description: "Organize and access memory efficiently across contiguous arrays, stacks, hierarchical trees, and connected graphs."
+subject: "data-structures"
+difficulty: "beginner"
+status: "published"
+tags: ["Data Structures", "Memory Layout", "Complexity"]
+objectives:
+  - "Relate logical access patterns to physical memory layout"
+  - "Compare contiguous arrays against pointer-linked structures"
+  - "Choose stacks, trees, or graphs based on operation invariants"
+related:
+  - "/docs/algorithms"
+  - "/docs/algorithms/complexity/asymptotic-notation"
+references:
+  - title: "Introduction to Algorithms (4th ed.)"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+## Why representation shapes performance
+
+Every algorithm reads and updates data under structural rules. Choosing a data structure sets a concrete cost profile for indexing, insertion, deletion, and memory locality. A contiguous array enables constant-time indexed reads because element addresses compute in arithmetic directly, whereas trees and graphs trade extra pointer storage for hierarchical organization or arbitrary edge relationships.
+
+```mermaid title="Core data structure progression"
+flowchart LR
+  Array[Arrays — Contiguous O(1) index] --> Stack[Stacks — LIFO discipline]
+  Array --> Tree[Trees — Hierarchical parent-child]
+  Tree --> Graph[Graphs — General vertices and edges]
+```
+
+## Core topics in this collection
+
+- **[Arrays](/docs/data-structures/arrays/introduction)** — Contiguous indexed memory, stride arithmetic, and amortized dynamic resizing.
+- **[Stacks](/docs/data-structures/stacks/introduction)** — Last-in, first-out (LIFO) discipline, call frames, and delimiter verification.
+- **[Trees](/docs/data-structures/trees/introduction)** — Rooted acyclic hierarchies, binary search properties, and depth traversals.
+- **[Graphs](/docs/data-structures/graphs/introduction)** — Vertices, directed/undirected edges, adjacency lists vs. matrices, and traversal orders.
+
+## Choosing between structures
+
+<ComplexityTable
+  title="Fundamental structure costs"
+  rows={[
+    {
+      algorithm: "Dynamic Array (end push)",
+      best: "O(1)",
+      average: "O(1)*",
+      worst: "O(n)",
+      space: "O(n)",
+      notes: "O(1) amortized append; indexed read is O(1) worst-case",
+    },
+    {
+      algorithm: "Array-backed Stack",
+      best: "O(1)",
+      average: "O(1)",
+      worst: "O(1)",
+      space: "O(n)",
+      notes: "Worst-case O(1) when fixed-capacity or amortized on resize",
+    },
+    {
+      algorithm: "Balanced Search Tree",
+      best: "O(1)",
+      average: "O(log n)",
+      worst: "O(log n)",
+      space: "O(n)",
+      notes: "Preserves sorted order dynamically",
+    },
+    {
+      algorithm: "Adjacency List Graph (DFS/BFS)",
+      best: "O(V + E)",
+      average: "O(V + E)",
+      worst: "O(V + E)",
+      space: "O(V + E)",
+      notes: "Linear in vertex and edge count",
+    },
+  ]}
+/>

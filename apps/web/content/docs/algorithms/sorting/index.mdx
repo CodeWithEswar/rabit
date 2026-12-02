@@ -1,0 +1,91 @@
+---
+id: "cs.algorithms.sorting.index"
+title: "Sorting Algorithms Overview"
+description: "Taxonomy, invariants, stability, memory trade-offs, and interactive syllabus across all twelve sorting algorithms in Rabit."
+subject: "algorithms"
+chapter: "sorting"
+difficulty: "beginner"
+status: "published"
+tags: ["Algorithms", "Sorting", "Overview", "Roadmap"]
+prerequisites:
+  - "cs.algorithms.complexity.asymptotic-notation"
+  - "cs.data-structures.arrays.introduction"
+objectives:
+  - "Classify sorting algorithms by comparison model, stability, adaptivity, and storage"
+  - "Understand why general comparison sorting requires Omega(n log n) comparisons"
+  - "Navigate the twelve canonical sorting chapters and interactive labs"
+related:
+  - "cs.algorithms.sorting.fundamentals"
+  - "cs.algorithms.sorting.comparison-guide"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Sorting and Order Statistics"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+  - title: "The Art of Computer Programming, Vol. 3: Sorting and Searching"
+    author: "Donald E. Knuth"
+    organization: "Addison-Wesley"
+---
+
+## What sorting means & why ordering matters
+
+Sorting transforms an unordered collection of $n$ records into a monotonic sequence where consecutive keys obey $a[0] \le a[1] \le \dots \le a[n-1]$ (non-decreasing ascending order) or $a[0] \ge a[1] \ge \dots \ge a[n-1]$ (descending order). Once sorted, lookup accelerates from $O(n)$ sequential scanning to $O(\log n)$ binary search, duplicate detection simplifies to adjacent comparison, and interval merging runs in linear time.
+
+<LearningObjectives
+  objectives={[
+    "Distinguish comparison-based sorting from integer/distribution models",
+    "Reason cleanly about stability, in-place mutation, and adaptive execution",
+    "Compare internal RAM sorting with external sorting assumptions",
+    "Choose the right textbook building block across real constraints"
+  ]}
+/>
+
+## Sorting taxonomy
+
+```mermaid title="Classification of twelve sorting algorithms"
+flowchart TD
+  Root[Sorting Algorithms] --> Cmp[Comparison-Based]
+  Root --> NonCmp[Non-Comparison / Hybrid]
+  Cmp --> Quad["Exchange & Quadratic Baselines"]
+  Cmp --> Gap["Gapped & Bidirectional"]
+  Cmp --> NLogN["O(n log n) Divide & Heap"]
+  Quad --> B["Bubble · Selection · Insertion"]
+  Gap --> G["Shell · Cocktail Shaker · Comb"]
+  NLogN --> D["Merge Sort · Quick Sort · Heap Sort"]
+  NonCmp --> L["Counting Sort · Radix Sort · Bucket Sort"]
+```
+
+- **Comparison-based vs. non-comparison:** Comparison sorts inspect only relative key ordering (`<`, `>`, `<=`) and are bound by the $\Omega(n \log n)$ comparison decision-tree lower bound. Non-comparison sorts (Counting, Radix) leverage integer structure or positional digits; Bucket Sort blends uniform range distribution with local comparisons.
+- **Stable vs. unstable:** Stable sorts preserve the relative arrival order of equal keys (`4A` stays before `4B`); non-adjacent exchanges (Selection, Quick, Heap, Shell, Comb) can invert ties.
+- **In-place vs. out-of-place:** In-place kernels permute elements using $O(1)$ scalars (or $O(\log n)$ recursion frames), whereas Merge, Counting, Radix, and Bucket Sort allocate proportional $O(n)$ or $O(n + k)$ buffers.
+- **Adaptive vs. non-adaptive:** Adaptive implementations (Insertion Sort, Optimized Bubble, Cocktail Shaker Sort, Shell Sort) perform noticeably less work when input is nearly sorted.
+- **Internal vs. external sorting:** All twelve labs here run internal sorting inside main memory where random index access is $O(1)$. Datasets exceeding RAM require external $k$-way Merge Sort over disk blocks.
+
+## Complete sorting directory
+
+All twelve chapters below render directly from Rabit's production `@rabit/algorithm-engine` registry:
+
+<SortingDirectory />
+
+## Recommended sorting study sequence
+
+1. Build mental models with [Sorting Fundamentals](/docs/algorithms/sorting/fundamentals), [Complexity Analysis](/docs/algorithms/sorting/complexity-analysis), and [Stability](/docs/algorithms/sorting/stability).
+2. Master quadratic baselines and invariants: [Bubble Sort](/docs/algorithms/sorting/bubble-sort), [Selection Sort](/docs/algorithms/sorting/selection-sort), and [Insertion Sort](/docs/algorithms/sorting/insertion-sort).
+3. Step up to gapped & bidirectional refinements: [Shell Sort](/docs/algorithms/sorting/shell-sort), [Cocktail Shaker Sort](/docs/algorithms/sorting/cocktail-shaker-sort), and [Comb Sort](/docs/algorithms/sorting/comb-sort).
+4. Master scalable comparison algorithms: [Merge Sort](/docs/algorithms/sorting/merge-sort), [Quick Sort](/docs/algorithms/sorting/quick-sort), and [Heap Sort](/docs/algorithms/sorting/heap-sort).
+5. Break the comparison barrier using structure: [Counting Sort](/docs/algorithms/sorting/counting-sort), [Radix Sort](/docs/algorithms/sorting/radix-sort), and [Bucket Sort](/docs/algorithms/sorting/bucket-sort).
+6. Synthesize decisions with the [Comparison Guide](/docs/algorithms/sorting/comparison-guide), [Choosing an Algorithm](/docs/algorithms/sorting/choosing-an-algorithm), [Interview Questions](/docs/algorithms/sorting/interview-questions), and [Practice](/docs/algorithms/sorting/practice).
+
+<References
+  items={[
+    {
+      title: "Introduction to Algorithms (4th ed.)",
+      author: "Thomas H. Cormen, Charles E. Leiserson, Ronald L. Rivest, Clifford Stein",
+      organization: "MIT Press",
+    },
+    {
+      title: "Algorithms (4th ed.)",
+      author: "Robert Sedgewick and Kevin Wayne",
+      organization: "Addison-Wesley",
+    },
+  ]}
+/>

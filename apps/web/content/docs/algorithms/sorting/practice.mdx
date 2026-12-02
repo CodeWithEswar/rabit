@@ -1,0 +1,108 @@
+---
+id: "cs.algorithms.sorting.practice"
+title: "Sorting Practice & Drills"
+description: "Conceptual drills, metric prediction challenges, trace debugging, and invariant verification exercises across all twelve sorting algorithms."
+subject: "algorithms"
+chapter: "sorting"
+difficulty: "intermediate"
+status: "published"
+tags: ["Sorting", "Practice", "Exercises", "Challenges"]
+prerequisites:
+  - "cs.algorithms.sorting.fundamentals"
+  - "cs.algorithms.sorting.comparison-guide"
+objectives:
+  - "Predict exact comparison, swap, shift, and write counts on deterministic inputs"
+  - "Diagnose stability preservation, gap reductions, and recurrence bounds"
+  - "Translate conceptual sorting traces directly into clean TypeScript implementations"
+related:
+  - "cs.algorithms.sorting.interview-questions"
+  - "cs.algorithms.sorting.choosing-an-algorithm"
+references:
+  - title: "Algorithms (4th ed.) — Chapter 2 Exercises"
+    author: "Robert Sedgewick and Kevin Wayne"
+    organization: "Addison-Wesley"
+---
+
+<Callout tone="information" title="Conceptual & deterministic verification mode">
+  Predictions below evaluate deterministically against `@rabit/algorithm-engine`'s canonical TypeScript trace execution. Use the open Algorithm Labs to step through any unexpected count interactively!
+</Callout>
+
+## Drill 1 — Operation counting predictions
+
+<PredictionChallenge
+  algorithmId="bubble-sort"
+  sampleValues={[5, 1, 4, 2, 8]}
+  prompt="Optimized Bubble Sort on [5, 1, 4, 2, 8]: how many swaps execute before early termination?"
+  targetMetric="swaps"
+/>
+
+<PredictionChallenge
+  algorithmId="insertion-sort"
+  sampleValues={[5, 2, 4, 6, 1, 3]}
+  prompt="Insertion Sort on [5, 2, 4, 6, 1, 3]: how many rightward element shifts execute across all passes?"
+  targetMetric="shifts"
+/>
+
+<PredictionChallenge
+  algorithmId="comb-sort"
+  sampleValues={[8, 3, 7, 1, 5, 6, 4, 2, 12, 9, 11, 10]}
+  prompt="Canonical Comb Sort (shrinkFactor = 1.3) on [8, 3, 7, 1, 5, 6, 4, 2, 12, 9, 11, 10]: total comparisons?"
+  targetMetric="comparisons"
+/>
+
+## Drill 2 — Mathematical bounds & stability identification
+
+<KnowledgeCheck
+  kind="numeric"
+  question="In Comb Sort starting with gap = 25 and shrinkFactor = 1.3, what is the next integer gap computed via max(1, floor(25 / 1.3))?"
+  numericAnswer={19}
+  explanation="25 / 1.3 = 19.2307... -> Math.floor gives 19."
+/>
+
+<KnowledgeCheck
+  kind="multi"
+  question="Select ALL algorithms that guarantee O(n log n) worst-case time REGARDLESS of adversarial comparison input ordering:"
+  choices={[
+    "Merge Sort",
+    "Quick Sort (last-element pivot)",
+    "Heap Sort",
+    "Comb Sort (shrinkFactor = 1.3)"
+  ]}
+  answers={[0, 2]}
+  explanation="Merge Sort and Heap Sort guarantee O(n log n) worst-case runtime, whereas Quick Sort (fixed pivot) and Comb Sort admit O(n^2) adversarial inputs."
+/>
+
+## Drill 3 — Reference implementation & debugging exercises
+
+<Details title="Exercise A: Fix stable Counting Sort negative-offset bug (Conceptual Reference Solution)">
+
+**Buggy snippet (crashes or corrupts negative keys):**
+```ts
+for (const x of a) count[x]++
+for (let i = 0; i < a.length; i++) out[--count[a[i]]] = a[i]
+```
+
+**Corrected canonical implementation:**
+```ts
+const min = Math.min(...a)
+const max = Math.max(...a)
+const count = new Array(max - min + 1).fill(0)
+for (const x of a) count[x - min]++
+for (let c = 1; c < count.length; c++) count[c] += count[c - 1]
+for (let i = a.length - 1; i >= 0; i--) {
+  const x = a[i]!
+  out[--count[x - min]] = x
+}
+```
+Subtracting `min` shifts arbitrary `[min..max]` signed keys cleanly onto zero-based indices `[0..k-1]`, while scanning `i` downward preserves relative tie order.
+
+</Details>
+
+<Details title="Exercise B: Launch full interactive workspace challenge suites">
+Each individual Algorithm Lab includes an interactive **Practice & Compare** tab with live state prediction, partitioning/gap calculators, and head-to-head comparisons:
+
+- [Bubble Sort Lab](/algorithms/sorting/bubble-sort) · [Selection Sort Lab](/algorithms/sorting/selection-sort) · [Insertion Sort Lab](/algorithms/sorting/insertion-sort)
+- [Merge Sort Lab](/algorithms/sorting/merge-sort) · [Quick Sort Lab](/algorithms/sorting/quick-sort) · [Heap Sort Lab](/algorithms/sorting/heap-sort)
+- [Counting Sort Lab](/algorithms/sorting/counting-sort) · [Radix Sort Lab](/algorithms/sorting/radix-sort) · [Bucket Sort Lab](/algorithms/sorting/bucket-sort)
+- [Shell Sort Lab](/algorithms/sorting/shell-sort) · [Cocktail Shaker Sort Lab](/algorithms/sorting/cocktail-shaker-sort) · [Comb Sort Lab](/algorithms/sorting/comb-sort)
+</Details>

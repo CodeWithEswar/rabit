@@ -1,0 +1,40 @@
+---
+title: "NavigationGroup"
+description: "Group related navigation links under one visible label."
+---
+
+## Preview
+
+<ComponentPreview
+  group="navigation"
+  name="navigation-group"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.NavigationGroup label="Reference">
+        <UI.NavigationItem href="/design-system">Overview</UI.NavigationItem>
+        <UI.NavigationItem href="/design-system/forms/select">
+          Select
+        </UI.NavigationItem>
+      </UI.NavigationGroup>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `NavigationGroup` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property   | Type        | Purpose                     |
+| ---------- | ----------- | --------------------------- |
+| `label`    | `string`    | Names the navigation group. |
+| `children` | `ReactNode` | Provides its links.         |
+
+## Use cases
+
+Use when navigation contains more than one set of destinations.

@@ -1,0 +1,53 @@
+---
+title: "TreeView"
+description: "Explore a simple hierarchy through nested native disclosures and links."
+---
+
+## Preview
+
+<ComponentPreview
+  group="navigation"
+  name="tree-view"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.TreeView
+        label="Example project files"
+        defaultExpanded={["src"]}
+        items={[
+          {
+            id: "src",
+            label: "src",
+            children: [
+              { id: "app", label: "app.tsx" },
+              {
+                id: "ui",
+                label: "components",
+                children: [{ id: "button", label: "button.tsx" }],
+              },
+            ],
+          },
+        ]}
+      />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `TreeView` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property          | Type         | Purpose                                                 |
+| ----------------- | ------------ | ------------------------------------------------------- |
+| `items`           | `TreeNode[]` | Defines a hierarchy with stable ids and optional links. |
+| `label`           | `string`     | Names the hierarchy.                                    |
+| `defaultExpanded` | `string[]`   | Lists initially expanded folders.                       |
+
+## Use cases
+
+Use for folder-like structures. Tab to a disclosure and activate it with Enter or Space.

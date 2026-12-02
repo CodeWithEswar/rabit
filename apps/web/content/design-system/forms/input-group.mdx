@@ -1,0 +1,45 @@
+---
+title: "InputGroup"
+description: "Keep an input and its supporting icon or unit in one keyboard-focusable control."
+---
+
+## Preview
+
+<ComponentPreview
+  group="forms"
+  name="input-group"
+  source={`import * as UI from "@rabit/ui"
+import { Icon } from "@rabit/ui/icons"
+
+export function Example() {
+  return (
+    <>
+      <UI.InputGroup
+        leading={<Icon name="code" size={16} />}
+        trailing={<UI.InlineCode>ms</UI.InlineCode>}
+      >
+        <UI.NumberInput
+          aria-label="Timeout in milliseconds"
+          defaultValue={500}
+          min={0}
+        />
+      </UI.InputGroup>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `InputGroup` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property             | Type        | Purpose                                      |
+| -------------------- | ----------- | -------------------------------------------- |
+| `leading / trailing` | `ReactNode` | Adds context or an action next to the input. |
+| `children`           | `ReactNode` | Renders the actual input.                    |
+
+## Use cases
+
+Use for units or a field-specific action such as password visibility.

@@ -1,0 +1,36 @@
+---
+title: "Avatar"
+description: "Display a trusted avatar source with a named initials fallback."
+---
+
+## Preview
+
+<ComponentPreview
+  group="data-display"
+  name="avatar"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Avatar name="Alex Chen" size={48} />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Avatar` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property | Type                 | Purpose                                |
+| -------- | -------------------- | -------------------------------------- |
+| `name`   | `string`             | Names the person and derives initials. |
+| `src`    | `string`             | Supplies a trusted avatar asset.       |
+| `size`   | `24, 32, 40, 48, 64` | Sets diameter in pixels.               |
+
+## Use cases
+
+Use for identity. Pass a trusted locally generated source when available.

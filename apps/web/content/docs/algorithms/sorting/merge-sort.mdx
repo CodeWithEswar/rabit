@@ -1,0 +1,194 @@
+---
+id: "cs.algorithms.sorting.merge-sort"
+title: "Merge Sort"
+description: "Divide-and-conquer sorting splitting half-open intervals recursively and merging sorted halves stably with deterministic O(n log n) worst-case runtime."
+algorithmId: merge-sort
+category: sorting
+subject: algorithms
+chapter: sorting
+status: published
+tags: ["Sorting", "Merge Sort", "Divide and Conquer", "Recursion", "Stable"]
+prerequisites:
+  - "cs.algorithms.sorting.fundamentals"
+  - "cs.algorithms.sorting.complexity-analysis"
+objectives:
+  - "Trace half-open interval splitting [lo, hi) and overflow-safe midpoint calculation"
+  - "Distinguish Merge Sort's Θ(n) temporary merge buffer from its O(log n) recursion stack"
+  - "Prove worst-case Θ(n log n) complexity and left-first tie stability"
+related:
+  - "cs.algorithms.sorting.quick-sort"
+  - "cs.algorithms.sorting.heap-sort"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Section 2.3: Designing Algorithms (Merge Sort)"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+  - title: "The Art of Computer Programming, Vol. 3: Sorting by Merging"
+    author: "Donald E. Knuth"
+    organization: "Addison-Wesley"
+---
+
+<AlgorithmHero algorithmId="merge-sort" />
+
+## Recursive decomposition & stable merging
+
+Merge Sort follows the classical **divide-and-conquer** paradigm over half-open array intervals `[lo, hi)`:
+1. **Base case:** When `hi - lo <= 1`, a slice of length $0$ or $1$ is already sorted.
+2. **Divide:** Compute midpoint `mid = lo + Math.floor((hi - lo) / 2)` and recursively sort `[lo, mid)` and `[mid, hi)`.
+3. **Combine (Merge):** Copy sorted subranges `[lo, mid)` and `[mid, hi)` into temporary buffers and write back elements in sorted order—choosing the left buffer on equal keys (`left[i] <= right[j]`) to guarantee **stability**.
+
+<LearningObjectives
+  objectives={[
+    "Decompose any array cleanly across half-open [lo, hi) recursion frames",
+    "Understand why left[i] <= right[j] tie handling preserves duplicate identities",
+    "Expand T(n) = 2T(n/2) + Θ(n) across log₂(n) recursion levels"
+  ]}
+/>
+
+## Recursion tree & worked example `[38, 27, 43, 3, 9, 82, 10, 15]`
+
+<AlgorithmTree
+  title="Merge Sort top-down decomposition on [38, 27, 43, 3, 9, 82, 10, 15]"
+  root={{
+    id: "r",
+    label: "[0, 8) → 8 items",
+    sublabel: "38,27,43,3,9,82,10,15",
+    active: true,
+    children: [
+      {
+        id: "l",
+        label: "[0, 4) → 4 items",
+        sublabel: "38, 27, 43, 3",
+        children: [
+          { id: "ll", label: "[0, 2): 38, 27", sublabel: "merge → 27, 38" },
+          { id: "lr", label: "[2, 4): 43, 3", sublabel: "merge → 3, 43" }
+        ]
+      },
+      {
+        id: "r2",
+        label: "[4, 8) → 4 items",
+        sublabel: "9, 82, 10, 15",
+        children: [
+          { id: "rl", label: "[4, 6): 9, 82", sublabel: "merge → 9, 82" },
+          { id: "rr", label: "[6, 8): 10, 15", sublabel: "merge → 10, 15" }
+        ]
+      }
+    ]
+  }}
+/>
+
+1. `[38, 27]` splits to singletons `[38]` and `[27]` and merges to `[27, 38]`. `[43, 3]` merges to `[3, 43]`.
+2. Merging `[27, 38]` with `[3, 43]` places `3`, `27`, `38`, `43` $\to$ `[3, 27, 38, 43]`.
+3. Similarly `[9, 82]` and `[10, 15]` merge into `[9, 10, 15, 82]`.
+4. Root merge scans both sorted halves linearly into `[3, 9, 10, 15, 27, 38, 43, 82]`.
+
+## Interactive execution & guided walkthrough
+
+<AlgorithmStepper
+  algorithmId="merge-sort"
+  preset="classic"
+  walkthroughId="divide-and-merge"
+/>
+
+<AlgorithmEmbed
+  algorithmId="merge-sort"
+  preset="classic"
+  mode="compact"
+/>
+
+<ExecutionTraceTable algorithmId="merge-sort" preset="classic" maxRows={10} />
+
+## Synchronized multi-language implementations
+
+<SourceCodeTabs
+  algorithmId="merge-sort"
+  languages={["pseudocode", "typescript", "javascript", "python", "c", "cpp", "java"]}
+/>
+
+<CodeWalkthrough algorithmId="merge-sort" />
+
+## Correctness induction proof sketch
+
+- **Base case:** Intervals of length `<= 1` contain zero distinct pairs and satisfy sortedness + stability vacuously.
+- **Inductive hypothesis:** Assume recursive calls cleanly sort `[lo, mid)` and `[mid, hi)` while preserving input tie ordering.
+- **Inductive step (Merge):** Maintain loop invariant that `[lo..k-1]` holds the $k - \text{lo}$ smallest elements in sorted order and neither buffer skips any smaller tie (`left[i] <= right[j]` emits `left[i]` first). Copying remaining suffix after one buffer empties completes sortedness over `[lo, hi)`.
+
+## Complexity & separate storage accounting
+
+<ComplexityCard algorithmId="merge-sort" />
+
+<Details title="Recurrence tree derivation & memory separation">
+
+$$
+T(n) = 2T\left(\frac{n}{2}\right) + \Theta(n)
+$$
+
+By Master Theorem Case 2 ($a = 2, b = 2 \implies n^{\log_2 2} = n$ matches linear merge cost $f(n) = \Theta(n)$):
+
+$$
+T(n) = \Theta(n \log n) \quad (\text{best} = \text{average} = \text{worst})
+$$
+
+**Storage distinction:**
+- **Merge scratch buffer:** Root merge allocates up to $n$ temporary elements ($\Theta(n)$ auxiliary array space).
+- **Recursion call stack:** Splitting depth is $\lceil \log_2 n \rceil + 1$ active stack frames ($O(\log n)$ control-stack frames), reclaimed as recursion unwinds.
+
+</Details>
+
+<ComplexityExplorer algorithmId="merge-sort" initialSize={16} maxSize={64} />
+
+<MemoryDiagram
+  algorithmId="merge-sort"
+  blocks={[
+    { name: "Primary slice [lo, hi)", role: "In-range destination", values: [3, 9, 10, 15, 27, 38, 43, 82] },
+    { name: "Left temp buffer", role: "Θ(n) merge aux", values: [3, 27, 38, 43] },
+    { name: "Right temp buffer", role: "Θ(n) merge aux", values: [9, 10, 15, 82] },
+    { name: "Recursion depth", role: "O(log n) frames", values: ["[0,8)", "[0,4)", "[0,2)", "[0,1)"] }
+  ]}
+/>
+
+## Stability, mistakes & comparison
+
+<StabilityDemo algorithmId="merge-sort" />
+
+```ts
+// INCORRECT: strict < breaks stability on duplicate keys across halves!
+if (left[i] < right[j]) { // Bug: ties pull from right[j] before left[i], inverting order!
+  a[k++] = left[i++]
+}
+```
+
+Use `<=` (`left[i] <= right[j]`) so left-buffer ties always precede right-buffer ties, and avoid naive `(lo + hi) >> 1` overflow in 32-bit runtimes by computing `lo + Math.floor((hi - lo) / 2)`.
+
+<AlgorithmLimitations algorithmId="merge-sort" />
+
+<AlgorithmComparison algorithms={["merge-sort", "quick-sort", "insertion-sort"]} preset="nearly-sorted" />
+
+<RelatedAlgorithms algorithmId="merge-sort" />
+
+<PredictionChallenge
+  algorithmId="merge-sort"
+  sampleValues={[38, 27, 43, 3, 9, 82, 10, 15]}
+  targetMetric="writes"
+/>
+
+<KnowledgeCheck
+  kind="single"
+  question="In canonical top-down Merge Sort over [lo, hi), how many active recursion stack frames are simultaneously live at deepest leaf execution for n = 64?"
+  choices={[
+    "At most O(n) = 64 frames concurrently",
+    "At most O(log n) ~ 7 stack frames concurrently (left-branch depth)",
+    "Exactly 1 frame because Merge Sort is non-recursive",
+    "Zero because scratch buffers replace stack calls"
+  ]}
+  answer={1}
+  explanation="Depth-first recursion finishes the left child [lo, mid) before invoking [mid, hi), capping live call-stack frames at O(log n) even while temporary merge buffers take Theta(n)."
+/>
+
+<References
+  items={[
+    { title: "Introduction to Algorithms (4th ed.)", author: "Cormen et al.", organization: "MIT Press" },
+    { title: "The Art of Computer Programming, Vol. 3", author: "Donald E. Knuth", organization: "Addison-Wesley" }
+  ]}
+/>
+
+<AlgorithmPlaygroundLink algorithmId="merge-sort" />

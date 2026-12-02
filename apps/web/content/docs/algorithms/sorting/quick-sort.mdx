@@ -1,0 +1,179 @@
+---
+id: "cs.algorithms.sorting.quick-sort"
+title: "Quick Sort"
+description: "In-place divide-and-conquer sorting via Lomuto partitioning around selectable pivots, with pivot-strategy trade-offs and worst-case depth analysis."
+algorithmId: quick-sort
+category: sorting
+subject: algorithms
+chapter: sorting
+status: published
+tags: ["Sorting", "Quick Sort", "Partitioning", "Divide and Conquer", "Lomuto"]
+prerequisites:
+  - "cs.algorithms.sorting.fundamentals"
+  - "cs.algorithms.sorting.merge-sort"
+objectives:
+  - "Trace Lomuto partition boundaries (< pivot prefix, >= pivot window, final pivot slot)"
+  - "Compare five registered pivot strategies (last, first, middle, median-of-three, seeded random)"
+  - "Distinguish average expected Θ(n log n) behavior from adversarial O(n²) worst case"
+related:
+  - "cs.algorithms.sorting.merge-sort"
+  - "cs.algorithms.sorting.heap-sort"
+references:
+  - title: "Quicksort (The Computer Journal, Vol. 5, No. 1)"
+    author: "C. A. R. Hoare"
+    organization: "Oxford Journals, 1962"
+  - title: "Introduction to Algorithms (4th ed.) — Chapter 7: Quicksort (Lomuto Partition)"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+<AlgorithmHero algorithmId="quick-sort" />
+
+## In-place Lomuto partitioning & pivot strategies
+
+Unlike Merge Sort (which splits blindly and sorts while merging), **Quick Sort does its ordering work before recursing**. Given a closed slice `[lo, hi]`, Rabit's registered implementation:
+1. Chooses a **pivot index** via one of 5 registered strategies: `last` (`hi`), `first` (`lo`), `middle` (`floor((lo + hi) / 2)`), `median-of-three` (`{lo, mid, hi}` median), or deterministic `random` (seeded).
+2. Relocates the chosen pivot to `hi`, then sweeps `j` from `lo` to `hi - 1`: whenever `a[j] < pivot`, increments boundary `i` and swaps `a[i]` with `a[j]`.
+3. Swaps pivot into final index `p = i + 1` and recurses exclusively on `[lo, p - 1]` and `[p + 1, hi]`—never re-including finalized pivot `p`!
+
+<Callout tone="warning" title="Partitioned regions are NOT sorted yet">
+  A finished Lomuto partition guarantees every left item is strictly `&lt; pivot` and every right item is `&gt;= pivot`, NOT that left or right slices are internally sorted before recursive subcalls run.
+</Callout>
+
+<LearningObjectives
+  objectives={[
+    "Prove the 4-zone Lomuto partition invariant at each step j",
+    "Diagnose worst-case O(n²) time and O(n) call-stack collapse under skewed pivots",
+    "Understand why nonadjacent Lomuto swaps break stability"
+  ]}
+/>
+
+## Partition tree & worked trace on `[42, 17, 68, 9, 35, 81, 23, 56]`
+
+<AlgorithmTree
+  title="Quick Sort balanced Lomuto split (last pivot = 56 on [42, 17, 68, 9, 35, 81, 23, 56])"
+  root={{
+    id: "qs-root",
+    label: "Pivot p=5 → val 56",
+    sublabel: "[42, 17, 9, 35, 23 | 56 | 81, 68]",
+    active: true,
+    children: [
+      {
+        id: "qs-l",
+        label: "Left [0..4]: pivot 23",
+        sublabel: "[17, 9 | 23 | 35, 42]"
+      },
+      {
+        id: "qs-r",
+        label: "Right [6..7]: pivot 68",
+        sublabel: "[68 | 81]"
+      }
+    ]
+  }}
+/>
+
+1. With `pivot = 56` (`last`), scanning `42, 17, 68, 9, 35, 81, 23` gathers `[42, 17, 9, 35, 23]` into the `&lt; 56` prefix (`i` stops at index `4`).
+2. Swapping `a[5]` (`68`) with `a[7]` (`56`) places `56` permanently at index `5`.
+3. Recursive left call receives `[0..4]` and right call receives `[6..7]`—index `5` (`56`) is settled and untouched afterward.
+
+## Interactive execution & guided walkthrough
+
+<AlgorithmStepper
+  algorithmId="quick-sort"
+  preset="classic"
+  walkthroughId="lomuto-partition"
+/>
+
+<AlgorithmEmbed
+  algorithmId="quick-sort"
+  preset="classic"
+  mode="compact"
+/>
+
+<ExecutionTraceTable algorithmId="quick-sort" preset="classic" maxRows={10} />
+
+## Synchronized multi-language implementations
+
+<SourceCodeTabs
+  algorithmId="quick-sort"
+  languages={["pseudocode", "typescript", "javascript", "python", "c", "cpp", "java"]}
+/>
+
+<CodeWalkthrough algorithmId="quick-sort" />
+
+## Complexity: expected balanced splits vs. worst-case skew
+
+<ComplexityCard algorithmId="quick-sort" />
+
+<Details title="Balanced vs. degenerate recurrences & duplicate-heavy inputs">
+
+- **Best / balanced expected splits ($n/2$ + $n/2$):** $T(n) = 2T(n/2) + \Theta(n) \implies \Theta(n \log n)$ time and $O(\log n)$ recursion stack depth. Notice: randomized pivot choice delivers $\Theta(n \log n)$ **expected** runtime without guaranteeing against worst-case probability.
+- **Unbalanced / adversarial splits ($0$ + $n - 1$):** Occurs whenever `first` or `last` hits already-sorted/reversed input, OR under **all-equal** arrays in two-way Lomuto partitioning (`a[j] < pivot` is always false, locking `p = lo` every step!):
+
+$$
+T(n) = T(n - 1) + \Theta(n) \implies \Theta(n^2) \text{ time and } \Theta(n) \text{ stack depth!}
+$$
+
+(Three-way Dutch National Flag partitioning fixes equal-key skew outside canonical two-way Lomuto.)
+
+</Details>
+
+<ComplexityExplorer algorithmId="quick-sort" initialSize={16} maxSize={64} />
+
+## Instability, memory & common Lomuto bugs
+
+<StabilityDemo algorithmId="quick-sort" />
+
+<MemoryDiagram
+  algorithmId="quick-sort"
+  blocks={[
+    { name: "In-place array a[0..n-1]", role: "Zero merge buffers", values: [9, 17, 23, 35, 42, 56, 68, 81] },
+    { name: "Call stack frames", role: "O(log n) typ / O(n) worst", values: ["[0,7]", "[0,4]", "[6,7]"] }
+  ]}
+/>
+
+```ts
+// INCORRECT: two classic Quick Sort partition bugs
+function badQuick(a: number[], lo: number, hi: number) {
+  if (lo >= hi) return
+  const p = lomutoPartition(a, lo, hi)
+  badQuick(a, lo, p)     // Bug 1: includes finalized pivot p -> infinite recursion!
+  badQuick(a, p + 1, hi)
+}
+```
+
+Recurse strictly over `[lo, p - 1]` and `[p + 1, hi]`, and guard `lo >= hi` before partitioning.
+
+<AlgorithmLimitations algorithmId="quick-sort" />
+
+<AlgorithmComparison algorithms={["quick-sort", "merge-sort", "heap-sort"]} preset="nearly-sorted" />
+
+<RelatedAlgorithms algorithmId="quick-sort" />
+
+<PredictionChallenge
+  algorithmId="quick-sort"
+  sampleValues={[42, 17, 68, 9, 35, 81, 23, 56]}
+  targetMetric="comparisons"
+/>
+
+<KnowledgeCheck
+  kind="single"
+  question="What happens to two-way Lomuto Quick Sort (e.g., last-element pivot) when run on an array of n = 50 identical values [7, 7, ..., 7]?"
+  choices={[
+    "Runs in O(n) because no swaps happen",
+    "Splits 0 vs n - 1 on every call because a[j] < pivot is always false, yielding O(n²) time and O(n) depth",
+    "Throws an infinite loop error",
+    "Becomes stable automatically"
+  ]}
+  answer={1}
+  explanation="Strict a[j] < pivot fails for equal keys, keeping i at lo - 1 and placing p = lo every recursion frame -> unbalanced O(n^2) passes!"
+/>
+
+<References
+  items={[
+    { title: "Quicksort", author: "C. A. R. Hoare", organization: "The Computer Journal, 1962" },
+    { title: "Introduction to Algorithms (4th ed.)", author: "Cormen et al.", organization: "MIT Press" }
+  ]}
+/>
+
+<AlgorithmPlaygroundLink algorithmId="quick-sort" />

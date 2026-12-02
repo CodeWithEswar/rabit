@@ -1,0 +1,38 @@
+---
+title: "Spinner"
+description: "Represent compact indeterminate activity with an accessible label."
+---
+
+## Preview
+
+<ComponentPreview
+  group="feedback"
+  name="spinner"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Cluster>
+        <UI.Spinner label="Loading example" />
+        <UI.Text variant="small">Fetching reference…</UI.Text>
+      </UI.Cluster>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Spinner` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property    | Type     | Purpose                          |
+| ----------- | -------- | -------------------------------- |
+| `label`     | `string` | Names the pending work.          |
+| `className` | `string` | Applies local size or placement. |
+
+## Use cases
+
+Use for a compact wait inside a toolbar or a pending action.

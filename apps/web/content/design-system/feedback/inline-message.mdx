@@ -1,0 +1,38 @@
+---
+title: "InlineMessage"
+description: "Show lightweight status beside a field, result, or control."
+---
+
+## Preview
+
+<ComponentPreview
+  group="feedback"
+  name="inline-message"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.InlineMessage variant="success">
+        The configuration is valid.
+      </UI.InlineMessage>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `InlineMessage` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property   | Type             | Purpose                               |
+| ---------- | ---------------- | ------------------------------------- |
+| `variant`  | `CalloutVariant` | Sets the semantic tone.               |
+| `children` | `ReactNode`      | Provides the status text.             |
+| `role`     | `string`         | Adds live semantics when appropriate. |
+
+## Use cases
+
+Use for local feedback that does not need a full callout or modal.

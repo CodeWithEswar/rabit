@@ -1,0 +1,46 @@
+---
+title: "Tooltip"
+description: "Clarify a compact control on pointer hover or keyboard focus."
+---
+
+## Preview
+
+<ComponentPreview
+  group="overlays"
+  name="tooltip"
+  source={`"use client"
+
+import * as UI from "@rabit/ui"
+import { Icon } from "@rabit/ui/icons"
+
+export function Example() {
+  return (
+    <>
+      <UI.Tooltip content="Copy the current filename">
+        <UI.IconButton
+          label="Copy filename"
+          onClick={() => UI.toast.info("Filename example")}
+        >
+          <Icon name="copy" size={16} />
+        </UI.IconButton>
+      </UI.Tooltip>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Tooltip` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property   | Type                       | Purpose                           |
+| ---------- | -------------------------- | --------------------------------- |
+| `children` | `ReactElement`             | Supplies the focusable trigger.   |
+| `content`  | `ReactNode`                | Provides short supplemental text. |
+| `side`     | `top, right, bottom, left` | Suggests placement.               |
+
+## Use cases
+
+Use for short explanations. Give icon-only buttons an accessible label independently.

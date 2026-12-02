@@ -1,0 +1,79 @@
+---
+title: "Table"
+description: "Present relational data with independent scrolling and semantic table structure."
+---
+
+## Preview
+
+<ComponentPreview
+  group="data-display"
+  name="table"
+  source={`import * as UI from "@rabit/ui"
+
+function ExampleTable({
+striped,
+stickyHeader,
+caption = "Example build results",
+}: {
+striped?: boolean
+stickyHeader?: boolean
+caption?: string
+}) {
+return (
+
+<UI.Table label={caption} striped={striped} stickyHeader={stickyHeader}>
+<UI.TableCaption>{caption}</UI.TableCaption>
+<UI.TableHeader>
+<UI.TableRow>
+<UI.TableCell header>Component</UI.TableCell>
+<UI.TableCell header>Result</UI.TableCell>
+<UI.TableCell header numeric>
+Tests
+</UI.TableCell>
+</UI.TableRow>
+</UI.TableHeader>
+<UI.TableBody>
+<UI.TableRow>
+<UI.TableCell header scope="row">
+Button
+</UI.TableCell>
+<UI.TableCell>Passed</UI.TableCell>
+<UI.TableCell numeric>8</UI.TableCell>
+</UI.TableRow>
+<UI.TableRow>
+<UI.TableCell header scope="row">
+Select
+</UI.TableCell>
+<UI.TableCell>Passed</UI.TableCell>
+<UI.TableCell numeric>12</UI.TableCell>
+</UI.TableRow>
+</UI.TableBody>
+</UI.Table>
+)
+}
+
+export function Example() {
+  return (
+    <>
+      <ExampleTable striped stickyHeader />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Table` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property       | Type        | Purpose                                                        |
+| -------------- | ----------- | -------------------------------------------------------------- |
+| `label`        | `string`    | Names the keyboard-focusable scroll region.                    |
+| `striped`      | `boolean`   | Alternates row surfaces.                                       |
+| `stickyHeader` | `boolean`   | Keeps header cells visible within a constrained scroll region. |
+| `children`     | `ReactNode` | Composes caption, header, and body.                            |
+
+## Use cases
+
+Use for records with comparable attributes. Right-align numeric cells and let the table region handle overflow.

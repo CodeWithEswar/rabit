@@ -1,0 +1,36 @@
+---
+title: "CountIndicator"
+description: "Display a bounded count with tabular numerals."
+---
+
+## Preview
+
+<ComponentPreview
+  group="data-display"
+  name="count-indicator"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.CountIndicator count={112} max={99} label="items" />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `CountIndicator` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property | Type     | Purpose                                  |
+| -------- | -------- | ---------------------------------------- |
+| `count`  | `number` | Provides the full count.                 |
+| `max`    | `number` | Caps the visible value with a plus sign. |
+| `label`  | `string` | Names the counted items.                 |
+
+## Use cases
+
+Use next to a labelled navigation or filter item.

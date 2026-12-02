@@ -1,0 +1,39 @@
+---
+title: "TerminalContainer"
+description: "Present copyable terminal output with the working directory."
+---
+
+## Preview
+
+<ComponentPreview
+  group="developer"
+  name="terminal-container"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.TerminalContainer
+        output={"$ pnpm dev\\n✓ Ready"}
+        directory="~/rabit"
+      />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `TerminalContainer` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property    | Type      | Purpose                           |
+| ----------- | --------- | --------------------------------- |
+| `output`    | `string`  | Supplies the exact terminal text. |
+| `directory` | `string`  | Labels the working directory.     |
+| `tools`     | `boolean` | Controls the copy button.         |
+
+## Use cases
+
+Use for terminal transcripts and keep console output separate from explanatory prose.

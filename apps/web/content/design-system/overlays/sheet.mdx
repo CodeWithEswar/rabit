@@ -1,0 +1,46 @@
+---
+title: "Sheet"
+description: "Display a modal side panel with space for supporting detail."
+---
+
+## Preview
+
+<ComponentPreview
+  group="overlays"
+  name="sheet"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Sheet
+        title="Workspace details"
+        description="Review the configuration without leaving this screen."
+        side="right"
+        trigger={<UI.Button variant="outline">Open sheet</UI.Button>}
+      >
+        <UI.DescriptionList>
+          <UI.KeyValue label="Mode" value="Preview" />
+          <UI.KeyValue label="Theme" value="Solid Bevel" />
+        </UI.DescriptionList>
+      </UI.Sheet>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Sheet` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property              | Type            | Purpose                                   |
+| --------------------- | --------------- | ----------------------------------------- |
+| `side`                | `left or right` | Anchors the panel.                        |
+| `title / description` | `ReactNode`     | Names the sheet and explains its purpose. |
+| `trigger`             | `ReactElement`  | Opens the panel.                          |
+
+## Use cases
+
+Use for filters, navigation, or secondary details that need more room than a popover.

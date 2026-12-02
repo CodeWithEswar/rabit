@@ -1,0 +1,39 @@
+---
+title: "Badge"
+description: "Label the state of an item with a compact semantic marker."
+---
+
+## Preview
+
+<ComponentPreview
+  group="data-display"
+  name="badge"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Cluster>
+        <UI.Badge tone="success">Passed</UI.Badge>
+        <UI.Badge tone="warning">Pending</UI.Badge>
+        <UI.Badge>Draft</UI.Badge>
+      </UI.Cluster>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Badge` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property   | Type                                          | Purpose                     |
+| ---------- | --------------------------------------------- | --------------------------- |
+| `tone`     | `note, information, success, warning, danger` | Sets semantic emphasis.     |
+| `children` | `ReactNode`                                   | Provides the visible label. |
+
+## Use cases
+
+Use short state labels beside the relevant item.

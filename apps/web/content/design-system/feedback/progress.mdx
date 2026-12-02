@@ -1,0 +1,39 @@
+---
+title: "Progress"
+description: "Show a determinate task as a semantic linear progress bar."
+---
+
+## Preview
+
+<ComponentPreview
+  group="feedback"
+  name="progress"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Stack gap={8}>
+        <UI.Text variant="small">Learning progress · 65%</UI.Text>
+        <UI.Progress label="Learning progress" value={65} />
+      </UI.Stack>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Progress` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property | Type     | Purpose                 |
+| -------- | -------- | ----------------------- |
+| `label`  | `string` | Names the progress bar. |
+| `value`  | `number` | Sets completed work.    |
+| `max`    | `number` | Sets the total work.    |
+
+## Use cases
+
+Use when progress can be measured. Present important numeric values in nearby text.

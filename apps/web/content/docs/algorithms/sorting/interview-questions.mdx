@@ -1,0 +1,64 @@
+---
+id: "cs.algorithms.sorting.interview-questions"
+title: "Sorting Interview Questions"
+description: "Structured technical interview preparation covering fundamentals, asymptotic bounds, stability, debugging bugs, edge cases, and architectural selection."
+subject: "algorithms"
+chapter: "sorting"
+difficulty: "intermediate"
+status: "published"
+tags: ["Sorting", "Interviews", "Debugging", "Complexity", "Systems"]
+prerequisites:
+  - "cs.algorithms.sorting.comparison-guide"
+  - "cs.algorithms.sorting.choosing-an-algorithm"
+objectives:
+  - "Answer core algorithmic trade-off questions with formal justification"
+  - "Spot subtle boundary, stability, integer-offset, and termination bugs quickly"
+  - "Separate conceptual analysis from hands-on debugging reasoning"
+related:
+  - "cs.algorithms.sorting.practice"
+  - "cs.algorithms.sorting.stability"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Sorting and Order Statistics"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+## Fundamentals & asymptotic lower bounds
+
+<Details title="1. Why cannot any comparison sort outperform Omega(n log n) in the worst case?">
+A general comparison sort inspects inputs solely through binary comparisons `a[i] <= a[j]`. Because there are $n!$ distinct order permutations across $n$ distinct keys, the comparison binary decision tree must contain at least $n!$ leaves. A binary tree with $L$ leaves has height $\ge \log_2 L = \log_2(n!) = \Theta(n \log n)$ by Stirling's approximation.
+</Details>
+
+<Details title="2. Why does Insertion Sort beat Merge Sort and Quick Sort on tiny or nearly sorted arrays?">
+Every adjacent comparison on an already-sorted input immediately stops Insertion Sort's inner shift loop after 1 check ($\Theta(n)$ work, $0$ shifts, sequential cache locality, zero recursion frames or temporary heap buffers). Recursive $O(n \log n)$ methods pay constant function-call and auxiliary-allocation overhead that dominates when $n$ is tiny or total inversions $I \ll n \log n$.
+</Details>
+
+## Stability, memory & distribution sorting
+
+<Details title="3. Explain when stability matters in production and why Lomuto Quick Sort / Selection Sort lose it.">
+When sorting records by one field after previously ordering by another (or running LSD Radix Sort from least-significant digit upward), equal keys at the current field must preserve prior secondary ordering. Selection Sort (`[2A, 2B, 1] -> [1, 2B, 2A]`), Lomuto Quick Sort, Heap Sort, Shell Sort, and Comb Sort swap or shift elements across non-adjacent gaps, allowing earlier duplicates to leap past later duplicates.
+</Details>
+
+<Details title="4. Why is Counting Sort not a general-purpose replacement for Quick Sort / Merge Sort?">
+Counting Sort allocates a histogram of size $k = \max - \min + 1$ and requires integer-mapped indices. On floating-point tuples, arbitrary objects, or sparse integer inputs like `[1, 100_000_000]` ($n = 2$, $k \approx 10^8$), $\Theta(n + k)$ wastes memory and runtime far exceeding $O(n \log n)$.
+</Details>
+
+## Implementation & debugging questions
+
+<Details title="5. Spot the bug: Comb Sort terminates on pass 1 when gap = 9 has zero swaps. Why does sorting fail?">
+Zero swaps at `gap > 1` only establishes that pairs separated by distance `9` happen to be ordered relative to one another—elements sitting `1`, `2`, or `3` indices apart have never been compared! Comb Sort must reduce all the way down to `gap === 1` and verify `swapped === false` over an entire adjacent sweep.
+</Details>
+
+<Details title="6. Spot the bug: Radix Sort calls unstable Quick Sort per digit column. What breaks?">
+Later more-significant passes re-tie elements sharing identical tens/hundreds digits (`45` vs `75` if sorted by tens? Wait: `[45, 75]` vs `[24, 29]`: units gave `24, 45, 75, 29`; tens ties `24` and `29` share tens digit `2`). If tens pass uses an unstable sort, `29` can swap ahead of `24`, erasing units-pass ordering permanently!
+</Details>
+
+## Architecture & edge-case checks
+
+<Details title="7. Compare Merge Sort vs. Heap Sort when sorting 500M integers with strict O(1) RAM constraint and latency SLAs.">
+If strictly constrained to $O(1)$ extra working space AND guaranteed $O(n \log n)$ worst-case latency (embedded systems without dynamic heap allocation), **Heap Sort** satisfies both constraints natively. In-place Merge Sort variations exist academically with heavy constant factors, while standard Merge Sort requires $\Theta(n)$ buffer space and Quick Sort risks $O(n^2)$ / $O(n)$ stack without Introsort fallback.
+</Details>
+
+<Details title="8. Why is bottom-up Floyd Heapify O(n) while repeated heap insertion is O(n log n)?">
+Repeated top-down `insert` sinks the majority of nodes ($\frac{n}{2}$ leaves) all the way up $\Theta(\log n)$ height, totaling $\Theta(n \log n)$. Bottom-up Floyd `heapify` leaves all $\lceil n/2 \rceil$ leaf nodes untouched at height $0$, while nodes at height $h$ drop exponentially ($n/2^{h+1}$) so $\sum \frac{h}{2^{h+1}}$ converges linearly to $O(n)$.
+</Details>

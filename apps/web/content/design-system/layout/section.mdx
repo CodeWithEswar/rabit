@@ -1,0 +1,37 @@
+---
+title: "Section"
+description: "Group related reference content using a semantic section and heading."
+---
+
+## Preview
+
+<ComponentPreview
+  group="layout"
+  name="section"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Section heading="Workspace settings">
+        <UI.Panel>Notifications and preferences</UI.Panel>
+      </UI.Section>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Section` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property   | Type        | Purpose                  |
+| ---------- | ----------- | ------------------------ |
+| `heading`  | `ReactNode` | Provides an optional h2. |
+| `children` | `ReactNode` | Provides the content.    |
+
+## Use cases
+
+Use for major content groups and maintain a consistent heading hierarchy.

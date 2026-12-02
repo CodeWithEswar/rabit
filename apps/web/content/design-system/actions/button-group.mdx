@@ -1,0 +1,50 @@
+---
+title: "ButtonGroup"
+description: "Align related actions with shared edges and one accessible group label."
+---
+
+## Preview
+
+<ComponentPreview
+  group="actions"
+  name="button-group"
+  source={`"use client"
+
+import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.ButtonGroup aria-label="File actions">
+        <UI.Button
+          variant="outline"
+          onClick={() => UI.toast.success("File saved")}
+        >
+          Save
+        </UI.Button>
+        <UI.Button
+          variant="outline"
+          onClick={() => UI.toast.info("Draft copied")}
+        >
+          Duplicate
+        </UI.Button>
+      </UI.ButtonGroup>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `ButtonGroup` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property     | Type        | Purpose                    |
+| ------------ | ----------- | -------------------------- |
+| `aria-label` | `string`    | Names the group.           |
+| `children`   | `ReactNode` | Supplies adjacent buttons. |
+
+## Use cases
+
+Use for actions that operate on the same object. Keep separate decisions outside the group.

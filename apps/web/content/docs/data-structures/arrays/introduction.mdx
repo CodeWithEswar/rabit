@@ -1,0 +1,154 @@
+---
+id: "cs.data-structures.arrays.introduction"
+title: "Arrays"
+description: "Contiguous memory indexing, stride arithmetic, cache locality, and dynamic array resizing bounds."
+subject: "data-structures"
+chapter: "arrays"
+difficulty: "beginner"
+status: "published"
+tags: ["Arrays", "Memory Layout", "Amortized Analysis"]
+prerequisites:
+  - "cs.data-structures.overview"
+objectives:
+  - "Compute contiguous byte offsets from base address and index"
+  - "Distinguish fixed-capacity arrays from dynamically resized buffers"
+  - "Recognize O(1) indexed access versus O(n) middle insertion trade-offs"
+complexity:
+  best: "O(1)"
+  average: "O(1)"
+  worst: "O(n)"
+  space: "O(n)"
+  notes: "O(1) indexed access; interior shift takes O(n)"
+related:
+  - "cs.data-structures.stacks.introduction"
+  - "cs.algorithms.searching.linear-search"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Chapter 10 & Dynamic Tables"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+## Contiguous memory representation
+
+An array stores elements of a uniform size sequentially in memory. Because there is zero per-element pointer overhead between adjacent slots, reading or overwriting element $i$ performs direct address arithmetic:
+
+$$
+\text{address}(i) = \text{base} + i \times \text{elementSize}
+$$
+
+Evaluating that offset does not depend on array length $n$, giving random reads $O(1)$ <GlossaryTerm id="time-complexity" /> and strong spatial cache locality during linear scans.
+
+## Static vs. dynamic capacity
+
+Fixed-capacity arrays allocate exact space upfront. When a dynamic array (such as JavaScript `Array`, C++ `std::vector`, or Python `list`) reaches capacity, it allocates a larger buffer—typically $2\times$ the current capacity—copies existing items, and releases the old buffer. Although a single resize costs $O(n)$, doubling ensures $n$ appends still sum to $O(n)$ total copies, yielding $O(1)$ amortized append cost.
+
+```mermaid title="Geometric growth when capacity doubles"
+flowchart LR
+  Cap4[Capacity 4 — Full buffer] -->|Allocate 2x and copy 4 items| Cap8[Capacity 8 — 4 free slots remain]
+```
+
+## Working with arrays safely
+
+<CodeGroup
+  examples={[
+    {
+      language: "typescript",
+      filename: "array-ops.ts",
+      code: `export function insertAtIndex<T>(
+  items: readonly T[],
+  index: number,
+  value: T,
+): T[] {
+  if (index < 0 || index > items.length) {
+    throw new RangeError("Index out of bounds")
+  }
+  const next = items.slice()
+  next.splice(index, 0, value)
+  return next
+}
+
+export function sumWindow(values: readonly number[]): number {
+  let total = 0
+  for (let i = 0; i < values.length; i += 1) {
+    total += values[i] ?? 0
+  }
+  return total
+}`,
+    },
+    {
+      language: "python",
+      filename: "array_ops.py",
+      code: `def insert_at_index(items: list[int], index: int, value: int) -> list[int]:
+    if index < 0 or index > len(items):
+        raise IndexError("Index out of bounds")
+    updated = items.copy()
+    updated.insert(index, value)
+    return updated
+
+def sum_window(values: list[int]) -> int:
+total = 0
+for val in values:
+total += val
+return total`,
+},
+]}
+/>
+
+## Complexity breakdown
+
+<ComplexityTable
+  title="Array operation time and space"
+  rows={[
+    {
+      algorithm: "Indexed read / write (a[i])",
+      best: "O(1)",
+      average: "O(1)",
+      worst: "O(1)",
+      space: "O(1)",
+      inPlace: true,
+      notes: "Requires valid 0 <= i < n",
+    },
+    {
+      algorithm: "Append to end (dynamic)",
+      best: "O(1)",
+      average: "O(1)*",
+      worst: "O(n)",
+      space: "O(1)*",
+      inPlace: false,
+      notes: "Amortized O(1) under geometric growth",
+    },
+    {
+      algorithm: "Insert / delete at index 0",
+      best: "O(n)",
+      average: "O(n)",
+      worst: "O(n)",
+      space: "O(1)",
+      inPlace: true,
+      notes: "Shifts up to n - 1 elements",
+    },
+  ]}
+/>
+
+<CommonMistakes title="Common array pitfalls">
+  <ul>
+    <li>
+      Confusing capacity with length: unused allocated capacity does not
+      represent valid initialized items.
+    </li>
+    <li>
+      Using linear repeated <code>shift()</code> / <code>unshift()</code> in
+      loops, turning an $O(n)$ scan into $O(n^2)$ work.
+    </li>
+  </ul>
+</CommonMistakes>
+
+<KnowledgeCheck
+  question="Why does inserting an element at index 0 of an n-element array take O(n) time?"
+  choices={[
+    "Because finding index 0 requires scanning from the middle",
+    "Because all n existing elements must be shifted one position to the right",
+    "Because dynamic arrays always halve capacity on insertion",
+  ]}
+  answer={1}
+  explanation="Index 0 maps directly to the base address, but preserving contiguous order requires moving every existing item forward by one slot."
+/>

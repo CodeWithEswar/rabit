@@ -1,0 +1,10 @@
+{
+  "title": "Searching",
+  "description": "Sequential and interval-based searching algorithms with interactive execution visualizers, complexity proofs, and invariant exercises.",
+  "pagesIndex": "index",
+  "pages": [
+    "linear-search",
+    "binary-search",
+    "jump-search"
+  ]
+}

@@ -1,0 +1,39 @@
+---
+title: "NativeSelect"
+description: "Apply Solid Bevel styling to a browser-native select when native menus are preferred."
+---
+
+## Preview
+
+<ComponentPreview
+  group="forms"
+  name="native-select"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.NativeSelect aria-label="Sort direction" defaultValue="ascending">
+        <option value="ascending">Ascending</option>
+        <option value="descending">Descending</option>
+      </UI.NativeSelect>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `NativeSelect` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property       | Type                          | Purpose                     |
+| -------------- | ----------------------------- | --------------------------- |
+| `children`     | `option or optgroup elements` | Provides native choices.    |
+| `name`         | `string`                      | Names the submitted value.  |
+| `defaultValue` | `string`                      | Sets the initial selection. |
+
+## Use cases
+
+Use for deliberate native platform behavior. Use SelectField for shared application pickers.

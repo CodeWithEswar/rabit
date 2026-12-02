@@ -1,0 +1,43 @@
+---
+title: "Slider"
+description: "Adjust a bounded value with pointer and keyboard input."
+---
+
+## Preview
+
+<ComponentPreview
+  group="forms"
+  name="slider"
+  source={`"use client"
+
+import * as UI from "@rabit/ui"
+import * as React from "react"
+
+export function Example() {
+  const [volume, setVolume] = React.useState([65])
+  return (
+    <>
+      <UI.Stack gap={8}>
+        <UI.Slider label="Volume" value={volume} onValueChange={setVolume} />
+        <UI.FieldDescription>Volume: {volume[0]}%</UI.FieldDescription>
+      </UI.Stack>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Slider` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property               | Type       | Purpose                             |
+| ---------------------- | ---------- | ----------------------------------- |
+| `label`                | `string`   | Names the slider thumb.             |
+| `value / defaultValue` | `number[]` | Supplies current or initial values. |
+| `min / max / step`     | `number`   | Controls the domain and increments. |
+
+## Use cases
+
+Use for approximate adjustments. Show the value nearby and offer numeric input when precision matters.

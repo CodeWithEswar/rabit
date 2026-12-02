@@ -1,0 +1,40 @@
+---
+title: "Pagination"
+description: "Move between pages in a bounded result set."
+---
+
+## Preview
+
+<ComponentPreview
+  group="navigation"
+  name="pagination"
+  source={`"use client"
+
+import * as UI from "@rabit/ui"
+import * as React from "react"
+
+export function Example() {
+  const [page, setPage] = React.useState(2)
+  return (
+    <>
+      <UI.Pagination page={page} total={8} onPageChange={setPage} />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Pagination` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property       | Type       | Purpose                          |
+| -------------- | ---------- | -------------------------------- |
+| `page`         | `number`   | Sets the current one-based page. |
+| `total`        | `number`   | Sets the page count.             |
+| `onPageChange` | `function` | Receives a requested page.       |
+
+## Use cases
+
+Use for indexed results and retain relevant filter state when changing pages.

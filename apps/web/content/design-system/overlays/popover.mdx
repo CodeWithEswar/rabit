@@ -1,0 +1,42 @@
+---
+title: "Popover"
+description: "Open a small anchored surface for supporting controls or content."
+---
+
+## Preview
+
+<ComponentPreview
+  group="overlays"
+  name="popover"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Popover
+        trigger={<UI.Button variant="outline">Display options</UI.Button>}
+      >
+        <label className="ui-choice">
+          <UI.Checkbox defaultChecked /> Show notes
+        </label>
+      </UI.Popover>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Popover` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property   | Type                 | Purpose                        |
+| ---------- | -------------------- | ------------------------------ |
+| `trigger`  | `ReactElement`       | Anchors and opens the popover. |
+| `align`    | `start, center, end` | Aligns content to the trigger. |
+| `children` | `ReactNode`          | Provides content.              |
+
+## Use cases
+
+Use for a short related task that should stay anchored to the triggering control.

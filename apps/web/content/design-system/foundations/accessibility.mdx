@@ -1,0 +1,20 @@
+---
+title: "Accessibility"
+description: "Keyboard, focus, accessible names, and motion guidelines for Rabit components."
+---
+
+## Keyboard example
+
+<FoundationPreview kind="accessibility" />
+
+## Forms and feedback
+
+Use visible labels and connect errors with `aria-describedby`. Preserve the native disabled and required behavior. Use [Toast](../feedback/toast) for temporary results, a persistent message for field errors, and [AlertDialog](../overlays/alert-dialog) for decisions that need explicit confirmation.
+
+## Motion and contrast
+
+Respect reduced motion and keep the purpose of each interaction clear without animation. Use the shared focus ring. Provide meaningful text for states that use a semantic color. Give icon-only controls accessible labels and mark illustrations decorative when they repeat visible text.
+
+## Icons and illustrations
+
+Use the Hugeicons registry for controls. Start at 18px for a general interface icon and 16px for compact actions. Use the Rabit SVG library for brand marks and meaningful feedback. A standalone illustration needs descriptive alternative text. [EmptyState](../feedback/empty-state) and related feedback components provide a visible title and message alongside decorative artwork.

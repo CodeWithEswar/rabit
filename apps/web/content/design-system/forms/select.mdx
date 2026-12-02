@@ -1,0 +1,59 @@
+---
+title: "Select"
+description: "Choose one option from an accessible popup with Rabit’s Solid Bevel styling."
+---
+
+## Preview
+
+<ComponentPreview
+  group="forms"
+  name="select"
+  source={`"use client"
+
+import * as UI from "@rabit/ui"
+import * as React from "react"
+
+export function Example() {
+  const [environment, setEnvironment] = React.useState("")
+  return (
+    <>
+      <UI.SelectField
+        label="Environment"
+        placeholder="Select an environment"
+        options={[
+          { value: "development", label: "Development" },
+          { value: "preview", label: "Preview" },
+          { value: "production", label: "Production" },
+        ]}
+        value={environment}
+        onValueChange={setEnvironment}
+      />
+      <UI.FieldDescription>
+        Selected environment: {environment || "None"}
+      </UI.FieldDescription>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `SelectField` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property                | Type                 | Purpose                                                      |
+| ----------------------- | -------------------- | ------------------------------------------------------------ |
+| `options`               | `Choice[]`           | Provides unique values and visible option labels.            |
+| `label`                 | `string`             | Names the trigger for assistive technology.                  |
+| `size`                  | `"sm" / "md" / "lg"` | Sets a trigger height of 28, 36, or 44 px. Defaults to `md`. |
+| `value / defaultValue`  | `string`             | Controls or initializes selection.                           |
+| `onValueChange`         | `function`           | Receives the selected value.                                 |
+| `placeholder`           | `string`             | Provides a prompt while the value is empty.                  |
+| `name / required`       | `string / boolean`   | Integrates the selected value with native form submission.   |
+| `disabled`              | `boolean`            | Prevents selection.                                          |
+| `invalid / describedBy` | `boolean / string`   | Connects the trigger to validation text.                     |
+
+## Use cases
+
+Use `sm` for compact toolbars, `md` for standard forms, and `lg` alongside 44 px buttons. Compose Select, SelectTrigger, SelectValue, SelectContent, and SelectItem when options need grouping or a custom layout. Use Arrow keys and typeahead to move between options, Enter to select, and Escape to close.

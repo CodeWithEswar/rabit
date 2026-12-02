@@ -1,0 +1,27 @@
+---
+id: "docs.authoring"
+title: "Content authoring"
+description: "Organize repository-managed articles, add frontmatter, and preview drafts with Rabit’s shared content engine."
+subject: "authoring"
+difficulty: "beginner"
+status: "published"
+tags: ["Markdown", "MDX"]
+prerequisites: ["docs.getting-started"]
+related: ["/docs/authoring/syntax/code-and-diagrams"]
+---
+
+## Add an article
+
+Create an MDX document in `apps/web/content/docs`. Use a directory for each subject or module, and use `index.mdx` for its landing article. A `meta.json` beside the articles can set their navigation order with `pages` and attach the landing article with `pagesIndex`.
+
+### Describe the page
+
+Give each article a title and a short description. Add tags, difficulty, author, or a last-updated date when those details are known. Put the title in frontmatter and start the article body with a second-level heading.
+
+## Choose the right format
+
+Repository MDX can use trusted React components from Rabit’s content registry. Sources pasted into the local development playground are parsed as Markdown. Use its read-only showcase to see how components behave before authoring the trusted file.
+
+## Check the result
+
+Check anchors and links, verify that wide content scrolls inside its own panel, and try your article in light and dark mode. The [code and diagrams reference](/docs/authoring/syntax/code-and-diagrams) covers fence metadata and supported visual elements.

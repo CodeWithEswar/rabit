@@ -1,0 +1,43 @@
+---
+title: "Drawer"
+description: "Show a modal panel anchored to the bottom of the viewport."
+---
+
+## Preview
+
+<ComponentPreview
+  group="overlays"
+  name="drawer"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Drawer
+        title="Preview settings"
+        description="Review the active settings."
+        trigger={<UI.Button variant="outline">Open drawer</UI.Button>}
+      >
+        <UI.Label htmlFor="drawer-lines">Show line numbers</UI.Label>
+        <UI.Switch id="drawer-lines" defaultChecked />
+      </UI.Drawer>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Drawer` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property              | Type                 | Purpose                         |
+| --------------------- | -------------------- | ------------------------------- |
+| `title / description` | `ReactNode`          | Names and describes the drawer. |
+| `trigger`             | `ReactElement`       | Opens the panel.                |
+| `open / onOpenChange` | `boolean / function` | Supports controlled visibility. |
+
+## Use cases
+
+Use for a compact task on narrow screens or consistent bottom-anchored panels.

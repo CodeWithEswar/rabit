@@ -1,0 +1,38 @@
+---
+title: "Collapsible"
+description: "Show or hide one secondary block of content."
+---
+
+## Preview
+
+<ComponentPreview
+  group="navigation"
+  name="collapsible"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Collapsible label="Advanced options">
+        <UI.Panel>These settings inherit their workspace defaults.</UI.Panel>
+      </UI.Collapsible>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Collapsible` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property             | Type        | Purpose                                |
+| -------------------- | ----------- | -------------------------------------- |
+| `label`              | `ReactNode` | Supplies the trigger label.            |
+| `open / defaultOpen` | `boolean`   | Controls initial or current expansion. |
+| `onOpenChange`       | `function`  | Receives expansion changes.            |
+
+## Use cases
+
+Use for one optional block. Keep required instructions visible.

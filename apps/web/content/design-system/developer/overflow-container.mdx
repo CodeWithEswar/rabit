@@ -1,0 +1,42 @@
+---
+title: "OverflowContainer"
+description: "Give a technical block its own keyboard-focusable scroll region."
+---
+
+## Preview
+
+<ComponentPreview
+  group="developer"
+  name="overflow-container"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.OverflowContainer label="Long command">
+        <pre>
+          <code>
+            pnpm --filter @rabit/web exec playwright test --project chromium
+            --reporter list
+          </code>
+        </pre>
+      </UI.OverflowContainer>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `OverflowContainer` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property   | Type        | Purpose                        |
+| ---------- | ----------- | ------------------------------ |
+| `label`    | `string`    | Names the region.              |
+| `children` | `ReactNode` | Supplies the overflow content. |
+
+## Use cases
+
+Use for tables, code, or diagrams that need independent scrolling.

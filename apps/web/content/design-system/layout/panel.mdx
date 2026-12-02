@@ -1,0 +1,35 @@
+---
+title: "Panel"
+description: "Create a padded surface with a semantic depth treatment."
+---
+
+## Preview
+
+<ComponentPreview
+  group="layout"
+  name="panel"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Panel variant="elevated">Build configuration</UI.Panel>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Panel` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property   | Type             | Purpose                       |
+| ---------- | ---------------- | ----------------------------- |
+| `variant`  | `SurfaceVariant` | Sets the Solid Bevel surface. |
+| `children` | `ReactNode`      | Supplies panel content.       |
+
+## Use cases
+
+Use for settings groups or a compact interaction surface.

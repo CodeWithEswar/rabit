@@ -1,0 +1,6 @@
+{
+  "title": "Data Structures",
+  "description": "Organize and manipulate data with arrays, stacks, trees, and graphs.",
+  "pagesIndex": "index",
+  "pages": ["arrays", "stacks", "trees", "graphs"]
+}

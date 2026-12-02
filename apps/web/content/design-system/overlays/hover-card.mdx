@@ -1,0 +1,46 @@
+---
+title: "HoverCard"
+description: "Show optional context when a user hovers over a labelled link."
+---
+
+## Preview
+
+<ComponentPreview
+  group="overlays"
+  name="hover-card"
+  source={`import * as UI from "@rabit/ui"
+import Link from "next/link"
+
+export function Example() {
+  return (
+    <>
+      <UI.HoverCard
+        trigger={
+          <UI.Button variant="link" asChild>
+            <Link href="/design-system">Rabit UI</Link>
+          </UI.Button>
+        }
+      >
+        <strong>Rabit UI</strong>
+        <p>Shared primitives and Solid Bevel tokens.</p>
+      </UI.HoverCard>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `HoverCard` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property    | Type           | Purpose                               |
+| ----------- | -------------- | ------------------------------------- |
+| `trigger`   | `ReactElement` | Anchors the card.                     |
+| `children`  | `ReactNode`    | Provides supplemental information.    |
+| `openDelay` | `number`       | Sets the hover delay in milliseconds. |
+
+## Use cases
+
+Use for optional context. Make essential information reachable through the linked destination.

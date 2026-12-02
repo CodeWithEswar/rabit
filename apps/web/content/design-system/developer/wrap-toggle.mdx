@@ -1,0 +1,49 @@
+---
+title: "WrapToggle"
+description: "Switch a code block between original line breaks and wrapping."
+---
+
+## Preview
+
+<ComponentPreview
+  group="developer"
+  name="wrap-toggle"
+  source={`"use client"
+
+import * as UI from "@rabit/ui"
+import * as React from "react"
+
+export function Example() {
+  const [wrapped, setWrapped] = React.useState(false)
+  return (
+    <>
+      <UI.Stack>
+        <UI.WrapToggle wrapped={wrapped} onWrappedChange={setWrapped} />
+        <UI.OverflowContainer label="Wrapping example">
+          <pre data-wrapped={wrapped || undefined}>
+            <code>
+              pnpm --filter @rabit/web exec playwright test --project chromium
+              --reporter list
+            </code>
+          </pre>
+        </UI.OverflowContainer>
+      </UI.Stack>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `WrapToggle` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property          | Type       | Purpose                        |
+| ----------------- | ---------- | ------------------------------ |
+| `wrapped`         | `boolean`  | Sets the current presentation. |
+| `onWrappedChange` | `function` | Updates the wrapping state.    |
+
+## Use cases
+
+Use when horizontal scrolling and line wrapping are both useful.

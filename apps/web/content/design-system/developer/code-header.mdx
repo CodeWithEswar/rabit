@@ -1,0 +1,37 @@
+---
+title: "CodeHeader"
+description: "Label a technical block and align related toolbar actions."
+---
+
+## Preview
+
+<ComponentPreview
+  group="developer"
+  name="code-header"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.CodeHeader label={<UI.FileLabel>button.tsx</UI.FileLabel>}>
+        <UI.CopyButton value="export const example = true" />
+      </UI.CodeHeader>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `CodeHeader` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property   | Type        | Purpose               |
+| ---------- | ----------- | --------------------- |
+| `label`    | `ReactNode` | Identifies the block. |
+| `children` | `ReactNode` | Adds toolbar actions. |
+
+## Use cases
+
+Use immediately above code, terminal output, or another technical block.

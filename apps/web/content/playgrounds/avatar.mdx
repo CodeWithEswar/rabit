@@ -1,0 +1,14 @@
+---
+title: Avatar engine
+description: Inspect Rabit’s deterministic geometric avatar generator, monochrome palettes, SVG output, and development fixtures.
+---
+
+## Deterministic avatar inspection
+
+Test 64-character hexadecimal seeds, inspect symmetry and foreground density across all six geometric families, compare Light and Dark monochrome palettes, and verify byte-for-byte SVG determinism without creating any database accounts.
+
+## Properties reviewed
+
+- Small-size legibility (`20px` and `24px`) across `circle`, `rounded`, and `square` masks.
+- Zero clipped paths or empty shapes across more than 100 generated development previews.
+- Safe inline and downloadable SVG serialization with zero external references or scripts.

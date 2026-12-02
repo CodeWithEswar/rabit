@@ -1,0 +1,41 @@
+---
+title: "Breadcrumb"
+description: "Show the route hierarchy and mark the current page."
+---
+
+## Preview
+
+<ComponentPreview
+  group="navigation"
+  name="breadcrumb"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Breadcrumb
+        items={[
+          { label: "Design system", href: "/design-system" },
+          { label: "Navigation" },
+          { label: "Breadcrumb" },
+        ]}
+      />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Breadcrumb` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property | Type                 | Purpose                                        |
+| -------- | -------------------- | ---------------------------------------------- |
+| `items`  | `{ label; href? }[]` | Lists ancestors and the current page in order. |
+| `label`  | `string`             | Names the navigation landmark.                 |
+
+## Use cases
+
+Link ancestors and keep the current location as text.

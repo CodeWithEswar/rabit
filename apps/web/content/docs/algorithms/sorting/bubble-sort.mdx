@@ -1,0 +1,203 @@
+---
+id: "cs.algorithms.sorting.bubble-sort"
+title: "Bubble Sort"
+description: "Adjacent comparison-and-exchange sorting building a sorted suffix from right to left, with adaptive early termination on swap-free passes."
+algorithmId: bubble-sort
+category: sorting
+subject: algorithms
+chapter: sorting
+status: published
+tags: ["Sorting", "Bubble Sort", "Exchange Sort", "Stable", "Adaptive"]
+prerequisites:
+  - "cs.algorithms.sorting.fundamentals"
+  - "cs.algorithms.sorting.stability"
+objectives:
+  - "Trace adjacent comparisons and sorted-suffix locking step by step"
+  - "Distinguish non-adaptive standard passes from swap-flagged optimized passes"
+  - "Explain why strict inequality (>) preserves stability across duplicate keys"
+related:
+  - "cs.algorithms.sorting.cocktail-shaker-sort"
+  - "cs.algorithms.sorting.insertion-sort"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Problem 2-2: Correctness of Bubblesort"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+  - title: "Sorting on Electronic Computer Systems"
+    author: "Edward H. Friend"
+    organization: "Journal of the ACM, 1956"
+---
+
+<AlgorithmHero algorithmId="bubble-sort" />
+
+## What Bubble Sort does & core intuition
+
+Bubble Sort repeatedly walks across the unsorted prefix of an array, comparing adjacent neighbors `a[j]` and `a[j + 1]` and exchanging them whenever `a[j] > a[j + 1]`. After pass $p$, the largest remaining element in the unsorted window has "bubbled" to index $n - 1 - p$, permanently extending the **sorted suffix** on the right.
+
+<LearningObjectives
+  objectives={[
+    "Prove the sorted-suffix loop invariant across passes",
+    "Derive n(n - 1) / 2 standard comparisons vs O(n) early-exit best case",
+    "Spot boundary, swap-flag reset, and >= stability bugs immediately"
+  ]}
+/>
+
+**Real-world analogy:** Imagine aligning books of different heights by walking from left to right and always swapping any taller left book with its shorter right neighbor. One full walk brings the single tallest book cleanly to the right end; repeating on the shorter prefix orders the rest.
+
+## Working principle & variants
+
+```mermaid title="Optimized Bubble Sort execution flow"
+flowchart TD
+  Start["Pass p = 0..n-2, swapped = false"] --> Inner["Scan j = 0..n-2-p"]
+  Inner --> Cmp{"a[j] > a[j + 1]?"}
+  Cmp -->|Yes| Swap["Swap a[j], a[j+1]; swapped = true"] --> NextJ["j++"]
+  Cmp -->|No| NextJ
+  NextJ --> EndPass{"End of pass?"}
+  EndPass -->|No| Inner
+  EndPass -->|Yes| Check{"swapped == false?"}
+  Check -->|Yes| Done["Early Exit: Sorted!"]
+  Check -->|No| Start
+```
+
+Rabit registers both canonical variants:
+- **Optimized (Default):** Tracks `swapped` inside every outer pass and halts immediately once a full sweep performs $0$ exchanges ($\Theta(n)$ best case).
+- **Standard:** Always completes all $n - 1$ passes ($\frac{n(n-1)}{2}$ comparisons unconditionally), useful for illustrating naive fixed-loop work.
+
+## Step-by-step worked trace on `[5, 1, 4, 2, 8]`
+
+<AlgorithmArray
+  caption="Start of Pass 1 on [5, 1, 4, 2, 8]: compare [0] vs [1] first"
+  items={[
+    { value: 5, state: "comparing", pointer: "j = 0" },
+    { value: 1, state: "comparing", pointer: "j + 1" },
+    { value: 4, state: "default" },
+    { value: 2, state: "default" },
+    { value: 8, state: "default" }
+  ]}
+/>
+
+1. **Pass 1:** `5 > 1` swaps $\to [1, 5, 4, 2, 8]$; `5 > 4` swaps $\to [1, 4, 5, 2, 8]$; `5 > 2` swaps $\to [1, 4, 2, 5, 8]$; `5 > 8` false. Index `4` (`8`) settles (`[1, 4, 2, 5 | 8]`).
+2. **Pass 2:** `1 > 4` false; `4 > 2` swaps $\to [1, 2, 4, 5, 8]$; `4 > 5` false. Index `3` (`5`) settles.
+3. **Pass 3 (early exit trigger):** Scans `j = 0..1` (`1 > 2` false, `2 > 4` false) with `swapped === false` $\to$ terminates cleanly!
+
+## Interactive execution & guided walkthrough
+
+<AlgorithmStepper
+  algorithmId="bubble-sort"
+  preset="classic"
+  walkthroughId="adjacent-passes"
+/>
+
+<AlgorithmEmbed
+  algorithmId="bubble-sort"
+  preset="classic"
+  mode="compact"
+/>
+
+<ExecutionTraceTable algorithmId="bubble-sort" preset="classic" maxRows={10} />
+
+## Synchronized multi-language implementations
+
+<SourceCodeTabs
+  algorithmId="bubble-sort"
+  languages={["pseudocode", "typescript", "javascript", "python", "c", "cpp", "java"]}
+/>
+
+<CodeWalkthrough algorithmId="bubble-sort" />
+
+## Correctness invariants & proof sketch
+
+- **Initialization:** Before pass $p = 0$, the sorted suffix `a[n..n-1]` is empty and vacuously holds the $0$ largest items in non-decreasing order.
+- **Maintenance:** During pass $p$, every element pushed across `[0..n-2-p]` moves rightward whenever a strictly larger predecessor encounters a smaller neighbor. Therefore the maximum value in `[0..n-1-p]` must arrive at `a[n-1-p]` by loop termination.
+- **Termination:** In the standard loop, $p$ reaches $n - 1$ leaving prefix length $1$, so all $n$ elements are ordered. Under the optimized early-exit check, if an entire pass yields zero swaps then $a[j] \le a[j+1]$ holds for every adjacent pair across `[0..n-1-p]`, establishing total sortedness immediately.
+
+## Complexity derivation & interactive explorer
+
+<ComplexityCard algorithmId="bubble-sort" />
+
+<Details title="Mathematical derivation of comparisons, swaps & adaptive behavior">
+
+Across $n - 1$ passes in the unoptimized loop (or worst-case reverse input):
+
+$$
+\text{Comparisons}(n) = \sum_{p=0}^{n-2} (n - 1 - p) = \sum_{k=1}^{n-1} k = \frac{n(n-1)}{2} = \Theta(n^2)
+$$
+
+On a **sorted array**, standard Bubble Sort still runs all $\frac{n(n-1)}{2}$ checks ($\Theta(n^2)$), whereas **optimized Bubble Sort** inspects $n - 1$ pairs in Pass 1 (`swapped = false`) and halts in $\Theta(n)$ time. Because each swap removes exactly $1$ inversion, worst-case reversed inputs execute $\frac{n(n-1)}{2}$ swaps and $n(n-1)$ main writes.
+
+</Details>
+
+<ComplexityExplorer algorithmId="bubble-sort" initialSize={16} maxSize={64} />
+
+## Stability, memory & edge cases
+
+<StabilityDemo algorithmId="bubble-sort" />
+
+<MemoryDiagram
+  algorithmId="bubble-sort"
+  blocks={[
+    { name: "Input array a[0..n-1]", role: "In-place mutation", values: [1, 2, 4, 5, 8] },
+    { name: "Scalar loop registers", role: "O(1) stack scalars", values: ["i", "j", "swapped", "temp"] }
+  ]}
+/>
+
+- **Edge cases:** Empty `[]` and singleton `[7]` complete in $0$ comparisons; all-equal `[4, 4, 4]` performs `0` swaps on pass 1 and exits early in `optimized` mode; negative integers sort cleanly via `a[j] > a[j + 1]`.
+
+## Advantages, limitations & applications
+
+**Advantages:** Conceptually direct, $O(1)$ space, stable, and acts as an $O(n)$ verifier when checking an already-sorted slice in optimized mode.
+
+<AlgorithmLimitations algorithmId="bubble-sort" />
+
+**Practical use:** Almost always replaced in production by Insertion Sort (fewer writes) or $O(n \log n)$ / hybrid Timsort, remaining useful primarily in pedagogy and simple tiny-array sanity checks.
+
+## Common implementation mistakes
+
+```ts
+// INCORRECT: three classic Bubble Sort bugs combined
+for (let i = 0; i < a.length; i++) {
+  let swapped = false
+  for (let j = 0; j < a.length; j++) { // Bug 1: out-of-bounds a[j + 1] & skips shrinking bound
+    if (a[j] >= a[j + 1]) {            // Bug 2: >= breaks stability on equal keys!
+      swap(a, j, j + 1)
+      // Bug 3: forgot swapped = true -> terminates early while still unsorted!
+    }
+  }
+  if (!swapped) break
+}
+```
+
+Fix: bound inner index strictly to `j < a.length - 1 - i`, compare with strict `>`, and set `swapped = true` inside the exchange branch.
+
+## Related algorithms & comparison
+
+<AlgorithmComparison algorithms={["bubble-sort", "cocktail-shaker-sort", "insertion-sort"]} preset="nearly-sorted" />
+
+<RelatedAlgorithms algorithmId="bubble-sort" />
+
+## Interview preparation & practice
+
+<Details title="Interview Q1: Why do 'turtles' slow down Bubble Sort even with early termination?">
+Large keys near the start ("rabbits") jump rightward multiple slots inside a single pass, whereas a tiny minimum key sitting at index $n - 1$ ("turtle") moves left by **at most 1 index per forward pass**, forcing $n - 1$ passes before reaching index `0`. Cocktail Shaker Sort and Comb Sort specifically solve turtle stalling.
+</Details>
+
+<PredictionChallenge
+  algorithmId="bubble-sort"
+  sampleValues={[5, 1, 4, 2, 8]}
+  targetMetric="swaps"
+/>
+
+<KnowledgeCheck
+  kind="numeric"
+  question="How many comparisons does standard (non-early-exit) Bubble Sort execute on ANY array of length n = 8?"
+  numericAnswer={28}
+  explanation="8 * 7 / 2 = 28 comparisons regardless of array order when early-exit is disabled."
+/>
+
+<References
+  items={[
+    { title: "Introduction to Algorithms (4th ed.)", author: "Cormen et al.", organization: "MIT Press" },
+    { title: "Sorting on Electronic Computer Systems", author: "Edward H. Friend", organization: "JACM, 1956" }
+  ]}
+/>
+
+<AlgorithmPlaygroundLink algorithmId="bubble-sort" />

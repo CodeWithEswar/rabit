@@ -1,0 +1,41 @@
+---
+title: "Chip"
+description: "Represent a compact action or selectable filter."
+---
+
+## Preview
+
+<ComponentPreview
+  group="data-display"
+  name="chip"
+  source={`"use client"
+
+import * as UI from "@rabit/ui"
+import * as React from "react"
+
+export function Example() {
+  const [active, setActive] = React.useState(false)
+  return (
+    <>
+      <UI.Chip aria-pressed={active} onClick={() => setActive(!active)}>
+        Include archived
+      </UI.Chip>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Chip` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property       | Type       | Purpose                   |
+| -------------- | ---------- | ------------------------- |
+| `aria-pressed` | `boolean`  | Exposes filter selection. |
+| `onClick`      | `function` | Toggles the filter.       |
+
+## Use cases
+
+Use visible labels and a clear pressed style for filter chips.

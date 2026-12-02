@@ -1,0 +1,58 @@
+---
+title: "Button"
+description: "Trigger one clear action with a compact, token-driven control."
+---
+
+## Preview
+
+<ComponentPreview
+  group="actions"
+  name="button"
+  source={`"use client"
+
+import * as UI from "@rabit/ui"
+import { Icon } from "@rabit/ui/icons"
+
+export function Example() {
+  const controls = {
+    variant: "primary",
+    size: "md",
+    loading: false,
+    disabled: false,
+  } as const
+  return (
+    <>
+      <UI.Button
+        variant={controls.variant}
+        size={controls.size}
+        disabled={controls.disabled}
+        loading={controls.loading}
+        leading={<Icon name="check" size={16} />}
+        onClick={() => UI.toast.success("Changes saved")}
+      >
+        Save changes
+      </UI.Button>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Button` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property             | Type                                                    | Purpose                                            |
+| -------------------- | ------------------------------------------------------- | -------------------------------------------------- |
+| `variant`            | `primary, secondary, outline, ghost, destructive, link` | Sets visual emphasis.                              |
+| `size`               | `xs, sm, md, lg, xl, icon`                              | Sets the control dimensions.                       |
+| `loading`            | `boolean`                                               | Disables activation and preserves the label width. |
+| `disabled`           | `boolean`                                               | Disables the button natively.                      |
+| `leading / trailing` | `ReactNode`                                             | Adds supporting icons or content.                  |
+| `fullWidth`          | `boolean`                                               | Fills the containing width.                        |
+| `asChild`            | `boolean`                                               | Composes an enabled link as the trigger.           |
+
+## Use cases
+
+Use one primary action per decision area. In forms, set type="submit" and use loading while the request is pending.

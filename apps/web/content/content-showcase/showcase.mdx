@@ -1,0 +1,325 @@
+---
+title: "Trusted content showcase"
+description: "Development examples for Rabit's Markdown and MDX engine."
+---
+
+# Reading technical content
+
+These examples exercise the trusted MDX components using search algorithms, database relationships, and API documentation.
+
+## Binary search
+
+<LearningObjectives>
+  <ul>
+    <li>Preserve the search interval invariant.</li>
+    <li>Recognize logarithmic time complexity.</li>
+  </ul>
+</LearningObjectives>
+
+<Steps>
+  <Step title="Initialize the interval">
+    Use the first and last valid indices.
+  </Step>
+  <Step title="Compare the midpoint">
+    Discard the half that cannot contain the target.
+  </Step>
+  <Step title="Return the result">Stop at a match or an empty interval.</Step>
+</Steps>
+
+### Implementations
+
+```typescript filename="binary-search.ts" {5,9} start=1 numbers collapsed
+export function binarySearch(values: number[], target: number): number {
+  let low = 0
+  let high = values.length - 1
+
+  while (low <= high) {
+    const mid = low + Math.floor((high - low) / 2)
+    const candidate = values[mid]
+
+    if (candidate === target) return mid
+
+    if (candidate < target) {
+      low = mid + 1
+    } else {
+      high = mid - 1
+    }
+  }
+
+  return -1
+}
+
+// Supply a sorted collection before running the search.
+const sortedNumbers = [1, 3, 9, 12, 31]
+const result = binarySearch(sortedNumbers, 12)
+```
+
+<CodeGroup
+  examples={[
+    {
+      language: "typescript",
+      filename: "bounds.ts",
+      code: "const midpoint = low + Math.floor((high - low) / 2)",
+    },
+    {
+      language: "python",
+      filename: "bounds.py",
+      code: "midpoint = low + (high - low) // 2",
+    },
+    {
+      language: "java",
+      filename: "Bounds.java",
+      code: "int midpoint = low + (high - low) / 2;",
+    },
+    {
+      language: "cpp",
+      filename: "bounds.cpp",
+      code: "auto midpoint = low + (high - low) / 2;",
+    },
+  ]}
+/>
+
+#### Boundary change
+
+```diff filename="bounds.patch" focus=2,3
+@@ Compare the midpoint @@
+-    const mid = Math.floor((low + high) / 2)
++    const mid = low + Math.floor((high - low) / 2)
+```
+
+##### Terminal example
+
+<Terminal
+  title="Bash"
+  code={"$ pnpm lint\n✓ Lint completed\n$ pnpm test\n✓ Tests completed"}
+  commands={["pnpm lint", "pnpm test"]}
+/>
+
+###### Unsupported language
+
+```unregistered-language
+This source stays readable without a grammar.
+```
+
+<Note>Binary search requires sorted data.</Note>
+<Tip>
+  Use the iterative implementation when you want constant auxiliary space.
+</Tip>
+<Warning>
+  Move the boundary beyond the checked midpoint on each iteration.
+</Warning>
+<Danger>Check array bounds before reading a candidate.</Danger>
+<Important>Document how duplicate values are handled.</Important>
+<Remember>Each comparison halves the interval.</Remember>
+
+## Diagram examples
+
+```mermaid title="Client request flow"
+flowchart LR
+  A[Browser] --> B[Rabit]
+  B --> C[Content index]
+  B --> D[Asset storage]
+```
+
+```mermaid title="Request sequence"
+sequenceDiagram
+  participant Browser
+  participant Rabit
+  Browser->>Rabit: Request documentation
+  Rabit-->>Browser: Return static article
+```
+
+```mermaid title="Article relationships"
+erDiagram
+  CATEGORY ||--o{ ARTICLE : contains
+  ARTICLE ||--o{ REVISION : records
+```
+
+```mermaid title="Search types"
+classDiagram
+  class SearchIndex
+  class Entry
+  SearchIndex --> Entry
+```
+
+```mermaid title="Draft state"
+stateDiagram-v2
+  [*] --> Draft
+  Draft --> Review
+  Review --> Published
+  Published --> [*]
+```
+
+```mermaid title="Invalid syntax"
+flowchart LR
+  A[Unclosed label
+```
+
+## Algorithm reference
+
+<ComplexityTable
+  caption="Average quicksort recursion uses logarithmic space. A worst-case recursion can use linear space."
+  rows={[
+    {
+      algorithm: "Bubble sort",
+      best: "O(n)",
+      average: "O(n²)",
+      worst: "O(n²)",
+      space: "O(1)",
+      stable: true,
+      inPlace: true,
+    },
+    {
+      algorithm: "Merge sort",
+      best: "O(n log n)",
+      average: "O(n log n)",
+      worst: "O(n log n)",
+      space: "O(n)",
+      stable: true,
+      inPlace: false,
+    },
+    {
+      algorithm: "Quicksort",
+      best: "O(n log n)",
+      average: "O(n log n)",
+      worst: "O(n²)",
+      space: "O(log n)",
+      stable: false,
+      inPlace: true,
+    },
+  ]}
+/>
+
+<TechnicalTable
+  title="Comparisons by input size"
+  caption="The worst-case comparisons assume an unsuccessful search on a sorted array."
+  interactive
+  stickyHeader
+  stickyFirstColumn
+  striped
+  columns={[
+    { key: "length", label: "Array length", numeric: true, sort: "number" },
+    {
+      key: "comparisons",
+      label: "Max comparisons",
+      numeric: true,
+      sort: "number",
+    },
+    { key: "description", label: "Notes", sort: "text" },
+  ]}
+  rows={[
+    { length: 8, comparisons: 4, description: "Small array" },
+    { length: 16, comparisons: 5, description: "Four halvings" },
+    { length: 1024, comparisons: 11, description: "Fits in a small index" },
+    { length: 65536, comparisons: 17, description: "Large contiguous index" },
+  ]}
+/>
+
+| Header          |      Type | Example value        |
+| :-------------- | --------: | :------------------- |
+| `If-None-Match` | condition | `"revision-7"`       |
+| Cache-Control   | directive | `public, max-age=60` |
+
+## Equations and prose
+
+The search performs $O(\log n)$ comparisons and uses $O(1)$ extra space.[^bounds]
+
+$$
+T(n) = T(\lfloor n/2 \rfloor) + 1, \quad T(1) = 1
+$$
+
+<MathBlock expression={"\\sum_{k=0}^{m} 2^k = 2^{m+1} - 1"} />
+
+1. Check the invariant.
+   - Keep the lower index within the collection.
+   - Keep the higher index within the collection.
+2. Account for the empty interval.
+
+- [x] Document the precondition.
+- [ ] Choose a policy for duplicate values.
+
+> Keep the function pure so it can run against different collections.
+
+~~Linear search for sorted data~~ can be replaced if fast membership queries matter.
+
+<Definition term="Loop invariant">
+  A predicate that holds before and after each loop iteration.
+</Definition>
+
+## Repository and API
+
+<FileTree
+  files={[
+    {
+      name: "src",
+      open: true,
+      children: [{ name: "search.ts", active: true }, { name: "index.ts" }],
+    },
+    { name: "tests", children: [{ name: "search.test.ts" }] },
+    { name: "README.md" },
+  ]}
+/>
+
+<APIEndpoint
+  method="GET"
+  path="/api/search"
+  description="Look up a keyword in a precomputed index."
+  auth="Public example endpoint."
+  parameters={[
+    { name: "q", type: "string", required: true, description: "Search query." },
+  ]}
+  response={{
+    language: "json",
+    filename: "response.json",
+    code: '{"items":[{"title":"Binary search"}]}',
+  }}
+  statuses={[
+    { code: 200, description: "Results returned" },
+    { code: 400, description: "Missing query" },
+  ]}
+/>
+
+## Learning and media
+
+<Accordion
+  items={[
+    {
+      value: "sorted",
+      title: "Why is sorting required?",
+      content:
+        "Only sorted values let a midpoint rule exclude half the candidates.",
+    },
+    {
+      value: "boundary",
+      title: "When does the search stop?",
+      content: "Stop when the result is found or the interval becomes empty.",
+    },
+  ]}
+/>
+
+<KnowledgeCheck
+  question="What is the worst-case time complexity of binary search?"
+  choices={["O(n)", "O(log n)", "O(n²)"]}
+  answer={1}
+  explanation="The searchable interval is halved at each step."
+/>
+
+<RevealAnswer>
+  Binary search uses constant auxiliary space in the iterative version.
+</RevealAnswer>
+
+<ImageZoom
+  src="/assets/rabit/landing/documentation.svg"
+  alt="Rabit reading a technical guide"
+  caption="Rabit documentation illustration."
+/>
+
+## Overflow examples
+
+A long path remains readable: [design-system reference route with URL wrapping](https://example.invalid/documentation/algorithms/search/indexed-collection/lower-bound/binary-search/considerations/boundary-conditions/monotonic-predicate/unrolled-path-identifier).
+
+```text wrap
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+```
+
+[^bounds]: The midpoint calculation uses the difference between the two bounds.

@@ -1,0 +1,35 @@
+---
+title: "Stepper"
+description: "Display progress through an ordered sequence of steps."
+---
+
+## Preview
+
+<ComponentPreview
+  group="navigation"
+  name="stepper"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Stepper steps={["Configure", "Review", "Publish"]} current={1} />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Stepper` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property  | Type       | Purpose                              |
+| --------- | ---------- | ------------------------------------ |
+| `steps`   | `string[]` | Lists labels in reading order.       |
+| `current` | `number`   | Selects the zero-based current step. |
+
+## Use cases
+
+Use for multi-step work and expose the current step in text.

@@ -1,0 +1,157 @@
+---
+id: "cs.data-structures.graphs.introduction"
+title: "Graphs"
+description: "Vertices, directed vs. undirected edges, adjacency representations, DAG cycle invariants, and BFS traversal."
+subject: "data-structures"
+chapter: "graphs"
+difficulty: "intermediate"
+status: "published"
+tags: ["Graphs", "BFS", "DAG"]
+prerequisites:
+  - "cs.data-structures.trees.introduction"
+objectives:
+  - "Model relationships as vertex and edge sets G = (V, E)"
+  - "Compare adjacency list space O(V + E) against matrix space O(V^2)"
+  - "Run breadth-first search using a visited set to handle cycles safely"
+complexity:
+  best: "O(V + E)"
+  average: "O(V + E)"
+  worst: "O(V + E)"
+  space: "O(V + E)"
+  notes: "BFS and DFS visit each vertex and edge once on adjacency lists"
+related:
+  - "cs.data-structures.stacks.introduction"
+  - "cs.algorithms.overview"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Elementary Graph Algorithms"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+## Vertices, edges, and representations
+
+A graph $G = (V, E)$ models entities ($V$) and pairwise connections ($E$), supporting cyclic networks, disconnected components, and directed dependencies. Unlike trees, edges in a general graph need not form a hierarchy.
+
+Rabit’s own prerequisite dependency graph is modeled as a Directed Acyclic Graph (DAG) stored via an <GlossaryTerm id="adjacency-list" /> so every concept's incoming and outgoing paths resolve in linear time relative to $|V| + |E|$.
+
+```mermaid title="Directed dependency graph example"
+flowchart LR
+  A[Arrays] --> S[Stacks]
+  S --> T[Trees]
+  T --> G[Graphs]
+  A --> BS[Binary Search]
+```
+
+## Comparing representations
+
+<StaticTechnicalTable
+  title="Adjacency list vs. adjacency matrix"
+  striped
+  stickyFirstColumn
+>
+  <thead>
+    <tr>
+      <th scope="col">Operation / Cost</th>
+      <th scope="col">Adjacency List</th>
+      <th scope="col">Adjacency Matrix</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Storage memory</th>
+      <td>
+        <code>O(|V| + |E|)</code>
+      </td>
+      <td>
+        <code>O(|V|^2)</code>
+      </td>
+    </tr>
+    <tr>
+      <th scope="row">Edge existence (u, v)</th>
+      <td>
+        <code>O(deg(u))</code>
+      </td>
+      <td>
+        <code>O(1)</code>
+      </td>
+    </tr>
+    <tr>
+      <th scope="row">Iterate neighbors of u</th>
+      <td>
+        <code>O(deg(u))</code>
+      </td>
+      <td>
+        <code>O(|V|)</code>
+      </td>
+    </tr>
+    <tr>
+      <th scope="row">Best suited for</th>
+      <td>Sparse real-world graphs</td>
+      <td>Dense small graphs</td>
+    </tr>
+  </tbody>
+</StaticTechnicalTable>
+
+## Breadth-first reachability
+
+Because general graphs can contain cycles, every traversal must record visited vertices before enqueueing neighbors to prevent infinite loops.
+
+<CodeGroup
+  examples={[
+    {
+      language: "typescript",
+      filename: "bfs.ts",
+      code: `export function bfsOrder(
+  adjacency: ReadonlyMap<string, readonly string[]>,
+  start: string,
+): string[] {
+  const visited = new Set<string>([start])
+  const queue: string[] = [start]
+  const order: string[] = []
+
+for (let head = 0; head < queue.length; head += 1) {
+const node = queue[head]!
+order.push(node)
+for (const neighbor of adjacency.get(node) ?? []) {
+if (!visited.has(neighbor)) {
+visited.add(neighbor)
+queue.push(neighbor)
+}
+}
+}
+return order
+}`,
+    },
+    {
+      language: "python",
+      filename: "bfs.py",
+      code: `from collections import deque
+
+def bfs_order(adjacency: dict[str, list[str]], start: str) -> list[str]:
+visited = {start}
+queue = deque([start])
+order: list[str] = []
+
+    while queue:
+        node = queue.popleft()
+        order.append(node)
+        for neighbor in adjacency.get(node, []):
+            if neighbor not in visited:
+                visited.add(neighbor)
+                queue.append(neighbor)
+    return order`,
+    },
+
+]}
+/>
+
+<KnowledgeCheck
+  question="For a sparse graph with 10,000 vertices and 25,000 edges, which representation uses dramatically less memory?"
+  choices={[
+    "Adjacency matrix",
+    "Adjacency list",
+    "Both allocate identical memory",
+  ]}
+  answer={1}
+  explanation="An adjacency matrix allocates 100,000,000 cells O(V^2), whereas an adjacency list stores only O(V + E) = 35,000 entries."
+/>

@@ -1,0 +1,138 @@
+---
+id: "cs.algorithms.sorting.radix-sort"
+title: "Radix Sort (LSD)"
+description: "Least-significant-digit positional sorting running repeated stable counting passes across base-b digits in Θ(d(n + b)) time."
+algorithmId: radix-sort
+category: sorting
+subject: algorithms
+chapter: sorting
+status: published
+tags: ["Sorting", "Radix Sort", "LSD", "Non-Comparison", "Stable"]
+prerequisites:
+  - "cs.algorithms.sorting.counting-sort"
+  - "cs.algorithms.sorting.stability"
+objectives:
+  - "Extract base-b positional digits via floor(v / b^p) mod b"
+  - "Explain why every intermediate digit pass MUST use a stable sub-sorter"
+  - "Analyze Θ(d(n + b)) time, Θ(n + b) space, and signed/domain constraints"
+related:
+  - "cs.algorithms.sorting.counting-sort"
+  - "cs.algorithms.sorting.bucket-sort"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Section 8.3: Radix Sort"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+  - title: "Information Sorting in the Application of Electronic Digital Computers to Business Operations"
+    author: "Harold H. Seward"
+    organization: "MIT Master's Thesis, 1954"
+---
+
+<AlgorithmHero algorithmId="radix-sort" />
+
+## Positional digit passes from right to left
+
+**Least-Significant-Digit (LSD) Radix Sort** decomposes integers in base $b$ (default $b = 10$, also configurable to binary $b = 2$ and hex $b = 16$ in Rabit) and performs one **stable Counting Sort pass per digit column**, starting at the units place (`exp = 1`) and progressing left through `exp = b, b^2, ...` while $\lfloor \max / \text{exp} \rfloor > 0$.
+
+$$
+\text{digit}_p(v) = \left\lfloor \frac{v}{b^p} \right\rfloor \bmod b
+$$
+
+Implicit **zero-padding** (`0` digits for shorter numbers like `2 -> 002`) lets `2`, `24`, and `802` share uniform `d = 3` passes cleanly.
+
+<Callout tone="important" title="Stability is non-negotiable across digit passes">
+  When sorting `[170, 45, 75, 90, 802, 24, 2, 66]` on the tens digit (`0, 2, 4, 6, 7, 7, 9`), both `802` and `002` share tens digit `0`. Only a **stable** pass preserves `002` ahead of `802` once hundreds digits tie-break later—actually on units pass `2` preceded `802` (`2` at idx 6? Wait: in units pass, `802` arrives BEFORE `2`, then on tens both have `0`, then on hundreds `002 < 802` separates them; whereas for `(45, 75)` vs `(24, 66)` ties, lower-digit order stays intact only if the higher-digit pass is stable!).
+</Callout>
+
+## Worked trace on `[170, 45, 75, 90, 802, 24, 2, 66]`
+
+<AlgorithmArray
+  caption="After Pass 1 (Units digit, b = 10): sorted strictly by least-significant digit"
+  items={[
+    { value: 170, tag: "0", state: "sorted" },
+    { value: 90, tag: "0", state: "sorted" },
+    { value: 802, tag: "2", state: "comparing" },
+    { value: 2, tag: "2", state: "comparing" },
+    { value: 24, tag: "4", state: "default" },
+    { value: 45, tag: "5", state: "default" },
+    { value: 75, tag: "5", state: "default" },
+    { value: 66, tag: "6", state: "default" }
+  ]}
+/>
+
+1. **Units (`exp = 1`):** `[170, 90, 802, 2, 24, 45, 75, 66]`. Notice `170` precedes `90` (tie at `0`) and `45` precedes `75` (tie at `5`).
+2. **Tens (`exp = 10`):** `[802, 2, 24, 45, 66, 170, 75, 90]`. Notice `802` (`0`) and `2` (`0`) keep arrival order (`002` resolves cleanly on next pass), and `170` precedes `75` (`7` ties broken stably by units!).
+3. **Hundreds (`exp = 100`):** Zero-padded `2, 24, 45, 66, 75, 90` all share digit `0`, outputting `[2, 24, 45, 66, 75, 90, 170, 802]`.
+
+## Interactive execution & guided walkthrough
+
+<AlgorithmStepper
+  algorithmId="radix-sort"
+  preset="classic"
+  walkthroughId="lsd-passes"
+/>
+
+<AlgorithmEmbed
+  algorithmId="radix-sort"
+  preset="classic"
+  mode="compact"
+/>
+
+<ExecutionTraceTable algorithmId="radix-sort" preset="classic" maxRows={12} />
+
+## Synchronized multi-language implementations
+
+<SourceCodeTabs
+  algorithmId="radix-sort"
+  languages={["pseudocode", "typescript", "javascript", "python", "c", "cpp", "java"]}
+/>
+
+<CodeWalkthrough algorithmId="radix-sort" />
+
+## Complexity & registered numeric safety bounds
+
+<ComplexityCard algorithmId="radix-sort" />
+
+$$
+\text{Time} = \Theta(d(n + b)), \qquad \text{Auxiliary space} = \Theta(n + b)
+$$
+
+where $d = \lfloor \log_b(\max) \rfloor + 1$ digit passes and $b$ is radix base. Increasing base $b$ cuts passes $d$ while widening temporary count arrays (`count[0..b-1]`).
+
+**Signed values & canonical safety bounds:** Rabit's registered LSD Radix Sort restricts inputs to non-negative integers in `[0, 999999]` (`n <= 32`) to avoid signed modulo ambiguities and float rounding cleanly. Extending LSD Radix Sort to negative signed integers requires either an order-preserving offset shift (`v - min`, keeping values non-negative within safe bounds) or partitioning negatives separately.
+
+<MemoryDiagram
+  algorithmId="radix-sort"
+  blocks={[
+    { name: "Working buffer", role: "Alternating pass role", values: [2, 24, 45, 66, 75, 90, 170, 802] },
+    { name: "Count[0..b-1] + Output[n]", role: "Θ(n + b) per pass", values: ["b = 10 slots", "n output slots"] }
+  ]}
+/>
+
+<StabilityDemo algorithmId="radix-sort" />
+
+<AlgorithmLimitations algorithmId="radix-sort" />
+
+<AlgorithmComparison algorithms={["radix-sort", "counting-sort", "merge-sort"]} preset="descending" />
+
+<RelatedAlgorithms algorithmId="radix-sort" />
+
+<PredictionChallenge
+  algorithmId="radix-sort"
+  sampleValues={[170, 45, 75, 90, 802, 24, 2, 66]}
+  targetMetric="writes"
+/>
+
+<KnowledgeCheck
+  kind="single"
+  question="In canonical LSD Radix Sort with base b = 10 on non-negative integers with max value 802, how many complete counting passes d run?"
+  choices={[
+    "2 passes",
+    "3 passes (units, tens, hundreds)",
+    "802 passes",
+    "log2(8) = 3 because n = 8"
+  ]}
+  answer={1}
+  explanation="d depends on base-10 digit count of max = 802 (ceil(log10(803)) = 3 passes: exp = 1, 10, 100)."
+/>
+
+<AlgorithmPlaygroundLink algorithmId="radix-sort" />

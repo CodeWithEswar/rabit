@@ -1,0 +1,44 @@
+---
+title: "NavigationItem"
+description: "Render a labelled destination with active and disabled states."
+---
+
+## Preview
+
+<ComponentPreview
+  group="navigation"
+  name="navigation-item"
+  source={`import * as UI from "@rabit/ui"
+import { Icon } from "@rabit/ui/icons"
+
+export function Example() {
+  return (
+    <>
+      <UI.NavigationItem
+        href="/design-system"
+        active
+        icon={<Icon name="book" size={16} />}
+        count={3}
+      >
+        Design system
+      </UI.NavigationItem>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `NavigationItem` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property            | Type        | Purpose                            |
+| ------------------- | ----------- | ---------------------------------- |
+| `href`              | `string`    | Defines the destination.           |
+| `active / disabled` | `boolean`   | Marks the navigation state.        |
+| `icon / count`      | `ReactNode` | Adds optional identifying context. |
+
+## Use cases
+
+Use active highlighting for the current destination.

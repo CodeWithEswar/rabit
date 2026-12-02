@@ -1,0 +1,37 @@
+---
+title: "DescriptionList"
+description: "Group related terms and values for scanning."
+---
+
+## Preview
+
+<ComponentPreview
+  group="data-display"
+  name="description-list"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.DescriptionList>
+        <UI.KeyValue label="Theme" value="Solid Bevel" />
+        <UI.KeyValue label="Runtime" value="Node.js" />
+      </UI.DescriptionList>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `DescriptionList` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property   | Type                | Purpose                                      |
+| ---------- | ------------------- | -------------------------------------------- |
+| `children` | `KeyValue elements` | Supplies semantic term and definition pairs. |
+
+## Use cases
+
+Use for metadata rather than a table with one record.

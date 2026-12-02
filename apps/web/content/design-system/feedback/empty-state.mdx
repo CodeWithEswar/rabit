@@ -1,0 +1,39 @@
+---
+title: "EmptyState"
+description: "Describe an empty result and show the relevant Rabit illustration."
+---
+
+## Preview
+
+<ComponentPreview
+  group="feedback"
+  name="empty-state"
+  source={`import * as AppState from "@/components/feedback"
+
+export function Example() {
+  return (
+    <>
+      <AppState.EmptyState
+        illustration="no-bookmarks"
+        action={{ label: "Browse components", href: "/design-system" }}
+      />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `EmptyState` from `@/components/feedback`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property              | Type               | Purpose                                   |
+| --------------------- | ------------------ | ----------------------------------------- |
+| `illustration`        | `Empty asset name` | Selects an illustration and default copy. |
+| `title / description` | `string or null`   | Overrides or hides default copy.          |
+| `action`              | `FeedbackAction`   | Adds a valid destination or handler.      |
+
+## Use cases
+
+Use when a list is empty and a next action is available.

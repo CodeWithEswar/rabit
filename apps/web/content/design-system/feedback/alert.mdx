@@ -1,0 +1,38 @@
+---
+title: "Alert"
+description: "Announce an important condition inline with an icon, title, and message."
+---
+
+## Preview
+
+<ComponentPreview
+  group="feedback"
+  name="alert"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Alert title="Check the configuration" variant="warning">
+        The example environment is missing one setting.
+      </UI.Alert>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Alert` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property   | Type             | Purpose                                    |
+| ---------- | ---------------- | ------------------------------------------ |
+| `title`    | `ReactNode`      | Names the condition.                       |
+| `variant`  | `CalloutVariant` | Sets semantic emphasis.                    |
+| `children` | `ReactNode`      | Explains what happened and how to recover. |
+
+## Use cases
+
+Use for urgent, actionable conditions. Use a Callout for persistent reference content.

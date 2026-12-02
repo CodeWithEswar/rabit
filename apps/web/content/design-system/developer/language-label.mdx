@@ -1,0 +1,34 @@
+---
+title: "LanguageLabel"
+description: "Show the language or format of a technical block."
+---
+
+## Preview
+
+<ComponentPreview
+  group="developer"
+  name="language-label"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.LanguageLabel>TypeScript</UI.LanguageLabel>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `LanguageLabel` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property   | Type        | Purpose                     |
+| ---------- | ----------- | --------------------------- |
+| `children` | `ReactNode` | Supplies the language name. |
+
+## Use cases
+
+Use when a block has no meaningful filename.

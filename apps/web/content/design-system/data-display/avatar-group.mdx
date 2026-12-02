@@ -1,0 +1,39 @@
+---
+title: "AvatarGroup"
+description: "Group related avatars into a labelled compact row."
+---
+
+## Preview
+
+<ComponentPreview
+  group="data-display"
+  name="avatar-group"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.AvatarGroup label="Example reviewers">
+        <UI.Avatar name="Alex Chen" />
+        <UI.Avatar name="Jordan Lee" />
+        <UI.Avatar name="Sam Patel" />
+      </UI.AvatarGroup>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `AvatarGroup` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property   | Type              | Purpose                 |
+| ---------- | ----------------- | ----------------------- |
+| `label`    | `string`          | Names the group.        |
+| `children` | `Avatar elements` | Lists the participants. |
+
+## Use cases
+
+Use for a small number of related participants and offer full names elsewhere when needed.

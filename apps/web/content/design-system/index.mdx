@@ -1,0 +1,26 @@
+---
+title: "Design system"
+description: "Rabit’s Solid Bevel components, tokens, and interaction patterns for building developer interfaces."
+---
+
+## Solid Bevel in practice
+
+<FoundationPreview kind="overview" />
+
+## Foundations
+
+Zinc surfaces define depth in dark mode. Use contrast to distinguish primary actions and selections. Spring easing gives panels and controls a short settle.
+
+- [Colors](./foundations/colors) pairs the theme’s neutral surfaces with status colors.
+- [Typography](./foundations/typography) covers the Geist hierarchy and semantic headings.
+- [Spacing](./foundations/spacing) defines dimensions for controls and layout.
+- [Motion](./foundations/motion) covers spring easing, panel movement, and reduced motion.
+- [Accessibility](./foundations/accessibility) describes focus, input, and motion expectations.
+
+## Working with components
+
+Use the component navigation to open a live preview, copy its source, inspect properties, and read use cases. Start with [Select](./forms/select), [Toast](./feedback/toast), or [AlertDialog](./overlays/alert-dialog) to see the shared controls used across Rabit.
+
+## Contributing
+
+Add reusable behavior in `packages/ui` and application-specific composition in `apps/web`. Use existing theme tokens, public exports, and Hugeicons before adding dependencies. Include an MDX entry with an executable example and test changes to keyboard, focus, and asynchronous behavior.

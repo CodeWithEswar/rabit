@@ -1,0 +1,31 @@
+---
+title: "OfflineState"
+description: "Explain the effect of lost connectivity in a bounded region."
+---
+
+## Preview
+
+<ComponentPreview
+  group="feedback"
+  name="offline-state"
+  source={`import { OfflineState, OnlineState } from "@/components/feedback"
+
+export function Example({ connected }: { connected: boolean }) {
+  return connected ? <OnlineState /> : <OfflineState />
+}`}
+/>
+
+## Usage
+
+Import `OfflineState` and `OnlineState` from `@/components/feedback`. Use the selector in **Preview** to compare the two states.
+
+## Properties
+
+| Property              | Type             | Purpose                             |
+| --------------------- | ---------------- | ----------------------------------- |
+| `title / description` | `string or null` | Overrides the default offline copy. |
+| `action`              | `FeedbackAction` | Adds a request or retry affordance. |
+
+## Use cases
+
+Rabit shows an offline notice on the browser’s `offline` event and replaces it with a brief confirmation when the browser reconnects.

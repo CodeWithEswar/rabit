@@ -1,0 +1,37 @@
+---
+title: "InlineCode"
+description: "Distinguish a short code token from surrounding prose."
+---
+
+## Preview
+
+<ComponentPreview
+  group="developer"
+  name="inline-code"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <p>
+        Run <UI.InlineCode>pnpm dev</UI.InlineCode> to start the workspace.
+      </p>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `InlineCode` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property    | Type        | Purpose                 |
+| ----------- | ----------- | ----------------------- |
+| `children`  | `ReactNode` | Supplies the code text. |
+| `className` | `string`    | Adds local styling.     |
+
+## Use cases
+
+Use inline code for identifiers, paths, and short commands.

@@ -1,0 +1,53 @@
+---
+title: "Card"
+description: "Group related content in a solid surface with composable sections."
+---
+
+## Preview
+
+<ComponentPreview
+  group="layout"
+  name="card"
+  source={`"use client"
+
+import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Card>
+        <UI.CardHeader>
+          <UI.Text variant="card">Documentation</UI.Text>
+        </UI.CardHeader>
+        <UI.CardContent>
+          <UI.Text variant="small">Structured technical knowledge.</UI.Text>
+        </UI.CardContent>
+        <UI.CardFooter>
+          <UI.Button
+            size="sm"
+            variant="outline"
+            onClick={() => UI.toast.info("Example selected")}
+          >
+            View example
+          </UI.Button>
+        </UI.CardFooter>
+      </UI.Card>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Card` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property   | Type                                                   | Purpose                               |
+| ---------- | ------------------------------------------------------ | ------------------------------------- |
+| `variant`  | `canvas, solid, elevated, inset, interactive, outline` | Sets the surface treatment.           |
+| `children` | `ReactNode`                                            | Composes header, content, and footer. |
+
+## Use cases
+
+Use a card for a bounded group of related content. Use an explicit action for navigation.

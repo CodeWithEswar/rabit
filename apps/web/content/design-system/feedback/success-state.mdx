@@ -1,0 +1,39 @@
+---
+title: "SuccessState"
+description: "Confirm a meaningful completion with an understated illustration."
+---
+
+## Preview
+
+<ComponentPreview
+  group="feedback"
+  name="success-state"
+  source={`import * as AppState from "@/components/feedback"
+
+export function Example() {
+  return (
+    <>
+      <AppState.SuccessState
+        title="Preview published"
+        description="The example is ready to share."
+      />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `SuccessState` from `@/components/feedback`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property              | Type             | Purpose                           |
+| --------------------- | ---------------- | --------------------------------- |
+| `title / description` | `string or null` | Explains what finished.           |
+| `animate`             | `boolean`        | Enables one-shot entrance motion. |
+| `action`              | `FeedbackAction` | Adds an optional next step.       |
+
+## Use cases
+
+Use for completed workflows that benefit from persistent confirmation.

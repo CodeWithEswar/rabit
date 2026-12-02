@@ -1,0 +1,49 @@
+---
+title: "AlertDialog"
+description: "Ask for an explicit decision before a consequential action."
+---
+
+## Preview
+
+<ComponentPreview
+  group="overlays"
+  name="alert-dialog"
+  source={`"use client"
+
+import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.AlertDialog
+        destructive
+        title="Remove this draft?"
+        description="The draft will be removed from this example. Published content is unaffected."
+        confirmLabel="Remove draft"
+        cancelLabel="Keep draft"
+        trigger={<UI.Button variant="destructive">Remove draft</UI.Button>}
+        onConfirm={() => UI.toast.success("Draft removed")}
+      />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `AlertDialog` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property                     | Type                 | Purpose                                     |
+| ---------------------------- | -------------------- | ------------------------------------------- |
+| `title / description`        | `string`             | Names the decision and explains its effect. |
+| `trigger`                    | `ReactElement`       | Opens the confirmation.                     |
+| `destructive`                | `boolean`            | Emphasizes an irreversible action.          |
+| `confirmLabel / cancelLabel` | `string`             | Names both outcomes.                        |
+| `onConfirm`                  | `function`           | Runs only after confirmation.               |
+| `open / onOpenChange`        | `boolean / function` | Supports controlled visibility.             |
+
+## Use cases
+
+Use for deletion, resets, or other consequential actions. Focus lands on the safer action. Escape and Cancel dismiss without running onConfirm.

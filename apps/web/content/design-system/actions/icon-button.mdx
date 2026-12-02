@@ -1,0 +1,45 @@
+---
+title: "IconButton"
+description: "Run an action using an icon with an accessible text label."
+---
+
+## Preview
+
+<ComponentPreview
+  group="actions"
+  name="icon-button"
+  source={`"use client"
+
+import * as UI from "@rabit/ui"
+import { Icon } from "@rabit/ui/icons"
+
+export function Example() {
+  return (
+    <>
+      <UI.IconButton
+        label="Refresh preview"
+        variant="outline"
+        onClick={() => UI.toast.info("Preview refreshed")}
+      >
+        <Icon name="refresh" size={18} />
+      </UI.IconButton>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `IconButton` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property   | Type             | Purpose                                 |
+| ---------- | ---------------- | --------------------------------------- |
+| `label`    | `string`         | Supplies the accessible name and title. |
+| `variant`  | `Button variant` | Controls emphasis.                      |
+| `disabled` | `boolean`        | Prevents activation.                    |
+
+## Use cases
+
+Use a labelled icon button in dense toolbars when the action is familiar.

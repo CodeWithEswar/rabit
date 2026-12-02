@@ -1,0 +1,83 @@
+---
+title: "Toast"
+description: "Announce short-lived results with themed Rabit status illustrations."
+---
+
+## Preview
+
+<ComponentPreview
+  group="feedback"
+  name="toast"
+  source={`"use client"
+
+import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Cluster>
+        <UI.Button
+          variant="outline"
+          onClick={() =>
+            UI.toast.success("Settings saved", {
+              description: "Your preview preferences are up to date.",
+            })
+          }
+        >
+          Show success toast
+        </UI.Button>
+        <UI.Button
+          variant="ghost"
+          onClick={() =>
+            UI.toast.error("Could not save", {
+              description: "Try again when the connection returns.",
+            })
+          }
+        >
+          Show error toast
+        </UI.Button>
+        <UI.Button
+          variant="ghost"
+          onClick={() => UI.toast.warning("Storage is almost full")}
+        >
+          Show warning toast
+        </UI.Button>
+        <UI.Button
+          variant="ghost"
+          onClick={() => UI.toast.info("Preview refreshed")}
+        >
+          Show info toast
+        </UI.Button>
+        <UI.Button
+          variant="ghost"
+          onClick={() =>
+            UI.toast.promise(
+              new Promise<void>((resolve) => setTimeout(resolve, 1600)),
+              { loading: "Preparing preview", success: "Preview ready" },
+            )
+          }
+        >
+          Show loading toast
+        </UI.Button>
+      </UI.Cluster>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `toast` from `@rabit/ui`. Choose the status that matches the result to show its Rabit illustration. Use `toast.promise` to update the same toast when a task completes.
+
+## Properties
+
+| Property                      | Type       | Purpose                                     |
+| ----------------------------- | ---------- | ------------------------------------------- |
+| `toast.success / toast.error` | `function` | Announces a result through the shared host. |
+| `description`                 | `string`   | Adds context to a toast.                    |
+| `duration`                    | `number`   | Controls how long a toast is visible.       |
+| `action`                      | `object`   | Adds a labelled optional action.            |
+
+## Use cases
+
+Mount Toast once when creating an app shell. In Rabit, the app provider already hosts it. Use inline feedback for errors that need to remain visible.

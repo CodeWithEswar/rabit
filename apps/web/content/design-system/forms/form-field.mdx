@@ -1,0 +1,76 @@
+---
+title: "FormField"
+description: "Associate a form control with its label, helper text, and validation message."
+---
+
+## Preview
+
+<ComponentPreview
+  group="forms"
+  name="form-field"
+  source={`"use client"
+
+import { zodResolver } from "@hookform/resolvers/zod"
+import { Button, FormField, Input, Stack, toast } from "@rabit/ui"
+import { useForm } from "react-hook-form"
+import { z } from "zod"
+
+const schema = z.object({
+name: z
+.string()
+.trim()
+.regex(/^[A-Z][A-Za-z0-9]\*$/, "Enter a PascalCase component name."),
+})
+
+export function Example() {
+  const form = useForm({
+    resolver: zodResolver(schema),
+    defaultValues: { name: "" },
+  })
+
+return (
+
+<form
+noValidate
+onSubmit={form.handleSubmit(({ name }) =>
+toast.success(name + " is valid"),
+)} >
+<Stack>
+<FormField
+          id="component-name"
+          label="Component name"
+          description="Use PascalCase."
+          error={form.formState.errors.name?.message}
+          required
+        >
+{(field) => (
+<Input
+{...field}
+{...form.register("name")}
+placeholder="NavigationItem"
+/>
+)}
+</FormField>
+<Button type="submit">Validate name</Button>
+</Stack>
+</form>
+)
+}`}
+/>
+
+## Usage
+
+Import `FormField` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property              | Type       | Purpose                                            |
+| --------------------- | ---------- | -------------------------------------------------- |
+| `id`                  | `string`   | Connects input, label, and messages.               |
+| `description / error` | `string`   | Supplies optional instruction and validation text. |
+| `required`            | `boolean`  | Marks the input as required.                       |
+| `children`            | `function` | Receives the control’s id and accessibility props. |
+
+## Use cases
+
+Use inside a client form. Spread React Hook Form registration alongside the supplied field props and derive errors from your Zod schema.

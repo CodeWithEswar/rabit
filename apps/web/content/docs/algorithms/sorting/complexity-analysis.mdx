@@ -1,0 +1,125 @@
+---
+id: "cs.algorithms.sorting.complexity-analysis"
+title: "Sorting Complexity Analysis"
+description: "Asymptotic derivations, Omega(n log n) comparison lower bounds, recurrence expansions, and space analysis across all twelve sorting algorithms."
+subject: "algorithms"
+chapter: "sorting"
+difficulty: "intermediate"
+status: "published"
+tags: ["Sorting", "Complexity", "Recurrences", "Asymptotic Analysis"]
+prerequisites:
+  - "cs.algorithms.complexity.asymptotic-notation"
+  - "cs.algorithms.sorting.fundamentals"
+objectives:
+  - "Distinguish tight Theta bounds from upper O and lower Omega bounds"
+  - "Derive quadratic, linearithmic, heapify, counting, and radix complexity formulas"
+  - "Separate textbook auxiliary algorithm space from runtime trace overhead"
+related:
+  - "cs.algorithms.sorting.comparison-guide"
+  - "cs.algorithms.sorting.stability"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Lower Bounds for Sorting & Recurrences"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+## Decision-tree lower bound: why comparisons need $\Omega(n \log n)$
+
+Any comparison-based sort must distinguish among all $n!$ possible input permutations using binary yes/no outcomes (`a[i] <= a[j]`). A binary decision tree with at least $n!$ leaves must have height $h \ge \lceil \log_2(n!) \rceil$. Using Stirling's approximation:
+
+$$
+\log_2(n!) = \sum_{k=1}^{n} \log_2 k = \Theta(n \log n)
+$$
+
+Thus, **no deterministic or randomized comparison sort** can beat $\Omega(n \log n)$ comparisons in the worst case. Algorithms that run faster (Counting Sort, Radix Sort, and expected uniform Bucket Sort) avoid pairwise full-key comparison as their sole branching mechanism.
+
+## Interactive asymptotic & empirical explorer
+
+Move the size slider below to compare theoretical scaling rates side by side. Note carefully: top cards show pure mathematical functions for scale, while empirical charts come from running real bounded executions.
+
+<ComplexityExplorer initialSize={16} maxSize={64} />
+
+## Key complexity derivations across families
+
+<Details title="1. Quadratic baselines: arithmetic series summation">
+
+Algorithms executing shrinking pass scans of sizes $n-1, n-2, \dots, 1$ perform:
+
+$$
+\sum_{i=1}^{n-1} i = \frac{n(n-1)}{2} = \frac{1}{2}n^2 - \frac{1}{2}n = \Theta(n^2)
+$$
+
+- **Selection Sort** always evaluates all $\frac{n(n-1)}{2}$ comparisons regardless of input order, yet caps main array swaps at at most $n - 1$.
+- **Optimized Bubble Sort** & **Cocktail Shaker Sort** terminate early in $\Theta(n)$ (`n - 1` comparisons) when an already-sorted input completes a sweep with zero swaps.
+- **Insertion Sort** hits $\Theta(n)$ when every inner loop terminates immediately (`a[j] <= key`) and $\Theta(n^2)$ on reverse inputs with $\frac{n(n-1)}{2}$ inversions.
+
+</Details>
+
+<Details title="2. Merge Sort recurrence: Master Theorem Case 2">
+
+Splitting a subarray of length $n$ in half yields two subproblems of size $\lfloor n/2 \rfloor$ and $\lceil n/2 \rceil$, followed by a linear $\Theta(n)$ merge:
+
+$$
+T(n) = 2T\left(\frac{n}{2}\right) + \Theta(n) \implies T(n) = \Theta(n \log n)
+$$
+
+Because recursion reaches $\lceil \log_2 n \rceil$ levels and each level touches $n$ elements across its temporary merge buffers, both best-case and worst-case time remain $\Theta(n \log n)$ while auxiliary storage takes $\Theta(n)$ merge buffer plus $O(\log n)$ recursion frames.
+
+</Details>
+
+<Details title="3. Quick Sort partitions: balanced vs. skewed recurrences">
+
+When Lomuto partitioning splits around an interior median, each side has roughly size $n/2$:
+
+$$
+T_{\text{best}}(n) = 2T(n/2) + \Theta(n) = \Theta(n \log n)
+$$
+
+When a fixed boundary pivot (e.g., `first` or `last`) lands at an extremum on sorted/reversed input, partitions become $0$ and $n-1$:
+
+$$
+T_{\text{worst}}(n) = T(n-1) + \Theta(n) = \Theta(n^2)
+$$
+
+In-place recursion frames reach $O(\log n)$ on balanced splits and degrade to $\Theta(n)$ stack frames under unbalanced partitions.
+
+</Details>
+
+<Details title="4. Floyd bottom-up heapify in O(n), extract in O(n log n)">
+
+In a zero-indexed complete binary heap of $n$ elements, a node at height $h$ sits at most $h$ levels above leaves and costs at most $2h$ comparisons during `siftDown`. At most $\lceil n / 2^{h+1} \rceil$ nodes exist at height $h$:
+
+$$
+\sum_{h=0}^{\lfloor \log_2 n \rfloor} \left\lceil \frac{n}{2^{h+1}} \right\rceil O(h) = O\!\left(n \sum_{h=0}^{\infty} \frac{h}{2^{h+1}}\right) = O(n)
+$$
+
+Subsequent root extraction calls `siftDown` $(n-1)$ times across shrinking heap sizes, costing $\Theta(n \log n)$ on distinct keys (and $O(n)$ when all elements are equal because children fail strict improvement checks immediately).
+
+</Details>
+
+<Details title="5. Non-comparison & gapped algorithms">
+
+- **Counting Sort:** $\Theta(n + k)$ time and $\Theta(n + k)$ auxiliary storage where $k = \max(a) - \min(a) + 1$. Exceeding $n \log n$ happens whenever key span $k$ dwarfs $n$.
+- **LSD Radix Sort:** Performs $d$ stable Counting passes over base $b$: $\Theta(d(n + b))$ time and $\Theta(n + b)$ auxiliary space.
+- **Bucket Sort:** When $n$ keys distribute uniformly across $k$ buckets, average bucket size is $n/k$, yielding expected $O(n + k)$ time; extreme skew clustering every item into one bucket collapses local Insertion Sort to $\Theta(n^2 + k)$.
+- **Shell Sort:** Exact asymptotic complexity depends on the gap sequence: Shell halving (`floor(n/2)`) can take $\Theta(n^2)$ in worst case, Hibbard ($2^k - 1$) takes $O(n^{3/2})$, while empirical sequences like Knuth ($3h + 1$) and Ciura reduce large-inversion distance early.
+- **Comb Sort:** Gap shrinks via $\max(1, \lfloor g / k \rfloor)$ down to $1$ ($k = 1.3$ default); sorted inputs still run all reductions in $\Theta(n \log n)$, while worst-case upper bound remains $O(n^2)$.
+
+</Details>
+
+## Live empirical check across input sizes
+
+<ComplexityExplorer algorithmId="merge-sort" initialSize={16} maxSize={64} />
+
+<KnowledgeCheck
+  kind="single"
+  question="Which sorting algorithm executes linearithmic O(n log n) time even on an already-sorted input when using its canonical fixed gap-reduction pass?"
+  choices={[
+    "Optimized Bubble Sort",
+    "Insertion Sort",
+    "Comb Sort",
+    "Cocktail Shaker Sort"
+  ]}
+  answer={2}
+  explanation="Comb Sort runs mandatory gap-reduction sweeps (floor(gap / k)) all the way down to gap = 1 even when zero swaps occur at gap > 1, taking Theta(n log n) comparisons on sorted input."
+/>

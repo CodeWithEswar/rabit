@@ -1,0 +1,72 @@
+---
+title: "CommandDialog"
+description: "Provide a keyboard-driven modal for finding and executing commands."
+---
+
+## Preview
+
+<ComponentPreview
+  group="overlays"
+  name="command-dialog"
+  source={`"use client"
+
+import * as UI from "@rabit/ui"
+import { Icon } from "@rabit/ui/icons"
+import * as React from "react"
+
+export function Example() {
+  const [open, setOpen] = React.useState(false)
+  return (
+    <>
+      <UI.CommandDialog
+        trigger={
+          <UI.Button
+            variant="outline"
+            leading={<Icon name="search" size={16} />}
+          >
+            Find an action
+          </UI.Button>
+        }
+        title="Example commands"
+        placeholder="Filter actions…"
+        open={open}
+        onOpenChange={setOpen}
+      >
+        <UI.CommandItem
+          onSelect={() => {
+            setOpen(false)
+            UI.toast.success("Preview opened")
+          }}
+        >
+          Open preview
+        </UI.CommandItem>
+        <UI.CommandItem
+          onSelect={() => {
+            setOpen(false)
+            UI.toast.info("Source selected")
+          }}
+        >
+          View source
+        </UI.CommandItem>
+      </UI.CommandDialog>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `CommandDialog` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property              | Type                          | Purpose                   |
+| --------------------- | ----------------------------- | ------------------------- |
+| `title`               | `ReactNode`                   | Names the modal.          |
+| `placeholder`         | `string`                      | Provides search guidance. |
+| `children`            | `CommandItem or CommandGroup` | Lists real commands.      |
+| `open / onOpenChange` | `boolean / function`          | Controls visibility.      |
+
+## Use cases
+
+Use for many related commands and keep keyboard focus in the modal. Escape closes the dialog.

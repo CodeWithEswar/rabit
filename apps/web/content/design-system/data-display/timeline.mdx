@@ -1,0 +1,44 @@
+---
+title: "Timeline"
+description: "Show events in reading order with concise supporting context."
+---
+
+## Preview
+
+<ComponentPreview
+  group="data-display"
+  name="timeline"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Timeline
+        items={[
+          { id: "draft", title: "Draft created", date: "Step 1" },
+          {
+            id: "review",
+            title: "Review requested",
+            date: "Step 2",
+            description: "The example is ready for review.",
+          },
+        ]}
+      />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Timeline` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property | Type              | Purpose                                               |
+| -------- | ----------------- | ----------------------------------------------------- |
+| `items`  | `Timeline item[]` | Provides stable ids, titles, dates, and descriptions. |
+
+## Use cases
+
+Use for milestones and changes. Include time or ordering context where it aids understanding.

@@ -1,0 +1,38 @@
+---
+title: "Kbd"
+description: "Present keyboard keys in compact monospace capsules."
+---
+
+## Preview
+
+<ComponentPreview
+  group="developer"
+  name="kbd"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Cluster>
+        <UI.Kbd>Ctrl</UI.Kbd>
+        <UI.Kbd>K</UI.Kbd>
+      </UI.Cluster>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Kbd` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property    | Type        | Purpose                 |
+| ----------- | ----------- | ----------------------- |
+| `children`  | `ReactNode` | Provides the key label. |
+| `className` | `string`    | Adjusts layout locally. |
+
+## Use cases
+
+Use one capsule per key or chord segment and document only working shortcuts.

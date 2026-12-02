@@ -1,0 +1,38 @@
+---
+title: "CopyButton"
+description: "Copy a provided value and report success or failure."
+---
+
+## Preview
+
+<ComponentPreview
+  group="developer"
+  name="copy-button"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Cluster>
+        <UI.InlineCode>pnpm dev</UI.InlineCode>
+        <UI.CopyButton value="pnpm dev" label="Copy command" />
+      </UI.Cluster>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `CopyButton` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property | Type     | Purpose                             |
+| -------- | -------- | ----------------------------------- |
+| `value`  | `string` | Supplies the actual clipboard text. |
+| `label`  | `string` | Names the action.                   |
+
+## Use cases
+
+Use for reusable commands and snippets. The shared toast host announces the result.

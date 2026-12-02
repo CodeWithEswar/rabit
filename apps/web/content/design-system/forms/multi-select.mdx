@@ -1,0 +1,45 @@
+---
+title: "MultiSelect"
+description: "Filter a list and keep the popup open while choosing multiple values."
+---
+
+## Preview
+
+<ComponentPreview
+  group="forms"
+  name="multi-select"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.MultiSelect
+        label="Topics"
+        placeholder="Choose topics"
+        options={[
+          { value: "typescript", label: "TypeScript" },
+          { value: "css", label: "CSS" },
+          { value: "react", label: "React" },
+        ]}
+        defaultValue={["typescript"]}
+      />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `MultiSelect` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property               | Type       | Purpose                             |
+| ---------------------- | ---------- | ----------------------------------- |
+| `options`              | `Choice[]` | Defines available choices.          |
+| `value / defaultValue` | `string[]` | Sets current or initial selections. |
+| `onValueChange`        | `function` | Receives the new selection array.   |
+
+## Use cases
+
+Use for filters or tag assignment when users can keep several choices at once.

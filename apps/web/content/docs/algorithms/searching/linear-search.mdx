@@ -1,0 +1,205 @@
+---
+id: "cs.algorithms.searching.linear-search"
+title: "Linear Search"
+description: "Sequential array traversal testing each element from index 0 to n - 1 against target with O(1) space and zero ordering preconditions."
+algorithmId: linear-search
+category: searching
+subject: algorithms
+chapter: searching
+order: 1
+difficulty: "beginner"
+status: "published"
+tags: ["Algorithms", "Searching", "Linear Search", "Sequential Scan", "Arrays"]
+prerequisites:
+  - "cs.data-structures.arrays.introduction"
+  - "cs.algorithms.complexity.asymptotic-notation"
+objectives:
+  - "Trace index-by-index comparisons for present, absent, and duplicate targets"
+  - "Prove termination and correctness via the prefix-exclusion loop invariant"
+  - "Contrast First, Last, and All occurrence semantics and stopping conditions"
+  - "Decide when Linear Search outperforms sorting followed by Binary Search"
+related:
+  - "cs.algorithms.searching.index"
+  - "cs.algorithms.searching.binary-search"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Exercise 2.1-4: Linear Search"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+  - title: "The Art of Computer Programming, Vol. 3 — Section 6.1: Sequential Searching"
+    author: "Donald E. Knuth"
+    organization: "Addison-Wesley"
+---
+
+<AlgorithmHero algorithmId="linear-search" />
+
+## 1. Intuition & core concept
+
+Linear Search (also called **Sequential Search**) scans an array left-to-right one index at a time (`0, 1, ..., n - 1`), testing whether the current element equals `target`. Unlike interval methods such as Binary Search, it makes **no assumption about ordering**: elements may be unsorted, partially ordered, negative, duplicated, or even streamed on demand.
+
+<LearningObjectives
+  objectives={[
+    "Verify correctness on unsorted arrays, duplicate targets, singleton inputs, and empty arrays",
+    "Distinguish O(1) best-case early return from Θ(n) worst-case full exhaustion",
+    "Implement First, Last, and All occurrence modes cleanly without boundary bugs",
+    "Identify when O(n) scanning beats paying an O(n log n) sort upfront"
+  ]}
+/>
+
+**Everyday analogy:** Imagine looking for one specific receipt inside an unsorted stack of papers on a desk. Because there is no alphabetical or chronological order to exploit, the only guaranteed method is checking the top sheet, setting it aside if it does not match, and moving down sheet by sheet until you either find it or run out of papers.
+
+## 2. How Linear Search works
+
+```mermaid title="First-occurrence Linear Search control flow"
+flowchart TD
+  Init["Initialize index i = 0"] --> Bound{"Index i within 0..n - 1?"}
+  Bound -->|No| NotFound["Return -1 (array exhausted)"]
+  Bound -->|Yes| Cmp{"Does a[i] equal target?"}
+  Cmp -->|Yes| Found["Return i immediately (early exit)"]
+  Cmp -->|No| Next["Mark [i] rejected, set i = i + 1"]
+  Next --> Bound
+```
+
+1. **Start at index `0`:** No elements have been checked yet, so the rejected prefix is empty.
+2. **Inspect bounds:** Confirm `i < n`. If the loop reaches `i === n` (including the empty-array case `n = 0`), exit and return `-1` (or `[]` in All-Occurrences mode).
+3. **Compare `a[i]` against `target`:**
+   - **Match (`a[i] === target`):** In First-Occurrence mode, immediately return `i`. In Last-Occurrence mode, record `latestMatchIndex = i` and continue; in All-Occurrences mode, append `i` to `matches` and continue.
+   - **Mismatch (`a[i] !== target`):** Advance `i = i + 1` and repeat.
+
+### Guided semantic walkthrough
+
+<AlgorithmStepper algorithmId="linear-search" walkthroughId="sequential-scan" />
+
+## 3. Live interactive visualization
+
+Step forward, pause, or rewind canonical execution directly below, or open the full interactive playground to edit arrays, change search target values, and switch between First, Last, and All occurrence modes.
+
+<AlgorithmEmbed algorithmId="linear-search" preset="classic" mode="full" />
+
+## 4. Target position scenarios
+
+Because Linear Search checks indices sequentially from `0`, its work depends directly on where `target` sits in the array:
+
+<SearchPositionExplorer />
+
+## 5. First vs. Last vs. All occurrences
+
+Duplicate keys separate early-exit scanning from full-array traversal:
+
+| Mode | Stops on match? | Empty / absent return | Exact comparisons on `[12, 5, 8, 5, 21, 5, 9]` (`target = 5`) |
+| :--- | :--- | :--- | :--- |
+| **First occurrence** | **Yes** (`return i`) | `-1` | **2** (`[0]=12`, `[1]=5` match) |
+| **Last occurrence** | No (updates `latestMatch`) | `-1` | **7** (scans every slot, returns `5`) |
+| **All occurrences** | No (appends to list) | `[]` | **7** (scans every slot, returns `[1, 3, 5]`) |
+
+Explore live execution across all three variants right here:
+
+<DuplicateOccurrenceDocsExplorer />
+
+### Key trace checkpoints
+
+<ExecutionTraceTable algorithmId="linear-search" preset="classic" maxRows={12} />
+
+## 6. Correctness proof via loop invariant
+
+**Loop invariant (First-Occurrence Linear Search):** At the start of every iteration with loop counter $i \in \{0, 1, \dots, n\}$, **none** of the elements in the prefix subarray $A[0 \dots i - 1]$ equal $\text{target}$:
+
+$$\forall k \in \{0, \dots, i - 1\},\quad A[k] \neq \text{target}$$
+
+- **Initialization ($i = 0$):** Prior to the first comparison, the prefix $A[0 \dots -1]$ is empty, so the invariant holds vacuously.
+- **Maintenance:** Suppose the invariant holds at the start of iteration $i < n$.
+  - If $A[i] = \text{target}$, returning $i$ is necessarily the **smallest** matching index because $A[0 \dots i - 1]$ contains no match.
+  - Otherwise $A[i] \neq \text{target}$, so extending the prefix to $A[0 \dots i]$ preserves the invariant before $i$ increments to $i + 1$.
+- **Termination:** The loop terminates either by returning $i$ upon match (correct by Maintenance), or when $i = n$. At $i = n$, the invariant covers the entire array $A[0 \dots n - 1]$, proving $\text{target} \notin A$ and justifying returning $-1$.
+
+## 7. Time & space complexity analysis
+
+Let $n$ denote the input array length and $k$ the number of matching occurrences returned.
+
+- **Best case ($\Theta(1)$ in First mode):** When $A[0] = \text{target}$, only **1 comparison** runs regardless of $n$. *(Note: Last and All modes still inspect all $n$ elements, so their best case is $\Theta(n)$.)*
+- **Worst case ($\Theta(n)$):** Occurs when $\text{target}$ appears only at $A[n - 1]$ or is **absent** ($\text{target} \notin A$). Every element undergoes one equality check ($n$ comparisons).
+- **Average case ($\Theta(n)$):** Assuming $\text{target}$ is present in a distinct array and equally likely at any position $0, 1, \dots, n - 1$, the expected comparison count in First mode is:
+
+$$\mathbb{E}[C_n] = \frac{1}{n} \sum_{j=1}^{n} j = \frac{n + 1}{2}$$
+
+If $\text{target}$ is present with probability $p$ (uniformly distributed) and absent with probability $1 - p$:
+
+$$\mathbb{E}[C_n] = p \cdot \frac{n + 1}{2} + (1 - p) \cdot n$$
+
+- **Auxiliary space:** **$\Theta(1)$** in First and Last modes (only scalars `i`, `target`, and `latestMatch`). Collecting **All** occurrences requires **$O(k)$** output storage where $0 \le k \le n$.
+
+<SearchComplexityDocsExplorer />
+
+## 8. Multi-language implementation
+
+<SourceCodeTabs algorithmId="linear-search" initialLanguage="python" />
+
+## 9. Linear Search vs. Binary Search
+
+| Criterion | Linear Search | Binary Search |
+| :--- | :--- | :--- |
+| **Input ordering required?** | **No** (works on any order) | **Yes** (must be sorted) |
+| **Worst-case time** | $\Theta(n)$ | $\Theta(\log n)$ |
+| **Auxiliary space** | $\Theta(1)$ | $\Theta(1)$ iterative / $O(\log n)$ recursive |
+| **Works on linked lists / streams** | **Yes** (sequential access) | No (needs $O(1)$ random access) |
+| **Single query on unsorted $n$ items** | **$O(n)$ total** (faster) | $O(n \log n)$ sort + $O(\log n)$ search |
+| **Cache locality** | Contiguous forward stride | Strided midpoints |
+
+**Decision rule of thumb:** If your array is **unsorted** and you expect only **one** (or very few $q < \log n$) queries, sorting for Binary Search costs $O(n \log n)$—strictly slower than $q \cdot O(n)$. Binary Search wins once repeated queries amortize the sort cost or the collection is already maintained in sorted order.
+
+## 10. Common mistakes to avoid
+
+1. **Off-by-one loop bound (`i <= a.length`):** Accessing `a[n]` reads `undefined` (JS/TS) or triggers out-of-bounds undefined behavior (C/C++) or `ArrayIndexOutOfBoundsException` (Java). Always guard with `i < a.length`.
+2. **Returning `-1` inside the `else` branch:** Writing `if (a[i] === target) return i; else return -1;` exits on index `0` whenever `a[0] !== target`. Only return `-1` *after* the entire `for` loop completes.
+3. **Early return in Last-Occurrence mode:** Scanning left-to-right and returning immediately finds the *first* match; either traverse backward `i = n - 1 .. 0` or record `latestMatch = i` across the full pass.
+4. **Assuming sorted data skips comparisons:** On unsorted arrays you cannot break early when `a[i] > target`. Early cutoff on `>` is valid **only** when sorted ascending order is guaranteed.
+5. **Forgetting empty arrays (`n = 0`):** Ensure the loop executes zero iterations and falls straight through to `-1` (or `[]`).
+
+## 11. Limitations & when not to use it
+
+<AlgorithmLimitations algorithmId="linear-search" />
+
+## 12. Practice & knowledge check
+
+<KnowledgeCheck
+  questions={[
+    {
+      id: "ls-doc-q1",
+      prompt: "Which precondition is required before running Linear Search on an integer array?",
+      options: [
+        "The array must be sorted in ascending order",
+        "No ordering precondition is required",
+        "The array cannot contain duplicate values",
+        "Array length must be a power of two"
+      ],
+      correctIndex: 1,
+      explanation: "Linear Search inspects every slot from 0 to n - 1, so element ordering does not affect correctness."
+    },
+    {
+      id: "ls-doc-q2",
+      prompt: "For an unsorted array of length n = 1,000, a single lookup is needed. Which strategy uses fewer operations?",
+      options: [
+        "Merge Sort the array and run Binary Search",
+        "Quick Sort the array and run Binary Search",
+        "Run Linear Search directly without sorting",
+        "Both take identical O(1) operations"
+      ],
+      correctIndex: 2,
+      explanation: "Sorting costs Omega(n log n) (~10,000 steps), whereas a single Linear Search takes at most 1,000 comparisons."
+    },
+    {
+      id: "ls-doc-q3",
+      prompt: "How many comparisons does First-Occurrence Linear Search perform on [42, 17, 8, 23, 55] when target = 99?",
+      options: ["1", "3", "4", "5"],
+      correctIndex: 3,
+      explanation: "Because 99 is absent from an unsorted array of 5 elements, every index [0..4] must be compared (5 total)."
+    }
+  ]}
+/>
+
+## 13. Open full Algorithm Lab
+
+<AlgorithmPlaygroundLink algorithmId="linear-search" />
+
+## Related reading
+
+<RelatedAlgorithms algorithmId="linear-search" />

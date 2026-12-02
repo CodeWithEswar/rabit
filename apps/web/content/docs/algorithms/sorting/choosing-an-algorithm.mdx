@@ -1,0 +1,55 @@
+---
+id: "cs.algorithms.sorting.choosing-an-algorithm"
+title: "Choosing a Sorting Algorithm"
+description: "Rule-based engineering selection guide matching input size, disorder, stability, integer bounds, and worst-case latency requirements to the right algorithm."
+subject: "algorithms"
+chapter: "sorting"
+difficulty: "intermediate"
+status: "published"
+tags: ["Sorting", "Architecture", "Decision Tree", "Timsort", "Introsort"]
+prerequisites:
+  - "cs.algorithms.sorting.comparison-guide"
+objectives:
+  - "Navigate practical engineering trade-offs deterministically using constraints"
+  - "Distinguish educational textbook algorithms from production runtime hybrids"
+  - "Know when integer/distribution sorts beat comparison sorts safely"
+related:
+  - "cs.algorithms.sorting.comparison-guide"
+  - "cs.algorithms.sorting.interview-questions"
+references:
+  - title: "Engineering a Sort Function (Software: Practice & Experience)"
+    author: "Jon L. Bentley and M. Douglas McIlroy"
+    organization: "Wiley, 1993"
+---
+
+## Deterministic selection flowchart
+
+```mermaid title="Decision flowchart for sorting constraints"
+flowchart TD
+  Start[Need to sort n keys] --> Small{"Tiny or nearly sorted?"}
+  Small -->|Yes| Ins["Insertion Sort: O(n + I), O(1) aux, Stable"]
+  Small -->|No| Domain{"Bounded small integers (k ~ n)?"}
+  Domain -->|Yes| Count["Counting Sort Theta(n+k) or LSD Radix Theta(d(n+b))"]
+  Domain -->|No| Stable{"Must preserve equal-key ties?"}
+  Stable -->|Yes| Merge["Merge Sort: Theta(n log n), Stable, Theta(n) aux"]
+  Stable -->|No| Strict{"Strict O(n log n) worst bound + O(1) space?"}
+  Strict -->|Yes| Heap["Heap Sort: Theta(n log n) worst, O(1) aux"]
+  Strict -->|No| Quick["Quick Sort (median-of-three): cache-fast average"]
+```
+
+## Interactive constraint assistant
+
+Toggle your engineering requirements below to see the exact deterministic textbook recommendation and trade-off explanation:
+
+<SortingDecisionAssistant />
+
+## Educational algorithms vs. production standard libraries
+
+Textbook implementations isolate one clean algorithmic mechanism so you can analyze its exact invariant. Production language runtimes **combine multiple sorting primitives into engineered hybrids**:
+
+- **Timsort (Python `list.sort`, Java `Arrays.sort` for objects, V8 stable `Array.prototype.sort`):** Detects already-monotonic ascending/descending runs naturally present in real data, extends short runs using adaptive **Insertion Sort**, and merges balanced run stacks stably using **Merge Sort** optimizations (`O(n)` best case, `O(n log n)` worst case, **Stable**).
+- **Introsort (C++ `std::sort`):** Starts with cache-friendly **Quick Sort** (median-of-three / three-way variations), automatically transitions to **Heap Sort** if recursion depth exceeds $2 \lfloor \log_2 n \rfloor$ to crush $O(n^2)$ adversarial inputs, and switches to **Insertion Sort** below small partition thresholds (~16 elements).
+
+<Callout tone="tip" title="Always ask 4 clarifying questions before picking a sort">
+  (1) How large is `n`? (2) Are keys bounded small integers or arbitrary objects? (3) Do ties require stability? (4) Is an $O(n^2)$ worst-case tail-latency spike acceptable?
+</Callout>

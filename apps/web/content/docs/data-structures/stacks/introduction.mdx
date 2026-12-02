@@ -1,0 +1,137 @@
+---
+id: "cs.data-structures.stacks.introduction"
+title: "Stacks"
+description: "Last-in, first-out discipline, push/pop contracts, balanced delimiter parsing, and execution call frames."
+subject: "data-structures"
+chapter: "stacks"
+difficulty: "beginner"
+status: "published"
+tags: ["Stacks", "LIFO", "Parsing"]
+prerequisites:
+  - "cs.data-structures.arrays.introduction"
+objectives:
+  - "Specify push, pop, and peek invariants for a LIFO container"
+  - "Differentiate the abstract stack structure from runtime call-stack segments"
+  - "Implement delimiter validation in linear time and auxiliary space"
+complexity:
+  best: "O(1)"
+  average: "O(1)"
+  worst: "O(1)"
+  space: "O(n)"
+  notes: "Fixed-capacity stack operations run in O(1); dynamic backing resizes in O(1) amortized"
+related:
+  - "cs.data-structures.trees.introduction"
+  - "cs.data-structures.graphs.introduction"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Elementary Data Structures"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+## The LIFO discipline
+
+A stack restricts updates and removals to one active end called the top, enforcing a <GlossaryTerm id="lifo" /> contract. Only the item most recently pushed can be inspected (`peek`) or removed (`pop`) next.
+
+Be careful not to conflate the container abstraction with the runtime stack segment—review <GlossaryTerm id="stack-memory-vs-stack-ds" /> when discussing memory management versus algorithmic state.
+
+```mermaid title="Stack push and pop transitions"
+flowchart LR
+  S0["[ ] empty"] -->|"push(10)"| S1["[10]"]
+  S1 -->|"push(24)"| S2["[10, 24] top"]
+  S2 -->|"pop() returns 24"| S3["[10]"]
+```
+
+## Validating nested delimiters
+
+Syntax parsers, undo histories, and iterative depth-first traversals use stacks because nested regions always close in reverse opening order.
+
+<CodeGroup
+  examples={[
+    {
+      language: "typescript",
+      filename: "balanced-brackets.ts",
+      code: `const closingToOpening: Record<string, string> = {
+  ")": "(",
+  "]": "[",
+  "}": "{",
+}
+
+export function isBalancedDelimiters(input: string): boolean {
+  const stack: string[] = []
+  for (const ch of input) {
+    if (ch === "(" || ch === "[" || ch === "{") {
+      stack.push(ch)
+      continue
+    }
+    const expected = closingToOpening[ch]
+    if (expected) {
+      if (stack.pop() !== expected) return false
+    }
+  }
+  return stack.length === 0
+}`,
+    },
+    {
+      language: "python",
+      filename: "balanced_brackets.py",
+      code: `CLOSING_TO_OPENING = {")": "(", "]": "[", "}": "{"}
+
+def is_balanced_delimiters(text: str) -> bool:
+stack: list[str] = []
+for ch in text:
+if ch in "([{":
+stack.append(ch)
+elif ch in CLOSING_TO_OPENING:
+if not stack or stack.pop() != CLOSING_TO_OPENING[ch]:
+return False
+return len(stack) == 0`,
+},
+]}
+/>
+
+## Complexity summary
+
+<ComplexityTable
+  title="Array-backed stack operations"
+  rows={[
+    {
+      algorithm: "push(x)",
+      best: "O(1)",
+      average: "O(1)*",
+      worst: "O(n)",
+      space: "O(1)*",
+      notes: "O(1) amortized on dynamic buffers; O(1) strict on bounded arrays",
+    },
+    {
+      algorithm: "pop() / peek()",
+      best: "O(1)",
+      average: "O(1)",
+      worst: "O(1)",
+      space: "O(1)",
+      notes: "Requires guarding against stack underflow when empty",
+    },
+    {
+      algorithm: "isBalancedDelimiters(s)",
+      best: "O(n)",
+      average: "O(n)",
+      worst: "O(n)",
+      space: "O(n)",
+      notes: "Single scan with at most n/2 or n active openers stacked",
+    },
+  ]}
+/>
+
+<UseCases title="Where stacks appear in systems">
+  <ul>
+    <li>Function call activation records and exception unwinding</li>
+    <li>Browser back navigation and editor undo/redo buffers</li>
+    <li>Postfix expression evaluation and iterative tree traversal</li>
+  </ul>
+</UseCases>
+
+<KnowledgeCheck
+  question="If values 1, 2, 3 are pushed onto an empty stack in order, followed by two pops, what value remains on top?"
+  choices={["3", "2", "1"]}
+  answer={2}
+  explanation="The first pop removes 3, the second removes 2, leaving 1 as the only and top item."
+/>

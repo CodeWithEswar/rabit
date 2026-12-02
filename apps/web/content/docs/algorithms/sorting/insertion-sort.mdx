@@ -1,0 +1,162 @@
+---
+id: "cs.algorithms.sorting.insertion-sort"
+title: "Insertion Sort"
+description: "Adaptive incremental prefix builder lifting each key into a temporary scalar, shifting larger neighbors right across a logical hole, and inserting stably."
+algorithmId: insertion-sort
+category: sorting
+subject: algorithms
+chapter: sorting
+status: published
+tags: ["Sorting", "Insertion Sort", "Adaptive", "Stable", "Floating Key"]
+prerequisites:
+  - "cs.algorithms.sorting.fundamentals"
+  - "cs.algorithms.sorting.stability"
+objectives:
+  - "Trace key extraction, logical hole movement, and single-write rightward shifts"
+  - "Prove exact O(n + I) work proportional to initial array inversions I"
+  - "Contrast shift write efficiency against adjacent swap sorting"
+related:
+  - "cs.algorithms.sorting.shell-sort"
+  - "cs.algorithms.sorting.bubble-sort"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Section 2.1: Insertion Sort"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+  - title: "Algorithms (4th ed.) — Elementary Sorts"
+    author: "Robert Sedgewick and Kevin Wayne"
+    organization: "Addison-Wesley"
+---
+
+<AlgorithmHero algorithmId="insertion-sort" />
+
+## What Insertion Sort does & floating-key intuition
+
+Insertion Sort treats `a[0]` as an initially sorted 1-element prefix and grows `a[0..i]` one index per outer iteration. On step $i$, it **lifts** `key = a[i]` out of the array, leaving a **logical hole** at position $i$. Greater prefix elements shift one slot rightward (`a[j + 1] = a[j]`) across the hole until either `j < 0` or `a[j] <= key`, at which point `key` drops into `a[j + 1]`.
+
+<LearningObjectives
+  objectives={[
+    "Visualize how a floating key + shifting hole replaces costly 2-write swaps",
+    "Derive linear Omega(n) best case vs quadratic O(n²) reversed worst case",
+    "Understand why Insertion Sort serves as the base-case finisher inside Timsort and Introsort"
+  ]}
+/>
+
+**Real-world analogy:** Sorting playing cards in your hand: pick up the next card (`key`), slide any higher cards in your already-ordered left hand one space rightward to open a gap, and tuck the held card neatly behind them.
+
+## Working principle & worked trace on `[5, 2, 4, 6, 1, 3]`
+
+<AlgorithmArray
+  caption="Extracting key = 4 from [2, 5, 4, 6, 1, 3] leaves a logical hole at [2]; 5 shifts right to [2] before inserting 4 at [1]"
+  items={[
+    { value: 2, state: "sorted", pointer: "prefix <= 4" },
+    { value: 5, state: "comparing", pointer: "shift right" },
+    { value: null, state: "hole", pointer: "hole (key=4)" },
+    { value: 6, state: "default" },
+    { value: 1, state: "default" },
+    { value: 3, state: "default" }
+  ]}
+/>
+
+1. **`i = 1`, `key = 2`:** `5 > 2` shifts `5` right to `[1]`; `j = -1` inserts `2` at `[0]` $\to [2, 5, 4, 6, 1, 3]$.
+2. **`i = 2`, `key = 4`:** `5 > 4` shifts `5` right; `2 > 4` stops $\to$ inserts `4` at `[1]` $\to [2, 4, 5, 6, 1, 3]$.
+3. **`i = 3`, `key = 6`:** `5 > 6` false on first check! `1` comparison, `0` shifts $\to$ `[2, 4, 5, 6, 1, 3]`.
+4. **`i = 4`, `key = 1`:** Shifts `6, 5, 4, 2` rightward (`4` shifts) and inserts `1` at `[0]` $\to [1, 2, 4, 5, 6, 3]$.
+5. **`i = 5`, `key = 3`:** Shifts `6, 5, 4` rightward (`3` shifts) and inserts `3` at `[2]` $\to [1, 2, 3, 4, 5, 6]$.
+
+## Interactive execution & guided walkthrough
+
+<AlgorithmStepper
+  algorithmId="insertion-sort"
+  preset="classic"
+  walkthroughId="key-insertion"
+/>
+
+<AlgorithmEmbed
+  algorithmId="insertion-sort"
+  preset="classic"
+  mode="compact"
+/>
+
+<ExecutionTraceTable algorithmId="insertion-sort" preset="classic" maxRows={10} />
+
+## Synchronized multi-language implementations
+
+<SourceCodeTabs
+  algorithmId="insertion-sort"
+  languages={["pseudocode", "typescript", "javascript", "python", "c", "cpp", "java"]}
+/>
+
+<CodeWalkthrough algorithmId="insertion-sort" />
+
+## Correctness invariant
+
+- **Initialization:** For `i = 1`, subarray `a[0..0]` has length $1$ and is trivially sorted.
+- **Maintenance:** Before iteration `i`, `a[0..i-1]` holds its original elements in sorted order. Shifting every prefix item `> key` rightward by $1$ preserves their relative sorted order while sliding the hole left until `a[0..j] <= key < a[j+2..i]`. Placing `key` at `a[j + 1]` yields sorted `a[0..i]`.
+- **Termination:** Exiting at `i = n` implies `a[0..n-1]` is the sorted permutation of all inputs.
+
+## Complexity derivation & inversion relationship
+
+<ComplexityCard algorithmId="insertion-sort" />
+
+<Details title="Inversion-proportional runtime Θ(n + I)">
+
+Each shift moves `a[j]` past `key` across exactly $1$ inverted pair $(j, i)$. Across the full run with $I$ initial inversions:
+- Total shifts $= I$.
+- Every element stops once against either `j < 0` or an existing prefix item $\le$ `key`, so total comparisons satisfy $I \le \text{Comparisons} \le I + (n - 1)$.
+- **Best case (`I = 0`, sorted):** $n - 1$ comparisons, $0$ shifts $\implies \Theta(n)$.
+- **Worst case (`I = n(n - 1)/2`, reversed):** $\frac{n(n - 1)}{2}$ shifts and comparisons $\implies \Theta(n^2)$.
+
+</Details>
+
+<ComplexityExplorer algorithmId="insertion-sort" initialSize={16} maxSize={64} />
+
+## Stability, memory & common mistakes
+
+<StabilityDemo algorithmId="insertion-sort" />
+
+<MemoryDiagram
+  algorithmId="insertion-sort"
+  blocks={[
+    { name: "Input array a[0..n-1]", role: "In-place shifts", values: [1, 2, 3, 4, 5, 6] },
+    { name: "Floating key + hole scalars", role: "O(1) scalars", values: ["key = 3", "hole = 2", "i", "j"] }
+  ]}
+/>
+
+```ts
+// INCORRECT: using >= shifts earlier equal keys right, breaking stability!
+while (j >= 0 && a[j] >= key) { // Should strictly be a[j] > key
+  a[j + 1] = a[j]
+  j--
+}
+```
+
+<AlgorithmLimitations algorithmId="insertion-sort" />
+
+<AlgorithmComparison algorithms={["insertion-sort", "selection-sort", "shell-sort"]} preset="nearly-sorted" />
+
+<RelatedAlgorithms algorithmId="insertion-sort" />
+
+<Details title="Interview Q: Why do Timsort and Introsort delegate tiny subarrays (n <= 16..32) to Insertion Sort?">
+On tiny slices, $O(n \log n)$ recursion overhead, temporary merge buffers, and branch mispredictions dominate work. Insertion Sort runs in tight sequential cache-friendly registers with very low constant factor and hits $O(n)$ instantly on locally ordered runs.
+</Details>
+
+<PredictionChallenge
+  algorithmId="insertion-sort"
+  sampleValues={[5, 2, 4, 6, 1, 3]}
+  targetMetric="shifts"
+/>
+
+<KnowledgeCheck
+  kind="single"
+  question="If an array of n = 200 elements contains at most 50 total inversions, what best describes Insertion Sort's actual execution time?"
+  choices={[
+    "Still Theta(n²) comparisons because it must verify prefixes",
+    "Linear Theta(n) comparisons and <= 50 total shifts",
+    "Theta(n log n) due to binary search requirement",
+    "Undefined without auxiliary heap buffer"
+  ]}
+  answer={1}
+  explanation="Work equals Theta(n + I); when inversions I <= 50 <= n, comparisons and shifts remain linear Theta(n)."
+/>
+
+<AlgorithmPlaygroundLink algorithmId="insertion-sort" />

@@ -1,0 +1,285 @@
+---
+id: "cs.algorithms.searching.jump-search"
+title: "Jump Search"
+description: "Block-based searching over sorted random-access arrays that skips floor(sqrt(n)) indices per jump before scanning a single candidate block linearly."
+algorithmId: jump-search
+category: searching
+subject: algorithms
+chapter: searching
+order: 3
+difficulty: "beginner"
+status: "published"
+tags: ["Algorithms", "Searching", "Jump Search", "Block Search", "Square Root", "Sorted Array"]
+prerequisites:
+  - "cs.data-structures.arrays.introduction"
+  - "cs.algorithms.complexity.asymptotic-notation"
+  - "cs.algorithms.searching.linear-search"
+  - "cs.algorithms.searching.binary-search"
+objectives:
+  - "Partition a sorted random-access array into half-open blocks [start, end) of width m and handle truncated final blocks"
+  - "Derive why m = sqrt(n) minimizes f(m) = n/m + m, yielding Theta(sqrt(n)) worst-case time and Theta(1) auxiliary space"
+  - "Apply strict inequality array[end - 1] < target to preserve earliest duplicate indices across block boundaries"
+  - "Compare Linear Search, Binary Search, and Jump Search operation counts and access patterns"
+related:
+  - "cs.algorithms.searching.index"
+  - "cs.algorithms.searching.linear-search"
+  - "cs.algorithms.searching.binary-search"
+references:
+  - title: "Searching ordered arrays — Jump Search analysis"
+    author: "Ben Shneiderman"
+    organization: "Communications of the ACM (1978)"
+  - title: "The Art of Computer Programming, Vol. 3 — Sorting and Searching"
+    author: "Donald E. Knuth"
+    organization: "Addison-Wesley"
+---
+
+<AlgorithmHero algorithmId="jump-search" />
+
+## 1. Core intuition & block-based searching
+
+Jump Search bridges the gap between sequential scanning and logarithmic interval halving. Instead of inspecting elements one by one from index `0` (**Linear Search**) or halving remaining candidates around `mid` (**Binary Search**), Jump Search divides a **non-decreasing sorted random-access array** of $n$ elements into fixed-width blocks of size $m$.
+
+<LearningObjectives
+  objectives={[
+    "Partition sorted arrays into half-open blocks [start, end) including partial final blocks",
+    "Trace the phase transition: Block Jumping -> Candidate Block Detection -> Sequential Scan",
+    "Derive optimal continuous jump width m = sqrt(n) via calculus optimization",
+    "Guarantee first-occurrence duplicate semantics with strict a[end - 1] < target"
+  ]}
+/>
+
+**Index-tab analogy:** Imagine scanning an alphabetized printed catalog with divider tabs spaced every $m$ pages. Rather than turning every page from the front, you inspect only the last entry behind each tab (`array[end - 1]`) until you reach a tab whose closing entry reaches or exceeds your target. Only that single section can contain the match, so you switch from hopping tabs to scanning pages sequentially inside it.
+
+---
+
+## 2. Why sorted input is required
+
+If block endpoints are not monotonic, seeing `array[end - 1] < target` tells you nothing about earlier elements inside `[start, end)`: a larger key could sit earlier inside an eliminated block. Just like Binary Search, Jump Search validates non-decreasing order upfront and refuses silently sorting or guessing across unsorted inputs.
+
+Notice the complexity distinction: validating sortedness takes $O(n)$ comparisons if ordering is not already guaranteed externally. The sublinear $\Theta(\sqrt{n})$ bound applies specifically to querying an already sorted random-access array.
+
+---
+
+## 3. Jump size & half-open block partitioning
+
+With input length $n \ge 1$ and jump step $m$ (`1 <= m <= n`), Jump Search partitions indices using **half-open block intervals** `[start, end)`:
+
+$$
+b = \left\lceil\frac{n}{m}\right\rceil
+$$
+
+For each block index `k`:
+
+- `start = k * m`
+- `end = min(start + m, n)`
+- `endpoint = end - 1`
+
+For $n = 10$ and $m = 3$, the four blocks are `[0, 3)`, `[3, 6)`, `[6, 9)`, and the **partial final block** `[9, 10)` of length `1`. Because `end` is clamped to `n`, the algorithm never accesses `array[n]` or creates synthetic padding elements.
+
+When using the **Automatic** strategy:
+
+$$
+m = \max\left(1, \lfloor\sqrt{n}\rfloor\right)
+$$
+
+---
+
+## 4. Control flow & phase transitions
+
+Jump Search executes in two sequential phases separated by a single candidate-block boundary test:
+
+```mermaid title="Conceptual Jump Search execution flow"
+flowchart TD
+  Start["Start (n, target, step m)"] --> Empty{"n === 0?"}
+  Empty -->|Yes| ReturnEmpty["Return -1"]
+  Empty -->|No| Init["start = 0, end = min(m, n)"]
+  Init --> EndpointTest{"a[end - 1] below target?"}
+  EndpointTest -->|Yes| Advance["Eliminate [start, end); start = end"]
+  Advance --> Exhausted{"start >= n?"}
+  Exhausted -->|Yes| ReturnMiss1["Return -1 (all blocks smaller)"]
+  Exhausted -->|No| NextEnd["end = min(start + m, n)"]
+  NextEnd --> EndpointTest
+  EndpointTest -->|No| Candidate["Candidate [start, end) detected; i = start"]
+  Candidate --> ScanEq{"a[i] === target?"}
+  ScanEq -->|Yes| ReturnHit["Return index i (first match)"]
+  ScanEq -->|No| ScanGt{"a[i] > target?"}
+  ScanGt -->|Yes| ReturnMiss2["Return -1 early"]
+  ScanGt -->|No| StepScan["i = i + 1 while i less than end"]
+  StepScan --> ScanEq
+```
+
+---
+
+## 5. Guided interactive walkthrough (`[2..90]`, target `31`, step `4`)
+
+For `[2, 5, 8, 12, 19, 24, 31, 37, 42, 48, 53, 59, 64, 72, 81, 90]` with `target = 31` and automatic `step = floor(sqrt(16)) = 4`:
+
+1. **Block 0 `[0, 4)`**: Inspect endpoint `a[3] = 12`. Since `12 < 31` is true, eliminate Block 0 and advance to Block 1.
+2. **Block 1 `[4, 8)`**: Inspect endpoint `a[7] = 37`. Since `37 < 31` is false, detect Block 1 as the **candidate block** and transition from jumping to sequential scanning.
+3. **Sequential scan**:
+   - `i = 4`: `a[4] = 19` (`19 !== 31`, `19 <= 31`)
+   - `i = 5`: `a[5] = 24` (`24 !== 31`, `24 <= 31`)
+   - `i = 6`: `a[6] = 31` (`31 === 31`) -> return index **6** (2 endpoint probes + 3 scan probes = **5 probes**, **7 total value comparisons**).
+
+<AlgorithmEmbed
+  algorithmId="jump-search"
+  preset="classic"
+  mode="guided"
+/>
+
+### Canonical executed checkpoints
+
+<ExecutionTraceTable algorithmId="jump-search" preset="classic" maxRows={12} />
+
+---
+
+## 6. Why strict `<` protects duplicates
+
+Suppose `array = [1, 2, 4, 4, 4, 4, 7, 9]`, `target = 4`, and `m = 3`.
+- Block 0 is `[0, 3)` with endpoint `a[2] = 4`.
+- Using strict `array[end - 1] < target` evaluates `4 < 4 -> false`, retaining Block 0 `[0, 3)`.
+- Scanning left to right from index `0` checks `1`, `2`, and immediately finds `a[2] = 4`, returning the earliest index **2**.
+- Had the loop wrongly used `<=`, `4 <= 4` would discard Block 0 and either return a later duplicate or miss index `2`.
+
+---
+
+## 7. Mathematical complexity & $\sqrt{n}$ derivation
+
+<ComplexityCard algorithmId="jump-search" />
+
+### Probe upper bound
+
+For $n \ge 1$ and jump step $m$:
+- **Jump phase:** At most $\lceil n / m \rceil$ block endpoints are tested before either entering a candidate block or exhausting all blocks.
+- **Scan phase:** Inside the single selected block `[start, end)` of width at most $m$, at most $m$ elements are probed sequentially.
+
+Thus total element probes obey the discrete upper bound:
+
+$$
+P(n, m) \leq \left\lceil\frac{n}{m}\right\rceil + m
+$$
+
+### Continuous optimization proof
+
+Dropping the ceiling gives the smooth cost approximation for $m > 0$:
+
+$$
+f(m) = \frac{n}{m} + m
+$$
+
+Differentiate with respect to $m$:
+
+$$
+f'(m) = -\frac{n}{m^2} + 1
+$$
+
+Setting $f'(m) = 0$ yields $m^2 = n$, so:
+
+$$
+m = \sqrt{n}
+$$
+
+Because $f''(m) = \frac{2n}{m^3} > 0$ for all $m > 0$, this critical point is a strict global minimum of the continuous model, balancing jump probes and scan probes at:
+
+$$
+T(n) = \Theta(\sqrt{n})
+$$
+
+*Note on discrete rounding:* Because $\lceil n / m \rceil$ rounds upward and the final block may be shorter than $m$, finite arrays can occasionally achieve an equal or 1-probe lower worst-case bound at $\lceil\sqrt{n}\rceil$ or another nearby integer divisor. Extreme choices illustrate the trade-off cleanly: `m = 1` behaves linearly across single-item blocks ($\Theta(n)$), while `m = n` checks one block and degrades to full sequential scanning ($\Theta(n)$).
+
+### Interactive jump-size & optimization explorer
+
+<JumpSearchComplexityDocsExplorer />
+
+---
+
+## 8. Correctness & termination proof
+
+- **Initialization:** Initially `start = 0` and `end = min(step, n)`. Zero prefix blocks are eliminated, and any valid first match lies inside `[0, n)`.
+- **Maintenance:** In each jump iteration, non-decreasing order implies every index `j` inside `[start, end)` obeys `array[j] <= array[end - 1]`. Therefore whenever `array[end - 1] < target`, no match exists anywhere in `[start, end)`, preserving the loop invariant when advancing `start = end`. When `array[end - 1] >= target`, the first occurrence of `target` (if present) must belong to `[start, end)` because all blocks before `start` contain values strictly below `target`.
+- **Sequential Scan:** Scanning `i = start` up to `end - 1` returns the smallest index `i` where `array[i] === target`. If `array[i] > target`, monotonic order implies every element in `[i, n)` exceeds `target`, making early return `-1` sound.
+- **Termination:** Positive integer `step >= 1` ensures `start` strictly advances by at least `1` up to `n`, terminating the jump loop in at most $\lceil n / m \rceil$ iterations, and the inner scan increments `i` strictly from `start` toward bounded `end`.
+
+---
+
+## 9. Multi-language implementation
+
+<SourceCodeTabs algorithmId="jump-search" initialLanguage="typescript" />
+
+---
+
+## 10. Comparing Linear, Binary & Jump Search
+
+<LinearVsBinaryDocsComparison />
+
+| Property | Linear Search | Binary Search | Jump Search |
+| :--- | :--- | :--- | :--- |
+| Sorted input required | No | Yes | Yes |
+| Best-case time | $\Theta(1)$ | $\Theta(1)$ | $\Theta(1)$ |
+| Worst-case time | $\Theta(n)$ | $\Theta(\log n)$ | $\Theta(\sqrt{n})$ ($m \approx \sqrt{n}$) |
+| Auxiliary space | $\Theta(1)$ | $\Theta(1)$ iterative | $\Theta(1)$ |
+| Traversal strategy | Sequential | Range halving | Block jumps + local scan |
+| Random access | Not required | Required | Required |
+
+*Jump Search is pedagogically important for block-partitioned sorted arrays and coarse-then-fine scanning, though on standard RAM arrays Binary Search reaches targets in fewer worst-case comparisons ($\Theta(\log n)$ vs $\Theta(\sqrt{n})$).*
+
+---
+
+## 11. Common mistakes & limitations
+
+1. **Allowing `jumpSize <= 0`:** A zero jump size loops forever (`start` never increases). Reject non-positive or non-integer jump sizes explicitly.
+2. **Accessing `array[end]` instead of `array[end - 1]`:** Because blocks are half-open `[start, end)`, indexing `array[end]` reads past block bounds and reads out-of-bounds `array[n]` on the final block.
+3. **Forgetting the partial final block:** Failing to clamp `end = min(start + step, n)` reads `undefined` / out-of-bounds memory when $n$ is not divisible by $m$.
+4. **Testing `array[end - 1] <= target`:** Skips blocks whose closing element equals `target`, missing earliest duplicates.
+5. **Conflating endpoint checks with equality matches:** Even if `array[end - 1] === target`, earlier indices inside the same block may hold ties, so the canonical variant transitions to scanning `[start, end)`.
+6. **Counting preprocessing in $\Theta(\sqrt{n})$:** Upfront sortedness validation runs in $O(n)$ and initial sorting costs $\Omega(n \log n)$.
+
+<AlgorithmLimitations algorithmId="jump-search" />
+
+---
+
+## 12. Knowledge check
+
+<KnowledgeCheck
+  questions={[
+    {
+      id: "js-doc-q1",
+      prompt: "For sorted array [1, 4, 7, 10, 13, 16, 19, 22, 25] with jump size 3 and target 17, which block does Jump Search select for sequential scanning?",
+      options: [
+        "Block 0 — [0, 3)",
+        "Block 1 — [3, 6)",
+        "Block 2 — [6, 9)",
+        "Scan from index 0 across the entire array"
+      ],
+      correctIndex: 2,
+      explanation: "Block 0 endpoint a[2] = 7 < 17 and Block 1 endpoint a[5] = 16 < 17 are both eliminated; Block 2 endpoint a[8] = 25 >= 17 selects candidate block [6, 9)."
+    },
+    {
+      id: "js-doc-q2",
+      prompt: "What happens if Jump Search checks array[end - 1] <= target instead of array[end - 1] < target?",
+      options: [
+        "Blocks whose endpoint equals target get wrongly eliminated, skipping earlier or endpoint matches.",
+        "Runtime improves from Theta(sqrt(n)) to Theta(log n).",
+        "Partial final blocks are automatically avoided.",
+        "Unsorted arrays become safe to search."
+      ],
+      correctIndex: 0,
+      explanation: "Strict inequality < ensures we stop on any block whose maximum value reaches target so earlier ties inside that block are discovered."
+    },
+    {
+      id: "js-doc-q3",
+      prompt: "Setting f'(m) = -n / m^2 + 1 = 0 minimizes the continuous probe cost bound f(m) = n/m + m at what step size?",
+      options: ["m = log2(n)", "m = n / 2", "m = sqrt(n)", "m = 1"],
+      correctIndex: 2,
+      explanation: "Solving -n/m^2 + 1 = 0 for m > 0 gives m^2 = n -> m = sqrt(n)."
+    }
+  ]}
+/>
+
+## 13. Open interactive Jump Search Lab
+
+<AlgorithmPlaygroundLink algorithmId="jump-search" />
+
+## Related algorithms
+
+<RelatedAlgorithms algorithmId="jump-search" />

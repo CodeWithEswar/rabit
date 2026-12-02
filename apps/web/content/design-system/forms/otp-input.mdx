@@ -1,0 +1,36 @@
+---
+title: "OTPInput"
+description: "Enter or paste a one-time code through a native field with visible slots."
+---
+
+## Preview
+
+<ComponentPreview
+  group="forms"
+  name="otp-input"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.OTPInput aria-label="Six-digit code" maxLength={6} />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `OTPInput` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property     | Type       | Purpose                         |
+| ------------ | ---------- | ------------------------------- |
+| `maxLength`  | `number`   | Sets the number of slots.       |
+| `pattern`    | `string`   | Restricts accepted characters.  |
+| `onComplete` | `function` | Runs when all slots are filled. |
+
+## Use cases
+
+Use for a code supplied by another channel. Keep the native text field available for paste and autofill.

@@ -1,0 +1,59 @@
+---
+id: "cs.algorithms.searching.index"
+title: "Searching Algorithms Overview"
+description: "Sequential lookup, precondition trade-offs, comparison bounds, and interactive search laboratories in Rabit."
+subject: "algorithms"
+chapter: "searching"
+difficulty: "beginner"
+status: "published"
+tags: ["Algorithms", "Searching", "Overview", "Linear Search"]
+prerequisites:
+  - "cs.data-structures.arrays.introduction"
+  - "cs.algorithms.complexity.asymptotic-notation"
+objectives:
+  - "Distinguish unsorted sequential lookup from sorted interval search"
+  - "Analyze best-case, average-case, and worst-case comparison counts"
+  - "Launch interactive search executions with configurable target and match modes"
+related:
+  - "cs.algorithms.searching.linear-search"
+  - "cs.algorithms.searching.binary-search"
+  - "cs.algorithms.searching.jump-search"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Section 2.1: Linear Search"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+  - title: "The Art of Computer Programming, Vol. 3: Sorting and Searching"
+    author: "Donald E. Knuth"
+    organization: "Addison-Wesley"
+---
+
+## What searching means & design dimensions
+
+Searching locates whether a query value `target` exists inside a collection of $n$ elements and returns either its position index, its final matching index, every matching position, or a not-found sentinel (`-1`).
+
+<LearningObjectives
+  objectives={[
+    "Understand precondition vs. query-speed trade-offs (unsorted vs. sorted inputs)",
+    "Compare early-exit search against full-scan match collection",
+    "Reason about single-query latency versus amortized multi-query preprocessing"
+  ]}
+/>
+
+## Searching taxonomy
+
+```mermaid title="Searching trade-offs by data precondition"
+flowchart TD
+  Start[Searching Problem] --> Pre{Is input guaranteed sorted?}
+  Pre -->|No / Unknown| Unsorted["Linear Search · Θ(n) · O(1) space"]
+  Pre -->|Yes| Sorted["Interval / Ordered Lookup · O(log n) family"]
+```
+
+- **Preconditions:** Unordered arrays, linked lists, streams, and small slices rely on **Linear Search** because no ordering structure can rule out unvisited slots.
+- **Early termination vs. completeness:** Searching for a **first** occurrence stops as soon as `a[i] === target`, while **last** and **all** occurrence variants must scan all $n$ elements.
+- **Amortized preprocessing:** Sorting an unsorted $n$-element array costs $\Omega(n \log n)$ comparisons. For a single query (or small $n$), direct $\Theta(n)$ scanning beats sorting first.
+
+## Published interactive searching labs
+
+- **[Linear Search](/docs/algorithms/searching/linear-search)** — Live sequential traversal lab with configurable array inputs, target queries, First / Last / All occurrence modes, loop-invariant proofs, and synchronized source code. [Open interactive visualizer](/algorithms/searching/linear-search).
+- **[Binary Search](/docs/algorithms/searching/binary-search)** — Divide-and-conquer range-halving lab supporting Standard (iterative & recursive call stack), First, Last, All occurrence, Lower Bound, and Upper Bound searches with midpoint inspectors and sorted-input validation. [Open interactive visualizer](/algorithms/searching/binary-search).
+- **[Jump Search](/docs/algorithms/searching/jump-search)** — Block-based search partitioning sorted random-access arrays into $\lfloor\sqrt{n}\rfloor$-width intervals with animated SVG endpoint hops, candidate block detection, and sequential left-to-right scanning. [Open interactive visualizer](/algorithms/searching/jump-search).

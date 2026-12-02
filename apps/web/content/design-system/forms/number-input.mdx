@@ -1,0 +1,42 @@
+---
+title: "NumberInput"
+description: "Accept a numeric value using the browser’s number field."
+---
+
+## Preview
+
+<ComponentPreview
+  group="forms"
+  name="number-input"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.NumberInput
+        aria-label="Maximum results"
+        min={1}
+        max={100}
+        step={1}
+        defaultValue={25}
+      />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `NumberInput` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property       | Type     | Purpose                 |
+| -------------- | -------- | ----------------------- |
+| `min / max`    | `number` | Constrains the range.   |
+| `step`         | `number` | Sets the increment.     |
+| `defaultValue` | `number` | Sets the initial value. |
+
+## Use cases
+
+Use for mathematical quantities. Keep IDs and verification codes as text.

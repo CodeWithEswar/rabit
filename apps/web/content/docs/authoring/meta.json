@@ -1,0 +1,6 @@
+{
+  "title": "Content authoring",
+  "description": "Write Markdown and MDX guides for the Rabit repository.",
+  "pagesIndex": "index",
+  "pages": ["syntax"]
+}

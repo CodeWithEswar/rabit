@@ -1,0 +1,58 @@
+---
+title: "DropdownMenu"
+description: "Present a short menu of related actions with keyboard navigation."
+---
+
+## Preview
+
+<ComponentPreview
+  group="overlays"
+  name="dropdown-menu"
+  source={`import * as UI from "@rabit/ui"
+import { Icon } from "@rabit/ui/icons"
+
+export function Example() {
+  return (
+    <>
+      <UI.DropdownMenu
+        trigger={
+          <UI.Button
+            variant="outline"
+            trailing={<Icon name="chevron" size={16} />}
+          >
+            Draft actions
+          </UI.Button>
+        }
+        actions={[
+          {
+            id: "rename",
+            label: "Rename draft",
+            onSelect: () => UI.toast.info("Rename selected"),
+          },
+          {
+            id: "copy",
+            label: "Duplicate draft",
+            onSelect: () => UI.toast.success("Draft duplicated"),
+          },
+        ]}
+      />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `DropdownMenu` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property  | Type                 | Purpose                                                                 |
+| --------- | -------------------- | ----------------------------------------------------------------------- |
+| `trigger` | `ReactElement`       | Opens and anchors the menu.                                             |
+| `actions` | `MenuAction[]`       | Lists callback-backed actions with labels and optional disabled states. |
+| `align`   | `start, center, end` | Positions the menu.                                                     |
+
+## Use cases
+
+Use for related commands. Arrow keys move focus and Enter activates the highlighted item.

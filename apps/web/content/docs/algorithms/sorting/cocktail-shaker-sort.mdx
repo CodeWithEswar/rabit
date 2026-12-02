@@ -1,0 +1,146 @@
+---
+id: "cs.algorithms.sorting.cocktail-shaker-sort"
+title: "Cocktail Shaker Sort"
+description: "Bidirectional adjacent-exchange sorting alternating forward and backward sweeps with shrinking left and right boundaries to eliminate trailing turtles."
+algorithmId: cocktail-shaker-sort
+category: sorting
+subject: algorithms
+chapter: sorting
+status: published
+tags: ["Sorting", "Cocktail Shaker Sort", "Bidirectional", "Stable", "Adaptive"]
+prerequisites:
+  - "cs.algorithms.sorting.bubble-sort"
+objectives:
+  - "Trace alternating forward and backward sweeps with dual contracting bounds"
+  - "Contrast unidirectional Bubble Sort turtle delays against backward rescue passes"
+  - "Verify early exit when either sweep completes with swapped = false"
+related:
+  - "cs.algorithms.sorting.bubble-sort"
+  - "cs.algorithms.sorting.comb-sort"
+references:
+  - title: "The Art of Computer Programming, Vol. 3: Sorting and Searching (Section 5.2.2 — Cocktail-Shaker Sort)"
+    author: "Donald E. Knuth"
+    organization: "Addison-Wesley"
+---
+
+<AlgorithmHero algorithmId="cocktail-shaker-sort" />
+
+## Eliminating turtles via bidirectional sweeps
+
+Standard Bubble Sort sweeps strictly left-to-right. While heavy elements ("rabbits") leap rightward to the tail in one pass, a tiny trailing minimum ("turtle", e.g., `[2, 3, 4, 5, 1]`) creeps left only **1 position per full pass**, requiring $n - 1$ forward sweeps!
+
+**Cocktail Shaker Sort** resolves this asymmetry cleanly by alternating directions inside `[left..right]`:
+1. **Forward sweep** (`left` $\to$ `right - 1`): pushes the active maximum into `right` and contracts `right--`. If $0$ swaps happened, stop immediately.
+2. **Backward sweep** (`right` $\to$ `left + 1`): pulls the active minimum (including trailing turtles!) straight into `left` in **one sweep**, contracting `left++`. If $0$ swaps happened, stop immediately.
+
+<LearningObjectives
+  objectives={[
+    "Understand dual invariants: sorted prefix [0..left-1] and sorted suffix [right+1..n-1]",
+    "Quantify pass and comparison savings on smallest-last inputs like [2, 3, 4, 5, 1]",
+    "Maintain strict greater-than adjacency checks across both directions for stability"
+  ]}
+/>
+
+## Working principle & dual-boundary diagram
+
+```mermaid title="Bidirectional sweeps and dual boundary contraction"
+flowchart TD
+  Start["left = 0, right = n - 1"] --> Fwd["Forward sweep j = left..right-1"]
+  Fwd --> FwdChk{"swapped == false?"}
+  FwdChk -->|Yes| Exit["Sorted! Early exit"]
+  FwdChk -->|No|ShrinkR["right = right - 1"]
+  ShrinkR --> Bwd["Backward sweep j = right..left+1 comparing a[j-1] > a[j]"]
+  Bwd --> BwdChk{"swapped == false?"}
+  BwdChk -->|Yes| Exit
+  BwdChk -->|No| ShrinkL["left = left + 1"] --> Fwd
+```
+
+## Smallest-last comparison (`[2, 3, 4, 5, 1]`)
+
+<AlgorithmArray
+  caption="On [2, 3, 4, 5, 1], Bubble Sort needs 4 passes for 1 to creep left; Cocktail Shaker rescues 1 in Backward Sweep #2"
+  items={[
+    { value: 2, state: "sorted", pointer: "left -> 1" },
+    { value: 3, state: "default" },
+    { value: 4, state: "default" },
+    { value: 5, state: "default" },
+    { value: 1, state: "comparing", pointer: "turtle moves all the way left" }
+  ]}
+/>
+
+- **Forward Sweep #1:** `2..5` stay put, `5 > 1` swaps at the tail $\to$ `[2, 3, 4, 1 | 5]`. `right` contracts from `4` to `3`.
+- **Backward Sweep #2:** Compares `4 > 1`, `3 > 1`, `2 > 1` $\to$ sweeps `1` directly to index `0`: `[1 | 2, 3, 4 | 5]`! `left` advances to `1`.
+- **Forward Sweep #3:** Verifies `2 <= 3 <= 4` with `0` swaps and **exits cleanly** (`[1, 2, 3, 4, 5]`).
+
+## Interactive execution & guided walkthrough
+
+<AlgorithmStepper
+  algorithmId="cocktail-shaker-sort"
+  preset="classic"
+  walkthroughId="bidirectional-sweeps"
+/>
+
+<AlgorithmEmbed
+  algorithmId="cocktail-shaker-sort"
+  preset="classic"
+  mode="compact"
+/>
+
+<ExecutionTraceTable algorithmId="cocktail-shaker-sort" preset="classic" maxRows={10} />
+
+## Synchronized multi-language implementations
+
+<SourceCodeTabs
+  algorithmId="cocktail-shaker-sort"
+  languages={["pseudocode", "typescript", "javascript", "python", "c", "cpp", "java"]}
+/>
+
+<CodeWalkthrough algorithmId="cocktail-shaker-sort" />
+
+## Correctness, complexity & stability
+
+<ComplexityCard algorithmId="cocktail-shaker-sort" />
+
+- **Dual invariants:** Every forward sweep locks the global maximum of `[left..right]` at index `right`, while every backward sweep locks the global minimum of `[left..right]` at index `left`. When `left >= right` or a sweep completes with `swapped === false`, no adjacent inversions remain.
+- **Asymptotic trade-off:** Best case (sorted array) finishes after $n - 1$ comparisons in Forward Sweep #1 ($\Theta(n)$). Average and worst-case reversed order still require $\frac{n(n - 1)}{2}$ comparisons ($\Theta(n^2)$), so Comb Sort and $O(n \log n)$ algorithms still win for general medium/large arrays.
+
+<ComplexityExplorer algorithmId="cocktail-shaker-sort" initialSize={16} maxSize={64} />
+
+<StabilityDemo algorithmId="cocktail-shaker-sort" />
+
+<MemoryDiagram
+  algorithmId="cocktail-shaker-sort"
+  blocks={[
+    { name: "Input array", role: "In-place mutation", values: [1, 2, 3, 4, 5] },
+    { name: "Boundary & direction vars", role: "O(1) scalars", values: ["left", "right", "dir", "swapped"] }
+  ]}
+/>
+
+<AlgorithmLimitations algorithmId="cocktail-shaker-sort" />
+
+## Comparison vs Bubble Sort & practice
+
+<AlgorithmComparison algorithms={["cocktail-shaker-sort", "bubble-sort", "comb-sort"]} preset="nearly-sorted" />
+
+<RelatedAlgorithms algorithmId="cocktail-shaker-sort" />
+
+<PredictionChallenge
+  algorithmId="cocktail-shaker-sort"
+  sampleValues={[2, 3, 4, 5, 1]}
+  targetMetric="comparisons"
+/>
+
+<KnowledgeCheck
+  kind="single"
+  question="In Cocktail Shaker Sort's backward sweep scanning j from right down to left + 1, which adjacent comparison preserves stability?"
+  choices={[
+    "a[j - 1] >= a[j]",
+    "a[j - 1] > a[j]",
+    "a[left] > a[j]",
+    "a[j] > a[right]"
+  ]}
+  answer={1}
+  explanation="Comparing strictly left-to-right (a[j - 1] > a[j]) skips equal adjacent pairs so earlier equal keys never swap behind later equal keys."
+/>
+
+<AlgorithmPlaygroundLink algorithmId="cocktail-shaker-sort" />

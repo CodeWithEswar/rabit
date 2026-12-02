@@ -1,0 +1,27 @@
+---
+title: Content playground
+description: Draft Markdown and explore Rabit’s compiled MDX examples side by side.
+---
+
+## Use the editor
+
+Edit the draft to see how Markdown, code blocks, tables, equations, and Mermaid diagrams render. Switch between the editor and preview for a narrow layout, or open the compiled MDX showcase to see custom components.
+
+<Note title="Markdown and MDX">
+  The editor renders Markdown as content. Trusted MDX is compiled from
+  repository files and can use Rabit’s component registry.
+</Note>
+
+## Use cases
+
+- Check an article before moving it into the published documentation.
+- Inspect line wrapping and syntax highlighting at narrow reading widths.
+- Copy or download the current draft.
+
+## Render a Markdown draft
+
+```tsx title="draft.tsx"
+import { MarkdownRenderer } from "@rabit/content"
+
+;<MarkdownRenderer source={draft} />
+```

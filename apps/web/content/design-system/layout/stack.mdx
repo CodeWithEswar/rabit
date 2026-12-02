@@ -1,0 +1,37 @@
+---
+title: "Stack"
+description: "Lay out children vertically on the shared four-pixel spacing scale."
+---
+
+## Preview
+
+<ComponentPreview
+  group="layout"
+  name="stack"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Stack gap={12}>
+        <UI.Panel>Source</UI.Panel>
+        <UI.Panel>Output</UI.Panel>
+      </UI.Stack>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Stack` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property | Type                                   | Purpose                    |
+| -------- | -------------------------------------- | -------------------------- |
+| `gap`    | `4, 8, 12, 16, 20, 24, 32, 40, 48, 64` | Sets the vertical spacing. |
+
+## Use cases
+
+Use for form fields and vertically ordered sections.

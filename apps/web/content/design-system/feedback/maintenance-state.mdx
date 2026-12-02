@@ -1,0 +1,38 @@
+---
+title: "MaintenanceState"
+description: "Explain an interruption during real planned maintenance."
+---
+
+## Preview
+
+<ComponentPreview
+  group="feedback"
+  name="maintenance-state"
+  source={`import * as AppState from "@/components/feedback"
+
+export function Example() {
+  return (
+    <>
+      <AppState.MaintenanceState
+        title="Maintenance in progress"
+        description="This example shows the message for a planned outage."
+      />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `MaintenanceState` from `@/components/feedback`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property              | Type                   | Purpose                           |
+| --------------------- | ---------------------- | --------------------------------- |
+| `title / description` | `string or null`       | Explains the maintenance window.  |
+| `layout`              | `compact or full-page` | Adapts to the interrupted region. |
+
+## Use cases
+
+Use when a service is in maintenance and include timing if it is known.

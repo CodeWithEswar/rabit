@@ -1,0 +1,44 @@
+---
+title: "RadioGroup"
+description: "Require a single selection from options that are visible together."
+---
+
+## Preview
+
+<ComponentPreview
+  group="forms"
+  name="radio-group"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.RadioGroup
+        aria-label="Example environment"
+        name="environment"
+        defaultValue="preview"
+        options={[
+          { value: "preview", label: "Preview" },
+          { value: "production", label: "Production" },
+        ]}
+      />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `RadioGroup` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property               | Type       | Purpose                                               |
+| ---------------------- | ---------- | ----------------------------------------------------- |
+| `options`              | `Choice[]` | Defines values, labels, and optional disabled states. |
+| `value / defaultValue` | `string`   | Sets the selected choice.                             |
+| `onValueChange`        | `function` | Receives keyboard or pointer changes.                 |
+
+## Use cases
+
+Use when a small set of choices benefits from being visible at once.

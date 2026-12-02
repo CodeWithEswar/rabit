@@ -1,0 +1,41 @@
+---
+title: "SidebarSection"
+description: "Organize sidebar links in a labelled, optionally collapsible group."
+---
+
+## Preview
+
+<ComponentPreview
+  group="navigation"
+  name="sidebar-section"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.SidebarSection label="Form controls" collapsible>
+        <UI.SidebarItem href="/design-system/forms/input">Input</UI.SidebarItem>
+        <UI.SidebarItem href="/design-system/forms/select">
+          Select
+        </UI.SidebarItem>
+      </UI.SidebarSection>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `SidebarSection` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property      | Type        | Purpose                   |
+| ------------- | ----------- | ------------------------- |
+| `label`       | `string`    | Names the group.          |
+| `collapsible` | `boolean`   | Adds disclosure controls. |
+| `children`    | `ReactNode` | Provides sidebar items.   |
+
+## Use cases
+
+Use for categories in a long sidebar, leaving active sections easy to find.

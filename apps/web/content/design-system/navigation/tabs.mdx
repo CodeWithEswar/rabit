@@ -1,0 +1,45 @@
+---
+title: "Tabs"
+description: "Switch between related sections without navigating away."
+---
+
+## Preview
+
+<ComponentPreview
+  group="navigation"
+  name="tabs"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Tabs defaultValue="preview">
+        <UI.TabsList aria-label="Example views">
+          <UI.TabsTrigger value="preview">Preview</UI.TabsTrigger>
+          <UI.TabsTrigger value="code">Code</UI.TabsTrigger>
+        </UI.TabsList>
+        <UI.TabsContent value="preview">Rendered component</UI.TabsContent>
+        <UI.TabsContent value="code">
+          <UI.InlineCode>&lt;Button /&gt;</UI.InlineCode>
+        </UI.TabsContent>
+      </UI.Tabs>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Tabs` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property               | Type                     | Purpose                          |
+| ---------------------- | ------------------------ | -------------------------------- |
+| `value / defaultValue` | `string`                 | Selects an active panel.         |
+| `onValueChange`        | `function`               | Receives tab changes.            |
+| `orientation`          | `horizontal or vertical` | Configures navigation direction. |
+
+## Use cases
+
+Use for alternate views of the same subject. Arrow keys move between tabs.

@@ -1,0 +1,44 @@
+---
+title: "FieldDescription"
+description: "Explain a field’s format, scope, or consequence in a short sentence."
+---
+
+## Preview
+
+<ComponentPreview
+  group="forms"
+  name="field-description"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Stack gap={4}>
+        <UI.Input
+          aria-label="Workspace slug"
+          aria-describedby="slug-help"
+          defaultValue="rabit"
+        />
+        <UI.FieldDescription id="slug-help">
+          Use lowercase letters and dashes.
+        </UI.FieldDescription>
+      </UI.Stack>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `FieldDescription` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property   | Type        | Purpose                                                  |
+| ---------- | ----------- | -------------------------------------------------------- |
+| `id`       | `string`    | Lets a control reference the text with aria-describedby. |
+| `children` | `ReactNode` | Provides the helper text.                                |
+
+## Use cases
+
+Use descriptions for nonblocking guidance before a user submits a form.

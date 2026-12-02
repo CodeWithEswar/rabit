@@ -1,0 +1,42 @@
+---
+title: "FieldError"
+description: "Present validation text that can be linked to the affected field."
+---
+
+## Preview
+
+<ComponentPreview
+  group="forms"
+  name="field-error"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Stack gap={4}>
+        <UI.Input
+          aria-label="Branch name"
+          aria-invalid="true"
+          aria-describedby="branch-error"
+        />
+        <UI.FieldError id="branch-error">Enter a branch name.</UI.FieldError>
+      </UI.Stack>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `FieldError` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property   | Type        | Purpose                                       |
+| ---------- | ----------- | --------------------------------------------- |
+| `id`       | `string`    | Lets the invalid control reference the error. |
+| `children` | `ReactNode` | Explains how to correct the value.            |
+
+## Use cases
+
+Set aria-invalid on the field and associate the error with aria-describedby.

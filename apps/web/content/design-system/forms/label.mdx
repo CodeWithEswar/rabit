@@ -1,0 +1,38 @@
+---
+title: "Label"
+description: "Give a form control a visible and programmatically associated label."
+---
+
+## Preview
+
+<ComponentPreview
+  group="forms"
+  name="label"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Stack gap={4}>
+        <UI.Label htmlFor="label-demo">Workspace name</UI.Label>
+        <UI.Input id="label-demo" placeholder="rabit" />
+      </UI.Stack>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Label` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property   | Type        | Purpose                        |
+| ---------- | ----------- | ------------------------------ |
+| `htmlFor`  | `string`    | Matches the target control id. |
+| `children` | `ReactNode` | Provides the visible label.    |
+
+## Use cases
+
+Place labels close to their controls and keep helper text separate.

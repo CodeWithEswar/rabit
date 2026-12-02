@@ -1,0 +1,84 @@
+---
+id: "cs.algorithms.sorting.stability"
+title: "Stability in Sorting"
+description: "Equal-key order preservation, composite multi-key sorting, strict vs. non-strict comparators, and verified stability demonstrations across sorting algorithms."
+subject: "algorithms"
+chapter: "sorting"
+difficulty: "beginner"
+status: "published"
+tags: ["Sorting", "Stability", "Comparators", "Correctness"]
+prerequisites:
+  - "cs.algorithms.sorting.fundamentals"
+objectives:
+  - "Define stability formally using tagged duplicate identities"
+  - "Explain why multi-pass composite sorting depends on stable passes"
+  - "Identify the exact line or nonadjacent swap that preserves or destroys stability"
+related:
+  - "cs.algorithms.sorting.merge-sort"
+  - "cs.algorithms.sorting.radix-sort"
+references:
+  - title: "Algorithms (4th ed.) — Sorting Applications & Stability"
+    author: "Robert Sedgewick and Kevin Wayne"
+    organization: "Addison-Wesley"
+---
+
+## Formal definition of stability
+
+A sorting algorithm is **stable** if for every pair of indices $i < j$ sharing equal comparison keys ($a[i].\text{key} = a[j].\text{key}$), element $a[i]$ appears strictly **before** $a[j]$ in the output permutation.
+
+```mermaid title="Why stability enables multi-key sorting"
+flowchart LR
+  Input["Records: (Alice, B), (Bob, A), (Cara, B)"] --> Pass1["1. Sort by Name (alphabetical)"]
+  Pass1 --> Mid["(Alice, B), (Bob, A), (Cara, B)"]
+  Mid --> Pass2["2. Stable Sort by Section"]
+  Pass2 --> Out["(Bob, A), (Alice, B), (Cara, B)"]
+```
+
+In spreadsheets, databases, and LSD Radix Sort passes, sorting first by a secondary key (`Name`) and then stably by a primary key (`Section`) preserves secondary ties cleanly. An unstable primary sort scrambles ties unpredictably.
+
+## Why adjacent strict comparisons preserve ties vs. long jumps
+
+1. **Strict adjacency wins:** Bubble Sort (`a[j] > a[j + 1]`), Cocktail Shaker Sort (`a[j] > a[j + 1]`), and Insertion Sort (`a[j] > key`) swap or shift **only** when keys differ strictly. Replacing `>` with `>=` immediately breaks stability by pushing earlier ties behind later ones!
+2. **Merge left-first ties:** Merge Sort stays stable because when `left[i] <= right[j]`, ties take elements from the earlier `left` subarray first.
+3. **Counting Sort backward placement:** Traversing input right-to-left while decrementing prefix end cursors places later ties into higher indices first, keeping earlier duplicates first!
+4. **Nonadjacent hops break stability:** Selection Sort, Lomuto Quick Sort, Heap Sort, Shell Sort, and Comb Sort swap or shift items **over skipped middle elements**, potentially jumping an earlier duplicate right across a later duplicate!
+
+## Interactive stability proof vs. counterexample
+
+Inspect a verified stable algorithm (`Merge Sort`) next to a verified nonadjacent unstable counterexample (`Selection Sort` on `[2A, 2B, 1]`):
+
+<StabilityDemo algorithmId="merge-sort" />
+
+<StabilityDemo algorithmId="selection-sort" />
+
+<StabilityDemo algorithmId="comb-sort" />
+
+## Stability across all twelve algorithms
+
+| Algorithm | Canonical stability | Why? |
+| --- | --- | --- |
+| **Bubble Sort** | **Stable** | Adjacent strict `>` checks never swap equal neighbors |
+| **Cocktail Shaker Sort** | **Stable** | Both forward and backward sweeps use strict adjacency checks |
+| **Insertion Sort** | **Stable** | Shifts stop whenever `a[j] <= key`, preserving prefix order |
+| **Merge Sort** | **Stable** | Left-first tie rule `left[i] <= right[j]` keeps earlier items ahead |
+| **Counting Sort** | **Stable** | Backward output placement (`i = n - 1` down to `0`) respects original index |
+| **Radix Sort (LSD)** | **Stable** | Each digit pass delegates to stable Counting Sort |
+| **Bucket Sort** | **Conditional / Stable** | Preserves order across buckets when local Insertion Sort uses strict comparisons |
+| **Selection Sort** | **Unstable** | Long-distance swap leaps an earlier duplicate past a later tie (`[2A, 2B, 1]`) |
+| **Quick Sort (Lomuto)** | **Unstable** | Nonadjacent swaps across partition pivot reorder duplicates |
+| **Heap Sort** | **Unstable** | Root-to-end extraction & downward sifting reorder equal keys across tree heights |
+| **Shell Sort** | **Unstable** | Interleaved `h`-distance shifts reorder elements relative to other mod-$h$ chains |
+| **Comb Sort** | **Unstable** | Large-gap swaps jump earlier equal items over middle keys |
+
+<KnowledgeCheck
+  kind="multi"
+  question="Select ALL properties required for an in-memory Sorting pipeline using LSD Radix Sort on 3-digit numbers to terminate accurately:"
+  choices={[
+    "Each digit bucket pass must preserve stability across equal digits",
+    "Keys must be processed from most significant digit first unconditionally",
+    "Count prefix sums must map ties deterministically without overwriting earlier passes",
+    "Auxiliary count buffer length scales with the radix base b"
+  ]}
+  answers={[0, 2, 3]}
+  explanation="LSD Radix Sort starts at the least significant digit and depends critically on stability and prefix sums across base-b count buffers so prior lower-digit ordering survives subsequent passes."
+/>

@@ -1,0 +1,49 @@
+---
+title: "ListItem"
+description: "Align a list label, leading icon, and optional trailing content."
+---
+
+## Preview
+
+<ComponentPreview
+  group="data-display"
+  name="list-item"
+  source={`import * as UI from "@rabit/ui"
+import { Icon } from "@rabit/ui/icons"
+
+export function Example() {
+  return (
+    <>
+      <ul>
+        <UI.ListItem
+          leading={<Icon name="code" size={16} />}
+          trailing={<UI.Badge>TSX</UI.Badge>}
+        >
+          button.tsx
+        </UI.ListItem>
+        <UI.ListItem
+          leading={<Icon name="code" size={16} />}
+          trailing={<UI.Badge>CSS</UI.Badge>}
+        >
+          theme.css
+        </UI.ListItem>
+      </ul>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `ListItem` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property             | Type        | Purpose                  |
+| -------------------- | ----------- | ------------------------ |
+| `leading / trailing` | `ReactNode` | Adds supporting content. |
+| `children`           | `ReactNode` | Supplies the row label.  |
+
+## Use cases
+
+Use inside a native ordered or unordered list.

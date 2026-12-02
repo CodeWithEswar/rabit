@@ -1,0 +1,46 @@
+---
+title: "Combobox"
+description: "Filter a larger list before selecting one item."
+---
+
+## Preview
+
+<ComponentPreview
+  group="forms"
+  name="combobox"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <UI.Combobox
+        label="Framework"
+        placeholder="Choose a framework"
+        options={[
+          { value: "next", label: "Next.js" },
+          { value: "react", label: "React" },
+          { value: "astro", label: "Astro" },
+        ]}
+        onValueChange={(value) => UI.toast.info(value + " selected")}
+      />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Combobox` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property               | Type       | Purpose                                                     |
+| ---------------------- | ---------- | ----------------------------------------------------------- |
+| `options`              | `Choice[]` | Provides labels, values, descriptions, and disabled states. |
+| `label`                | `string`   | Names the picker.                                           |
+| `value / defaultValue` | `string`   | Sets the current or initial value.                          |
+| `onValueChange`        | `function` | Receives the chosen value.                                  |
+
+## Use cases
+
+Use when users need to search across option names. The filter accepts keyboard input, Arrow keys, Enter, and Escape.

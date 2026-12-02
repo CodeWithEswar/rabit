@@ -1,0 +1,38 @@
+---
+title: "Switch"
+description: "Toggle a setting that takes effect immediately."
+---
+
+## Preview
+
+<ComponentPreview
+  group="forms"
+  name="switch"
+  source={`import * as UI from "@rabit/ui"
+
+export function Example() {
+  return (
+    <>
+      <label className="ui-choice">
+        <UI.Switch defaultChecked /> Show line numbers
+      </label>
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `Switch` from `@rabit/ui`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property                   | Type       | Purpose                            |
+| -------------------------- | ---------- | ---------------------------------- |
+| `checked / defaultChecked` | `boolean`  | Sets the current or initial state. |
+| `onCheckedChange`          | `function` | Receives the new state.            |
+| `disabled`                 | `boolean`  | Prevents changes.                  |
+
+## Use cases
+
+Use for simple on/off preferences and make the label describe the setting.

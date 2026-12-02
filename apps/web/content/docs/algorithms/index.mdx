@@ -1,0 +1,55 @@
+---
+id: "cs.algorithms.overview"
+title: "Algorithms"
+description: "Design correct procedures, reason about asymptotic bounds, and trace searching, sorting, and recurrence relationships."
+subject: "algorithms"
+difficulty: "beginner"
+status: "published"
+tags: ["Algorithms", "Complexity", "Invariants"]
+prerequisites:
+  - "cs.data-structures.overview"
+objectives:
+  - "Formalize correctness using preconditions and loop invariants"
+  - "Quantify growth rates with Big-O, Theta, and Omega notation"
+  - "Apply divide-and-conquer reasoning to searching and sorting"
+related:
+  - "/docs/data-structures"
+  - "/docs/algorithms/complexity/asymptotic-notation"
+references:
+  - title: "Introduction to Algorithms (4th ed.)"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+## Correctness before micro-optimization
+
+An algorithm is a well-defined procedure mapping valid inputs (its precondition) to verified outputs (its postcondition) in finite steps. Reasoning about an algorithm starts with proving that key invariants hold across every iteration or recursive call, followed by bounding worst-case and average-case resource growth.
+
+```mermaid title="Algorithm design workflow"
+flowchart LR
+  Spec[Define preconditions and postconditions] --> Invariant[Establish loop or recursion invariant]
+  Invariant --> Bound[Analyze time and space growth]
+  Bound --> Impl[Implement and test boundary cases]
+```
+
+## Study sequence
+
+1. **[Asymptotic Notation](/docs/algorithms/complexity/asymptotic-notation)** — Comparing growth rates independently of clock speed with $O$, $\Omega$, and $\Theta$.
+2. **[Linear Search](/docs/algorithms/searching/linear-search)** — Sequential scanning when no ordering assumptions hold.
+3. **[Binary Search](/docs/algorithms/searching/binary-search)** — Halving sorted search spaces in $O(\log n)$ time with safe midpoint bounds.
+4. **[Sorting Fundamentals](/docs/algorithms/sorting/fundamentals)** — Insertion sort vs. merge sort, stability, and $O(n \log n)$ comparison bounds.
+
+<References
+  items={[
+    {
+      title: "Introduction to Algorithms (4th ed.)",
+      author: "Thomas H. Cormen et al.",
+      organization: "MIT Press",
+    },
+    {
+      title: "The Art of Computer Programming, Vol. 3: Sorting and Searching",
+      author: "Donald E. Knuth",
+      organization: "Addison-Wesley",
+    },
+  ]}
+/>

@@ -1,0 +1,36 @@
+---
+title: "LoadingState"
+description: "Announce pending work with an optional reduced-motion-aware mascot animation."
+---
+
+## Preview
+
+<ComponentPreview
+  group="feedback"
+  name="loading-state"
+  source={`import * as AppState from "@/components/feedback"
+
+export function Example() {
+  return (
+    <>
+      <AppState.LoadingState title="Loading preview" />
+    </>
+  )
+}`}
+/>
+
+## Usage
+
+Import `LoadingState` from `@/components/feedback`. The **Code** tab shows the full example and its imports.
+
+## Properties
+
+| Property              | Type                   | Purpose                     |
+| --------------------- | ---------------------- | --------------------------- |
+| `title / description` | `string or null`       | Sets the announced message. |
+| `animate`             | `boolean`              | Controls the hop animation. |
+| `layout`              | `compact or full-page` | Controls scale.             |
+
+## Use cases
+
+Use an illustrated loading state for a substantial wait. Use Spinner for compact controls.
