@@ -1,0 +1,24 @@
+{
+  "name": "@rabit/auth",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@rabit/database": "workspace:*",
+    "@rabit/foundation": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@rabit/eslint-config": "workspace:*",
+    "@rabit/typescript-config": "workspace:*",
+    "eslint": "9.39.5",
+    "typescript": "6.0.3"
+  }
+}

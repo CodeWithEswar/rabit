@@ -1,0 +1,31 @@
+{
+  "name": "@rabit/workspace",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./contracts": "./src/contracts.ts",
+    "./schemas": "./src/schemas.ts",
+    "./templates": "./src/templates.ts",
+    "./highlights": "./src/highlights.ts",
+    "./study": "./src/study.ts",
+    "./graph": "./src/graph.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@rabit/content": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@rabit/eslint-config": "workspace:*",
+    "@rabit/typescript-config": "workspace:*",
+    "eslint": "9.39.5",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
