@@ -1,0 +1,46 @@
+{
+  "name": "@rabit/foundation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./connectivity": "./src/connectivity.ts",
+    "./contracts": "./src/contracts.ts",
+    "./api": "./src/api.ts",
+    "./storage": "./src/storage.ts",
+    "./browser": "./src/browser.ts",
+    "./files": "./src/files.ts",
+    "./file-picker": "./src/file-picker.tsx",
+    "./commands": "./src/commands.ts",
+    "./workflow": "./src/workflow.ts",
+    "./forms": "./src/forms.tsx",
+    "./table": "./src/table.tsx",
+    "./styles.css": "./src/styles.css",
+    "./interactions": "./src/interactions.tsx"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "7.0.9",
+    "@rabit/ui": "workspace:*",
+    "@tanstack/react-table": "8.21.3",
+    "react-hook-form": "7.92.0",
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@rabit/eslint-config": "workspace:*",
+    "@rabit/typescript-config": "workspace:*",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "6.0.3"
+  }
+}

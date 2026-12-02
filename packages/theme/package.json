@@ -1,0 +1,30 @@
+{
+  "name": "@rabit/theme",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./contract": "./src/contract.ts",
+    "./schema": "./src/schema.ts",
+    "./brand-palettes": "./src/brand-palettes.ts",
+    "./presets": "./src/presets.ts",
+    "./resolver": "./src/resolver.ts",
+    "./interchange": "./src/interchange.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@rabit/content": "workspace:*",
+    "colorjs.io": "^0.7.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@rabit/eslint-config": "workspace:*",
+    "@rabit/typescript-config": "workspace:*",
+    "eslint": "9.39.5",
+    "typescript": "6.0.3"
+  }
+}

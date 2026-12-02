@@ -1,0 +1,61 @@
+{
+  "name": "@rabit/content",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./code": "./src/code/code-block.tsx",
+    "./highlight": "./src/code/highlighter.ts",
+    "./syntax": "./src/code/syntax-scopes.ts",
+    "./preferences": "./src/preferences.ts",
+    "./languages": "./src/code/languages.ts",
+    "./markdown": "./src/markdown/renderer.tsx",
+    "./mdx": "./src/mdx/registry.tsx",
+    "./plugins": "./src/plugins/index.ts",
+    "./knowledge": "./src/knowledge/index.ts",
+    "./knowledge-node": "./src/knowledge/node.ts",
+    "./diagram-host": "./src/mermaid/host.ts",
+    "./styles.css": "./src/styles/content.css"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@rabit/foundation": "workspace:*",
+    "@rabit/ui": "workspace:*",
+    "@shikijs/langs": "4.6.0",
+    "dompurify": "3.5.0",
+    "github-slugger": "2.0.0",
+    "katex": "0.16.47",
+    "mermaid": "12.3.0",
+    "react-markdown": "10.1.0",
+    "rehype-katex": "7.0.1",
+    "rehype-sanitize": "6.0.0",
+    "remark-directive": "4.0.0",
+    "remark-gfm": "4.0.1",
+    "remark-math": "6.0.0",
+    "shiki": "4.6.0",
+    "unist-util-visit": "5.2.0",
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@rabit/eslint-config": "workspace:*",
+    "@rabit/typescript-config": "workspace:*",
+    "@types/hast": "3.0.5",
+    "@types/mdast": "4.0.4",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "6.0.3",
+    "unified": "11.0.5"
+  }
+}

@@ -1,0 +1,364 @@
+@media not (forced-colors: active) {
+  :where(*) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb)
+      var(--studio-native-track, transparent);
+
+    @supports selector(::-webkit-scrollbar) {
+      /* Non-auto standard styles take precedence over the WebKit controls. */
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+
+      &::-webkit-scrollbar {
+        width: var(--studio-scrollbar-width, 4px);
+        height: var(--studio-scrollbar-width, 4px);
+      }
+      &::-webkit-scrollbar-thumb {
+        border-radius: var(--studio-scrollbar-radius, 999px);
+        background: var(--scrollbar-thumb);
+      }
+      &::-webkit-scrollbar-thumb:hover {
+        background: var(--scrollbar-thumb-hover);
+      }
+      &::-webkit-scrollbar-thumb:active {
+        background: var(--scrollbar-thumb-active);
+      }
+      &::-webkit-scrollbar-track,
+      &::-webkit-scrollbar-corner {
+        background: var(--studio-native-track, transparent);
+      }
+      &::-webkit-scrollbar-button {
+        display: none;
+        width: 0;
+        height: 0;
+      }
+    }
+  }
+}
+
+[data-rabit-scroll-ready="true"] {
+  scrollbar-width: none;
+}
+[data-rabit-scroll-ready="true"]::-webkit-scrollbar {
+  display: none;
+}
+html[data-rabit-scroll-ready="true"] body {
+  padding-inline-end: var(--rabit-scroll-gutter, 0px);
+}
+
+.ui-rabit-scroll {
+  --rabit-bar-width: 4px;
+  --rabit-bar-hover-width: 6px;
+  --rabit-track-width: 2px;
+  --rabit-start: calc(var(--header-height, 60px) + 8px);
+  position: fixed;
+  z-index: calc(var(--layer-header, 20) + 1);
+  inset-block: var(--rabit-start) 8px;
+  inset-inline-end: 3px;
+  inline-size: 24px;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity var(--duration-normal) var(--ease-standard);
+}
+.ui-rabit-scroll[hidden] {
+  display: none;
+}
+.ui-rabit-scroll[data-variant="cinematic"] {
+  --rabit-start: calc(var(--header-height) + 6px);
+}
+.ui-rabit-scroll:is(
+  [data-variant="obsidian"],
+  [data-variant="code"],
+  [data-variant="table"],
+  [data-variant="diagram"]
+) {
+  --rabit-track-width: 3px;
+}
+.ui-rabit-scroll[data-region] {
+  position: absolute;
+  inset-block: 5px;
+}
+.ui-rabit-scroll.rabit-shell-scroll[data-region] {
+  position: fixed;
+  inset-block: calc(var(--shell-toolbar-height, 50px) + 12px) 16px;
+  inset-inline-end: 2px;
+}
+.ui-rabit-scroll[data-orientation="horizontal"] {
+  inset: auto 4px 2px;
+  inline-size: auto;
+  block-size: 24px;
+}
+.ui-rabit-scroll[data-visibility="auto"]:not([data-active]):not(
+    [data-dragging]
+  ):not(:hover):not(:focus-within),
+.ui-rabit-scroll[data-visibility="hover"]:not([data-dragging]):not(:hover):not(
+    :focus-within
+  ) {
+  opacity: 0;
+}
+
+.ui-rabit-scroll-control {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  touch-action: pan-x pan-y;
+  border-radius: 8px;
+  cursor: default;
+}
+.ui-rabit-scroll-control:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -1px;
+}
+.ui-rabit-scroll-track {
+  display: var(--studio-scrollbar-track-display, block);
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  translate: -50% 0;
+  inline-size: var(--rabit-track-width);
+  border-radius: var(--studio-scrollbar-radius, 999px);
+  background: var(--scrollbar-track);
+  box-shadow: var(--shadow-inset);
+  pointer-events: none;
+  overflow: hidden;
+}
+.ui-rabit-scroll-track > span {
+  display: block;
+  height: 100%;
+  background: var(--scrollbar-progress);
+  transform: scaleY(var(--rabit-scroll-progress, 0));
+  transform-origin: center top;
+}
+.ui-rabit-scroll-thumb {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  display: grid;
+  place-items: center;
+  block-size: var(--rabit-thumb-size, 32px);
+  transform: translate3d(0, var(--rabit-thumb-position, 0px), 0);
+  cursor: grab;
+}
+.ui-rabit-scroll-thumb::before {
+  content: "";
+  inline-size: var(--studio-scrollbar-width, var(--rabit-bar-width));
+  block-size: 100%;
+  background: var(--scrollbar-thumb);
+  border: 1px solid var(--studio-scrollbar-border, var(--border-inner));
+  box-shadow: var(--shadow-bevel);
+  border-radius: var(--studio-scrollbar-radius, 999px);
+  transition:
+    inline-size var(--duration-normal) var(--ease-standard),
+    background-color var(--duration-normal) var(--ease-standard);
+}
+.ui-rabit-scroll:is(:hover, :focus-within) .ui-rabit-scroll-thumb::before {
+  inline-size: var(--studio-scrollbar-width, var(--rabit-bar-hover-width));
+  background: var(--scrollbar-thumb-hover);
+}
+.ui-rabit-scroll[data-dragging] .ui-rabit-scroll-thumb {
+  cursor: grabbing;
+}
+.ui-rabit-scroll[data-dragging] .ui-rabit-scroll-thumb::before {
+  background: var(--scrollbar-thumb-active);
+}
+
+.ui-rabit-scroll[data-orientation="horizontal"] .ui-rabit-scroll-track {
+  inset: 50% 0 auto;
+  translate: 0 -50%;
+  inline-size: auto;
+  block-size: var(--rabit-track-width);
+}
+.ui-rabit-scroll[data-orientation="horizontal"] .ui-rabit-scroll-track > span {
+  transform: scaleX(var(--rabit-scroll-progress, 0));
+  transform-origin: left center;
+}
+.ui-rabit-scroll[data-orientation="horizontal"][data-rtl="true"]
+  .ui-rabit-scroll-track
+  > span {
+  transform-origin: right center;
+}
+.ui-rabit-scroll[data-orientation="horizontal"] .ui-rabit-scroll-thumb {
+  inset: 0 auto 0 0;
+  inline-size: var(--rabit-thumb-size, 32px);
+  block-size: auto;
+  transform: translate3d(var(--rabit-thumb-position, 0px), 0, 0);
+}
+.ui-rabit-scroll[data-orientation="horizontal"] .ui-rabit-scroll-thumb::before {
+  inline-size: 100%;
+  block-size: var(--studio-scrollbar-width, var(--rabit-bar-width));
+}
+.ui-rabit-scroll[data-orientation="horizontal"]:is(:hover, :focus-within)
+  .ui-rabit-scroll-thumb::before {
+  inline-size: 100%;
+  block-size: var(--studio-scrollbar-width, var(--rabit-bar-hover-width));
+}
+
+.ui-rabit-scroll-mascot {
+  display: var(--studio-scrollbar-mascot, block);
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 17px;
+  transform: translate3d(0, calc(var(--rabit-thumb-middle, 16px) - 50%), 0);
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 29%));
+}
+.ui-rabit-scroll-mascot svg {
+  display: block;
+  transform-origin: 60% 72%;
+  transition: rotate var(--duration-slow) var(--ease-standard);
+}
+:root:not([data-theme="dark"]) .ui-rabit-scroll-mascot svg {
+  filter: invert(1);
+}
+.ui-rabit-scroll-mascot [data-layer$="ear"] {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  transition: rotate var(--duration-slow) var(--ease-standard);
+}
+.ui-rabit-scroll[data-direction="forward"] .ui-rabit-scroll-mascot svg {
+  rotate: 7deg;
+}
+.ui-rabit-scroll[data-direction="backward"] .ui-rabit-scroll-mascot svg {
+  rotate: -6deg;
+}
+.ui-rabit-scroll[data-direction="forward"]
+  .ui-rabit-scroll-mascot
+  [data-layer="right-ear"] {
+  rotate: -6deg;
+}
+.ui-rabit-scroll[data-direction="backward"]
+  .ui-rabit-scroll-mascot
+  [data-layer="left-ear"] {
+  rotate: 5deg;
+}
+.ui-rabit-scroll:hover .ui-rabit-scroll-mascot svg {
+  animation: ui-rabit-scroll-peek 350ms var(--ease-standard);
+}
+.ui-rabit-scroll[data-dragging] .ui-rabit-scroll-mascot svg {
+  rotate: -8deg;
+  animation: none;
+}
+.ui-rabit-scroll[data-celebrate] .ui-rabit-scroll-mascot svg {
+  animation: ui-rabit-scroll-celebrate 600ms var(--ease-standard);
+}
+@keyframes ui-rabit-scroll-peek {
+  45% {
+    translate: -4px 0;
+  }
+}
+@keyframes ui-rabit-scroll-celebrate {
+  38% {
+    translate: 0 -5px;
+    rotate: -9deg;
+  }
+}
+@media (max-width: 64rem) {
+  .ui-rabit-scroll:not([data-region]) .ui-rabit-scroll-mascot {
+    display: none;
+  }
+}
+
+.ui-rabit-scroll-readout,
+.ui-rabit-scroll-markers a span {
+  position: absolute;
+  z-index: 1;
+  inset-inline-end: 100%;
+  white-space: nowrap;
+  padding: 3px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--foreground);
+  font:
+    0.67rem/1.25 var(--font-geist-mono),
+    monospace;
+  pointer-events: none;
+  visibility: hidden;
+}
+.ui-rabit-scroll-readout {
+  inset-block-start: var(--rabit-thumb-middle, 16px);
+  margin-inline-end: 17px;
+  translate: 0 -50%;
+}
+.ui-rabit-scroll[data-orientation="horizontal"] .ui-rabit-scroll-readout {
+  inset: auto auto 100% var(--rabit-thumb-middle, 16px);
+  translate: -50% 0;
+}
+.ui-rabit-scroll-control:is(:hover, :focus-visible) .ui-rabit-scroll-readout,
+.ui-rabit-scroll[data-dragging] .ui-rabit-scroll-readout {
+  visibility: visible;
+}
+
+.ui-rabit-scroll-markers {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: calc(100% + 2px);
+  width: 22px;
+}
+.ui-rabit-scroll-markers a {
+  position: absolute;
+  top: var(--rabit-marker-position);
+  translate: 0 -50%;
+  inset-inline: 0;
+  height: 20px;
+  display: grid;
+  place-items: center end;
+  color: var(--text-secondary);
+  pointer-events: auto;
+}
+.ui-rabit-scroll-markers a::after {
+  content: "";
+  width: 9px;
+  height: 1px;
+  background: currentColor;
+}
+.ui-rabit-scroll-markers a[aria-current] {
+  color: var(--foreground);
+}
+.ui-rabit-scroll-markers a[aria-current]::after {
+  width: 17px;
+}
+.ui-rabit-scroll-markers a:is(:hover, :focus-visible) span,
+.ui-rabit-scroll[data-variant="cinematic"]
+  .ui-rabit-scroll-markers
+  a[aria-current]
+  span {
+  visibility: visible;
+}
+.ui-rabit-scroll[data-variant="cinematic"]:has(.ui-rabit-scroll-control:hover)
+  .ui-rabit-scroll-markers
+  a[aria-current]:not(:focus-visible)
+  span {
+  visibility: hidden;
+}
+
+.ui-rabit-scroll[data-reduced],
+.ui-rabit-scroll[data-reduced] *,
+.ui-rabit-scroll[data-reduced] *::before {
+  animation: none !important;
+  transition: none !important;
+  rotate: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-rabit-scroll,
+  .ui-rabit-scroll *,
+  .ui-rabit-scroll *::before {
+    animation: none !important;
+    transition: none !important;
+    rotate: none !important;
+  }
+}
+@media (forced-colors: active), print {
+  .ui-rabit-scroll {
+    display: none;
+  }
+  [data-rabit-scroll-ready="true"] {
+    scrollbar-width: auto;
+  }
+  [data-rabit-scroll-ready="true"]::-webkit-scrollbar {
+    display: revert;
+  }
+  html[data-rabit-scroll-ready="true"] body {
+    padding-inline-end: 0;
+  }
+}
