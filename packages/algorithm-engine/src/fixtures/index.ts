@@ -1,0 +1,53 @@
+import { bubbleSortAlgorithm } from "../algorithms/sorting/bubble-sort/index"
+import { bucketSortAlgorithm } from "../algorithms/sorting/bucket-sort/index"
+import { countingSortAlgorithm } from "../algorithms/sorting/counting-sort/index"
+import { heapSortAlgorithm } from "../algorithms/sorting/heap-sort/index"
+import { insertionSortAlgorithm } from "../algorithms/sorting/insertion-sort/index"
+import { mergeSortAlgorithm } from "../algorithms/sorting/merge-sort/index"
+import { quickSortAlgorithm } from "../algorithms/sorting/quick-sort/index"
+import { radixSortAlgorithm } from "../algorithms/sorting/radix-sort/index"
+import { selectionSortAlgorithm } from "../algorithms/sorting/selection-sort/index"
+import { shellSortAlgorithm } from "../algorithms/sorting/shell-sort/index"
+import { cocktailShakerSortAlgorithm } from "../algorithms/sorting/cocktail-shaker-sort/index"
+import { combSortAlgorithm } from "../algorithms/sorting/comb-sort/index"
+import { linearSearchAlgorithm } from "../algorithms/searching/linear-search/index"
+import { binarySearchAlgorithm } from "../algorithms/searching/binary-search/index"
+import { jumpSearchAlgorithm } from "../algorithms/searching/jump-search/index"
+import { AlgorithmRegistry } from "../registry/algorithm-registry"
+import {
+  arrayEngineProbeFixture,
+  largeTraceStressFixture,
+} from "./array-engine-probe"
+
+export {
+  arrayEngineProbeFixture,
+  largeTraceStressFixture,
+  type ArrayFixtureInput,
+} from "./array-engine-probe"
+
+/** Shared registry registering real production algorithms (and optionally dev fixtures). */
+export function createDefaultAlgorithmRegistry(options: {
+  includeDevFixtures?: boolean
+} = {}): AlgorithmRegistry {
+  const registry = new AlgorithmRegistry()
+  registry.registerProduction(bubbleSortAlgorithm)
+  registry.registerProduction(selectionSortAlgorithm)
+  registry.registerProduction(insertionSortAlgorithm)
+  registry.registerProduction(mergeSortAlgorithm)
+  registry.registerProduction(quickSortAlgorithm)
+  registry.registerProduction(heapSortAlgorithm)
+  registry.registerProduction(countingSortAlgorithm)
+  registry.registerProduction(radixSortAlgorithm)
+  registry.registerProduction(bucketSortAlgorithm)
+  registry.registerProduction(shellSortAlgorithm)
+  registry.registerProduction(cocktailShakerSortAlgorithm)
+  registry.registerProduction(combSortAlgorithm)
+  registry.registerProduction(linearSearchAlgorithm)
+  registry.registerProduction(binarySearchAlgorithm)
+  registry.registerProduction(jumpSearchAlgorithm)
+  if (options.includeDevFixtures) {
+    registry.registerFixture(arrayEngineProbeFixture)
+    registry.registerFixture(largeTraceStressFixture)
+  }
+  return registry
+}
