@@ -1,0 +1,1017 @@
+{
+  "generatedAt": "2026-12-01T03:00:50.009Z",
+  "sourceVersion": "docs-14",
+  "subjects": [
+    {
+      "id": "getting-started",
+      "title": "Getting started",
+      "description": "Find your way around Rabit’s documentation and set up a reading workspace.",
+      "href": "/docs/getting-started",
+      "articleCount": 2,
+      "chapters": [
+        {
+          "title": "Getting started",
+          "href": "/docs/getting-started",
+          "articleId": "getting-started",
+          "description": "Find a Rabit guide, jump between sections, and make the reading area your own."
+        },
+        {
+          "title": "Reading preferences",
+          "href": "/docs/getting-started/reading",
+          "articleId": "getting-started/reading",
+          "description": "Choose a reading width, adjust navigation, and make code easier to follow."
+        }
+      ]
+    },
+    {
+      "id": "authoring",
+      "title": "Content authoring",
+      "description": "Write Markdown and MDX guides for the Rabit repository.",
+      "href": "/docs/authoring",
+      "articleCount": 2,
+      "chapters": [
+        {
+          "title": "Content authoring",
+          "href": "/docs/authoring",
+          "articleId": "authoring",
+          "description": "Organize repository-managed articles, add frontmatter, and preview drafts with Rabit’s shared content engine."
+        },
+        {
+          "title": "Code and diagrams",
+          "href": "/docs/authoring/syntax/code-and-diagrams",
+          "articleId": "authoring/syntax/code-and-diagrams",
+          "description": "Write fenced code, terminal snippets, equations, tables, and Mermaid diagrams with Rabit’s content engine."
+        }
+      ]
+    },
+    {
+      "id": "data-structures",
+      "title": "Data Structures",
+      "description": "Organize and manipulate data with arrays, stacks, trees, and graphs.",
+      "href": "/docs/data-structures",
+      "articleCount": 5,
+      "chapters": [
+        {
+          "title": "Arrays",
+          "href": "/docs/data-structures/arrays/introduction",
+          "articleId": "data-structures/arrays/introduction",
+          "description": "Contiguous memory indexing, stride arithmetic, cache locality, and dynamic array resizing bounds."
+        },
+        {
+          "title": "Graphs",
+          "href": "/docs/data-structures/graphs/introduction",
+          "articleId": "data-structures/graphs/introduction",
+          "description": "Vertices, directed vs. undirected edges, adjacency representations, DAG cycle invariants, and BFS traversal."
+        },
+        {
+          "title": "Data Structures",
+          "href": "/docs/data-structures",
+          "articleId": "data-structures",
+          "description": "Organize and access memory efficiently across contiguous arrays, stacks, hierarchical trees, and connected graphs."
+        },
+        {
+          "title": "Stacks",
+          "href": "/docs/data-structures/stacks/introduction",
+          "articleId": "data-structures/stacks/introduction",
+          "description": "Last-in, first-out discipline, push/pop contracts, balanced delimiter parsing, and execution call frames."
+        },
+        {
+          "title": "Trees",
+          "href": "/docs/data-structures/trees/introduction",
+          "articleId": "data-structures/trees/introduction",
+          "description": "Rooted acyclic hierarchies, structural terminology, depth-first vs. breadth-first traversal, and binary tree bounds."
+        }
+      ]
+    },
+    {
+      "id": "algorithms",
+      "title": "Algorithms",
+      "description": "Solve computational problems through complexity analysis, searching, sorting, and recurrence.",
+      "href": "/docs/algorithms",
+      "articleCount": 5,
+      "chapters": [
+        {
+          "title": "Asymptotic Notation",
+          "href": "/docs/algorithms/complexity/asymptotic-notation",
+          "articleId": "algorithms/complexity/asymptotic-notation",
+          "description": "Characterize algorithm scalability with Big-O, Theta, and Omega bounds across time and auxiliary space."
+        },
+        {
+          "title": "Algorithms",
+          "href": "/docs/algorithms",
+          "articleId": "algorithms",
+          "description": "Design correct procedures, reason about asymptotic bounds, and trace searching, sorting, and recurrence relationships."
+        },
+        {
+          "title": "Binary Search",
+          "href": "/docs/algorithms/searching/binary-search",
+          "articleId": "algorithms/searching/binary-search",
+          "description": "Halve sorted search intervals with strict loop invariants, overflow-safe midpoint arithmetic, and lower-bound lookup."
+        },
+        {
+          "title": "Linear Search",
+          "href": "/docs/algorithms/searching/linear-search",
+          "articleId": "algorithms/searching/linear-search",
+          "description": "Sequential membership testing on unsorted collections, best/average/worst bounds, and sentinel scans."
+        },
+        {
+          "title": "Sorting Fundamentals",
+          "href": "/docs/algorithms/sorting/fundamentals",
+          "articleId": "algorithms/sorting/fundamentals",
+          "description": "Order invariants, stability, in-place mutation, insertion sort adaptivity, and O(n log n) merge sort."
+        }
+      ]
+    }
+  ],
+  "articles": [
+    {
+      "id": "docs.getting-started",
+      "articleId": "getting-started",
+      "slug": "getting-started",
+      "subject": "getting-started",
+      "subjectTitle": "Getting started",
+      "title": "Getting started",
+      "description": "Find a Rabit guide, jump between sections, and make the reading area your own.",
+      "canonicalUrl": "http://localhost:3000/docs/getting-started",
+      "tags": [
+        "Guide",
+        "Navigation"
+      ],
+      "difficulty": "Beginner",
+      "author": null,
+      "updated": null,
+      "prerequisites": [],
+      "related": [
+        "/docs/getting-started/reading",
+        "/docs/authoring"
+      ],
+      "objectives": [],
+      "complexity": null,
+      "readingTimeMinutes": 1,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Find a guide",
+          "anchor": "find-a-guide"
+        },
+        {
+          "level": 2,
+          "title": "Read an article",
+          "anchor": "read-an-article"
+        },
+        {
+          "level": 3,
+          "title": "Work with examples",
+          "anchor": "work-with-examples"
+        },
+        {
+          "level": 2,
+          "title": "Choose where to go next",
+          "anchor": "choose-where-to-go-next"
+        }
+      ],
+      "bodyMarkdown": "## Find a guide\n\nStart from the [documentation index](/docs). The subject selector jumps to a topic and the sidebar filter matches article and module names in the current subject. On a narrow screen, open the navigation drawer from the header.\n\n## Read an article\n\nUse the page outline to jump to a section. Each heading has a stable link you can copy from the address bar. The previous and next links follow the order in the sidebar.\n\n### Work with examples\n\nCode blocks preserve indentation and can wrap long lines when needed. The copy action uses the original source. Tables, equations, and diagrams scroll within their own panels on small screens.\n\n## Choose where to go next\n\nRead the [reading preferences guide](/docs/getting-started/reading) to set your layout, or open the [authoring reference](/docs/authoring) to write an article for the Rabit repository.",
+      "codeExamples": [],
+      "diagrams": []
+    },
+    {
+      "id": "docs.getting-started.reading",
+      "articleId": "getting-started/reading",
+      "slug": "getting-started/reading",
+      "subject": "getting-started",
+      "subjectTitle": "Getting started",
+      "title": "Reading preferences",
+      "description": "Choose a reading width, adjust navigation, and make code easier to follow.",
+      "canonicalUrl": "http://localhost:3000/docs/getting-started/reading",
+      "tags": [
+        "Reading",
+        "Accessibility"
+      ],
+      "difficulty": "Beginner",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "docs.getting-started"
+      ],
+      "related": [],
+      "objectives": [],
+      "complexity": null,
+      "readingTimeMinutes": 1,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Standard, wide, and focus modes",
+          "anchor": "standard-wide-and-focus-modes"
+        },
+        {
+          "level": 3,
+          "title": "Resize the sidebar",
+          "anchor": "resize-the-sidebar"
+        },
+        {
+          "level": 2,
+          "title": "Code and appearance",
+          "anchor": "code-and-appearance"
+        },
+        {
+          "level": 2,
+          "title": "Keyboard navigation",
+          "anchor": "keyboard-navigation"
+        }
+      ],
+      "bodyMarkdown": "## Standard, wide, and focus modes\n\nStandard mode keeps the regular reading width. Wide mode gives tables and code more room when the screen allows it. Focus mode hides the sidebars and keeps an exit control in the header. You can change modes from Reading preferences.\n\n### Resize the sidebar\n\nDrag the divider on a desktop viewport. With the handle focused, use the arrow keys to change its width, Home or End to reach a limit, and Enter to restore the default. The browser remembers your last setting.\n\n## Code and appearance\n\nChoose defaults for line numbers, wrapping, and programming language in Reading preferences. The controls on individual code blocks are available when you need a closer look. Use the Appearance selector to switch between Light, Dark, and System.\n\n## Keyboard navigation\n\nPress Tab to reach the skip link, navigation, headings, and article actions. Modal content closes with Escape and returns focus to the control that opened it. Rabit follows the system preference for reduced motion.",
+      "codeExamples": [],
+      "diagrams": []
+    },
+    {
+      "id": "docs.authoring",
+      "articleId": "authoring",
+      "slug": "authoring",
+      "subject": "authoring",
+      "subjectTitle": "Content authoring",
+      "title": "Content authoring",
+      "description": "Organize repository-managed articles, add frontmatter, and preview drafts with Rabit’s shared content engine.",
+      "canonicalUrl": "http://localhost:3000/docs/authoring",
+      "tags": [
+        "Markdown",
+        "MDX"
+      ],
+      "difficulty": "Beginner",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "docs.getting-started"
+      ],
+      "related": [
+        "/docs/authoring/syntax/code-and-diagrams"
+      ],
+      "objectives": [],
+      "complexity": null,
+      "readingTimeMinutes": 1,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Add an article",
+          "anchor": "add-an-article"
+        },
+        {
+          "level": 3,
+          "title": "Describe the page",
+          "anchor": "describe-the-page"
+        },
+        {
+          "level": 2,
+          "title": "Choose the right format",
+          "anchor": "choose-the-right-format"
+        },
+        {
+          "level": 2,
+          "title": "Check the result",
+          "anchor": "check-the-result"
+        }
+      ],
+      "bodyMarkdown": "## Add an article\n\nCreate an MDX document in `apps/web/content/docs`. Use a directory for each subject or module, and use `index.mdx` for its landing article. A `meta.json` beside the articles can set their navigation order with `pages` and attach the landing article with `pagesIndex`.\n\n### Describe the page\n\nGive each article a title and a short description. Add tags, difficulty, author, or a last-updated date when those details are known. Put the title in frontmatter and start the article body with a second-level heading.\n\n## Choose the right format\n\nRepository MDX can use trusted React components from Rabit’s content registry. Sources pasted into the local development playground are parsed as Markdown. Use its read-only showcase to see how components behave before authoring the trusted file.\n\n## Check the result\n\nCheck anchors and links, verify that wide content scrolls inside its own panel, and try your article in light and dark mode. The [code and diagrams reference](/docs/authoring/syntax/code-and-diagrams) covers fence metadata and supported visual elements.",
+      "codeExamples": [],
+      "diagrams": []
+    },
+    {
+      "id": "docs.authoring.syntax.code-and-diagrams",
+      "articleId": "authoring/syntax/code-and-diagrams",
+      "slug": "authoring/syntax/code-and-diagrams",
+      "subject": "authoring",
+      "subjectTitle": "Content authoring",
+      "title": "Code and diagrams",
+      "description": "Write fenced code, terminal snippets, equations, tables, and Mermaid diagrams with Rabit’s content engine.",
+      "canonicalUrl": "http://localhost:3000/docs/authoring/syntax/code-and-diagrams",
+      "tags": [
+        "Markdown",
+        "Mermaid",
+        "Shiki"
+      ],
+      "difficulty": "Beginner",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "docs.authoring"
+      ],
+      "related": [
+        "/docs/authoring",
+        "/docs/getting-started/reading"
+      ],
+      "objectives": [],
+      "complexity": null,
+      "readingTimeMinutes": 2,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Fenced code",
+          "anchor": "fenced-code"
+        },
+        {
+          "level": 3,
+          "title": "Useful fence options",
+          "anchor": "useful-fence-options"
+        },
+        {
+          "level": 3,
+          "title": "Group equivalent examples",
+          "anchor": "group-equivalent-examples"
+        },
+        {
+          "level": 2,
+          "title": "Mermaid diagrams",
+          "anchor": "mermaid-diagrams"
+        },
+        {
+          "level": 2,
+          "title": "Equations",
+          "anchor": "equations"
+        }
+      ],
+      "bodyMarkdown": "## Fenced code\n\nPut the language after the opening fence to enable Shiki highlighting. Use `filename` to name the example and `numbers` to show line numbers. The wrap control changes the display while preserving the original source.\n\n```typescript filename=\"metadata.ts\" numbers {2}\nconst article = { title: \"Code and diagrams\", tags: [\"Markdown\", \"Mermaid\"] }\nconst summary = {\n  title: article.title,\n  topics: article.tags.join(\", \"),\n  url: \"/docs/authoring/syntax/code-and-diagrams\",\n  collection: \"Rabit documentation\",\n}\n```\n\n### Useful fence options\n\n| Option      | Example value | What it changes             | Reader control                | When to use it                      | Applies to      |\n| :---------- | :------------ | :-------------------------- | :---------------------------- | :---------------------------------- | :-------------- |\n| `filename`  | `metadata.ts` | Displayed file name         | Copy or download              | Show the natural file extension     | Any language    |\n| `start`     | `start=12`    | First displayed line number | Line number toggle            | Match a referenced file excerpt     | Numbered blocks |\n| `wrap`      | `wrap=false`  | Default line wrapping       | Wrap toggle                   | Preserve a comparison on long lines | Any language    |\n| `focus`     | `focus=4,6`   | Lines given visual emphasis | Read with other lines visible | Call attention to a changed branch  | Any language    |\n| `collapsed` | `collapsed`   | Initial expanded state      | Expand or collapse            | Present a long example compactly    | Longer blocks   |\n\n### Group equivalent examples\n\nUse code tabs when the same example appears in several languages. The reader’s preferred language is selected when it is available.\n\n<CodeGroup\n  examples={[\n    {\n      language: \"typescript\",\n      filename: \"title.ts\",\n      code: 'const title = \"Code and diagrams\"\\nconsole.log(title)',\n    },\n    {\n      language: \"python\",\n      filename: \"title.py\",\n      code: 'title = \"Code and diagrams\"\\nprint(title)',\n    },\n  ]}\n/>\n\n## Mermaid diagrams\n\nUse a Mermaid fence to include a diagram. Give it a title and explain the important relationships in the surrounding text. The diagram below shows the repository content path from a source file to an article.\n\n```mermaid title=\"Rabit content flow\"\nflowchart LR\n  Source[Repository MDX] --> Compile[Fumadocs compiler]\n  Compile --> Article[Rabit article]\n```\n\n## Equations\n\nUse inline math for values such as $O(\\log n)$. Use a display block for longer expressions.\n\n$$\nT(n) = T(\\lfloor n/2 \\rfloor) + 1\n$$\n\n<Note>\n  Include the reasoning in prose as well as the equation or diagram so readers\n  can follow it in either format.\n</Note>",
+      "codeExamples": [
+        {
+          "id": "authoring/syntax/code-and-diagrams#code-1",
+          "language": "typescript",
+          "filename": "metadata.ts",
+          "code": "const article = { title: \"Code and diagrams\", tags: [\"Markdown\", \"Mermaid\"] }\nconst summary = {\n  title: article.title,\n  topics: article.tags.join(\", \"),\n  url: \"/docs/authoring/syntax/code-and-diagrams\",\n  collection: \"Rabit documentation\",\n}",
+          "section": "Fenced code"
+        },
+        {
+          "id": "authoring/syntax/code-and-diagrams#group-1",
+          "language": "typescript",
+          "filename": "title.ts",
+          "code": "const title = \"Code and diagrams\"\nconsole.log(title)",
+          "section": null
+        },
+        {
+          "id": "authoring/syntax/code-and-diagrams#group-2",
+          "language": "python",
+          "filename": "title.py",
+          "code": "title = \"Code and diagrams\"\nprint(title)",
+          "section": null
+        }
+      ],
+      "diagrams": [
+        {
+          "id": "authoring/syntax/code-and-diagrams#diagram-1",
+          "title": "Rabit content flow",
+          "diagramType": "mermaid",
+          "source": "flowchart LR\n  Source[Repository MDX] --> Compile[Fumadocs compiler]\n  Compile --> Article[Rabit article]",
+          "section": "Mermaid diagrams"
+        }
+      ]
+    },
+    {
+      "id": "cs.data-structures.arrays.introduction",
+      "articleId": "data-structures/arrays/introduction",
+      "slug": "data-structures/arrays/introduction",
+      "subject": "data-structures",
+      "subjectTitle": "Data Structures",
+      "title": "Arrays",
+      "description": "Contiguous memory indexing, stride arithmetic, cache locality, and dynamic array resizing bounds.",
+      "canonicalUrl": "http://localhost:3000/docs/data-structures/arrays/introduction",
+      "tags": [
+        "Arrays",
+        "Memory Layout",
+        "Amortized Analysis"
+      ],
+      "difficulty": "Beginner",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.data-structures.overview"
+      ],
+      "related": [
+        "cs.data-structures.stacks.introduction",
+        "cs.algorithms.searching.linear-search"
+      ],
+      "objectives": [
+        "Compute contiguous byte offsets from base address and index",
+        "Distinguish fixed-capacity arrays from dynamically resized buffers",
+        "Recognize O(1) indexed access versus O(n) middle insertion trade-offs"
+      ],
+      "complexity": {
+        "best": "O(1)",
+        "average": "O(1)",
+        "worst": "O(n)",
+        "space": "O(n)",
+        "notes": "O(1) indexed access; interior shift takes O(n)"
+      },
+      "readingTimeMinutes": 3,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Contiguous memory representation",
+          "anchor": "contiguous-memory-representation"
+        },
+        {
+          "level": 2,
+          "title": "Static vs. dynamic capacity",
+          "anchor": "static-vs-dynamic-capacity"
+        },
+        {
+          "level": 2,
+          "title": "Working with arrays safely",
+          "anchor": "working-with-arrays-safely"
+        },
+        {
+          "level": 2,
+          "title": "Complexity breakdown",
+          "anchor": "complexity-breakdown"
+        }
+      ],
+      "bodyMarkdown": "## Contiguous memory representation\n\nAn array stores elements of a uniform size sequentially in memory. Because there is zero per-element pointer overhead between adjacent slots, reading or overwriting element $i$ performs direct address arithmetic:\n\n$$\n\\text{address}(i) = \\text{base} + i \\times \\text{elementSize}\n$$\n\nEvaluating that offset does not depend on array length $n$, giving random reads $O(1)$ <GlossaryTerm id=\"time-complexity\" /> and strong spatial cache locality during linear scans.\n\n## Static vs. dynamic capacity\n\nFixed-capacity arrays allocate exact space upfront. When a dynamic array (such as JavaScript `Array`, C++ `std::vector`, or Python `list`) reaches capacity, it allocates a larger buffer—typically $2\\times$ the current capacity—copies existing items, and releases the old buffer. Although a single resize costs $O(n)$, doubling ensures $n$ appends still sum to $O(n)$ total copies, yielding $O(1)$ amortized append cost.\n\n```mermaid title=\"Geometric growth when capacity doubles\"\nflowchart LR\n  Cap4[Capacity 4 — Full buffer] -->|Allocate 2x and copy 4 items| Cap8[Capacity 8 — 4 free slots remain]\n```\n\n## Working with arrays safely\n\n<CodeGroup\n  examples={[\n    {\n      language: \"typescript\",\n      filename: \"array-ops.ts\",\n      code: `export function insertAtIndex<T>(\n  items: readonly T[],\n  index: number,\n  value: T,\n): T[] {\n  if (index < 0 || index > items.length) {\n    throw new RangeError(\"Index out of bounds\")\n  }\n  const next = items.slice()\n  next.splice(index, 0, value)\n  return next\n}\n\nexport function sumWindow(values: readonly number[]): number {\n  let total = 0\n  for (let i = 0; i < values.length; i += 1) {\n    total += values[i] ?? 0\n  }\n  return total\n}`,\n    },\n    {\n      language: \"python\",\n      filename: \"array_ops.py\",\n      code: `def insert_at_index(items: list[int], index: int, value: int) -> list[int]:\n    if index < 0 or index > len(items):\n        raise IndexError(\"Index out of bounds\")\n    updated = items.copy()\n    updated.insert(index, value)\n    return updated\n\ndef sum_window(values: list[int]) -> int:\ntotal = 0\nfor val in values:\ntotal += val\nreturn total`,\n},\n]}\n/>\n\n## Complexity breakdown\n\n<ComplexityTable\n  title=\"Array operation time and space\"\n  rows={[\n    {\n      algorithm: \"Indexed read / write (a[i])\",\n      best: \"O(1)\",\n      average: \"O(1)\",\n      worst: \"O(1)\",\n      space: \"O(1)\",\n      inPlace: true,\n      notes: \"Requires valid 0 <= i < n\",\n    },\n    {\n      algorithm: \"Append to end (dynamic)\",\n      best: \"O(1)\",\n      average: \"O(1)*\",\n      worst: \"O(n)\",\n      space: \"O(1)*\",\n      inPlace: false,\n      notes: \"Amortized O(1) under geometric growth\",\n    },\n    {\n      algorithm: \"Insert / delete at index 0\",\n      best: \"O(n)\",\n      average: \"O(n)\",\n      worst: \"O(n)\",\n      space: \"O(1)\",\n      inPlace: true,\n      notes: \"Shifts up to n - 1 elements\",\n    },\n  ]}\n/>\n\n<CommonMistakes title=\"Common array pitfalls\">\n  <ul>\n    <li>\n      Confusing capacity with length: unused allocated capacity does not\n      represent valid initialized items.\n    </li>\n    <li>\n      Using linear repeated <code>shift()</code> / <code>unshift()</code> in\n      loops, turning an $O(n)$ scan into $O(n^2)$ work.\n    </li>\n  </ul>\n</CommonMistakes>\n\n<KnowledgeCheck\n  question=\"Why does inserting an element at index 0 of an n-element array take O(n) time?\"\n  choices={[\n    \"Because finding index 0 requires scanning from the middle\",\n    \"Because all n existing elements must be shifted one position to the right\",\n    \"Because dynamic arrays always halve capacity on insertion\",\n  ]}\n  answer={1}\n  explanation=\"Index 0 maps directly to the base address, but preserving contiguous order requires moving every existing item forward by one slot.\"\n/>",
+      "codeExamples": [],
+      "diagrams": [
+        {
+          "id": "data-structures/arrays/introduction#diagram-1",
+          "title": "Geometric growth when capacity doubles",
+          "diagramType": "mermaid",
+          "source": "flowchart LR\n  Cap4[Capacity 4 — Full buffer] -->|Allocate 2x and copy 4 items| Cap8[Capacity 8 — 4 free slots remain]",
+          "section": "Static vs. dynamic capacity"
+        }
+      ]
+    },
+    {
+      "id": "cs.data-structures.graphs.introduction",
+      "articleId": "data-structures/graphs/introduction",
+      "slug": "data-structures/graphs/introduction",
+      "subject": "data-structures",
+      "subjectTitle": "Data Structures",
+      "title": "Graphs",
+      "description": "Vertices, directed vs. undirected edges, adjacency representations, DAG cycle invariants, and BFS traversal.",
+      "canonicalUrl": "http://localhost:3000/docs/data-structures/graphs/introduction",
+      "tags": [
+        "Graphs",
+        "BFS",
+        "DAG"
+      ],
+      "difficulty": "Intermediate",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.data-structures.trees.introduction"
+      ],
+      "related": [
+        "cs.data-structures.stacks.introduction",
+        "cs.algorithms.overview"
+      ],
+      "objectives": [
+        "Model relationships as vertex and edge sets G = (V, E)",
+        "Compare adjacency list space O(V + E) against matrix space O(V^2)",
+        "Run breadth-first search using a visited set to handle cycles safely"
+      ],
+      "complexity": {
+        "best": "O(V + E)",
+        "average": "O(V + E)",
+        "worst": "O(V + E)",
+        "space": "O(V + E)",
+        "notes": "BFS and DFS visit each vertex and edge once on adjacency lists"
+      },
+      "readingTimeMinutes": 2,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Vertices, edges, and representations",
+          "anchor": "vertices-edges-and-representations"
+        },
+        {
+          "level": 2,
+          "title": "Comparing representations",
+          "anchor": "comparing-representations"
+        },
+        {
+          "level": 2,
+          "title": "Breadth-first reachability",
+          "anchor": "breadth-first-reachability"
+        }
+      ],
+      "bodyMarkdown": "## Vertices, edges, and representations\n\nA graph $G = (V, E)$ models entities ($V$) and pairwise connections ($E$), supporting cyclic networks, disconnected components, and directed dependencies. Unlike trees, edges in a general graph need not form a hierarchy.\n\nRabit’s own prerequisite dependency graph is modeled as a Directed Acyclic Graph (DAG) stored via an <GlossaryTerm id=\"adjacency-list\" /> so every concept's incoming and outgoing paths resolve in linear time relative to $|V| + |E|$.\n\n```mermaid title=\"Directed dependency graph example\"\nflowchart LR\n  A[Arrays] --> S[Stacks]\n  S --> T[Trees]\n  T --> G[Graphs]\n  A --> BS[Binary Search]\n```\n\n## Comparing representations\n\n<StaticTechnicalTable\n  title=\"Adjacency list vs. adjacency matrix\"\n  striped\n  stickyFirstColumn\n>\n  <thead>\n    <tr>\n      <th scope=\"col\">Operation / Cost</th>\n      <th scope=\"col\">Adjacency List</th>\n      <th scope=\"col\">Adjacency Matrix</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th scope=\"row\">Storage memory</th>\n      <td>\n        <code>O(|V| + |E|)</code>\n      </td>\n      <td>\n        <code>O(|V|^2)</code>\n      </td>\n    </tr>\n    <tr>\n      <th scope=\"row\">Edge existence (u, v)</th>\n      <td>\n        <code>O(deg(u))</code>\n      </td>\n      <td>\n        <code>O(1)</code>\n      </td>\n    </tr>\n    <tr>\n      <th scope=\"row\">Iterate neighbors of u</th>\n      <td>\n        <code>O(deg(u))</code>\n      </td>\n      <td>\n        <code>O(|V|)</code>\n      </td>\n    </tr>\n    <tr>\n      <th scope=\"row\">Best suited for</th>\n      <td>Sparse real-world graphs</td>\n      <td>Dense small graphs</td>\n    </tr>\n  </tbody>\n</StaticTechnicalTable>\n\n## Breadth-first reachability\n\nBecause general graphs can contain cycles, every traversal must record visited vertices before enqueueing neighbors to prevent infinite loops.\n\n<CodeGroup\n  examples={[\n    {\n      language: \"typescript\",\n      filename: \"bfs.ts\",\n      code: `export function bfsOrder(\n  adjacency: ReadonlyMap<string, readonly string[]>,\n  start: string,\n): string[] {\n  const visited = new Set<string>([start])\n  const queue: string[] = [start]\n  const order: string[] = []\n\nfor (let head = 0; head < queue.length; head += 1) {\nconst node = queue[head]!\norder.push(node)\nfor (const neighbor of adjacency.get(node) ?? []) {\nif (!visited.has(neighbor)) {\nvisited.add(neighbor)\nqueue.push(neighbor)\n}\n}\n}\nreturn order\n}`,\n    },\n    {\n      language: \"python\",\n      filename: \"bfs.py\",\n      code: `from collections import deque\n\ndef bfs_order(adjacency: dict[str, list[str]], start: str) -> list[str]:\nvisited = {start}\nqueue = deque([start])\norder: list[str] = []\n\n    while queue:\n        node = queue.popleft()\n        order.append(node)\n        for neighbor in adjacency.get(node, []):\n            if neighbor not in visited:\n                visited.add(neighbor)\n                queue.append(neighbor)\n    return order`,\n    },\n\n]}\n/>\n\n<KnowledgeCheck\n  question=\"For a sparse graph with 10,000 vertices and 25,000 edges, which representation uses dramatically less memory?\"\n  choices={[\n    \"Adjacency matrix\",\n    \"Adjacency list\",\n    \"Both allocate identical memory\",\n  ]}\n  answer={1}\n  explanation=\"An adjacency matrix allocates 100,000,000 cells O(V^2), whereas an adjacency list stores only O(V + E) = 35,000 entries.\"\n/>",
+      "codeExamples": [],
+      "diagrams": [
+        {
+          "id": "data-structures/graphs/introduction#diagram-1",
+          "title": "Directed dependency graph example",
+          "diagramType": "mermaid",
+          "source": "flowchart LR\n  A[Arrays] --> S[Stacks]\n  S --> T[Trees]\n  T --> G[Graphs]\n  A --> BS[Binary Search]",
+          "section": "Vertices, edges, and representations"
+        }
+      ]
+    },
+    {
+      "id": "cs.data-structures.overview",
+      "articleId": "data-structures",
+      "slug": "data-structures",
+      "subject": "data-structures",
+      "subjectTitle": "Data Structures",
+      "title": "Data Structures",
+      "description": "Organize and access memory efficiently across contiguous arrays, stacks, hierarchical trees, and connected graphs.",
+      "canonicalUrl": "http://localhost:3000/docs/data-structures",
+      "tags": [
+        "Data Structures",
+        "Memory Layout",
+        "Complexity"
+      ],
+      "difficulty": "Beginner",
+      "author": null,
+      "updated": null,
+      "prerequisites": [],
+      "related": [
+        "/docs/algorithms",
+        "/docs/algorithms/complexity/asymptotic-notation"
+      ],
+      "objectives": [
+        "Relate logical access patterns to physical memory layout",
+        "Compare contiguous arrays against pointer-linked structures",
+        "Choose stacks, trees, or graphs based on operation invariants"
+      ],
+      "complexity": null,
+      "readingTimeMinutes": 2,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Why representation shapes performance",
+          "anchor": "why-representation-shapes-performance"
+        },
+        {
+          "level": 2,
+          "title": "Core topics in this collection",
+          "anchor": "core-topics-in-this-collection"
+        },
+        {
+          "level": 2,
+          "title": "Choosing between structures",
+          "anchor": "choosing-between-structures"
+        }
+      ],
+      "bodyMarkdown": "## Why representation shapes performance\n\nEvery algorithm reads and updates data under structural rules. Choosing a data structure sets a concrete cost profile for indexing, insertion, deletion, and memory locality. A contiguous array enables constant-time indexed reads because element addresses compute in arithmetic directly, whereas trees and graphs trade extra pointer storage for hierarchical organization or arbitrary edge relationships.\n\n```mermaid title=\"Core data structure progression\"\nflowchart LR\n  Array[Arrays — Contiguous O(1) index] --> Stack[Stacks — LIFO discipline]\n  Array --> Tree[Trees — Hierarchical parent-child]\n  Tree --> Graph[Graphs — General vertices and edges]\n```\n\n## Core topics in this collection\n\n- **[Arrays](/docs/data-structures/arrays/introduction)** — Contiguous indexed memory, stride arithmetic, and amortized dynamic resizing.\n- **[Stacks](/docs/data-structures/stacks/introduction)** — Last-in, first-out (LIFO) discipline, call frames, and delimiter verification.\n- **[Trees](/docs/data-structures/trees/introduction)** — Rooted acyclic hierarchies, binary search properties, and depth traversals.\n- **[Graphs](/docs/data-structures/graphs/introduction)** — Vertices, directed/undirected edges, adjacency lists vs. matrices, and traversal orders.\n\n## Choosing between structures\n\n<ComplexityTable\n  title=\"Fundamental structure costs\"\n  rows={[\n    {\n      algorithm: \"Dynamic Array (end push)\",\n      best: \"O(1)\",\n      average: \"O(1)*\",\n      worst: \"O(n)\",\n      space: \"O(n)\",\n      notes: \"O(1) amortized append; indexed read is O(1) worst-case\",\n    },\n    {\n      algorithm: \"Array-backed Stack\",\n      best: \"O(1)\",\n      average: \"O(1)\",\n      worst: \"O(1)\",\n      space: \"O(n)\",\n      notes: \"Worst-case O(1) when fixed-capacity or amortized on resize\",\n    },\n    {\n      algorithm: \"Balanced Search Tree\",\n      best: \"O(1)\",\n      average: \"O(log n)\",\n      worst: \"O(log n)\",\n      space: \"O(n)\",\n      notes: \"Preserves sorted order dynamically\",\n    },\n    {\n      algorithm: \"Adjacency List Graph (DFS/BFS)\",\n      best: \"O(V + E)\",\n      average: \"O(V + E)\",\n      worst: \"O(V + E)\",\n      space: \"O(V + E)\",\n      notes: \"Linear in vertex and edge count\",\n    },\n  ]}\n/>",
+      "codeExamples": [],
+      "diagrams": [
+        {
+          "id": "data-structures#diagram-1",
+          "title": "Core data structure progression",
+          "diagramType": "mermaid",
+          "source": "flowchart LR\n  Array[Arrays — Contiguous O(1) index] --> Stack[Stacks — LIFO discipline]\n  Array --> Tree[Trees — Hierarchical parent-child]\n  Tree --> Graph[Graphs — General vertices and edges]",
+          "section": "Why representation shapes performance"
+        }
+      ]
+    },
+    {
+      "id": "cs.data-structures.stacks.introduction",
+      "articleId": "data-structures/stacks/introduction",
+      "slug": "data-structures/stacks/introduction",
+      "subject": "data-structures",
+      "subjectTitle": "Data Structures",
+      "title": "Stacks",
+      "description": "Last-in, first-out discipline, push/pop contracts, balanced delimiter parsing, and execution call frames.",
+      "canonicalUrl": "http://localhost:3000/docs/data-structures/stacks/introduction",
+      "tags": [
+        "Stacks",
+        "LIFO",
+        "Parsing"
+      ],
+      "difficulty": "Beginner",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.data-structures.arrays.introduction"
+      ],
+      "related": [
+        "cs.data-structures.trees.introduction",
+        "cs.data-structures.graphs.introduction"
+      ],
+      "objectives": [
+        "Specify push, pop, and peek invariants for a LIFO container",
+        "Differentiate the abstract stack structure from runtime call-stack segments",
+        "Implement delimiter validation in linear time and auxiliary space"
+      ],
+      "complexity": {
+        "best": "O(1)",
+        "average": "O(1)",
+        "worst": "O(1)",
+        "space": "O(n)",
+        "notes": "Fixed-capacity stack operations run in O(1); dynamic backing resizes in O(1) amortized"
+      },
+      "readingTimeMinutes": 2,
+      "headings": [
+        {
+          "level": 2,
+          "title": "The LIFO discipline",
+          "anchor": "the-lifo-discipline"
+        },
+        {
+          "level": 2,
+          "title": "Validating nested delimiters",
+          "anchor": "validating-nested-delimiters"
+        },
+        {
+          "level": 2,
+          "title": "Complexity summary",
+          "anchor": "complexity-summary"
+        }
+      ],
+      "bodyMarkdown": "## The LIFO discipline\n\nA stack restricts updates and removals to one active end called the top, enforcing a <GlossaryTerm id=\"lifo\" /> contract. Only the item most recently pushed can be inspected (`peek`) or removed (`pop`) next.\n\nBe careful not to conflate the container abstraction with the runtime stack segment—review <GlossaryTerm id=\"stack-memory-vs-stack-ds\" /> when discussing memory management versus algorithmic state.\n\n```mermaid title=\"Stack push and pop transitions\"\nflowchart LR\n  S0[\"[ ] empty\"] -->|\"push(10)\"| S1[\"[10]\"]\n  S1 -->|\"push(24)\"| S2[\"[10, 24] top\"]\n  S2 -->|\"pop() returns 24\"| S3[\"[10]\"]\n```\n\n## Validating nested delimiters\n\nSyntax parsers, undo histories, and iterative depth-first traversals use stacks because nested regions always close in reverse opening order.\n\n<CodeGroup\n  examples={[\n    {\n      language: \"typescript\",\n      filename: \"balanced-brackets.ts\",\n      code: `const closingToOpening: Record<string, string> = {\n  \")\": \"(\",\n  \"]\": \"[\",\n  \"}\": \"{\",\n}\n\nexport function isBalancedDelimiters(input: string): boolean {\n  const stack: string[] = []\n  for (const ch of input) {\n    if (ch === \"(\" || ch === \"[\" || ch === \"{\") {\n      stack.push(ch)\n      continue\n    }\n    const expected = closingToOpening[ch]\n    if (expected) {\n      if (stack.pop() !== expected) return false\n    }\n  }\n  return stack.length === 0\n}`,\n    },\n    {\n      language: \"python\",\n      filename: \"balanced_brackets.py\",\n      code: `CLOSING_TO_OPENING = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n\ndef is_balanced_delimiters(text: str) -> bool:\nstack: list[str] = []\nfor ch in text:\nif ch in \"([{\":\nstack.append(ch)\nelif ch in CLOSING_TO_OPENING:\nif not stack or stack.pop() != CLOSING_TO_OPENING[ch]:\nreturn False\nreturn len(stack) == 0`,\n},\n]}\n/>\n\n## Complexity summary\n\n<ComplexityTable\n  title=\"Array-backed stack operations\"\n  rows={[\n    {\n      algorithm: \"push(x)\",\n      best: \"O(1)\",\n      average: \"O(1)*\",\n      worst: \"O(n)\",\n      space: \"O(1)*\",\n      notes: \"O(1) amortized on dynamic buffers; O(1) strict on bounded arrays\",\n    },\n    {\n      algorithm: \"pop() / peek()\",\n      best: \"O(1)\",\n      average: \"O(1)\",\n      worst: \"O(1)\",\n      space: \"O(1)\",\n      notes: \"Requires guarding against stack underflow when empty\",\n    },\n    {\n      algorithm: \"isBalancedDelimiters(s)\",\n      best: \"O(n)\",\n      average: \"O(n)\",\n      worst: \"O(n)\",\n      space: \"O(n)\",\n      notes: \"Single scan with at most n/2 or n active openers stacked\",\n    },\n  ]}\n/>\n\n<UseCases title=\"Where stacks appear in systems\">\n  <ul>\n    <li>Function call activation records and exception unwinding</li>\n    <li>Browser back navigation and editor undo/redo buffers</li>\n    <li>Postfix expression evaluation and iterative tree traversal</li>\n  </ul>\n</UseCases>\n\n<KnowledgeCheck\n  question=\"If values 1, 2, 3 are pushed onto an empty stack in order, followed by two pops, what value remains on top?\"\n  choices={[\"3\", \"2\", \"1\"]}\n  answer={2}\n  explanation=\"The first pop removes 3, the second removes 2, leaving 1 as the only and top item.\"\n/>",
+      "codeExamples": [],
+      "diagrams": [
+        {
+          "id": "data-structures/stacks/introduction#diagram-1",
+          "title": "Stack push and pop transitions",
+          "diagramType": "mermaid",
+          "source": "flowchart LR\n  S0[\"[ ] empty\"] -->|\"push(10)\"| S1[\"[10]\"]\n  S1 -->|\"push(24)\"| S2[\"[10, 24] top\"]\n  S2 -->|\"pop() returns 24\"| S3[\"[10]\"]",
+          "section": "The LIFO discipline"
+        }
+      ]
+    },
+    {
+      "id": "cs.data-structures.trees.introduction",
+      "articleId": "data-structures/trees/introduction",
+      "slug": "data-structures/trees/introduction",
+      "subject": "data-structures",
+      "subjectTitle": "Data Structures",
+      "title": "Trees",
+      "description": "Rooted acyclic hierarchies, structural terminology, depth-first vs. breadth-first traversal, and binary tree bounds.",
+      "canonicalUrl": "http://localhost:3000/docs/data-structures/trees/introduction",
+      "tags": [
+        "Trees",
+        "Recursion",
+        "Traversals"
+      ],
+      "difficulty": "Intermediate",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.data-structures.stacks.introduction"
+      ],
+      "related": [
+        "cs.data-structures.graphs.introduction",
+        "cs.algorithms.searching.binary-search"
+      ],
+      "objectives": [
+        "Define root, leaf, height, depth, and acyclic invariants precisely",
+        "Trace pre-order, in-order, post-order, and level-order traversals",
+        "Relate balanced binary tree height O(log n) to worst-case skewed trees O(n)"
+      ],
+      "complexity": {
+        "best": "O(1)",
+        "average": "O(log n)",
+        "worst": "O(n)",
+        "space": "O(h)",
+        "notes": "Traversal visits every node in O(n); balanced BST search runs in O(log n)"
+      },
+      "readingTimeMinutes": 2,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Hierarchical structure invariants",
+          "anchor": "hierarchical-structure-invariants"
+        },
+        {
+          "level": 2,
+          "title": "Tree traversal implementation",
+          "anchor": "tree-traversal-implementation"
+        }
+      ],
+      "bodyMarkdown": "## Hierarchical structure invariants\n\nA rooted tree is a connected undirected graph with $n$ nodes and exactly $n - 1$ edges containing no cycles. Every node other than the designated root has a single parent, while nodes with zero children are leaves. Height $h$ measures the longest downward path from the root to a leaf.\n\n```mermaid title=\"Sample binary tree hierarchy\"\nflowchart TD\n  R((15)) --> L((8))\n  R --> RG((23))\n  L --> LL((4))\n  L --> LR((11))\n  RG --> RL((19))\n```\n\n## Tree traversal implementation\n\nVisiting every node in-order, pre-order, or post-order inspects each node and edge a constant number of times, taking $\\Theta(n)$ time and $O(h)$ <GlossaryTerm id=\"auxiliary-space\" /> on the call stack.\n\n<CodeGroup\n  examples={[\n    {\n      language: \"typescript\",\n      filename: \"tree-traversal.ts\",\n      code: `export interface TreeNode<T> {\n  readonly value: T\n  readonly left?: TreeNode<T>\n  readonly right?: TreeNode<T>\n}\n\nexport function inorderValues<T>(node: TreeNode<T> | undefined): T[] {\n  const out: T[] = []\n  function visit(current: TreeNode<T> | undefined) {\n    if (!current) return\n    visit(current.left)\n    out.push(current.value)\n    visit(current.right)\n  }\n  visit(node)\n  return out\n}`,\n    },\n    {\n      language: \"python\",\n      filename: \"tree_traversal.py\",\n      code: `from dataclasses import dataclass\nfrom typing import Optional\n\n@dataclass(frozen=True)\nclass TreeNode:\nvalue: int\nleft: Optional[\"TreeNode\"] = None\nright: Optional[\"TreeNode\"] = None\n\ndef inorder_values(root: Optional[TreeNode]) -> list[int]:\nout: list[int] = []\ndef visit(node: Optional[TreeNode]) -> None:\nif node is None:\nreturn\nvisit(node.left)\nout.append(node.value)\nvisit(node.right)\nvisit(root)\nreturn out`,\n},\n]}\n/>\n\n<CommonMistakes title=\"Tree analysis mistakes\">\n  <ul>\n    <li>\n      Assuming every binary tree automatically has height $O(\\log n)$ without\n      explicit balancing (unbalanced trees degenerate into linked lists of\n      height $O(n)$).\n    </li>\n    <li>\n      Forgetting base checks on empty subtrees (<code>undefined</code> /{\" \"}\n      <code>None</code>) during recursive traversal.\n    </li>\n  </ul>\n</CommonMistakes>\n\n<KnowledgeCheck\n  question=\"Which traversal visits the left subtree, then the current node, then the right subtree (producing sorted order on a valid Binary Search Tree)?\"\n  choices={[\"Pre-order\", \"In-order\", \"Level-order\"]}\n  answer={1}\n  explanation=\"In-order traversal visits left children <= node <= right children in ascending key order on a Binary Search Tree.\"\n/>",
+      "codeExamples": [],
+      "diagrams": [
+        {
+          "id": "data-structures/trees/introduction#diagram-1",
+          "title": "Sample binary tree hierarchy",
+          "diagramType": "mermaid",
+          "source": "flowchart TD\n  R((15)) --> L((8))\n  R --> RG((23))\n  L --> LL((4))\n  L --> LR((11))\n  RG --> RL((19))",
+          "section": "Hierarchical structure invariants"
+        }
+      ]
+    },
+    {
+      "id": "cs.algorithms.complexity.asymptotic-notation",
+      "articleId": "algorithms/complexity/asymptotic-notation",
+      "slug": "algorithms/complexity/asymptotic-notation",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Asymptotic Notation",
+      "description": "Characterize algorithm scalability with Big-O, Theta, and Omega bounds across time and auxiliary space.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/complexity/asymptotic-notation",
+      "tags": [
+        "Complexity",
+        "Big-O",
+        "Mathematics"
+      ],
+      "difficulty": "Beginner",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.overview"
+      ],
+      "related": [
+        "cs.algorithms.searching.linear-search",
+        "cs.algorithms.searching.binary-search"
+      ],
+      "objectives": [
+        "Separate upper bounds (Big-O), lower bounds (Omega), and tight bounds (Theta)",
+        "Distinguish auxiliary space from total input space",
+        "Identify constant, logarithmic, linear, linearithmic, and quadratic scaling"
+      ],
+      "complexity": {
+        "best": "O(1)",
+        "average": "O(n)",
+        "worst": "O(n^2)",
+        "space": "O(1) aux",
+        "notes": "Benchmark ordering spans constant, logarithmic, linear, linearithmic, and quadratic classes"
+      },
+      "readingTimeMinutes": 2,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Measuring growth instead of wall-clock milliseconds",
+          "anchor": "measuring-growth-instead-of-wall-clock-milliseconds"
+        },
+        {
+          "level": 2,
+          "title": "Auxiliary space vs. input memory",
+          "anchor": "auxiliary-space-vs-input-memory"
+        },
+        {
+          "level": 2,
+          "title": "Common growth rates compared",
+          "anchor": "common-growth-rates-compared"
+        }
+      ],
+      "bodyMarkdown": "## Measuring growth instead of wall-clock milliseconds\n\nWall-clock timing varies by compiler, CPU temperature, and cache state. <GlossaryTerm id=\"time-complexity\" /> evaluates how operation counts scale asymptotically as input size $n \\to \\infty$, ignoring machine-specific constant factors and lower-order terms.\n\n- **$O(g(n))$ (Upper bound):** $f(n)$ grows no faster than $c \\cdot g(n)$ beyond some threshold $n_0$.\n- **$\\Omega(g(n))$ (Lower bound):** $f(n)$ grows at least as fast as $c \\cdot g(n)$ beyond $n_0$.\n- **$\\Theta(g(n))$ (Tight bound):** Both $O(g(n))$ and $\\Omega(g(n))$ hold simultaneously.\n\n$$\n0 \\le c_1 g(n) \\le f(n) \\le c_2 g(n) \\quad \\forall n \\ge n_0\n$$\n\n## Auxiliary space vs. input memory\n\nWhen estimating memory cost, separate input storage from <GlossaryTerm id=\"auxiliary-space\" />. Iterative binary search scans an $n$-element array ($O(n)$ held by the caller) using only three local indices ($O(1)$ auxiliary space), whereas naive recursion allocates $O(\\log n)$ call frames.\n\n## Common growth rates compared\n\n<ComplexityTable\n  title=\"Asymptotic growth classes (1M inputs benchmark scale)\"\n  rows={[\n    {\n      algorithm: \"Constant — O(1)\",\n      best: \"1\",\n      average: \"1\",\n      worst: \"1\",\n      space: \"O(1)\",\n      notes: \"Array indexing, hash lookup without collisions\",\n    },\n    {\n      algorithm: \"Logarithmic — O(log n)\",\n      best: \"~1\",\n      average: \"~20\",\n      worst: \"~20\",\n      space: \"O(1)\",\n      notes: \"Binary search on 1,048,576 items needs at most 21 probes\",\n    },\n    {\n      algorithm: \"Linear — O(n)\",\n      best: \"1\",\n      average: \"5e5\",\n      worst: \"1e6\",\n      space: \"O(1)\",\n      notes: \"Single sequential pass (linear search, sum)\",\n    },\n    {\n      algorithm: \"Linearithmic — O(n log n)\",\n      best: \"~2e7\",\n      average: \"~2e7\",\n      worst: \"~2e7\",\n      space: \"O(n)\",\n      notes: \"Comparison-based sorting lower bound (merge sort)\",\n    },\n  ]}\n/>\n\n<CommonMistakes title=\"Common notation misunderstandings\">\n  <ul>\n    <li>\n      Equating Big-O with “worst-case runtime”: Big-O is an upper-bound operator\n      that can describe best-case, average-case, or worst-case functions\n      separately.\n    </li>\n    <li>\n      Dropping distinct input variables: processing two unrelated inputs of\n      lengths $n$ and $m$ is $O(n + m)$, not $O(n)$.\n    </li>\n  </ul>\n</CommonMistakes>\n\n<KnowledgeCheck\n  question=\"If an algorithm takes 5n^2 + 30n + 120 elementary operations on input size n, what is its tight asymptotic bound?\"\n  choices={[\"Theta(n)\", \"Theta(n log n)\", \"Theta(n^2)\"]}\n  answer={2}\n  explanation=\"For large n, the quadratic term 5n^2 dominates linear and constant terms, giving Theta(n^2).\"\n/>",
+      "codeExamples": [],
+      "diagrams": []
+    },
+    {
+      "id": "cs.algorithms.overview",
+      "articleId": "algorithms",
+      "slug": "algorithms",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Algorithms",
+      "description": "Design correct procedures, reason about asymptotic bounds, and trace searching, sorting, and recurrence relationships.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms",
+      "tags": [
+        "Algorithms",
+        "Complexity",
+        "Invariants"
+      ],
+      "difficulty": "Beginner",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.data-structures.overview"
+      ],
+      "related": [
+        "/docs/data-structures",
+        "/docs/algorithms/complexity/asymptotic-notation"
+      ],
+      "objectives": [
+        "Formalize correctness using preconditions and loop invariants",
+        "Quantify growth rates with Big-O, Theta, and Omega notation",
+        "Apply divide-and-conquer reasoning to searching and sorting"
+      ],
+      "complexity": null,
+      "readingTimeMinutes": 1,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Correctness before micro-optimization",
+          "anchor": "correctness-before-micro-optimization"
+        },
+        {
+          "level": 2,
+          "title": "Study sequence",
+          "anchor": "study-sequence"
+        }
+      ],
+      "bodyMarkdown": "## Correctness before micro-optimization\n\nAn algorithm is a well-defined procedure mapping valid inputs (its precondition) to verified outputs (its postcondition) in finite steps. Reasoning about an algorithm starts with proving that key invariants hold across every iteration or recursive call, followed by bounding worst-case and average-case resource growth.\n\n```mermaid title=\"Algorithm design workflow\"\nflowchart LR\n  Spec[Define preconditions and postconditions] --> Invariant[Establish loop or recursion invariant]\n  Invariant --> Bound[Analyze time and space growth]\n  Bound --> Impl[Implement and test boundary cases]\n```\n\n## Study sequence\n\n1. **[Asymptotic Notation](/docs/algorithms/complexity/asymptotic-notation)** — Comparing growth rates independently of clock speed with $O$, $\\Omega$, and $\\Theta$.\n2. **[Linear Search](/docs/algorithms/searching/linear-search)** — Sequential scanning when no ordering assumptions hold.\n3. **[Binary Search](/docs/algorithms/searching/binary-search)** — Halving sorted search spaces in $O(\\log n)$ time with safe midpoint bounds.\n4. **[Sorting Fundamentals](/docs/algorithms/sorting/fundamentals)** — Insertion sort vs. merge sort, stability, and $O(n \\log n)$ comparison bounds.\n\n<References\n  items={[\n    {\n      title: \"Introduction to Algorithms (4th ed.)\",\n      author: \"Thomas H. Cormen et al.\",\n      organization: \"MIT Press\",\n    },\n    {\n      title: \"The Art of Computer Programming, Vol. 3: Sorting and Searching\",\n      author: \"Donald E. Knuth\",\n      organization: \"Addison-Wesley\",\n    },\n  ]}\n/>",
+      "codeExamples": [],
+      "diagrams": [
+        {
+          "id": "algorithms#diagram-1",
+          "title": "Algorithm design workflow",
+          "diagramType": "mermaid",
+          "source": "flowchart LR\n  Spec[Define preconditions and postconditions] --> Invariant[Establish loop or recursion invariant]\n  Invariant --> Bound[Analyze time and space growth]\n  Bound --> Impl[Implement and test boundary cases]",
+          "section": "Correctness before micro-optimization"
+        }
+      ]
+    },
+    {
+      "id": "cs.algorithms.searching.binary-search",
+      "articleId": "algorithms/searching/binary-search",
+      "slug": "algorithms/searching/binary-search",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Binary Search",
+      "description": "Halve sorted search intervals with strict loop invariants, overflow-safe midpoint arithmetic, and lower-bound lookup.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/searching/binary-search",
+      "tags": [
+        "Searching",
+        "Divide and Conquer",
+        "Invariants"
+      ],
+      "difficulty": "Beginner",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.data-structures.arrays.introduction",
+        "cs.algorithms.complexity.asymptotic-notation",
+        "cs.algorithms.searching.linear-search"
+      ],
+      "related": [
+        "cs.algorithms.sorting.fundamentals",
+        "cs.data-structures.trees.introduction"
+      ],
+      "objectives": [
+        "Prove termination and correctness via closed-interval loop invariants",
+        "Compute overflow-safe midpoints using left + Math.floor((right - left) / 2)",
+        "Adapt standard lookup into first-occurrence lower-bound predicates"
+      ],
+      "complexity": {
+        "best": "O(1)",
+        "average": "O(log n)",
+        "worst": "O(log n)",
+        "space": "O(1)",
+        "notes": "Iterative binary search uses O(1) auxiliary space and requires sorted random access"
+      },
+      "readingTimeMinutes": 3,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Halving sorted state spaces",
+          "anchor": "halving-sorted-state-spaces"
+        },
+        {
+          "level": 2,
+          "title": "Loop invariant & midpoint safety",
+          "anchor": "loop-invariant-midpoint-safety"
+        },
+        {
+          "level": 2,
+          "title": "Worked trace",
+          "anchor": "worked-trace"
+        },
+        {
+          "level": 2,
+          "title": "Reference implementations",
+          "anchor": "reference-implementations"
+        },
+        {
+          "level": 2,
+          "title": "Complexity comparison",
+          "anchor": "complexity-comparison"
+        }
+      ],
+      "bodyMarkdown": "## Halving sorted state spaces\n\nBinary search locates a target inside a sorted sequence by comparing the midpoint against the target and discarding half of the remaining candidates on each step. Because the active window shrinks by at least a factor of $2$ per probe, its comparison recurrence satisfies:\n\n$$\nT(n) = T(\\lfloor n / 2 \\rfloor) + \\Theta(1) \\implies T(n) = \\Theta(\\log n)\n$$\n\n## Loop invariant & midpoint safety\n\nMaintain a closed active interval `[left, right]` satisfying the <GlossaryTerm id=\"search-invariant\" />: **if `target` is present anywhere in the array, it resides inside `[left, right]`**.\n\nIn fixed-width signed integer languages (C, Java, Rust), `(left + right) / 2` can overflow when `left + right` exceeds `INT_MAX`. Compute `left + Math.floor((right - left) / 2)` instead so subtraction always remains bounded.\n\n```mermaid title=\"Closed-interval binary search narrowing\"\nflowchart TD\n  Init[\"left = 0, right = n - 1\"] --> Loop{\"Interval non-empty?\"}\n  Loop -->|No| Miss[\"Return -1\"]\n  Loop -->|Yes| Mid[\"mid = left + floor((right - left) / 2)\"]\n  Mid --> Cmp{\"Compare arr[mid] with target\"}\n  Cmp -->|Equal| Hit[\"Return mid\"]\n  Cmp -->|\"Less than target\"| ShiftL[\"left = mid + 1\"] --> Loop\n  Cmp -->|\"Greater than target\"| ShiftR[\"right = mid - 1\"] --> Loop\n```\n\n## Worked trace\n\n<WorkedExample title=\"Tracing [2, 5, 8, 12, 16, 23, 38] for target = 23\">\n  <ol>\n    <li><strong>Step 1:</strong> `left = 0`, `right = 6`, `mid = 3` (`arr[3] = 12 < 23`) → discard `[0..3]`, set `left = 4`.</li>\n    <li><strong>Step 2:</strong> `left = 4`, `right = 6`, `mid = 5` (`arr[5] = 23 === 23`) → return index <code>5</code> in two probes.</li>\n  </ol>\n</WorkedExample>\n\n## Reference implementations\n\n<CodeGroup\n  examples={[\n    {\n      language: \"typescript\",\n      filename: \"binary-search.ts\",\n      code: `export function binarySearch(\n  nums: readonly number[],\n  target: number,\n): number {\n  let left = 0\n  let right = nums.length - 1\n\nwhile (left <= right) {\nconst mid = left + Math.floor((right - left) / 2)\nconst value = nums[mid]!\nif (value === target) return mid\nif (value < target) {\nleft = mid + 1\n} else {\nright = mid - 1\n}\n}\n\nreturn -1\n}\n\nexport function lowerBound(\n  nums: readonly number[],\n  target: number,\n): number {\n  let left = 0\n  let right = nums.length\n\nwhile (left < right) {\nconst mid = left + Math.floor((right - left) / 2)\nif (nums[mid]! < target) {\nleft = mid + 1\n} else {\nright = mid\n}\n}\n\nreturn left\n}`,\n    },\n    {\n      language: \"python\",\n      filename: \"binary_search.py\",\n      code: `def binary_search(nums: list[int], target: int) -> int:\nleft, right = 0, len(nums) - 1\nwhile left <= right:\nmid = left + (right - left) // 2\nif nums[mid] == target:\nreturn mid\nif nums[mid] < target:\nleft = mid + 1\nelse:\nright = mid - 1\nreturn -1`,\n},\n]}\n/>\n\n## Complexity comparison\n\n<ComplexityTable\n  title=\"Searching strategy comparison\"\n  rows={[\n    {\n      algorithm: \"Linear Search\",\n      best: \"O(1)\",\n      average: \"O(n)\",\n      worst: \"O(n)\",\n      space: \"O(1)\",\n      notes: \"Works on unsorted sequential containers\",\n    },\n    {\n      algorithm: \"Iterative Binary Search\",\n      best: \"O(1)\",\n      average: \"O(log n)\",\n      worst: \"O(log n)\",\n      space: \"O(1)\",\n      notes: \"Requires sorted array with O(1) random access\",\n    },\n    {\n      algorithm: \"Lower Bound Binary Search\",\n      best: \"O(log n)\",\n      average: \"O(log n)\",\n      worst: \"O(log n)\",\n      space: \"O(1)\",\n      notes: \"Finds leftmost index >= target\",\n    },\n  ]}\n/>\n\n<CommonMistakes title=\"Common off-by-one bugs\">\n  <ul>\n    <li>\n      Using <code>left &lt; right</code> instead of{\" \"}\n      <code>left &lt;= right</code> with a closed `[left, right]` interval,\n      skipping the single-element check when `left === right`.\n    </li>\n    <li>\n      Assigning `left = mid` without shrinking `[left, right]`, risking an\n      infinite loop on 2-element slices.\n    </li>\n  </ul>\n</CommonMistakes>\n\n<KnowledgeCheck\n  question=\"On a sorted array of 1,024 elements, roughly how many probes does binary search need in the worst case?\"\n  choices={[\"10 to 11\", \"128\", \"512\"]}\n  answer={0}\n  explanation=\"Because log2(1024) = 10, at most 11 midpoint comparisons are needed to narrow the interval down to one element.\"\n/>",
+      "codeExamples": [],
+      "diagrams": [
+        {
+          "id": "algorithms/searching/binary-search#diagram-1",
+          "title": "Closed-interval binary search narrowing",
+          "diagramType": "mermaid",
+          "source": "flowchart TD\n  Init[\"left = 0, right = n - 1\"] --> Loop{\"Interval non-empty?\"}\n  Loop -->|No| Miss[\"Return -1\"]\n  Loop -->|Yes| Mid[\"mid = left + floor((right - left) / 2)\"]\n  Mid --> Cmp{\"Compare arr[mid] with target\"}\n  Cmp -->|Equal| Hit[\"Return mid\"]\n  Cmp -->|\"Less than target\"| ShiftL[\"left = mid + 1\"] --> Loop\n  Cmp -->|\"Greater than target\"| ShiftR[\"right = mid - 1\"] --> Loop",
+          "section": "Loop invariant & midpoint safety"
+        }
+      ]
+    },
+    {
+      "id": "cs.algorithms.searching.linear-search",
+      "articleId": "algorithms/searching/linear-search",
+      "slug": "algorithms/searching/linear-search",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Linear Search",
+      "description": "Sequential membership testing on unsorted collections, best/average/worst bounds, and sentinel scans.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/searching/linear-search",
+      "tags": [
+        "Searching",
+        "Arrays",
+        "Scanning"
+      ],
+      "difficulty": "Beginner",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.data-structures.arrays.introduction",
+        "cs.algorithms.complexity.asymptotic-notation"
+      ],
+      "related": [
+        "cs.algorithms.searching.binary-search"
+      ],
+      "objectives": [
+        "Establish correctness when no ordering invariant holds",
+        "Contrast O(n) unsorted lookup cost against O(n log n) pre-sorting",
+        "Analyze best, average, and worst comparison counts cleanly"
+      ],
+      "complexity": {
+        "best": "O(1)",
+        "average": "O(n)",
+        "worst": "O(n)",
+        "space": "O(1)",
+        "notes": "Requires zero ordering preconditions on the input sequence"
+      },
+      "readingTimeMinutes": 2,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Scanning when data is unordered",
+          "anchor": "scanning-when-data-is-unordered"
+        },
+        {
+          "level": 2,
+          "title": "Implementation",
+          "anchor": "implementation"
+        },
+        {
+          "level": 2,
+          "title": "When linear beats binary search",
+          "anchor": "when-linear-beats-binary-search"
+        }
+      ],
+      "bodyMarkdown": "## Scanning when data is unordered\n\nLinear search checks elements one index at a time from left to right until finding a match or exhausting all $n$ positions. Because it makes zero assumptions about sort order, linear search is the optimal deterministic algorithm for single lookups on an arbitrary unsorted array—every element must potentially be inspected to prove absence.\n\n```mermaid title=\"Linear search sequential decision path\"\nflowchart LR\n  Start[i = 0] --> Check{Index in bounds?}\n  Check -->|No| NotFound[Return -1]\n  Check -->|Yes| Match{arr[i] equals target?}\n  Match -->|Yes| Found[Return i]\n  Match -->|No| Step[i = i + 1] --> Check\n```\n\n## Implementation\n\n<CodeGroup\n  examples={[\n    {\n      language: \"typescript\",\n      filename: \"linear-search.ts\",\n      code: `export function linearSearch<T>(\n  items: readonly T[],\n  target: T,\n): number {\n  for (let i = 0; i < items.length; i += 1) {\n    if (items[i] === target) {\n      return i\n    }\n  }\n  return -1\n}`,\n    },\n    {\n      language: \"python\",\n      filename: \"linear_search.py\",\n      code: `from typing import Sequence, TypeVar\n\nT = TypeVar(\"T\")\n\ndef linear_search(items: Sequence[T], target: T) -> int:\nfor idx, value in enumerate(items):\nif value == target:\nreturn idx\nreturn -1`,\n},\n]}\n/>\n\n## When linear beats binary search\n\nIf an $n$-element array receives only one search query, sorting it in $\\Theta(n \\log n)$ time before running binary search is slower than one $\\Theta(n)$ linear scan. Sorting pays off only when preprocessing cost amortizes across many queries (roughly $k > \\log_2 n$ searches).\n\n<KnowledgeCheck\n  question=\"On an array of length n, what is the worst-case number of equality comparisons performed by linear search?\"\n  choices={[\"O(1)\", \"O(log n)\", \"O(n)\"]}\n  answer={2}\n  explanation=\"When the target appears only at index n - 1 or is absent, all n slots are inspected.\"\n/>",
+      "codeExamples": [],
+      "diagrams": [
+        {
+          "id": "algorithms/searching/linear-search#diagram-1",
+          "title": "Linear search sequential decision path",
+          "diagramType": "mermaid",
+          "source": "flowchart LR\n  Start[i = 0] --> Check{Index in bounds?}\n  Check -->|No| NotFound[Return -1]\n  Check -->|Yes| Match{arr[i] equals target?}\n  Match -->|Yes| Found[Return i]\n  Match -->|No| Step[i = i + 1] --> Check",
+          "section": "Scanning when data is unordered"
+        }
+      ]
+    },
+    {
+      "id": "cs.algorithms.sorting.fundamentals",
+      "articleId": "algorithms/sorting/fundamentals",
+      "slug": "algorithms/sorting/fundamentals",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Sorting Fundamentals",
+      "description": "Order invariants, stability, in-place mutation, insertion sort adaptivity, and O(n log n) merge sort.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/sorting/fundamentals",
+      "tags": [
+        "Sorting",
+        "Stability",
+        "Divide and Conquer"
+      ],
+      "difficulty": "Intermediate",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.complexity.asymptotic-notation",
+        "cs.algorithms.searching.binary-search"
+      ],
+      "related": [
+        "cs.algorithms.searching.binary-search",
+        "cs.data-structures.arrays.introduction"
+      ],
+      "objectives": [
+        "Define stability and in-place space bounds rigorously",
+        "Contrast adaptive O(n) best-case insertion sort against merge sort",
+        "Understand the Omega(n log n) decision-tree bound for comparison sorting"
+      ],
+      "complexity": {
+        "best": "O(n)",
+        "average": "O(n log n)",
+        "worst": "O(n log n)",
+        "space": "O(n)",
+        "notes": "Merge sort guarantees O(n log n) worst-case stably; insertion sort runs O(n) on nearly sorted inputs"
+      },
+      "readingTimeMinutes": 3,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Order invariants, stability, and memory",
+          "anchor": "order-invariants-stability-and-memory"
+        },
+        {
+          "level": 2,
+          "title": "Adaptive Insertion Sort & Deterministic Merge Sort",
+          "anchor": "adaptive-insertion-sort-deterministic-merge-sort"
+        },
+        {
+          "level": 2,
+          "title": "Trade-off matrix",
+          "anchor": "trade-off-matrix"
+        },
+        {
+          "level": 2,
+          "title": "Interactive Sorting Visualizations",
+          "anchor": "interactive-sorting-visualizations"
+        }
+      ],
+      "bodyMarkdown": "## Order invariants, stability, and memory\n\nSorting permutes an input sequence into non-decreasing key order. Beyond asymptotic runtime, systems evaluate two key properties:\n\n- **Stability:** Equal-key items retain their original relative input order—essential when sorting composite records across secondary then primary keys.\n- **In-place behavior:** Modifying the sequence using $O(1)$ (or $O(\\log n)$ recursion) auxiliary buffer rather than allocating a full $O(n)$ shadow array.\n\nNo general comparison-based sort can beat $\\Omega(n \\log n)$ worst-case comparisons because every permutation decision tree has height at least $\\log_2(n!) = \\Theta(n \\log n)$.\n\n```mermaid title=\"Merge sort divide-and-merge recursion\"\nflowchart TD\n  Root[\"[38, 27, 43, 3]\"] --> L[\"[38, 27]\"]\n  Root --> R[\"[43, 3]\"]\n  L --> L1[\"[38]\"] & L2[\"[27]\"]\n  R --> R1[\"[43]\"] & R2[\"[3]\"]\n  L1 & L2 --> M1[\"Merge -> [27, 38]\"]\n  R1 & R2 --> M2[\"Merge -> [3, 43]\"]\n  M1 & M2 --> Final[\"Merge -> [3, 27, 38, 43]\"]\n```\n\n## Adaptive Insertion Sort & Deterministic Merge Sort\n\n<CodeGroup\n  examples={[\n    {\n      language: \"typescript\",\n      filename: \"sorting-basics.ts\",\n      code: `export function insertionSort(nums: readonly number[]): number[] {\n  const arr = nums.slice()\n  for (let i = 1; i < arr.length; i += 1) {\n    const key = arr[i]!\n    let j = i - 1\n    while (j >= 0 && arr[j]! > key) {\n      arr[j + 1] = arr[j]!\n      j -= 1\n    }\n    arr[j + 1] = key\n  }\n  return arr\n}\n\nexport function mergeSort(nums: readonly number[]): number[] {\n  if (nums.length <= 1) return nums.slice()\n  const mid = Math.floor(nums.length / 2)\n  const left = mergeSort(nums.slice(0, mid))\n  const right = mergeSort(nums.slice(mid))\n  const merged: number[] = []\n  let i = 0\n  let j = 0\n  while (i < left.length && j < right.length) {\n    if (left[i]! <= right[j]!) {\n      merged.push(left[i]!)\n      i += 1\n    } else {\n      merged.push(right[j]!)\n      j += 1\n    }\n  }\n  return merged.concat(left.slice(i), right.slice(j))\n}`,\n    },\n    {\n      language: \"python\",\n      filename: \"sorting_basics.py\",\n      code: `def insertion_sort(nums: list[int]) -> list[int]:\n    arr = nums.copy()\n    for i in range(1, len(arr)):\n        key = arr[i]\n        j = i - 1\n        while j >= 0 and arr[j] > key:\n            arr[j + 1] = arr[j]\n            j -= 1\n        arr[j + 1] = key\n    return arr`,\n    },\n  ]}\n/>\n\n## Trade-off matrix\n\n<ComplexityTable\n  title=\"Foundational sorting algorithms\"\n  rows={[\n    {\n      algorithm: \"Insertion Sort\",\n      best: \"O(n)\",\n      average: \"O(n^2)\",\n      worst: \"O(n^2)\",\n      space: \"O(1)\",\n      stable: true,\n      inPlace: true,\n      notes: \"Very fast on small slices or nearly sorted arrays\",\n    },\n    {\n      algorithm: \"Merge Sort\",\n      best: \"O(n log n)\",\n      average: \"O(n log n)\",\n      worst: \"O(n log n)\",\n      space: \"O(n)\",\n      stable: true,\n      inPlace: false,\n      notes: \"Predictable worst-case bound; used inside Timsort\",\n    },\n    {\n      algorithm: \"Quicksort (randomized pivot)\",\n      best: \"O(n log n)\",\n      average: \"O(n log n)\",\n      worst: \"O(n^2)\",\n      space: \"O(log n)\",\n      stable: false,\n      inPlace: true,\n      notes: \"Strong cache locality; avoid bad fixed pivots\",\n    },\n  ]}\n/>\n\n## Interactive Sorting Visualizations\n\n- [Bubble Sort Visualization](/algorithms/sorting/bubble-sort) — Explore adjacent comparisons, pass boundaries, duplicate-key stability, and early-exit adaptive behavior step by step.\n- [Selection Sort Visualization](/algorithms/sorting/selection-sort) — Track minimum-candidate discovery (`minIndex`), sorted prefix growth, long-distance swaps, instability on duplicates, and synchronized Bubble Sort comparison.\n\n<KnowledgeCheck\n  question=\"Why do hybrid standard-library sorts like Timsort switch to insertion sort on tiny subarrays?\"\n  choices={[\n    \"Insertion sort avoids recursion overhead and achieves strong cache locality on small nearly-sorted runs\",\n    \"Insertion sort has O(n) worst-case runtime on reverse-sorted arrays\",\n    \"Merge sort is unstable on arrays under 32 elements\",\n  ]}\n  answer={0}\n  explanation=\"On small or nearly sorted runs, insertion sort's low constant factors and sequential array shifts outperform recursive splitting.\"\n/>",
+      "codeExamples": [],
+      "diagrams": [
+        {
+          "id": "algorithms/sorting/fundamentals#diagram-1",
+          "title": "Merge sort divide-and-merge recursion",
+          "diagramType": "mermaid",
+          "source": "flowchart TD\n  Root[\"[38, 27, 43, 3]\"] --> L[\"[38, 27]\"]\n  Root --> R[\"[43, 3]\"]\n  L --> L1[\"[38]\"] & L2[\"[27]\"]\n  R --> R1[\"[43]\"] & R2[\"[3]\"]\n  L1 & L2 --> M1[\"Merge -> [27, 38]\"]\n  R1 & R2 --> M2[\"Merge -> [3, 43]\"]\n  M1 & M2 --> Final[\"Merge -> [3, 27, 38, 43]\"]",
+          "section": "Order invariants, stability, and memory"
+        }
+      ]
+    }
+  ]
+}
