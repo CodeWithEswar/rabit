@@ -1,0 +1,49 @@
+{
+  "name": "rabit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Learn. Build. Evolve.",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": "^24.15.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "lint:fix": "turbo run lint:fix",
+    "typecheck": "turbo run typecheck",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "turbo run test",
+    "test:e2e": "playwright test",
+    "clean": "turbo run clean && node -e \"require('node:fs').rmSync('.turbo', { recursive: true, force: true })\"",
+    "dev:mcp": "pnpm --filter rabit-mcp dev",
+    "build:mcp": "pnpm --filter rabit-mcp build",
+    "start:mcp": "pnpm --filter rabit-mcp start",
+    "test:mcp": "pnpm --filter rabit-mcp test",
+    "mcp:stdio": "pnpm --filter rabit-mcp stdio",
+    "mcp:inspect": "pnpm dlx @modelcontextprotocol/inspector node apps/mcp/dist/index.js --stdio",
+    "db:types": "node scripts/generate-database-types.mjs",
+    "assets:generate": "node scripts/rabit-art/generate.mjs",
+    "assets:optimize": "node scripts/rabit-art/optimize.mjs",
+    "assets:validate": "node scripts/rabit-art/validate.mjs",
+    "assets:contact-sheet": "node scripts/rabit-art/contact-sheet.mjs",
+    "content:validate": "pnpm --filter rabit-mcp exec tsx ../../scripts/content-cli.mjs validate",
+    "content:build": "pnpm --filter rabit-mcp exec tsx ../../scripts/content-cli.mjs build",
+    "content:index": "pnpm --filter rabit-mcp exec tsx ../../scripts/content-cli.mjs index",
+    "content:graph": "pnpm --filter rabit-mcp exec tsx ../../scripts/content-cli.mjs graph",
+    "content:check-links": "pnpm --filter rabit-mcp exec tsx ../../scripts/content-cli.mjs check-links",
+    "content:check-examples": "pnpm --filter rabit-mcp exec tsx ../../scripts/content-cli.mjs check-examples",
+    "content:new": "pnpm --filter rabit-mcp exec tsx ../../scripts/content-cli.mjs new"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "prettier": "3.10.1",
+    "prettier-plugin-tailwindcss": "0.8.1",
+    "saxes": "6.0.0",
+    "supabase": "3.4.0",
+    "svgo": "4.1.0",
+    "turbo": "2.11.13"
+  }
+}
