@@ -1,0 +1,3068 @@
+"use client"
+
+import {
+  ALGORITHM_CATEGORIES,
+  applyUniversalEvent,
+  BINARY_SEARCH_CLASSIC_TARGET,
+  BINARY_SEARCH_DUPLICATE_TARGET,
+  BINARY_SEARCH_DUPLICATE_VALUES,
+  BINARY_SEARCH_IMPLEMENTATIONS,
+  BINARY_SEARCH_INPUT_LIMITS,
+  BUBBLE_SORT_GUIDED_INPUT,
+  BUBBLE_SORT_STABILITY_INPUT,
+  BUCKET_MAX_VALUE,
+  BUCKET_MIN_VALUE,
+  createDefaultAlgorithmRegistry,
+  DEFAULT_COUNTING_MAX_RANGE,
+  ExecutionWorkerClient,
+  generateGapSequence,
+  generatePresetArray,
+  getAlgorithmPaths,
+  getBinarySearchPreset,
+  getBinarySearchSourceCode,
+  getBubbleSortSourceCode,
+  getLinearSearchSourceCode,
+  INSERTION_SORT_GUIDED_INPUT,
+  INSERTION_SORT_NEARLY_SORTED_DEMO,
+  INSERTION_SORT_STABILITY_DEMO,
+  isSupportedBinarySearchCombination,
+  JUMP_SEARCH_CLASSIC_TARGET,
+  JUMP_SEARCH_INPUT_LIMITS,
+  JUMP_SEARCH_SCENARIO_PRESETS,
+  LINEAR_SEARCH_CLASSIC_TARGET,
+  LINEAR_SEARCH_INPUT_LIMITS,
+  MERGE_SORT_GUIDED_INPUT,
+  MERGE_SORT_STABILITY_INPUT,
+  MERGE_SORT_UNEVEN_INPUT,
+  normalizeBinarySearchImplementation,
+  normalizeBinarySearchMode,
+  normalizeJumpStrategy,
+  normalizeLinearSearchMode,
+  PlaybackController,
+  QUICK_SORT_DUPLICATE_INPUT,
+  QUICK_SORT_GUIDED_INPUT,
+  QUICK_SORT_STABILITY_INPUT,
+  RADIX_MAX_SAFE_VALUE,
+  RENDERER_REGISTRY,
+  SELECTION_SORT_GUIDED_INPUT,
+  SELECTION_SORT_INSTABILITY_INPUT,
+  SHELL_SORT_INPUT_LIMITS,
+  COCKTAIL_SORT_INPUT_LIMITS,
+  COMB_SHRINK_PRESETS,
+  COMB_SORT_INPUT_LIMITS,
+  parseShrinkFactorVariant,
+  validateGapSequence,
+  type ArrayFixtureInput,
+  type BinarySearchImplementation,
+  type BinarySearchMode,
+  type ExecutionStatus,
+  type ExecutionTrace,
+  type GapSequenceStrategy,
+  type InputPresetId,
+  type LinearSearchMode,
+  type PlaybackSnapshot,
+  type RendererFamily,
+  type UniversalVisualizationState,
+  type ViewportState,
+} from "@rabit/algorithm-engine"
+import { Button, Drawer, SelectField, Slider, Tabs, TabsList, TabsTrigger } from "@rabit/ui"
+import { Icon } from "@rabit/ui/icons"
+import Link from "next/link"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { ErrorState, LoadingState } from "@/components/feedback"
+import { useRabitReducedMotion } from "@/lib/landing/reduced-motion"
+import { BubbleSortChallenge } from "../bubble-sort/components/bubble-sort-challenge"
+import { BubbleSortExplanation } from "../bubble-sort/components/bubble-sort-explanation"
+import { BubbleSortComplexityExplorer } from "../bubble-sort/components/complexity-explorer"
+import { PassIndicator } from "../bubble-sort/components/pass-indicator"
+import { BubbleSortVariantComparison } from "../bubble-sort/components/variant-comparison"
+import { BucketDistributionExplorer } from "../bucket-sort/components/distribution-explorer"
+import { BucketStatusPanel } from "../bucket-sort/components/bucket-inspectors"
+import { BucketSortChallenge } from "../bucket-sort/components/bucket-sort-challenge"
+import { BucketSortExplanation } from "../bucket-sort/components/bucket-sort-explanation"
+import { CountingComplexityExplorer } from "../counting-sort/components/counting-complexity-explorer"
+import { CountingStatusPanel } from "../counting-sort/components/counting-inspectors"
+import { CountingSortChallenge } from "../counting-sort/components/counting-sort-challenge"
+import { CountingSortExplanation } from "../counting-sort/components/counting-sort-explanation"
+import { RadixComplexityExplorer } from "../radix-sort/components/radix-complexity-explorer"
+import { RadixStatusPanel } from "../radix-sort/components/radix-inspectors"
+import { RadixSortChallenge } from "../radix-sort/components/radix-sort-challenge"
+import { RadixSortExplanation } from "../radix-sort/components/radix-sort-explanation"
+import { HeapComplexityExplorer } from "../heap-sort/components/heap-complexity-explorer"
+import { HeapPropertyInspector, HeapStatusPanel } from "../heap-sort/components/heap-inspectors"
+import { HeapSortChallenge } from "../heap-sort/components/heap-sort-challenge"
+import { HeapSortExplanation } from "../heap-sort/components/heap-sort-explanation"
+import { InsertionSortComplexityExplorer } from "../insertion-sort/components/complexity-explorer"
+import { InsertionSortChallenge } from "../insertion-sort/components/insertion-sort-challenge"
+import { InsertionSortExplanation } from "../insertion-sort/components/insertion-sort-explanation"
+import { InsertionProgressPanel } from "../insertion-sort/components/shift-indicator"
+import { MergeStatusPanel } from "../merge-sort/components/memory-inspector"
+import { MergeSortChallenge } from "../merge-sort/components/merge-sort-challenge"
+import { MergeSortExplanation } from "../merge-sort/components/merge-sort-explanation"
+import { MergeSortRecurrenceExplorer } from "../merge-sort/components/recurrence-explorer"
+import { QuickSortStatusPanel } from "../quick-sort/components/partition-summary"
+import { QuickSortComplexityExplorer } from "../quick-sort/components/pivot-strategy-comparison"
+import { QuickSortChallenge } from "../quick-sort/components/quick-sort-challenge"
+import { QuickSortExplanation } from "../quick-sort/components/quick-sort-explanation"
+import { SelectionSortComplexityExplorer } from "../selection-sort/components/complexity-explorer"
+import { CrossAlgorithmComparison } from "../selection-sort/components/cross-algorithm-comparison"
+import { MinimumCandidatePanel } from "../selection-sort/components/minimum-candidate-panel"
+import { SelectionSortChallenge } from "../selection-sort/components/selection-sort-challenge"
+import { SelectionSortExplanation } from "../selection-sort/components/selection-sort-explanation"
+import { GapSequenceComparisonPanel } from "../shell-sort/components/gap-sequence-comparison"
+import { ShellComplexityExplorer } from "../shell-sort/components/shell-complexity-explorer"
+import { ShellSortChallenge } from "../shell-sort/components/shell-sort-challenge"
+import { ShellSortExplanation } from "../shell-sort/components/shell-sort-explanation"
+import {
+  ShellSortVisualization,
+  ShellStatusPanel,
+} from "../shell-sort/components/shell-sort-visualization"
+import { CocktailSortChallenge } from "../cocktail-shaker-sort/components/cocktail-challenge"
+import { CocktailComplexityExplorer } from "../cocktail-shaker-sort/components/cocktail-complexity-explorer"
+import { CocktailSortExplanation } from "../cocktail-shaker-sort/components/cocktail-sort-explanation"
+import {
+  CocktailSortVisualization,
+  CocktailStatusPanel,
+} from "../cocktail-shaker-sort/components/cocktail-visualization"
+import { CombSortChallenge } from "../comb-sort/components/comb-challenge"
+import { CombComplexityExplorer } from "../comb-sort/components/comb-complexity-explorer"
+import { CombSortExplanation } from "../comb-sort/components/comb-sort-explanation"
+import {
+  CombSortVisualization,
+  CombStatusPanel,
+} from "../comb-sort/components/comb-visualization"
+import { ShrinkFactorComparisonPanel } from "../comb-sort/components/shrink-factor-comparison"
+import { DuplicateOccurrenceExplorer } from "../linear-search/components/duplicate-occurrence-explorer"
+import { LinearSearchChallenge } from "../linear-search/components/linear-search-challenge"
+import { LinearSearchComplexityExplorer } from "../linear-search/components/linear-search-complexity-explorer"
+import { LinearSearchExplanation } from "../linear-search/components/linear-search-explanation"
+import { LinearSearchStatusPanel } from "../linear-search/components/linear-search-visualization"
+import { BinarySearchChallenge } from "../binary-search/components/binary-search-challenge"
+import { BinarySearchComplexityExplorer } from "../binary-search/components/binary-search-complexity-explorer"
+import { BinarySearchExplanation } from "../binary-search/components/binary-search-explanation"
+import { BinarySearchStatusPanel } from "../binary-search/components/binary-search-visualization"
+import { LowerUpperBoundExplorer } from "../binary-search/components/lower-upper-bound-explorer"
+import { SearchAlgorithmComparison } from "../binary-search/components/search-algorithm-comparison"
+import { JumpSearchChallenge } from "../jump-search/components/jump-search-challenge"
+import { JumpSearchComplexityExplorer } from "../jump-search/components/jump-search-complexity-explorer"
+import { JumpSearchExplanation } from "../jump-search/components/jump-search-explanation"
+import { JumpSearchStatusPanel } from "../jump-search/components/jump-search-visualization"
+import {
+  useAlgorithmSessionStore,
+  type MobileWorkspaceTab,
+  type WorkspaceViewMode,
+} from "../stores/algorithm-session-store"
+import { AlgorithmShell } from "./algorithm-shell"
+import { ExecutionInspector } from "./execution-inspector"
+import { InputConfigPanel } from "./input-config-panel"
+import { MetricsCards } from "./metrics-cards"
+import { PlaybackControls } from "./playback-controls"
+import { RendererHost } from "./renderers/renderer-host"
+import { SourceCodePanel } from "./source-code-panel"
+import { VisualizationCanvas } from "./visualization-canvas"
+
+type BuilderSectionTab =
+  | "visualization"
+  | "explanation"
+  | "source"
+  | "complexity"
+  | "practice"
+
+export function AlgorithmBuilderWorkspace({
+  algorithmId,
+  allowFixtures = false,
+  initialSeed = 1337,
+  initialPreset,
+  initialVariant,
+}: {
+  algorithmId: string
+  allowFixtures?: boolean
+  initialSeed?: number
+  initialPreset?: InputPresetId
+  initialVariant?: string
+}) {
+  const reducedMotion = useRabitReducedMotion()
+  const registry = useMemo(
+    () =>
+      createDefaultAlgorithmRegistry({ includeDevFixtures: allowFixtures }),
+    [allowFixtures],
+  )
+  const definition = useMemo(
+    () => registry.resolve(algorithmId, { allowFixtures }),
+    [registry, algorithmId, allowFixtures],
+  )
+
+  const {
+    speed,
+    preferredRendererByAlgorithm,
+    selectedLanguage,
+    viewMode,
+    pauseAtCheckpoints,
+    hydrateFromStorage,
+    setSpeed,
+    setPreferredRenderer,
+    setSelectedLanguage,
+    setViewMode,
+    setPauseAtCheckpoints,
+  } = useAlgorithmSessionStore()
+
+  useEffect(() => {
+    hydrateFromStorage()
+  }, [hydrateFromStorage])
+
+  const defaultValues = useMemo(() => {
+    const base = (definition?.defaultInput as ArrayFixtureInput | undefined)
+      ?.values ?? [42, 78, 26, 65, 35]
+    if (
+      definition &&
+      initialPreset &&
+      definition.supportedPresets?.includes(initialPreset)
+    ) {
+      return generatePresetArray({
+        preset: initialPreset,
+        length: Math.max(4, Math.min(24, base.length || 8)),
+        minValue: definition.id === "radix-sort" ? 0 : 5,
+        maxValue: 95,
+        seed: initialSeed,
+      })
+    }
+    return base
+  }, [definition, initialPreset, initialSeed])
+
+  const [selectedVariant, setSelectedVariant] = useState<string>(
+    () => initialVariant ?? definition?.defaultVariant ?? "optimized",
+  )
+  const [sectionTab, setSectionTab] =
+    useState<BuilderSectionTab>("visualization")
+  const [externalDraftVersion, setExternalDraftVersion] = useState(0)
+  const [draftValues, setDraftValues] = useState<number[]>(defaultValues)
+  const [draftTarget, setDraftTarget] = useState<number>(() =>
+    definition?.id === "binary-search"
+      ? BINARY_SEARCH_CLASSIC_TARGET
+      : definition?.id === "jump-search"
+        ? JUMP_SEARCH_CLASSIC_TARGET
+        : LINEAR_SEARCH_CLASSIC_TARGET,
+  )
+  const draftTargetRef = useRef<number>(
+    definition?.id === "binary-search"
+      ? BINARY_SEARCH_CLASSIC_TARGET
+      : definition?.id === "jump-search"
+        ? JUMP_SEARCH_CLASSIC_TARGET
+        : LINEAR_SEARCH_CLASSIC_TARGET,
+  )
+  const [jumpCustomSize, setJumpCustomSize] = useState<number>(4)
+  const jumpCustomSizeRef = useRef<number>(4)
+  const [binaryImplementation, setBinaryImplementation] =
+    useState<BinarySearchImplementation>("iterative")
+  const binaryImplementationRef =
+    useRef<BinarySearchImplementation>("iterative")
+  const [shellCustomGaps, setShellCustomGaps] = useState<number[] | undefined>(
+    undefined,
+  )
+  const shellCustomGapsRef = useRef<number[] | undefined>(undefined)
+  const combShrinkFactorRef = useRef<number | undefined>(undefined)
+  const [seed, setSeed] = useState(initialSeed)
+  const [mobileTab, setMobileTab] = useState<MobileWorkspaceTab>("visual")
+  const [mobileInputSheetOpen, setMobileInputSheetOpen] = useState(false)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [generatingCount, setGeneratingCount] = useState<number | null>(null)
+  const [viewport, setViewport] = useState<ViewportState>({
+    zoom: 1,
+    panX: 0,
+    panY: 0,
+    fullscreen: false,
+  })
+
+  const [controller] = useState(
+    () =>
+      new PlaybackController<ArrayFixtureInput, UniversalVisualizationState>({
+        initialSpeed: 1,
+      }),
+  )
+
+  const [workerClient] = useState(
+    () => new ExecutionWorkerClient({ registry }),
+  )
+
+  const [snapshot, setSnapshot] = useState<
+    PlaybackSnapshot<ArrayFixtureInput, UniversalVisualizationState>
+  >(() => controller.getSnapshot())
+
+  useEffect(() => {
+    const unsub = controller.subscribe((next) => setSnapshot(next))
+    return () => {
+      unsub()
+    }
+  }, [controller])
+
+  useEffect(() => {
+    controller.setSpeed(speed)
+  }, [controller, speed])
+
+  useEffect(() => {
+    controller.setPauseAtCheckpoints(pauseAtCheckpoints)
+  }, [controller, pauseAtCheckpoints])
+
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.hidden && controller.getSnapshot().status === "playing") {
+        controller.pause()
+      }
+    }
+    document.addEventListener("visibilitychange", handleVisibility)
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility)
+    }
+  }, [controller])
+
+  useEffect(() => {
+    return () => {
+      controller.destroy()
+      workerClient.destroy()
+    }
+  }, [controller, workerClient])
+
+  const runTrace = useCallback(
+    async (
+      valuesToRun: number[],
+      runSeed: number,
+      variantOverride?: string,
+      customGapsOverride?: number[],
+      shrinkFactorOverride?: number,
+      targetOverride?: number,
+      implementationOverride?: BinarySearchImplementation,
+      jumpSizeOverride?: number,
+    ) => {
+      if (!definition) return
+      const effectiveVariant = variantOverride ?? definition.defaultVariant
+      setErrorMessage(null)
+      setGeneratingCount(0)
+      controller.clearTrace("validating")
+
+      let shellGapsPayload: number[] | undefined
+      if (definition.id === "shell-sort" && effectiveVariant === "custom") {
+        const candidateGaps = customGapsOverride ?? shellCustomGapsRef.current
+        if (candidateGaps && validateGapSequence(candidateGaps, valuesToRun.length).ok) {
+          shellGapsPayload = candidateGaps
+          shellCustomGapsRef.current = candidateGaps
+        } else {
+          shellGapsPayload = generateGapSequence(valuesToRun.length, "shell")
+          shellCustomGapsRef.current = shellGapsPayload
+          setShellCustomGaps(shellGapsPayload)
+        }
+      } else if (customGapsOverride !== undefined) {
+        shellCustomGapsRef.current = customGapsOverride
+      }
+
+      let combShrinkPayload: number | undefined
+      if (definition.id === "comb-sort") {
+        if (shrinkFactorOverride !== undefined) {
+          combShrinkFactorRef.current = shrinkFactorOverride
+          combShrinkPayload = shrinkFactorOverride
+        } else if (combShrinkFactorRef.current !== undefined) {
+          combShrinkPayload = combShrinkFactorRef.current
+        } else {
+          combShrinkPayload = parseShrinkFactorVariant(effectiveVariant)
+        }
+      }
+
+      let linearSearchTargetPayload: number | undefined
+      if (definition.id === "linear-search") {
+        linearSearchTargetPayload =
+          targetOverride ?? draftTargetRef.current ?? LINEAR_SEARCH_CLASSIC_TARGET
+        draftTargetRef.current = linearSearchTargetPayload
+      }
+
+      let binarySearchTargetPayload: number | undefined
+      const binaryImplPayload: BinarySearchImplementation =
+        implementationOverride ?? binaryImplementationRef.current
+      if (definition.id === "binary-search") {
+        binarySearchTargetPayload =
+          targetOverride ?? draftTargetRef.current ?? BINARY_SEARCH_CLASSIC_TARGET
+        draftTargetRef.current = binarySearchTargetPayload
+        binaryImplementationRef.current = binaryImplPayload
+        const bsMode = normalizeBinarySearchMode(effectiveVariant)
+        if (!isSupportedBinarySearchCombination(bsMode, binaryImplPayload)) {
+          setGeneratingCount(null)
+          controller.clearTrace("idle")
+          return
+        }
+      }
+
+      let jumpSearchTargetPayload: number | undefined
+      const jumpStrategyPayload = normalizeJumpStrategy(effectiveVariant)
+      let jumpStepPayload: number | undefined
+      if (definition.id === "jump-search") {
+        jumpSearchTargetPayload =
+          targetOverride ?? draftTargetRef.current ?? JUMP_SEARCH_CLASSIC_TARGET
+        draftTargetRef.current = jumpSearchTargetPayload
+        if (jumpStrategyPayload === "custom") {
+          const requestedStep = jumpSizeOverride ?? jumpCustomSizeRef.current
+          const maxAllowed = Math.max(1, valuesToRun.length)
+          const safeStep =
+            Number.isInteger(requestedStep) &&
+            requestedStep >= 1 &&
+            requestedStep <= maxAllowed
+              ? requestedStep
+              : Math.max(1, Math.floor(Math.sqrt(maxAllowed)))
+          jumpCustomSizeRef.current = safeStep
+          setJumpCustomSize(safeStep)
+          jumpStepPayload = safeStep
+        }
+      }
+
+      const result = await workerClient.execute({
+        algorithmId: definition.id,
+        allowFixtures,
+        variant: effectiveVariant,
+        input:
+          definition.id === "jump-search"
+            ? {
+                values: valuesToRun,
+                target: jumpSearchTargetPayload,
+                strategy: jumpStrategyPayload,
+                ...(jumpStrategyPayload === "custom" &&
+                jumpStepPayload !== undefined
+                  ? { customJumpSize: jumpStepPayload }
+                  : {}),
+              }
+            : definition.id === "binary-search"
+              ? {
+                  values: valuesToRun,
+                  target: binarySearchTargetPayload,
+                  mode: normalizeBinarySearchMode(effectiveVariant),
+                  implementation: binaryImplPayload,
+                }
+              : definition.id === "linear-search"
+                ? {
+                    values: valuesToRun,
+                    target: linearSearchTargetPayload,
+                    mode: normalizeLinearSearchMode(effectiveVariant),
+                  }
+                : shellGapsPayload !== undefined
+                  ? { values: valuesToRun, gaps: shellGapsPayload }
+                  : combShrinkPayload !== undefined
+                    ? { values: valuesToRun, shrinkFactor: combShrinkPayload }
+                    : { values: valuesToRun },
+        seed: runSeed,
+        onProgress: (count) => setGeneratingCount(count),
+      })
+
+      setGeneratingCount(null)
+
+      if (!result.ok) {
+        if (result.stale) return
+        if (result.code === "CANCELLED") {
+          controller.clearTrace("cancelled")
+          return
+        }
+        setErrorMessage(result.message)
+        controller.clearTrace("error")
+        return
+      }
+
+      controller.loadTrace(
+        result.trace as ExecutionTrace<
+          ArrayFixtureInput,
+          UniversalVisualizationState
+        >,
+        applyUniversalEvent,
+      )
+    },
+    [allowFixtures, controller, definition, workerClient],
+  )
+
+  // Initial trace run on mount or algorithm switch
+  useEffect(() => {
+    if (!definition) return
+    const nextDefault = defaultValues
+    const initVariant =
+      initialVariant ?? definition.defaultVariant ?? "optimized"
+    const initTarget =
+      definition.id === "binary-search"
+        ? BINARY_SEARCH_CLASSIC_TARGET
+        : definition.id === "jump-search"
+          ? JUMP_SEARCH_CLASSIC_TARGET
+          : LINEAR_SEARCH_CLASSIC_TARGET
+    const initImpl: BinarySearchImplementation =
+      definition.id === "binary-search"
+        ? normalizeBinarySearchImplementation(initialVariant)
+        : "iterative"
+    const initJumpStep =
+      nextDefault.length > 0
+        ? Math.max(1, Math.floor(Math.sqrt(nextDefault.length)))
+        : 1
+    draftTargetRef.current = initTarget
+    binaryImplementationRef.current = initImpl
+    jumpCustomSizeRef.current = initJumpStep
+    combShrinkFactorRef.current =
+      definition.id === "comb-sort"
+        ? COMB_SORT_INPUT_LIMITS.defaultShrinkFactor
+        : undefined
+    const timer = window.setTimeout(() => {
+      setDraftValues(nextDefault)
+      setDraftTarget(initTarget)
+      setSelectedVariant(initVariant)
+      setBinaryImplementation(initImpl)
+      setJumpCustomSize(initJumpStep)
+      setExternalDraftVersion((v) => v + 1)
+      void runTrace(nextDefault, initialSeed, initVariant, undefined, undefined, initTarget, initImpl, initJumpStep)
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [defaultValues, definition, initialSeed, initialVariant, runTrace])
+
+  const handleDraftChange = useCallback(
+    (nextValues: number[], nextSeed: number) => {
+      controller.pause()
+      workerClient.cancelActive("Input changed before generation completed.")
+      controller.clearTrace("idle")
+      setGeneratingCount(null)
+      setErrorMessage(null)
+      setDraftValues(nextValues)
+      setSeed(nextSeed)
+    },
+    [controller, workerClient],
+  )
+
+  const handleTargetDraftChange = useCallback(
+    (nextTarget: number) => {
+      controller.pause()
+      workerClient.cancelActive("Target changed before generation completed.")
+      controller.clearTrace("idle")
+      setGeneratingCount(null)
+      setErrorMessage(null)
+      draftTargetRef.current = nextTarget
+      setDraftTarget(nextTarget)
+    },
+    [controller, workerClient],
+  )
+
+  const handlePresetGenerated = useCallback(
+    (presetId: InputPresetId, generated: number[]) => {
+      if (definition?.id === "binary-search") {
+        const bsPreset = getBinarySearchPreset(presetId)
+        let nextTarget = bsPreset.target
+        if (presetId === "target-beginning") {
+          nextTarget = generated[0] ?? BINARY_SEARCH_CLASSIC_TARGET
+        } else if (presetId === "target-middle") {
+          nextTarget =
+            generated[Math.floor((generated.length - 1) / 2)] ??
+            BINARY_SEARCH_CLASSIC_TARGET
+        } else if (presetId === "target-end") {
+          nextTarget =
+            generated[Math.max(0, generated.length - 1)] ??
+            BINARY_SEARCH_CLASSIC_TARGET
+        } else if (presetId === "sorted-random" && generated.length > 0) {
+          nextTarget =
+            generated[Math.floor((generated.length * 2) / 3)] ??
+            BINARY_SEARCH_CLASSIC_TARGET
+        }
+        draftTargetRef.current = nextTarget
+        setDraftTarget(nextTarget)
+        return
+      }
+      if (definition?.id === "jump-search") {
+        const matched = JUMP_SEARCH_SCENARIO_PRESETS.find(
+          (p) => p.presetId === presetId,
+        )
+        let nextTarget = matched?.target ?? JUMP_SEARCH_CLASSIC_TARGET
+        if (presetId === "target-beginning") {
+          nextTarget = generated[0] ?? 1
+        } else if (presetId === "target-middle") {
+          nextTarget =
+            generated[Math.floor((generated.length - 1) / 2)] ??
+            JUMP_SEARCH_CLASSIC_TARGET
+        } else if (presetId === "target-end") {
+          nextTarget = generated[Math.max(0, generated.length - 1)] ?? 9
+        } else if (presetId === "target-at-endpoint") {
+          const step = Math.max(1, Math.floor(Math.sqrt(Math.max(1, generated.length))))
+          nextTarget = generated[Math.min(generated.length - 1, step - 1)] ?? 12
+        } else if (presetId === "target-below-min") {
+          nextTarget = (generated[0] ?? 1) - 1
+        } else if (presetId === "target-above-max") {
+          nextTarget = (generated[Math.max(0, generated.length - 1)] ?? 9) + 1
+        } else if (presetId === "sorted-random" && generated.length > 0) {
+          nextTarget =
+            generated[Math.floor((generated.length * 2) / 3)] ??
+            JUMP_SEARCH_CLASSIC_TARGET
+        }
+        draftTargetRef.current = nextTarget
+        setDraftTarget(nextTarget)
+        return
+      }
+      if (definition?.id !== "linear-search") return
+      let nextTarget = draftTargetRef.current
+      if (presetId === "target-beginning") {
+        nextTarget = generated[0] ?? LINEAR_SEARCH_CLASSIC_TARGET
+      } else if (presetId === "target-middle") {
+        nextTarget =
+          generated[Math.floor(generated.length / 2)] ??
+          LINEAR_SEARCH_CLASSIC_TARGET
+      } else if (presetId === "target-end") {
+        nextTarget =
+          generated[Math.max(0, generated.length - 1)] ??
+          LINEAR_SEARCH_CLASSIC_TARGET
+      } else if (presetId === "target-absent") {
+        const maxItem = generated.length > 0 ? Math.max(...generated) : 0
+        nextTarget = Math.min(999, Math.max(999, maxItem + 1))
+      } else if (presetId === "multiple-occurrences") {
+        nextTarget = generated[1] ?? generated[0] ?? 5
+      } else if (presetId === "classic-unsorted") {
+        nextTarget = LINEAR_SEARCH_CLASSIC_TARGET
+      } else if (generated.length > 0 && !generated.includes(nextTarget)) {
+        nextTarget = generated[Math.floor(generated.length / 2)] ?? nextTarget
+      }
+      draftTargetRef.current = nextTarget
+      setDraftTarget(nextTarget)
+    },
+    [definition],
+  )
+
+  const handleLoadBinarySearchScenario = useCallback(
+    (
+      values: number[],
+      target: number,
+      mode?: BinarySearchMode,
+      implementation?: BinarySearchImplementation,
+    ) => {
+      controller.pause()
+      workerClient.cancelActive("Scenario preset loaded.")
+      const nextMode = mode ?? normalizeBinarySearchMode(selectedVariant)
+      const nextImpl = implementation ?? binaryImplementationRef.current
+      setSelectedVariant(nextMode)
+      setBinaryImplementation(nextImpl)
+      binaryImplementationRef.current = nextImpl
+      setDraftValues(values)
+      draftTargetRef.current = target
+      setDraftTarget(target)
+      setExternalDraftVersion((v) => v + 1)
+      void runTrace(values, seed, nextMode, undefined, undefined, target, nextImpl)
+    },
+    [controller, runTrace, seed, selectedVariant, workerClient],
+  )
+
+  const handleBinaryImplChange = useCallback(
+    (nextImpl: BinarySearchImplementation) => {
+      controller.pause()
+      workerClient.cancelActive("Implementation mode changed.")
+      binaryImplementationRef.current = nextImpl
+      setBinaryImplementation(nextImpl)
+      const bsMode = normalizeBinarySearchMode(selectedVariant)
+      if (!isSupportedBinarySearchCombination(bsMode, nextImpl)) {
+        controller.clearTrace("idle")
+        setGeneratingCount(null)
+        return
+      }
+      void runTrace(
+        draftValues,
+        seed,
+        selectedVariant,
+        undefined,
+        undefined,
+        draftTargetRef.current,
+        nextImpl,
+      )
+    },
+    [controller, draftValues, runTrace, seed, selectedVariant, workerClient],
+  )
+
+  const handleLoadJumpSearchScenario = useCallback(
+    (
+      values: number[],
+      target: number,
+      strategy?: "automatic" | "custom",
+      customStep?: number,
+    ) => {
+      controller.pause()
+      workerClient.cancelActive("Scenario preset loaded.")
+      const nextStrategy = strategy ?? normalizeJumpStrategy(selectedVariant)
+      const nextStep =
+        customStep ??
+        (values.length > 0
+          ? Math.max(1, Math.floor(Math.sqrt(values.length)))
+          : 1)
+      setSelectedVariant(nextStrategy)
+      setJumpCustomSize(nextStep)
+      jumpCustomSizeRef.current = nextStep
+      setDraftValues(values)
+      draftTargetRef.current = target
+      setDraftTarget(target)
+      setExternalDraftVersion((v) => v + 1)
+      void runTrace(
+        values,
+        seed,
+        nextStrategy,
+        undefined,
+        undefined,
+        target,
+        undefined,
+        nextStep,
+      )
+    },
+    [controller, runTrace, seed, selectedVariant, workerClient],
+  )
+
+  const handleLoadLinearSearchScenario = useCallback(
+    (values: number[], target: number, mode?: LinearSearchMode) => {
+      controller.pause()
+      workerClient.cancelActive("Scenario preset loaded.")
+      const nextMode = mode ?? normalizeLinearSearchMode(selectedVariant)
+      setSelectedVariant(nextMode)
+      setDraftValues(values)
+      draftTargetRef.current = target
+      setDraftTarget(target)
+      setExternalDraftVersion((v) => v + 1)
+      void runTrace(values, seed, nextMode, undefined, undefined, target)
+    },
+    [controller, runTrace, seed, selectedVariant, workerClient],
+  )
+
+  const handleVariantChange = useCallback(
+    (nextVariant: string, nextCustomGaps?: number[]) => {
+      controller.pause()
+      workerClient.cancelActive("Algorithm variant switched.")
+      setSelectedVariant(nextVariant)
+      if (nextCustomGaps !== undefined) {
+        shellCustomGapsRef.current = nextCustomGaps
+        setShellCustomGaps(nextCustomGaps)
+      }
+      const parsedShrink =
+        definition?.id === "comb-sort"
+          ? parseShrinkFactorVariant(nextVariant)
+          : undefined
+      if (parsedShrink !== undefined) {
+        combShrinkFactorRef.current = parsedShrink
+      }
+      if (
+        definition?.id === "binary-search" &&
+        !isSupportedBinarySearchCombination(
+          normalizeBinarySearchMode(nextVariant),
+          binaryImplementationRef.current,
+        )
+      ) {
+        controller.clearTrace("idle")
+        setGeneratingCount(null)
+        return
+      }
+      void runTrace(draftValues, seed, nextVariant, nextCustomGaps, parsedShrink)
+    },
+    [controller, definition, draftValues, runTrace, seed, workerClient],
+  )
+
+  const handleShellStrategyChange = useCallback(
+    (strategy: GapSequenceStrategy, customGaps?: number[]) => {
+      handleVariantChange(strategy, customGaps)
+    },
+    [handleVariantChange],
+  )
+
+  const handleApplyShellCustomGaps = useCallback(
+    (gaps: number[]) => {
+      handleVariantChange("custom", gaps)
+    },
+    [handleVariantChange],
+  )
+
+  const handleCombShrinkFactorChange = useCallback(
+    (factor: number, targetValues?: number[]) => {
+      controller.pause()
+      workerClient.cancelActive("Comb Sort shrink factor changed.")
+      const matchingPreset = COMB_SHRINK_PRESETS.find(
+        (preset) => Math.abs(preset.factor - factor) < 1e-6,
+      )
+      const nextVariant = matchingPreset ? matchingPreset.id : selectedVariant
+      if (matchingPreset) {
+        setSelectedVariant(matchingPreset.id)
+      }
+      combShrinkFactorRef.current = factor
+      const nextValues = targetValues ?? draftValues
+      if (targetValues) {
+        setDraftValues(targetValues)
+        setExternalDraftVersion((v) => v + 1)
+      }
+      void runTrace(nextValues, seed, nextVariant, undefined, factor)
+    },
+    [controller, draftValues, runTrace, seed, selectedVariant, workerClient],
+  )
+
+  // Scoped keyboard shortcuts
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+
+      switch (e.key) {
+        case " ":
+          e.preventDefault()
+          controller.togglePlayPause()
+          break
+        case "ArrowRight":
+          e.preventDefault()
+          controller.stepForward()
+          break
+        case "ArrowLeft":
+          e.preventDefault()
+          controller.stepBackward()
+          break
+        case "Home":
+          e.preventDefault()
+          controller.jumpToStart()
+          break
+        case "End":
+          e.preventDefault()
+          controller.jumpToEnd()
+          break
+        case "r":
+        case "R":
+          e.preventDefault()
+          controller.restart()
+          break
+        case "f":
+        case "F":
+          e.preventDefault()
+          setViewport((v) => ({ ...v, fullscreen: !v.fullscreen }))
+          break
+        case "Escape":
+          setViewport((v) => (v.fullscreen ? { ...v, fullscreen: false } : v))
+          break
+      }
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [controller])
+
+  if (!definition) {
+    return (
+      <AlgorithmShell
+        title="Unknown algorithm"
+        showDevFixturesLink={allowFixtures}
+      >
+        <ErrorState
+          error="404"
+          title="Algorithm not found"
+          description="The requested algorithm identifier is not registered in this environment."
+        />
+      </AlgorithmShell>
+    )
+  }
+
+  const isBubbleSort = definition.id === "bubble-sort"
+  const isSelectionSort = definition.id === "selection-sort"
+  const isInsertionSort = definition.id === "insertion-sort"
+  const isMergeSort = definition.id === "merge-sort"
+  const isQuickSort = definition.id === "quick-sort"
+  const isHeapSort = definition.id === "heap-sort"
+  const isCountingSort = definition.id === "counting-sort"
+  const isRadixSort = definition.id === "radix-sort"
+  const isBucketSort = definition.id === "bucket-sort"
+  const isShellSort = definition.id === "shell-sort"
+  const isCocktailSort = definition.id === "cocktail-shaker-sort"
+  const isCombSort = definition.id === "comb-sort"
+  const isLinearSearch = definition.id === "linear-search"
+  const isBinarySearch = definition.id === "binary-search"
+  const isJumpSearch = definition.id === "jump-search"
+  const hasRichWorkspace =
+    isBubbleSort ||
+    isSelectionSort ||
+    isInsertionSort ||
+    isMergeSort ||
+    isQuickSort ||
+    isHeapSort ||
+    isCountingSort ||
+    isRadixSort ||
+    isBucketSort ||
+    isShellSort ||
+    isCocktailSort ||
+    isCombSort ||
+    isLinearSearch ||
+    isBinarySearch ||
+    isJumpSearch
+  const savedRenderer = preferredRendererByAlgorithm[definition.id]
+  const activeRenderer: RendererFamily =
+    savedRenderer && definition.supportedRenderers.includes(savedRenderer)
+      ? savedRenderer
+      : definition.rendererId
+
+  const rendererMeta = RENDERER_REGISTRY[activeRenderer]
+  const currentState =
+    snapshot.state ??
+    definition.createInitialState(
+      isJumpSearch
+        ? ({
+            values: draftValues,
+            target: draftTarget,
+            strategy: normalizeJumpStrategy(selectedVariant),
+            customJumpSize:
+              normalizeJumpStrategy(selectedVariant) === "custom"
+                ? jumpCustomSize
+                : undefined,
+          } as unknown as ArrayFixtureInput)
+        : isBinarySearch
+          ? ({
+              values: draftValues,
+              target: draftTarget,
+              mode: normalizeBinarySearchMode(selectedVariant),
+              implementation: binaryImplementation,
+            } as unknown as ArrayFixtureInput)
+          : isLinearSearch
+            ? ({
+                values: draftValues,
+                target: draftTarget,
+                mode: normalizeLinearSearchMode(selectedVariant),
+              } as unknown as ArrayFixtureInput)
+            : isShellSort && selectedVariant === "custom" && shellCustomGaps
+              ? ({ values: draftValues, gaps: shellCustomGaps } as unknown as ArrayFixtureInput)
+              : { values: draftValues },
+      seed,
+      selectedVariant,
+    )
+
+  const resolvedSourceDefs = isBubbleSort
+    ? getBubbleSortSourceCode(
+        selectedVariant === "standard" ? "standard" : "optimized",
+      )
+    : isLinearSearch
+      ? getLinearSearchSourceCode(normalizeLinearSearchMode(selectedVariant))
+      : isBinarySearch
+        ? getBinarySearchSourceCode(
+            normalizeBinarySearchMode(selectedVariant),
+            binaryImplementation,
+          )
+        : definition.sourceCode
+
+  const displayedStep = Math.max(0, snapshot.currentStep + 1)
+  const stepLabel = `Step ${displayedStep} / ${snapshot.totalSteps}`
+  const isGenerating =
+    snapshot.status === "validating" ||
+    snapshot.status === "generating" ||
+    generatingCount !== null
+
+  const minLength = definition.limits?.minArrayLength ?? 2
+  const maxLength = definition.limits?.maxArrayLength ?? 128
+
+  const slotText =
+    currentState.slots.length > 0
+      ? currentState.slots.map((s) => (s ? s.value : "_")).join(", ")
+      : currentState.items.map((x) => x.value).join(", ")
+  const textualSummary = currentState.binarySearchState
+    ? `Sorted [${slotText}] · Target ${currentState.binarySearchState.target} (${currentState.binarySearchState.mode}, ${currentState.binarySearchState.implementation}) · Range [${currentState.binarySearchState.low}, ${currentState.binarySearchState.high}${currentState.binarySearchState.convention === "half-open" ? ")" : "]"} · ${currentState.lastExplanation}`
+    : currentState.searchState
+      ? `Values [${slotText}] · Target ${currentState.searchState.target} (${currentState.searchState.mode}) · Checked ${currentState.searchState.visitedIndices.length} · ${currentState.lastExplanation}`
+    : currentState.heldKey
+      ? `Slots [${slotText}] · Held key ${currentState.heldKey.value} (hole [${currentState.holeIndex ?? "—"}]) · Sorted prefix ${currentState.sortedPrefixLength} · ${currentState.lastExplanation}`
+    : currentState.partitionState
+      ? `Values [${slotText}] · Partition [${currentState.partitionState.lo}, ${currentState.partitionState.hi}) pivot=${currentState.partitionState.pivotValue} · i=${currentState.partitionState.i}, j=${currentState.partitionState.scanExhausted ? "done" : currentState.partitionState.j ?? "—"} · ${currentState.lastExplanation}`
+      : isQuickSort
+        ? `Values [${slotText}] · Stack depth ${currentState.recursionFrames.length} · Completed partitions ${currentState.metrics.completedPartitions} · ${currentState.lastExplanation}`
+        : currentState.mergeState
+          ? `Values [${slotText}] · Merging [${currentState.mergeState.lo}, ${currentState.mergeState.mid}) + [${currentState.mergeState.mid}, ${currentState.mergeState.hi}) · Stack depth ${currentState.recursionFrames.length} · ${currentState.lastExplanation}`
+          : isMergeSort
+            ? `Values [${slotText}] · Active stack depth ${currentState.recursionFrames.length} · Completed merges ${currentState.metrics.completedMerges} · ${currentState.lastExplanation}`
+            : `Values [${slotText}] · ${currentState.sortedPrefixLength > 0 ? `Sorted prefix length ${currentState.sortedPrefixLength}` : `Sorted suffix starts at index ${currentState.sortedFromIndex}`} · ${currentState.lastExplanation}`
+
+  const actionsBar = (
+    <div className="rabit-algo-header-controls">
+      {definition.supportedRenderers.length > 1 && (
+        <SelectField
+          size="sm"
+          label="Visualization renderer"
+          value={activeRenderer}
+          valueLabel={RENDERER_REGISTRY[activeRenderer].label}
+          onValueChange={(value) =>
+            setPreferredRenderer(value as RendererFamily, definition.id)
+          }
+          options={definition.supportedRenderers.map((r) => ({
+            value: r,
+            label: RENDERER_REGISTRY[r].label,
+          }))}
+        />
+      )}
+
+      <SelectField
+        size="sm"
+        label="Workspace layout view mode"
+        value={viewMode}
+        valueLabel={
+          viewMode === "balanced"
+            ? "Balanced"
+            : viewMode === "visualization"
+              ? "Visualization focus"
+              : viewMode === "code"
+                ? "Code focus"
+                : "Execution inspector"
+        }
+        onValueChange={(value) => setViewMode(value as WorkspaceViewMode)}
+        options={[
+          { value: "balanced", label: "Balanced" },
+          { value: "visualization", label: "Visualization focus" },
+          { value: "code", label: "Code focus" },
+          { value: "inspector", label: "Execution inspector" },
+        ]}
+      />
+    </div>
+  )
+
+  return (
+    <AlgorithmShell
+      title={definition.name}
+      breadcrumb={[
+        { label: "Algorithm Lab", href: "/algorithms" },
+        ...(definition.isFixture
+          ? [{ label: "Dev fixtures" }]
+          : [
+              {
+                label: ALGORITHM_CATEGORIES[definition.category].label,
+                href: `/algorithms/${definition.category}`,
+              },
+              { label: definition.name },
+            ]),
+      ]}
+      actions={actionsBar}
+      showDevFixturesLink={allowFixtures}
+    >
+      <div
+        className="rabit-algo-shell"
+        data-status={snapshot.status satisfies ExecutionStatus}
+      >
+        {definition.isFixture && (
+          <div
+            role="status"
+            style={{
+              padding: "0.6rem 0.9rem",
+              borderRadius: "10px",
+              border: "1px solid var(--border-strong)",
+              background: "var(--surface)",
+              fontSize: "0.8125rem",
+              color: "var(--text-secondary)",
+            }}
+          >
+            <strong>Development Engine Fixture</strong> — Exercises
+            deterministic execution events, checkpoints, worker cancellation,
+            and renderers. Not a published sorting algorithm.
+          </div>
+        )}
+
+        {/* Header metadata & contextual learning navigation */}
+        {hasRichWorkspace && (
+          <div className="rabit-algo-frame">
+            <div
+              className="rabit-algo-surface"
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.75rem",
+              }}
+            >
+              <div className="rabit-algo-header-top">
+                <span className="rabit-algo-kicker">
+                  {ALGORITHM_CATEGORIES[definition.category].label} /{" "}
+                  {definition.name}
+                </span>
+                <Button asChild size="sm" variant="outline" style={{ flexShrink: 0, whiteSpace: "nowrap" }}>
+                  <Link
+                    href={getAlgorithmPaths(definition.id, definition.category).documentationPath}
+                    aria-label={`${definition.name} docs`}
+                    style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", whiteSpace: "nowrap" }}
+                  >
+                    <Icon name="book" size={16} />
+                    <span>Docs</span>
+                  </Link>
+                </Button>
+              </div>
+
+              <div>
+                <h1 className="rabit-algo-title">{definition.name}</h1>
+                <p
+                  style={{
+                    margin: "0.25rem 0 0",
+                    fontSize: "0.86rem",
+                    color: "var(--text-secondary)",
+                  }}
+                >
+                  {definition.description}
+                </p>
+              </div>
+
+              <div className="rabit-algo-meta-pills">
+                <span className="rabit-algo-meta-chip">
+                  {definition.difficulty === "intermediate"
+                    ? "Intermediate"
+                    : definition.difficulty === "advanced"
+                      ? "Advanced"
+                      : "Beginner"}
+                </span>
+                <span className="rabit-algo-meta-chip">
+                  {isBinarySearch || isJumpSearch
+                    ? "Sorted input required"
+                    : isLinearSearch
+                      ? "Position-preserving scan"
+                      : definition.complexity.stable
+                        ? "Stable"
+                        : "Unstable"}
+                </span>
+                <span className="rabit-algo-meta-chip">
+                  {isQuickSort
+                    ? "In-place partition (O(log n)–O(n) stack)"
+                    : isHeapSort
+                      ? "In-place · O(1) aux space"
+                      : isCountingSort
+                        ? "Out-of-place · Θ(n + k) aux"
+                        : isRadixSort
+                          ? "Out-of-place · Θ(n + b) aux"
+                          : isBucketSort
+                            ? "Out-of-place · Θ(n + k) aux"
+                            : isShellSort
+                              ? "In-place · Θ(1) aux"
+                              : isCocktailSort
+                                ? "In-place · O(1) aux"
+                                : isCombSort
+                                  ? "In-place · Θ(1) aux"
+                                  : isJumpSearch
+                                    ? "In-place · Θ(1) aux"
+                                    : isBinarySearch
+                                      ? binaryImplementation === "recursive"
+                                        ? "Call stack · O(log n) aux"
+                                        : selectedVariant === "all"
+                                          ? "O(1) working · O(k) output"
+                                          : "In-place · Θ(1) aux"
+                                      : isLinearSearch
+                                        ? selectedVariant === "all"
+                                          ? "Output matches: O(k)"
+                                          : "In-place · O(1) aux"
+                                        : definition.complexity.inPlace
+                                          ? "In-place"
+                                          : "Out-of-place (O(n) aux)"}
+                </span>
+                <span className="rabit-algo-meta-chip">
+                  {isCountingSort
+                    ? "Non-comparison · Distribution"
+                    : isRadixSort
+                      ? "Non-comparison · Radix digits"
+                      : isBucketSort
+                        ? "Hybrid · Distribution + Insertion Sort"
+                        : isShellSort
+                          ? "Comparison · Diminishing gaps"
+                          : isCocktailSort
+                            ? "Comparison · Bidirectional"
+                            : isCombSort
+                              ? "Comparison · Shrinking gaps"
+                              : isJumpSearch
+                                ? "Block jumps · O(√n)"
+                                : isBinarySearch
+                                  ? "Divide & conquer · Interval halving"
+                                  : isLinearSearch
+                                    ? "Sequential · No sort required"
+                                    : "Comparison-based"}
+                </span>
+                <span className="rabit-algo-meta-chip">
+                  {isBubbleSort
+                    ? selectedVariant === "standard"
+                      ? "Non-adaptive (standard)"
+                      : "Adaptive (early exit)"
+                    : isJumpSearch
+                      ? "First occurrence · Strict < endpoint"
+                      : isBinarySearch
+                        ? normalizeBinarySearchMode(selectedVariant) === "lower-bound" ||
+                          normalizeBinarySearchMode(selectedVariant) === "upper-bound"
+                          ? "Half-open [low, high)"
+                          : "Inclusive [low, high]"
+                        : isLinearSearch
+                          ? selectedVariant === "first"
+                            ? "Early exit on first match"
+                            : "Full array scan"
+                          : definition.complexity.adaptive
+                            ? "Adaptive"
+                            : "Non-adaptive"}
+                </span>
+                {definition.complexity.recursive && (
+                  <span className="rabit-algo-meta-chip">Recursive · Divide & conquer</span>
+                )}
+                {definition.complexity.online && (
+                  <span className="rabit-algo-meta-chip">Online</span>
+                )}
+              </div>
+
+              <div className="hidden md:block">
+                <Tabs
+                  value={sectionTab}
+                  onValueChange={(v) => setSectionTab(v as BuilderSectionTab)}
+                >
+                  <TabsList>
+                    <TabsTrigger value="visualization">Visualization</TabsTrigger>
+                    <TabsTrigger value="explanation">Explanation</TabsTrigger>
+                    <TabsTrigger value="source">Source Code</TabsTrigger>
+                    <TabsTrigger value="complexity">Complexity</TabsTrigger>
+                    <TabsTrigger value="practice">Practice & Compare</TabsTrigger>
+                  </TabsList>
+                </Tabs>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Mobile segmented navigation + full-width input drawer trigger */}
+        <div className="rabit-algo-mobile-tabs">
+          <Tabs
+            value={mobileTab}
+            onValueChange={(v) => setMobileTab(v as MobileWorkspaceTab)}
+          >
+            <TabsList>
+              <TabsTrigger value="visual">Visual</TabsTrigger>
+              {isShellSort && <TabsTrigger value="groups">Groups</TabsTrigger>}
+              {isCocktailSort && <TabsTrigger value="sweeps">Sweeps</TabsTrigger>}
+              {isCombSort && <TabsTrigger value="gaps">Gaps</TabsTrigger>}
+              <TabsTrigger value="code">Code</TabsTrigger>
+              <TabsTrigger value="inspect">Inspect</TabsTrigger>
+              {hasRichWorkspace && <TabsTrigger value="learn">Learn</TabsTrigger>}
+            </TabsList>
+          </Tabs>
+
+          <Button
+            size="sm"
+            variant="outline"
+            className="rabit-algo-mobile-config-btn"
+            leading={<Icon name="settings" size={16} />}
+            onClick={() => setMobileInputSheetOpen(true)}
+          >
+            Configure input
+          </Button>
+        </div>
+
+        {/* Dedicated Desktop Tabs: Explanation / Full Source / Complexity / Practice & Compare */}
+        {isBubbleSort && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <BubbleSortExplanation
+              onLoadStabilityDemo={() => {
+                const demo = [...BUBBLE_SORT_STABILITY_INPUT]
+                setDraftValues(demo)
+                setExternalDraftVersion((v) => v + 1)
+                setSectionTab("visualization")
+                void runTrace(demo, seed, selectedVariant)
+              }}
+              onLoadGuidedWalkthrough={() => {
+                const guided = [...BUBBLE_SORT_GUIDED_INPUT]
+                setDraftValues(guided)
+                setSelectedVariant("optimized")
+                setExternalDraftVersion((v) => v + 1)
+                setSectionTab("visualization")
+                void runTrace(guided, seed, "optimized")
+              }}
+            />
+          </div>
+        )}
+
+        {isSelectionSort && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <SelectionSortExplanation
+              onLoadInstabilityDemo={() => {
+                const demo = [...SELECTION_SORT_INSTABILITY_INPUT]
+                setDraftValues(demo)
+                setExternalDraftVersion((v) => v + 1)
+                setSectionTab("visualization")
+                void runTrace(demo, seed)
+              }}
+              onLoadGuidedWalkthrough={() => {
+                const guided = [...SELECTION_SORT_GUIDED_INPUT]
+                setDraftValues(guided)
+                setExternalDraftVersion((v) => v + 1)
+                setSectionTab("visualization")
+                void runTrace(guided, seed)
+              }}
+            />
+          </div>
+        )}
+
+        {isInsertionSort && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <InsertionSortExplanation
+              onLoadGuidedWalkthrough={() => {
+                const guided = [...INSERTION_SORT_GUIDED_INPUT]
+                setDraftValues(guided)
+                setExternalDraftVersion((v) => v + 1)
+                setSectionTab("visualization")
+                void runTrace(guided, seed)
+              }}
+              onLoadNearlySortedDemo={() => {
+                const demo = [...INSERTION_SORT_NEARLY_SORTED_DEMO]
+                setDraftValues(demo)
+                setExternalDraftVersion((v) => v + 1)
+                setSectionTab("visualization")
+                void runTrace(demo, seed)
+              }}
+              onLoadStabilityDemo={() => {
+                const demo = [...INSERTION_SORT_STABILITY_DEMO]
+                setDraftValues(demo)
+                setExternalDraftVersion((v) => v + 1)
+                setSectionTab("visualization")
+                void runTrace(demo, seed)
+              }}
+            />
+          </div>
+        )}
+
+        {isMergeSort && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <MergeSortExplanation
+              onLoadGuidedWalkthrough={() => {
+                const guided = [...MERGE_SORT_GUIDED_INPUT]
+                setDraftValues(guided)
+                setExternalDraftVersion((v) => v + 1)
+                setSectionTab("visualization")
+                void runTrace(guided, seed)
+              }}
+              onLoadUnevenSplitDemo={() => {
+                const demo = [...MERGE_SORT_UNEVEN_INPUT]
+                setDraftValues(demo)
+                setExternalDraftVersion((v) => v + 1)
+                setSectionTab("visualization")
+                void runTrace(demo, seed)
+              }}
+              onLoadStabilityDemo={() => {
+                const demo = [...MERGE_SORT_STABILITY_INPUT]
+                setDraftValues(demo)
+                setExternalDraftVersion((v) => v + 1)
+                setSectionTab("visualization")
+                void runTrace(demo, seed)
+              }}
+            />
+          </div>
+        )}
+
+        {isQuickSort && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <QuickSortExplanation
+              onLoadGuidedWalkthrough={() => {
+                const guided = [...QUICK_SORT_GUIDED_INPUT]
+                setDraftValues(guided)
+                setSelectedVariant("last")
+                setExternalDraftVersion((v) => v + 1)
+                setSectionTab("visualization")
+                void runTrace(guided, seed, "last")
+              }}
+              onLoadMedianOfThreeDemo={() => {
+                const guided = [...QUICK_SORT_GUIDED_INPUT]
+                setDraftValues(guided)
+                setSelectedVariant("median-of-three")
+                setExternalDraftVersion((v) => v + 1)
+                setSectionTab("visualization")
+                void runTrace(guided, seed, "median-of-three")
+              }}
+              onLoadAllEqualDemo={() => {
+                const demo = [...QUICK_SORT_DUPLICATE_INPUT]
+                setDraftValues(demo)
+                setSelectedVariant("last")
+                setExternalDraftVersion((v) => v + 1)
+                setSectionTab("visualization")
+                void runTrace(demo, seed, "last")
+              }}
+              onLoadStabilityDemo={() => {
+                const demo = [...QUICK_SORT_STABILITY_INPUT]
+                setDraftValues(demo)
+                setSelectedVariant("last")
+                setExternalDraftVersion((v) => v + 1)
+                setSectionTab("visualization")
+                void runTrace(demo, seed, "last")
+              }}
+              onLoadWorstCaseDemo={() => {
+                const demo = [1, 2, 3, 4, 5, 6, 7, 8]
+                setDraftValues(demo)
+                setSelectedVariant("last")
+                setExternalDraftVersion((v) => v + 1)
+                setSectionTab("visualization")
+                void runTrace(demo, seed, "last")
+              }}
+            />
+          </div>
+        )}
+
+        {isHeapSort && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <HeapSortExplanation
+              onLoadGuidedInput={(values, variant) => {
+                const targetVariant = variant ?? "max"
+                setDraftValues(values)
+                setSelectedVariant(targetVariant)
+                setExternalDraftVersion((v) => v + 1)
+                setSectionTab("visualization")
+                void runTrace(values, seed, targetVariant)
+              }}
+            />
+          </div>
+        )}
+
+        {isCountingSort && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <CountingSortExplanation
+              onLoadPresetInput={(values) => {
+                setDraftValues(values)
+                setExternalDraftVersion((v) => v + 1)
+                setSectionTab("visualization")
+                void runTrace(values, seed, selectedVariant)
+              }}
+            />
+          </div>
+        )}
+
+        {isRadixSort && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <RadixSortExplanation
+              onLoadScenario={(_presetId, values, variant) => {
+                const targetVariant = variant ?? selectedVariant
+                setDraftValues(values)
+                if (variant) setSelectedVariant(variant)
+                setExternalDraftVersion((v) => v + 1)
+                setSectionTab("visualization")
+                void runTrace(values, seed, targetVariant)
+              }}
+            />
+          </div>
+        )}
+
+        {isBucketSort && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <BucketSortExplanation
+              onLoadScenario={(_presetId, values, variant) => {
+                const targetVariant = variant ?? selectedVariant
+                setDraftValues(values)
+                if (variant) setSelectedVariant(variant)
+                setExternalDraftVersion((v) => v + 1)
+                setSectionTab("visualization")
+                void runTrace(values, seed, targetVariant)
+              }}
+            />
+          </div>
+        )}
+
+        {isShellSort && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <ShellSortExplanation
+              onLoadScenario={(values, strategy, customGaps) => {
+                setDraftValues(values)
+                setSelectedVariant(strategy)
+                if (customGaps) {
+                  shellCustomGapsRef.current = customGaps
+                  setShellCustomGaps(customGaps)
+                }
+                setExternalDraftVersion((v) => v + 1)
+                setSectionTab("visualization")
+                void runTrace(values, seed, strategy, customGaps)
+              }}
+            />
+          </div>
+        )}
+
+        {isCocktailSort && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <CocktailSortExplanation
+              onLoadScenario={(values) => {
+                setDraftValues(values)
+                setExternalDraftVersion((v) => v + 1)
+                setSectionTab("visualization")
+                void runTrace(values, seed)
+              }}
+            />
+          </div>
+        )}
+
+        {isCombSort && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <CombSortExplanation
+              onLoadScenario={(values, factor) => {
+                setSectionTab("visualization")
+                handleCombShrinkFactorChange(
+                  factor ?? COMB_SORT_INPUT_LIMITS.defaultShrinkFactor,
+                  values,
+                )
+              }}
+            />
+          </div>
+        )}
+
+        {isLinearSearch && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <LinearSearchExplanation
+              onLoadScenario={(values, target, mode) => {
+                setSectionTab("visualization")
+                handleLoadLinearSearchScenario(values, target, mode)
+              }}
+            />
+          </div>
+        )}
+
+        {isBinarySearch && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <BinarySearchExplanation
+              onLoadScenario={(values, target, mode) => {
+                setSectionTab("visualization")
+                handleLoadBinarySearchScenario(values, target, mode)
+              }}
+            />
+          </div>
+        )}
+
+        {isJumpSearch && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <JumpSearchExplanation state={currentState} />
+          </div>
+        )}
+
+        {hasRichWorkspace && sectionTab === "source" && (
+          <div className="hidden md:block">
+            <SourceCodePanel
+              definitions={resolvedSourceDefs}
+              selectedLanguage={selectedLanguage}
+              activeLocationKey={currentState.lastLocationKey}
+              onChangeLanguage={setSelectedLanguage}
+            />
+          </div>
+        )}
+
+        {isBubbleSort && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <BubbleSortComplexityExplorer
+              initialSize={Math.max(2, draftValues.length || 16)}
+            />
+          </div>
+        )}
+
+        {isSelectionSort && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <SelectionSortComplexityExplorer
+              initialSize={Math.max(2, draftValues.length || 16)}
+            />
+          </div>
+        )}
+
+        {isInsertionSort && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <InsertionSortComplexityExplorer
+              initialSize={Math.max(2, draftValues.length || 16)}
+              workspaceValues={draftValues}
+            />
+          </div>
+        )}
+
+        {isMergeSort && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <MergeSortRecurrenceExplorer
+              initialSize={Math.max(2, draftValues.length || 16)}
+            />
+          </div>
+        )}
+
+        {isQuickSort && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <QuickSortComplexityExplorer
+              initialSize={Math.max(4, draftValues.length || 16)}
+            />
+          </div>
+        )}
+
+        {isHeapSort && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <HeapComplexityExplorer />
+          </div>
+        )}
+
+        {isCountingSort && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <CountingComplexityExplorer />
+          </div>
+        )}
+
+        {isRadixSort && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <RadixComplexityExplorer />
+          </div>
+        )}
+
+        {isBucketSort && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <BucketDistributionExplorer />
+          </div>
+        )}
+
+        {isShellSort && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <ShellComplexityExplorer
+              initialSize={Math.max(8, draftValues.length || 16)}
+            />
+          </div>
+        )}
+
+        {isCocktailSort && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <CocktailComplexityExplorer
+              initialSize={Math.max(2, draftValues.length || 16)}
+            />
+          </div>
+        )}
+
+        {isCombSort && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <CombComplexityExplorer
+              initialSize={Math.max(4, draftValues.length || 16)}
+            />
+          </div>
+        )}
+
+        {isLinearSearch && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <LinearSearchComplexityExplorer
+              initialSize={Math.max(1, draftValues.length || 10)}
+            />
+          </div>
+        )}
+
+        {isBinarySearch && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <BinarySearchComplexityExplorer
+              initialSize={Math.max(4, draftValues.length || 10)}
+            />
+          </div>
+        )}
+
+        {isJumpSearch && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <JumpSearchComplexityExplorer />
+          </div>
+        )}
+
+        {isBubbleSort && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <BubbleSortVariantComparison values={draftValues} />
+            <BubbleSortChallenge />
+          </div>
+        )}
+
+        {isSelectionSort && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <CrossAlgorithmComparison
+              key={draftValues.join(",")}
+              values={draftValues}
+            />
+            <SelectionSortChallenge />
+          </div>
+        )}
+
+        {isInsertionSort && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <CrossAlgorithmComparison
+              key={draftValues.join(",")}
+              values={draftValues}
+              defaultLeftAlgorithm="insertion-sort"
+              defaultRightAlgorithm="selection-sort"
+            />
+            <InsertionSortChallenge />
+          </div>
+        )}
+
+        {isMergeSort && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <CrossAlgorithmComparison
+              key={draftValues.join(",")}
+              values={draftValues}
+              defaultLeftAlgorithm="merge-sort"
+              defaultRightAlgorithm="insertion-sort"
+            />
+            <MergeSortChallenge />
+          </div>
+        )}
+
+        {isQuickSort && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <CrossAlgorithmComparison
+              key={draftValues.join(",")}
+              values={draftValues}
+              defaultLeftAlgorithm="quick-last"
+              defaultRightAlgorithm="merge-sort"
+            />
+            <QuickSortChallenge />
+          </div>
+        )}
+
+        {isHeapSort && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <HeapSortExplanation
+              onLoadGuidedInput={(values, variant) => {
+                const targetVariant = variant ?? "max"
+                setDraftValues(values)
+                setSelectedVariant(targetVariant)
+                setExternalDraftVersion((v) => v + 1)
+                setMobileTab("visual")
+                void runTrace(values, seed, targetVariant)
+              }}
+            />
+            <HeapComplexityExplorer />
+            <CrossAlgorithmComparison
+              key={draftValues.join(",")}
+              values={draftValues}
+              defaultLeftAlgorithm="heap-max"
+              defaultRightAlgorithm="quick-last"
+            />
+            <HeapSortChallenge />
+          </div>
+        )}
+
+        {isCountingSort && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <CountingSortExplanation
+              onLoadPresetInput={(values) => {
+                setDraftValues(values)
+                setExternalDraftVersion((v) => v + 1)
+                setMobileTab("visual")
+                void runTrace(values, seed, selectedVariant)
+              }}
+            />
+            <CountingComplexityExplorer />
+            <CrossAlgorithmComparison
+              key={draftValues.join(",")}
+              values={draftValues}
+              defaultLeftAlgorithm="counting-sort"
+              defaultRightAlgorithm="merge-sort"
+            />
+            <CountingSortChallenge />
+          </div>
+        )}
+
+        {isRadixSort && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <RadixSortExplanation
+              onLoadScenario={(_presetId, values, variant) => {
+                const targetVariant = variant ?? selectedVariant
+                setDraftValues(values)
+                if (variant) setSelectedVariant(variant)
+                setExternalDraftVersion((v) => v + 1)
+                setMobileTab("visual")
+                void runTrace(values, seed, targetVariant)
+              }}
+            />
+            <RadixComplexityExplorer />
+            <CrossAlgorithmComparison
+              key={draftValues.join(",")}
+              values={draftValues}
+              defaultLeftAlgorithm="radix-sort"
+              defaultRightAlgorithm="counting-sort"
+            />
+            <RadixSortChallenge />
+          </div>
+        )}
+
+        {isBucketSort && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <BucketSortExplanation
+              onLoadScenario={(_presetId, values, variant) => {
+                const targetVariant = variant ?? selectedVariant
+                setDraftValues(values)
+                if (variant) setSelectedVariant(variant)
+                setExternalDraftVersion((v) => v + 1)
+                setMobileTab("visual")
+                void runTrace(values, seed, targetVariant)
+              }}
+            />
+            <BucketDistributionExplorer />
+            <CrossAlgorithmComparison
+              key={draftValues.join(",")}
+              values={draftValues}
+              defaultLeftAlgorithm="bucket-sort"
+              defaultRightAlgorithm="counting-sort"
+            />
+            <BucketSortChallenge />
+          </div>
+        )}
+
+        {isHeapSort && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <CrossAlgorithmComparison
+              key={draftValues.join(",")}
+              values={draftValues}
+              defaultLeftAlgorithm="heap-max"
+              defaultRightAlgorithm="quick-last"
+            />
+            <HeapSortChallenge />
+          </div>
+        )}
+
+        {isCountingSort && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <CrossAlgorithmComparison
+              key={draftValues.join(",")}
+              values={draftValues}
+              defaultLeftAlgorithm="counting-sort"
+              defaultRightAlgorithm="merge-sort"
+            />
+            <CountingSortChallenge />
+          </div>
+        )}
+
+        {isRadixSort && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <CrossAlgorithmComparison
+              key={draftValues.join(",")}
+              values={draftValues}
+              defaultLeftAlgorithm="radix-sort"
+              defaultRightAlgorithm="counting-sort"
+            />
+            <RadixSortChallenge />
+          </div>
+        )}
+
+        {isBucketSort && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <CrossAlgorithmComparison
+              key={draftValues.join(",")}
+              values={draftValues}
+              defaultLeftAlgorithm="bucket-sort"
+              defaultRightAlgorithm="counting-sort"
+            />
+            <BucketSortChallenge />
+          </div>
+        )}
+
+        {isShellSort && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <GapSequenceComparisonPanel
+              values={draftValues}
+              customGaps={shellCustomGaps}
+              onSelectStrategy={(strategy, gaps) => {
+                setSelectedVariant(strategy)
+                if (gaps) setShellCustomGaps(gaps)
+                setSectionTab("visualization")
+                void runTrace(draftValues, seed, strategy, gaps)
+              }}
+            />
+            <CrossAlgorithmComparison
+              key={draftValues.join(",")}
+              values={draftValues}
+              defaultLeftAlgorithm="shell-sort"
+              defaultRightAlgorithm="insertion-sort"
+            />
+            <ShellSortChallenge />
+          </div>
+        )}
+
+        {isShellSort && mobileTab === "groups" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <ShellSortVisualization
+              state={currentState}
+              mode="groups"
+              selectedVariant={selectedVariant}
+              customGaps={shellCustomGaps}
+              onSelectStrategy={handleShellStrategyChange}
+              onApplyCustomGaps={handleApplyShellCustomGaps}
+              onSeekStep={(step) => controller.seek(step)}
+            />
+          </div>
+        )}
+
+        {isShellSort && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <ShellSortExplanation
+              onLoadScenario={(values, strategy, customGaps) => {
+                setDraftValues(values)
+                setSelectedVariant(strategy)
+                if (customGaps) {
+                  shellCustomGapsRef.current = customGaps
+                  setShellCustomGaps(customGaps)
+                }
+                setExternalDraftVersion((v) => v + 1)
+                setMobileTab("visual")
+                void runTrace(values, seed, strategy, customGaps)
+              }}
+            />
+            <GapSequenceComparisonPanel
+              values={draftValues}
+              customGaps={shellCustomGaps}
+              onSelectStrategy={(strategy, gaps) => {
+                setSelectedVariant(strategy)
+                if (gaps) {
+                  shellCustomGapsRef.current = gaps
+                  setShellCustomGaps(gaps)
+                }
+                setMobileTab("visual")
+                void runTrace(draftValues, seed, strategy, gaps)
+              }}
+            />
+            <ShellComplexityExplorer
+              initialSize={Math.max(8, draftValues.length || 16)}
+            />
+            <CrossAlgorithmComparison
+              key={draftValues.join(",")}
+              values={draftValues}
+              defaultLeftAlgorithm="shell-sort"
+              defaultRightAlgorithm="insertion-sort"
+            />
+            <ShellSortChallenge />
+          </div>
+        )}
+
+        {isCocktailSort && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <CrossAlgorithmComparison
+              key={draftValues.join(",")}
+              values={draftValues}
+              defaultLeftAlgorithm="cocktail-shaker-sort"
+              defaultRightAlgorithm="bubble-optimized"
+            />
+            <CocktailSortChallenge />
+          </div>
+        )}
+
+        {isCocktailSort && mobileTab === "sweeps" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <CocktailSortVisualization
+              state={currentState}
+              mode="sweeps-only"
+              onSeekStep={(step) => controller.seek(step)}
+            />
+          </div>
+        )}
+
+        {isCocktailSort && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <CocktailSortExplanation
+              onLoadScenario={(values) => {
+                setDraftValues(values)
+                setExternalDraftVersion((v) => v + 1)
+                setMobileTab("visual")
+                void runTrace(values, seed)
+              }}
+            />
+            <CocktailComplexityExplorer
+              initialSize={Math.max(2, draftValues.length || 16)}
+            />
+            <CrossAlgorithmComparison
+              key={draftValues.join(",")}
+              values={draftValues}
+              defaultLeftAlgorithm="cocktail-shaker-sort"
+              defaultRightAlgorithm="bubble-optimized"
+            />
+            <CocktailSortChallenge />
+          </div>
+        )}
+
+        {isCombSort && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <ShrinkFactorComparisonPanel
+              values={draftValues}
+              onSelectFactor={(factor, targetValues) => {
+                setSectionTab("visualization")
+                handleCombShrinkFactorChange(factor, targetValues)
+              }}
+            />
+            <CrossAlgorithmComparison
+              key={draftValues.join(",")}
+              values={draftValues}
+              defaultLeftAlgorithm="comb-sort"
+              defaultRightAlgorithm="cocktail-shaker-sort"
+            />
+            <CombSortChallenge />
+          </div>
+        )}
+
+        {isLinearSearch && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <DuplicateOccurrenceExplorer
+              onLoadScenario={(values, target, mode) => {
+                setSectionTab("visualization")
+                handleLoadLinearSearchScenario(values, target, mode)
+              }}
+            />
+            <LinearSearchChallenge />
+          </div>
+        )}
+
+        {isBinarySearch && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <SearchAlgorithmComparison
+              initialValues={draftValues}
+              initialTarget={draftTarget}
+            />
+            <LowerUpperBoundExplorer
+              onLoadScenario={(values, target, mode) => {
+                setSectionTab("visualization")
+                handleLoadBinarySearchScenario(values, target, mode, "iterative")
+              }}
+            />
+            <BinarySearchChallenge />
+          </div>
+        )}
+
+        {isJumpSearch && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <SearchAlgorithmComparison
+              initialValues={draftValues}
+              initialTarget={draftTarget}
+            />
+            <JumpSearchChallenge />
+          </div>
+        )}
+
+        {isCombSort && mobileTab === "gaps" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <CombSortVisualization
+              state={currentState}
+              mode="gaps-only"
+              onChangeShrinkFactor={(factor) => handleCombShrinkFactorChange(factor)}
+              onSeekStep={(step) => controller.seek(step)}
+            />
+          </div>
+        )}
+
+        {isCombSort && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <CombSortExplanation
+              onLoadScenario={(values, factor) => {
+                setMobileTab("visual")
+                handleCombShrinkFactorChange(
+                  factor ?? COMB_SORT_INPUT_LIMITS.defaultShrinkFactor,
+                  values,
+                )
+              }}
+            />
+            <ShrinkFactorComparisonPanel
+              values={draftValues}
+              onSelectFactor={(factor, targetValues) => {
+                setMobileTab("visual")
+                handleCombShrinkFactorChange(factor, targetValues)
+              }}
+            />
+            <CombComplexityExplorer
+              initialSize={Math.max(4, draftValues.length || 16)}
+            />
+            <CrossAlgorithmComparison
+              key={draftValues.join(",")}
+              values={draftValues}
+              defaultLeftAlgorithm="comb-sort"
+              defaultRightAlgorithm="cocktail-shaker-sort"
+            />
+            <CombSortChallenge />
+          </div>
+        )}
+
+        {isLinearSearch && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <LinearSearchExplanation
+              onLoadScenario={(values, target, mode) => {
+                setMobileTab("visual")
+                handleLoadLinearSearchScenario(values, target, mode)
+              }}
+            />
+            <DuplicateOccurrenceExplorer
+              onLoadScenario={(values, target, mode) => {
+                setMobileTab("visual")
+                handleLoadLinearSearchScenario(values, target, mode)
+              }}
+            />
+            <LinearSearchComplexityExplorer
+              initialSize={Math.max(1, draftValues.length || 10)}
+            />
+            <LinearSearchChallenge />
+          </div>
+        )}
+
+        {isBinarySearch && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <BinarySearchExplanation
+              onLoadScenario={(values, target, mode) => {
+                setMobileTab("visual")
+                handleLoadBinarySearchScenario(values, target, mode)
+              }}
+            />
+            <SearchAlgorithmComparison
+              initialValues={draftValues}
+              initialTarget={draftTarget}
+            />
+            <LowerUpperBoundExplorer
+              onLoadScenario={(values, target, mode) => {
+                setMobileTab("visual")
+                handleLoadBinarySearchScenario(values, target, mode, "iterative")
+              }}
+            />
+            <BinarySearchComplexityExplorer
+              initialSize={Math.max(4, draftValues.length || 10)}
+            />
+            <BinarySearchChallenge />
+          </div>
+        )}
+
+        {isJumpSearch && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <JumpSearchExplanation state={currentState} />
+            <SearchAlgorithmComparison
+              initialValues={draftValues}
+              initialTarget={draftTarget}
+            />
+            <JumpSearchComplexityExplorer />
+            <JumpSearchChallenge />
+          </div>
+        )}
+
+        {/* Mobile "Learn" tab renders explanation, complexity, comparison & challenge cleanly */}
+        {isBubbleSort && mobileTab === "learn" && (
+          <div
+            className="flex flex-col gap-4 md:hidden"
+          >
+            <BubbleSortExplanation
+              onLoadStabilityDemo={() => {
+                const demo = [...BUBBLE_SORT_STABILITY_INPUT]
+                setDraftValues(demo)
+                setExternalDraftVersion((v) => v + 1)
+                setMobileTab("visual")
+                void runTrace(demo, seed, selectedVariant)
+              }}
+              onLoadGuidedWalkthrough={() => {
+                const guided = [...BUBBLE_SORT_GUIDED_INPUT]
+                setDraftValues(guided)
+                setSelectedVariant("optimized")
+                setExternalDraftVersion((v) => v + 1)
+                setMobileTab("visual")
+                void runTrace(guided, seed, "optimized")
+              }}
+            />
+            <BubbleSortComplexityExplorer
+              initialSize={Math.max(2, draftValues.length || 16)}
+            />
+            <BubbleSortVariantComparison values={draftValues} />
+            <BubbleSortChallenge />
+          </div>
+        )}
+
+        {isSelectionSort && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <SelectionSortExplanation
+              onLoadInstabilityDemo={() => {
+                const demo = [...SELECTION_SORT_INSTABILITY_INPUT]
+                setDraftValues(demo)
+                setExternalDraftVersion((v) => v + 1)
+                setMobileTab("visual")
+                void runTrace(demo, seed)
+              }}
+              onLoadGuidedWalkthrough={() => {
+                const guided = [...SELECTION_SORT_GUIDED_INPUT]
+                setDraftValues(guided)
+                setExternalDraftVersion((v) => v + 1)
+                setMobileTab("visual")
+                void runTrace(guided, seed)
+              }}
+            />
+            <SelectionSortComplexityExplorer
+              initialSize={Math.max(2, draftValues.length || 16)}
+            />
+            <CrossAlgorithmComparison
+              key={draftValues.join(",")}
+              values={draftValues}
+            />
+            <SelectionSortChallenge />
+          </div>
+        )}
+
+        {isInsertionSort && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <InsertionSortExplanation
+              onLoadGuidedWalkthrough={() => {
+                const guided = [...INSERTION_SORT_GUIDED_INPUT]
+                setDraftValues(guided)
+                setExternalDraftVersion((v) => v + 1)
+                setMobileTab("visual")
+                void runTrace(guided, seed)
+              }}
+              onLoadNearlySortedDemo={() => {
+                const demo = [...INSERTION_SORT_NEARLY_SORTED_DEMO]
+                setDraftValues(demo)
+                setExternalDraftVersion((v) => v + 1)
+                setMobileTab("visual")
+                void runTrace(demo, seed)
+              }}
+              onLoadStabilityDemo={() => {
+                const demo = [...INSERTION_SORT_STABILITY_DEMO]
+                setDraftValues(demo)
+                setExternalDraftVersion((v) => v + 1)
+                setMobileTab("visual")
+                void runTrace(demo, seed)
+              }}
+            />
+            <InsertionSortComplexityExplorer
+              initialSize={Math.max(2, draftValues.length || 16)}
+              workspaceValues={draftValues}
+            />
+            <CrossAlgorithmComparison
+              key={draftValues.join(",")}
+              values={draftValues}
+              defaultLeftAlgorithm="insertion-sort"
+              defaultRightAlgorithm="selection-sort"
+            />
+            <InsertionSortChallenge />
+          </div>
+        )}
+
+        {isMergeSort && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <MergeSortExplanation
+              onLoadGuidedWalkthrough={() => {
+                const guided = [...MERGE_SORT_GUIDED_INPUT]
+                setDraftValues(guided)
+                setExternalDraftVersion((v) => v + 1)
+                setMobileTab("visual")
+                void runTrace(guided, seed)
+              }}
+              onLoadUnevenSplitDemo={() => {
+                const demo = [...MERGE_SORT_UNEVEN_INPUT]
+                setDraftValues(demo)
+                setExternalDraftVersion((v) => v + 1)
+                setMobileTab("visual")
+                void runTrace(demo, seed)
+              }}
+              onLoadStabilityDemo={() => {
+                const demo = [...MERGE_SORT_STABILITY_INPUT]
+                setDraftValues(demo)
+                setExternalDraftVersion((v) => v + 1)
+                setMobileTab("visual")
+                void runTrace(demo, seed)
+              }}
+            />
+            <MergeSortRecurrenceExplorer
+              initialSize={Math.max(2, draftValues.length || 16)}
+            />
+            <CrossAlgorithmComparison
+              key={draftValues.join(",")}
+              values={draftValues}
+              defaultLeftAlgorithm="merge-sort"
+              defaultRightAlgorithm="insertion-sort"
+            />
+            <MergeSortChallenge />
+          </div>
+        )}
+
+        {isQuickSort && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <QuickSortExplanation
+              onLoadGuidedWalkthrough={() => {
+                const guided = [...QUICK_SORT_GUIDED_INPUT]
+                setDraftValues(guided)
+                setSelectedVariant("last")
+                setExternalDraftVersion((v) => v + 1)
+                setMobileTab("visual")
+                void runTrace(guided, seed, "last")
+              }}
+              onLoadMedianOfThreeDemo={() => {
+                const guided = [...QUICK_SORT_GUIDED_INPUT]
+                setDraftValues(guided)
+                setSelectedVariant("median-of-three")
+                setExternalDraftVersion((v) => v + 1)
+                setMobileTab("visual")
+                void runTrace(guided, seed, "median-of-three")
+              }}
+              onLoadAllEqualDemo={() => {
+                const demo = [...QUICK_SORT_DUPLICATE_INPUT]
+                setDraftValues(demo)
+                setSelectedVariant("last")
+                setExternalDraftVersion((v) => v + 1)
+                setMobileTab("visual")
+                void runTrace(demo, seed, "last")
+              }}
+              onLoadStabilityDemo={() => {
+                const demo = [...QUICK_SORT_STABILITY_INPUT]
+                setDraftValues(demo)
+                setSelectedVariant("last")
+                setExternalDraftVersion((v) => v + 1)
+                setMobileTab("visual")
+                void runTrace(demo, seed, "last")
+              }}
+              onLoadWorstCaseDemo={() => {
+                const demo = [1, 2, 3, 4, 5, 6, 7, 8]
+                setDraftValues(demo)
+                setSelectedVariant("last")
+                setExternalDraftVersion((v) => v + 1)
+                setMobileTab("visual")
+                void runTrace(demo, seed, "last")
+              }}
+            />
+            <QuickSortComplexityExplorer
+              initialSize={Math.max(4, draftValues.length || 16)}
+            />
+            <CrossAlgorithmComparison
+              key={draftValues.join(",")}
+              values={draftValues}
+              defaultLeftAlgorithm="quick-last"
+              defaultRightAlgorithm="merge-sort"
+            />
+            <QuickSortChallenge />
+          </div>
+        )}
+
+        {/* Visualization Workbench (always mounted on desktop visualization tab & mobile visual/code/inspect tabs) */}
+        <div
+          className={
+            hasRichWorkspace && sectionTab !== "visualization"
+              ? "md:hidden"
+              : "block"
+          }
+        >
+          <div className="rabit-algo-shell">
+            {/* Desktop inline input configuration */}
+            <div className="hidden md:block">
+              <InputConfigPanel
+                key={`${definition.id}:${externalDraftVersion}`}
+                values={draftValues}
+                defaultValues={defaultValues}
+                seed={seed}
+                variants={definition.variants}
+                selectedVariant={selectedVariant}
+                variantLabel={
+                  isJumpSearch
+                    ? "Jump strategy"
+                    : isLinearSearch || isBinarySearch
+                      ? "Search mode"
+                      : "Algorithm variant"
+                }
+                targetValue={
+                  isLinearSearch || isBinarySearch || isJumpSearch
+                    ? draftTarget
+                    : undefined
+                }
+                defaultTargetValue={
+                  isJumpSearch
+                    ? JUMP_SEARCH_CLASSIC_TARGET
+                    : isBinarySearch
+                      ? BINARY_SEARCH_CLASSIC_TARGET
+                      : isLinearSearch
+                        ? LINEAR_SEARCH_CLASSIC_TARGET
+                        : undefined
+                }
+                requireSorted={isBinarySearch || isJumpSearch}
+                linearSearchHref={
+                  isBinarySearch || isJumpSearch
+                    ? "/algorithms/searching/linear-search"
+                    : undefined
+                }
+                jumpStrategy={
+                  isJumpSearch
+                    ? normalizeJumpStrategy(selectedVariant)
+                    : undefined
+                }
+                jumpSizeValue={isJumpSearch ? jumpCustomSize : undefined}
+                implementation={
+                  isBinarySearch ? binaryImplementation : undefined
+                }
+                implementationOptions={
+                  isBinarySearch
+                    ? BINARY_SEARCH_IMPLEMENTATIONS.map((item) => ({
+                        value: item.id,
+                        label: item.label,
+                      }))
+                    : undefined
+                }
+                secondaryActions={
+                  isBinarySearch
+                    ? [
+                        {
+                          id: "sort-asc",
+                          label: "Sort input ascending",
+                          onSelect: () => {
+                            const sorted = [...draftValues].sort((a, b) => a - b)
+                            handleLoadBinarySearchScenario(
+                              sorted,
+                              draftTargetRef.current,
+                            )
+                          },
+                        },
+                        {
+                          id: "load-dup",
+                          label: "Load duplicate fixture",
+                          onSelect: () =>
+                            handleLoadBinarySearchScenario(
+                              [...BINARY_SEARCH_DUPLICATE_VALUES],
+                              BINARY_SEARCH_DUPLICATE_TARGET,
+                              "first",
+                              "iterative",
+                            ),
+                        },
+                        {
+                          id: "toggle-impl",
+                          label:
+                            binaryImplementation === "recursive"
+                              ? "Use Iterative loop"
+                              : "Use Recursive call stack",
+                          onSelect: () =>
+                            handleLoadBinarySearchScenario(
+                              draftValues,
+                              draftTargetRef.current,
+                              "standard",
+                              binaryImplementation === "recursive"
+                                ? "iterative"
+                                : "recursive",
+                            ),
+                        },
+                      ]
+                    : isJumpSearch
+                      ? [
+                          {
+                            id: "sort-asc",
+                            label: "Sort input ascending",
+                            onSelect: () => {
+                              const sorted = [...draftValues].sort((a, b) => a - b)
+                              handleLoadJumpSearchScenario(
+                                sorted,
+                                draftTargetRef.current,
+                              )
+                            },
+                          },
+                          {
+                            id: "load-dup",
+                            label: "Load duplicate fixture",
+                            onSelect: () =>
+                              handleLoadJumpSearchScenario(
+                                [1, 2, 4, 4, 4, 4, 7, 9],
+                                4,
+                                "custom",
+                                3,
+                              ),
+                          },
+                          {
+                            id: "load-partial",
+                            label: "Load partial final block",
+                            onSelect: () =>
+                              handleLoadJumpSearchScenario(
+                                [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+                                10,
+                                "custom",
+                                3,
+                              ),
+                          },
+                        ]
+                      : undefined
+                }
+                supportedPresets={definition.supportedPresets ?? []}
+                minLength={minLength}
+                maxLength={maxLength}
+                minValue={
+                  isRadixSort
+                    ? 0
+                    : isBucketSort
+                      ? BUCKET_MIN_VALUE
+                      : isShellSort
+                        ? SHELL_SORT_INPUT_LIMITS.minValue
+                        : isCocktailSort
+                          ? COCKTAIL_SORT_INPUT_LIMITS.minValue
+                          : isCombSort
+                            ? COMB_SORT_INPUT_LIMITS.minValue
+                            : isLinearSearch
+                              ? LINEAR_SEARCH_INPUT_LIMITS.minValue
+                              : isBinarySearch
+                                ? BINARY_SEARCH_INPUT_LIMITS.minValue
+                                : isJumpSearch
+                                  ? JUMP_SEARCH_INPUT_LIMITS.minValue
+                                  : isCountingSort
+                                    ? -1_000_000
+                                    : -999
+                }
+                maxValue={
+                  isRadixSort
+                    ? RADIX_MAX_SAFE_VALUE
+                    : isBucketSort
+                      ? BUCKET_MAX_VALUE
+                      : isShellSort
+                        ? SHELL_SORT_INPUT_LIMITS.maxValue
+                        : isCocktailSort
+                          ? COCKTAIL_SORT_INPUT_LIMITS.maxValue
+                          : isCombSort
+                            ? COMB_SORT_INPUT_LIMITS.maxValue
+                            : isLinearSearch
+                              ? LINEAR_SEARCH_INPUT_LIMITS.maxValue
+                              : isBinarySearch
+                                ? BINARY_SEARCH_INPUT_LIMITS.maxValue
+                                : isJumpSearch
+                                  ? JUMP_SEARCH_INPUT_LIMITS.maxValue
+                                  : isCountingSort
+                                    ? 1_000_000
+                                    : 999
+                }
+                maxRange={isCountingSort ? DEFAULT_COUNTING_MAX_RANGE : undefined}
+                integerOnly={
+                  isBubbleSort ||
+                  isSelectionSort ||
+                  isInsertionSort ||
+                  isMergeSort ||
+                  isQuickSort ||
+                  isHeapSort ||
+                  isCountingSort ||
+                  isRadixSort ||
+                  isBucketSort ||
+                  isShellSort ||
+                  isCocktailSort ||
+                  isCombSort ||
+                  isLinearSearch ||
+                  isBinarySearch ||
+                  isJumpSearch
+                }
+                generating={isGenerating}
+                onChangeVariant={handleVariantChange}
+                onChangeImplementation={
+                  isBinarySearch ? handleBinaryImplChange : undefined
+                }
+                onChangeJumpSize={
+                  isJumpSearch
+                    ? (nextStep) => {
+                        jumpCustomSizeRef.current = nextStep
+                        setJumpCustomSize(nextStep)
+                      }
+                    : undefined
+                }
+                onSortInput={
+                  isBinarySearch
+                    ? (sorted) =>
+                        handleLoadBinarySearchScenario(
+                          sorted,
+                          draftTargetRef.current,
+                        )
+                    : isJumpSearch
+                      ? (sorted) =>
+                          handleLoadJumpSearchScenario(
+                            sorted,
+                            draftTargetRef.current,
+                          )
+                      : undefined
+                }
+                onDraftChange={handleDraftChange}
+                onTargetDraftChange={
+                  isLinearSearch || isBinarySearch || isJumpSearch
+                    ? handleTargetDraftChange
+                    : undefined
+                }
+                onPresetGenerated={
+                  isLinearSearch || isBinarySearch || isJumpSearch
+                    ? handlePresetGenerated
+                    : undefined
+                }
+                onGenerateTrace={(vals, nextSeed, nextTarget, nextJumpSize) =>
+                  void runTrace(
+                    vals,
+                    nextSeed,
+                    selectedVariant,
+                    undefined,
+                    undefined,
+                    nextTarget,
+                    undefined,
+                    nextJumpSize,
+                  )
+                }
+                onCancelGeneration={() => {
+                  workerClient.cancelActive("Cancelled by user.")
+                  controller.clearTrace("cancelled")
+                  setGeneratingCount(null)
+                }}
+              />
+            </div>
+
+            <Drawer
+              title="Configure algorithm input"
+              description="Edit values or generate a reproducible dataset."
+              className="rabit-algo-input-drawer"
+              open={mobileInputSheetOpen}
+              onOpenChange={setMobileInputSheetOpen}
+            >
+              <InputConfigPanel
+                key={`mobile:${definition.id}:${externalDraftVersion}`}
+                embedded
+                values={draftValues}
+                defaultValues={defaultValues}
+                seed={seed}
+                variants={definition.variants}
+                selectedVariant={selectedVariant}
+                variantLabel={
+                  isJumpSearch
+                    ? "Jump strategy"
+                    : isLinearSearch || isBinarySearch
+                      ? "Search mode"
+                      : "Algorithm variant"
+                }
+                targetValue={
+                  isLinearSearch || isBinarySearch || isJumpSearch
+                    ? draftTarget
+                    : undefined
+                }
+                defaultTargetValue={
+                  isJumpSearch
+                    ? JUMP_SEARCH_CLASSIC_TARGET
+                    : isBinarySearch
+                      ? BINARY_SEARCH_CLASSIC_TARGET
+                      : isLinearSearch
+                        ? LINEAR_SEARCH_CLASSIC_TARGET
+                        : undefined
+                }
+                requireSorted={isBinarySearch || isJumpSearch}
+                linearSearchHref={
+                  isBinarySearch || isJumpSearch
+                    ? "/algorithms/searching/linear-search"
+                    : undefined
+                }
+                jumpStrategy={
+                  isJumpSearch
+                    ? normalizeJumpStrategy(selectedVariant)
+                    : undefined
+                }
+                jumpSizeValue={isJumpSearch ? jumpCustomSize : undefined}
+                implementation={
+                  isBinarySearch ? binaryImplementation : undefined
+                }
+                implementationOptions={
+                  isBinarySearch
+                    ? BINARY_SEARCH_IMPLEMENTATIONS.map((item) => ({
+                        value: item.id,
+                        label: item.label,
+                      }))
+                    : undefined
+                }
+                supportedPresets={definition.supportedPresets ?? []}
+                minLength={minLength}
+                maxLength={maxLength}
+                minValue={
+                  isRadixSort
+                    ? 0
+                    : isBucketSort
+                      ? BUCKET_MIN_VALUE
+                      : isShellSort
+                        ? SHELL_SORT_INPUT_LIMITS.minValue
+                        : isCocktailSort
+                          ? COCKTAIL_SORT_INPUT_LIMITS.minValue
+                          : isCombSort
+                            ? COMB_SORT_INPUT_LIMITS.minValue
+                            : isLinearSearch
+                              ? LINEAR_SEARCH_INPUT_LIMITS.minValue
+                              : isBinarySearch
+                                ? BINARY_SEARCH_INPUT_LIMITS.minValue
+                                : isJumpSearch
+                                  ? JUMP_SEARCH_INPUT_LIMITS.minValue
+                                  : isCountingSort
+                                    ? -1_000_000
+                                    : -999
+                }
+                maxValue={
+                  isRadixSort
+                    ? RADIX_MAX_SAFE_VALUE
+                    : isBucketSort
+                      ? BUCKET_MAX_VALUE
+                      : isShellSort
+                        ? SHELL_SORT_INPUT_LIMITS.maxValue
+                        : isCocktailSort
+                          ? COCKTAIL_SORT_INPUT_LIMITS.maxValue
+                          : isCombSort
+                            ? COMB_SORT_INPUT_LIMITS.maxValue
+                            : isLinearSearch
+                              ? LINEAR_SEARCH_INPUT_LIMITS.maxValue
+                              : isBinarySearch
+                                ? BINARY_SEARCH_INPUT_LIMITS.maxValue
+                                : isJumpSearch
+                                  ? JUMP_SEARCH_INPUT_LIMITS.maxValue
+                                  : isCountingSort
+                                    ? 1_000_000
+                                    : 999
+                }
+                maxRange={isCountingSort ? DEFAULT_COUNTING_MAX_RANGE : undefined}
+                integerOnly={
+                  isBubbleSort ||
+                  isSelectionSort ||
+                  isInsertionSort ||
+                  isMergeSort ||
+                  isQuickSort ||
+                  isHeapSort ||
+                  isCountingSort ||
+                  isRadixSort ||
+                  isBucketSort ||
+                  isShellSort ||
+                  isCocktailSort ||
+                  isCombSort ||
+                  isLinearSearch ||
+                  isBinarySearch ||
+                  isJumpSearch
+                }
+                generating={isGenerating}
+                onChangeVariant={handleVariantChange}
+                onChangeImplementation={
+                  isBinarySearch ? handleBinaryImplChange : undefined
+                }
+                onChangeJumpSize={
+                  isJumpSearch
+                    ? (nextStep) => {
+                        jumpCustomSizeRef.current = nextStep
+                        setJumpCustomSize(nextStep)
+                      }
+                    : undefined
+                }
+                onSortInput={
+                  isBinarySearch
+                    ? (sorted) =>
+                        handleLoadBinarySearchScenario(
+                          sorted,
+                          draftTargetRef.current,
+                        )
+                    : isJumpSearch
+                      ? (sorted) =>
+                          handleLoadJumpSearchScenario(
+                            sorted,
+                            draftTargetRef.current,
+                          )
+                      : undefined
+                }
+                onDraftChange={handleDraftChange}
+                onTargetDraftChange={
+                  isLinearSearch || isBinarySearch || isJumpSearch
+                    ? handleTargetDraftChange
+                    : undefined
+                }
+                onPresetGenerated={
+                  isLinearSearch || isBinarySearch || isJumpSearch
+                    ? handlePresetGenerated
+                    : undefined
+                }
+                onGenerateTrace={(vals, nextSeed, nextTarget, nextJumpSize) => {
+                  setMobileInputSheetOpen(false)
+                  void runTrace(
+                    vals,
+                    nextSeed,
+                    selectedVariant,
+                    undefined,
+                    undefined,
+                    nextTarget,
+                    undefined,
+                    nextJumpSize,
+                  )
+                }}
+                onCancelGeneration={() => {
+                  workerClient.cancelActive("Cancelled by user.")
+                  controller.clearTrace("cancelled")
+                  setGeneratingCount(null)
+                }}
+              />
+            </Drawer>
+
+            {errorMessage && (
+              <ErrorState
+                error="500"
+                title="Execution error"
+                description={errorMessage}
+                action={{
+                  label: "Retry trace",
+                  onClick: () =>
+                    void runTrace(draftValues, seed, selectedVariant),
+                }}
+              />
+            )}
+
+            {isGenerating && (
+              <LoadingState
+                title="Generating deterministic execution trace…"
+                description={
+                  generatingCount && generatingCount > 0
+                    ? `${generatingCount.toLocaleString()} execution events processed`
+                    : "Running validated TypeScript execution in isolated worker"
+                }
+              />
+            )}
+
+            {/* Main workspace split grid */}
+            <div
+              className="rabit-algo-workspace-grid"
+              data-view-mode={viewMode}
+            >
+              {/* Visualization Column */}
+              <div
+                className={
+                  mobileTab === "visual" ? "block" : "hidden md:block"
+                }
+              >
+                <VisualizationCanvas
+                  title={definition.name}
+                  rendererLabel={rendererMeta.label}
+                  supportsPanZoom={rendererMeta.supportsPanZoom}
+                  activeEvent={snapshot.activeEvent}
+                  stepLabel={stepLabel}
+                  speed={snapshot.speed}
+                  reducedMotion={reducedMotion}
+                  viewport={viewport}
+                  onChangeViewport={setViewport}
+                  onToggleFullscreen={() =>
+                    setViewport((v) => ({ ...v, fullscreen: !v.fullscreen }))
+                  }
+                  textualSummary={textualSummary}
+                  fullscreenControls={
+                    <>
+                      <div className="rabit-playback-transport">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={snapshot.totalSteps === 0}
+                          onClick={() => controller.restart()}
+                          aria-label="Restart fullscreen execution"
+                        >
+                          <Icon name="refresh" size={16} />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={
+                            snapshot.totalSteps === 0 ||
+                            snapshot.currentStep < 0
+                          }
+                          onClick={() => controller.stepBackward()}
+                          aria-label="Previous step fullscreen"
+                        >
+                          <Icon name="arrow-left" size={16} />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          className="rabit-algo-play-btn"
+                          disabled={snapshot.totalSteps === 0}
+                          leading={
+                            <Icon
+                              name={
+                                snapshot.status === "playing" ? "pause" : "play"
+                              }
+                              size={16}
+                            />
+                          }
+                          onClick={() => controller.togglePlayPause()}
+                        >
+                          {snapshot.status === "playing" ? "Pause" : "Play"}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={
+                            snapshot.totalSteps === 0 ||
+                            snapshot.currentStep >= snapshot.totalSteps - 1
+                          }
+                          onClick={() => controller.stepForward()}
+                          aria-label="Next step fullscreen"
+                        >
+                          <Icon name="arrow" size={16} />
+                        </Button>
+                      </div>
+                      <Slider
+                        label="Fullscreen execution timeline"
+                        min={-1}
+                        max={Math.max(0, snapshot.totalSteps - 1)}
+                        step={1}
+                        value={[snapshot.totalSteps > 0 ? snapshot.currentStep : -1]}
+                        disabled={snapshot.totalSteps === 0}
+                        onValueChange={(next) => {
+                          if (next[0] !== undefined) controller.seek(next[0])
+                        }}
+                        className="rabit-timeline-slider"
+                        style={{ flex: "1 1 180px", width: "auto" }}
+                      />
+                    </>
+                  }
+                >
+                  <RendererHost
+                    rendererId={activeRenderer}
+                    state={currentState}
+                    selectedVariant={selectedVariant}
+                    customGaps={shellCustomGaps}
+                    onSeekStep={(step) => controller.seek(step)}
+                    onSelectShellStrategy={
+                      isShellSort ? handleShellStrategyChange : undefined
+                    }
+                    onApplyCustomGaps={
+                      isShellSort ? handleApplyShellCustomGaps : undefined
+                    }
+                    onChangeCombShrinkFactor={
+                      isCombSort ? (factor) => handleCombShrinkFactorChange(factor) : undefined
+                    }
+                    onSelectVariant={
+                      isRadixSort || isBucketSort ? handleVariantChange : undefined
+                    }
+                    onLoadDataset={
+                      isRadixSort || isBucketSort
+                        ? (_presetId: InputPresetId, values: number[], variantId?: string) => {
+                            const nextVar = variantId ?? selectedVariant
+                            setDraftValues(values)
+                            if (variantId) setSelectedVariant(variantId)
+                            setExternalDraftVersion((v) => v + 1)
+                            void runTrace(values, seed, nextVar)
+                          }
+                        : undefined
+                    }
+                  />
+                </VisualizationCanvas>
+              </div>
+
+              {/* Code + Inspector Column */}
+              {viewMode !== "visualization" && (
+                <div className="rabit-algo-side-col">
+                  {viewMode !== "inspector" && (
+                    <div
+                      className={
+                        mobileTab === "code" ? "block" : "hidden md:block"
+                      }
+                    >
+                      <SourceCodePanel
+                        definitions={resolvedSourceDefs}
+                        selectedLanguage={selectedLanguage}
+                        activeLocationKey={currentState.lastLocationKey}
+                        onChangeLanguage={setSelectedLanguage}
+                      />
+                    </div>
+                  )}
+
+                  {viewMode !== "code" && (
+                    <div
+                      className={
+                        mobileTab === "inspect" ? "block" : "hidden md:block"
+                      }
+                    >
+                      <ExecutionInspector
+                        state={currentState}
+                        events={snapshot.trace?.events ?? []}
+                        currentStep={snapshot.currentStep}
+                        capabilities={definition.capabilities}
+                        complexity={definition.complexity}
+                        onSeekStep={(step) => controller.seek(step)}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Pass / candidate indicator & completion summary */}
+            {isBubbleSort && (
+              <PassIndicator
+                state={currentState}
+                initialValues={draftValues}
+              />
+            )}
+            {isSelectionSort && (
+              <MinimumCandidatePanel
+                state={currentState}
+                onSeekStep={(step) => controller.seek(step)}
+              />
+            )}
+            {isInsertionSort && (
+              <InsertionProgressPanel
+                state={currentState}
+                initialValues={draftValues}
+                onSeekStep={(step) => controller.seek(step)}
+              />
+            )}
+            {isMergeSort && (
+              <MergeStatusPanel
+                state={currentState}
+                initialValues={draftValues}
+              />
+            )}
+            {isQuickSort && (
+              <QuickSortStatusPanel
+                state={currentState}
+                initialValues={draftValues}
+              />
+            )}
+            {isHeapSort && (
+              <>
+                <HeapStatusPanel state={currentState} />
+                <HeapPropertyInspector state={currentState} />
+              </>
+            )}
+            {isCountingSort && <CountingStatusPanel state={currentState} />}
+            {isRadixSort && <RadixStatusPanel state={currentState} />}
+            {isBucketSort && <BucketStatusPanel state={currentState} />}
+            {isShellSort && <ShellStatusPanel state={currentState} />}
+            {isCocktailSort && <CocktailStatusPanel state={currentState} />}
+            {isCombSort && <CombStatusPanel state={currentState} />}
+            {isLinearSearch && <LinearSearchStatusPanel state={currentState} />}
+            {isBinarySearch && <BinarySearchStatusPanel state={currentState} />}
+            {isJumpSearch && <JumpSearchStatusPanel state={currentState} />}
+
+            {/* Universal Playback & Timeline Scrubber */}
+            <PlaybackControls
+              status={snapshot.status}
+              currentStep={snapshot.currentStep}
+              totalSteps={snapshot.totalSteps}
+              speed={snapshot.speed}
+              pauseAtCheckpoints={snapshot.pauseAtCheckpoints}
+              supportsReverse={definition.capabilities.supportsReversePlayback}
+              checkpoints={snapshot.trace?.checkpoints ?? []}
+              events={snapshot.trace?.events ?? []}
+              onPlayPause={() => controller.togglePlayPause()}
+              onRestart={() => controller.restart()}
+              onStepBackward={() => controller.stepBackward()}
+              onStepForward={() => controller.stepForward()}
+              onJumpToStart={() => controller.jumpToStart()}
+              onJumpToEnd={() => controller.jumpToEnd()}
+              onJumpCheckpoint={(dir) => {
+                controller.jumpToCheckpoint(dir)
+              }}
+              onSeek={(step) => controller.seek(step)}
+              onChangeSpeed={(nextSpeed) => setSpeed(nextSpeed)}
+              onTogglePauseAtCheckpoints={(enabled) =>
+                setPauseAtCheckpoints(enabled)
+              }
+            />
+
+            {/* Shared Metric Cards */}
+            <MetricsCards
+              metricKeys={definition.metricKeys}
+              metrics={currentState.metrics}
+            />
+          </div>
+        </div>
+      </div>
+    </AlgorithmShell>
+  )
+}

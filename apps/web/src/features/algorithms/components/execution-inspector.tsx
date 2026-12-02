@@ -1,0 +1,330 @@
+"use client"
+
+import type {
+  AlgorithmCapabilities,
+  ComplexityDefinition,
+  ExecutionEvent,
+  UniversalVisualizationState,
+} from "@rabit/algorithm-engine"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@rabit/ui"
+
+const HISTORY_WINDOW_SIZE = 80
+
+export function ExecutionInspector({
+  state,
+  events,
+  currentStep,
+  capabilities,
+  complexity,
+  onSeekStep,
+}: {
+  state: UniversalVisualizationState | null
+  events: readonly ExecutionEvent[]
+  currentStep: number
+  capabilities: AlgorithmCapabilities
+  complexity: ComplexityDefinition
+  onSeekStep: (step: number) => void
+}) {
+  const variables = state ? Object.values(state.variables) : []
+  const pointers = state ? Object.values(state.pointers) : []
+  const callStack = state?.callStack ?? []
+  const memoryBlocks = state?.memoryBlocks ?? []
+
+  // Windowed history slice so 100k events never mount thousands of DOM nodes simultaneously
+  const totalEvents = events.length
+  const windowStart = Math.max(
+    0,
+    Math.min(
+      Math.max(0, totalEvents - HISTORY_WINDOW_SIZE),
+      Math.max(0, currentStep - Math.floor(HISTORY_WINDOW_SIZE / 2)),
+    ),
+  )
+  const visibleEvents = events.slice(
+    windowStart,
+    windowStart + HISTORY_WINDOW_SIZE,
+  )
+
+  return (
+    <div className="rabit-algo-frame">
+      <div className="rabit-algo-surface">
+        <Tabs defaultValue="variables">
+          <TabsList>
+            <TabsTrigger value="variables">Variables</TabsTrigger>
+            <TabsTrigger value="history">
+              History ({totalEvents})
+            </TabsTrigger>
+            {(capabilities.supportsCallStack ||
+              capabilities.supportsMemoryInspection) && (
+              <TabsTrigger value="runtime">Stack & Memory</TabsTrigger>
+            )}
+            <TabsTrigger value="complexity">Complexity</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="variables" style={{ paddingTop: "0.75rem" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+              <div>
+                <span className="rabit-algo-kicker">Current operation</span>
+                <p
+                  style={{
+                    margin: "0.2rem 0 0",
+                    fontSize: "0.85rem",
+                    color: "var(--foreground)",
+                  }}
+                >
+                  {state?.lastExplanation ?? "Run or step through execution."}
+                </p>
+              </div>
+
+              {(pointers.length > 0 || state?.heldKey || state?.holeIndex !== null) && (
+                <div>
+                  <span className="rabit-algo-kicker">Pointers &amp; conceptual state</span>
+                  <div className="rabit-algo-row" style={{ marginTop: "0.35rem", flexWrap: "wrap" }}>
+                    {pointers.map((ptr) => (
+                      <span
+                        key={ptr.name}
+                        className="rabit-cell-pointer-chip"
+                      >
+                        {ptr.name} = [{ptr.index}]
+                      </span>
+                    ))}
+                    {state?.heldKey && (
+                      <span
+                        className="rabit-cell-pointer-chip"
+                        style={{ borderColor: "var(--viz-state-key, var(--border-strong))" }}
+                      >
+                        held key = {state.heldKey.value} (#{state.heldKey.initialIndex})
+                      </span>
+                    )}
+                    {state?.holeIndex !== null && state?.holeIndex !== undefined && (
+                      <span className="rabit-cell-pointer-chip">
+                        conceptual hole = [{state.holeIndex}]
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <span className="rabit-algo-kicker">Variable inspector</span>
+                {variables.length === 0 ? (
+                  <p
+                    style={{
+                      margin: "0.35rem 0 0",
+                      fontSize: "0.8125rem",
+                      color: "var(--text-secondary)",
+                    }}
+                  >
+                    No active local variables at step {Math.max(0, currentStep + 1)}.
+                  </p>
+                ) : (
+                  <div
+                    className="rabit-var-grid"
+                    style={{ marginTop: "0.35rem" }}
+                  >
+                    {variables.map((variable) => {
+                      const updatedThisStep =
+                        variable.changedAtStep === currentStep
+                      return (
+                        <div
+                          key={variable.name}
+                          className="rabit-var-chip"
+                          data-updated={updatedThisStep ? "true" : undefined}
+                        >
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "space-between",
+                              gap: "0.45rem",
+                              fontSize: "0.72rem",
+                              color: "var(--text-secondary)",
+                            }}
+                          >
+                            <strong
+                              style={{
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap",
+                              }}
+                              title={variable.name}
+                            >
+                              {variable.name}
+                            </strong>
+                            <span style={{ flexShrink: 0 }}>{variable.valueType}</span>
+                          </div>
+                          <span
+                            style={{
+                              fontSize: "0.95rem",
+                              fontWeight: 650,
+                              fontVariantNumeric: "tabular-nums",
+                              fontFamily: "var(--studio-font-code, monospace)",
+                            }}
+                          >
+                            {Array.isArray(variable.value)
+                              ? `[${variable.value.join(", ")}]`
+                              : String(variable.value)}
+                          </span>
+                          {variable.previousValue !== undefined &&
+                            updatedThisStep && (
+                              <span
+                                style={{
+                                  fontSize: "0.68rem",
+                                  color: "var(--text-secondary)",
+                                }}
+                              >
+                                prev: {String(variable.previousValue)}
+                              </span>
+                            )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="history" style={{ paddingTop: "0.75rem" }}>
+            {totalEvents === 0 ? (
+              <p style={{ margin: 0, fontSize: "0.82rem", color: "var(--text-secondary)" }}>
+                Generate a trace to inspect step history.
+              </p>
+            ) : (
+              <>
+                {totalEvents > HISTORY_WINDOW_SIZE && (
+                  <p
+                    style={{
+                      margin: "0 0 0.45rem",
+                      fontSize: "0.75rem",
+                      color: "var(--text-secondary)",
+                    }}
+                  >
+                    Showing windowed steps {windowStart + 1}–
+                    {Math.min(totalEvents, windowStart + HISTORY_WINDOW_SIZE)} of{" "}
+                    {totalEvents.toLocaleString()}.
+                  </p>
+                )}
+                <div className="rabit-history-viewport" role="list">
+                  {visibleEvents.map((evt) => (
+                    <button
+                      key={evt.id}
+                      type="button"
+                      className="rabit-history-row"
+                      data-current={evt.stepIndex === currentStep ? "true" : undefined}
+                      onClick={() => onSeekStep(evt.stepIndex)}
+                    >
+                      <span
+                        style={{
+                          fontVariantNumeric: "tabular-nums",
+                          minWidth: "46px",
+                          color: "var(--text-secondary)",
+                        }}
+                      >
+                        #{evt.stepIndex + 1}
+                      </span>
+                      <span style={{ flex: 1 }}>{evt.explanation.summary}</span>
+                      <span
+                        style={{
+                          fontSize: "0.7rem",
+                          color: "var(--text-secondary)",
+                          fontFamily: "var(--studio-font-code, monospace)",
+                        }}
+                      >
+                        {evt.type}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </TabsContent>
+
+          {(capabilities.supportsCallStack ||
+            capabilities.supportsMemoryInspection) && (
+            <TabsContent value="runtime" style={{ paddingTop: "0.75rem" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+                {capabilities.supportsCallStack && (
+                  <div>
+                    <span className="rabit-algo-kicker">Call stack</span>
+                    {callStack.length === 0 ? (
+                      <p style={{ margin: "0.25rem 0 0", fontSize: "0.8rem", color: "var(--text-secondary)" }}>
+                        Stack empty.
+                      </p>
+                    ) : (
+                      <div className="rabit-var-grid" style={{ marginTop: "0.35rem" }}>
+                        {callStack.map((frame) => (
+                          <div key={frame.frameId} className="rabit-var-chip">
+                            <strong>
+                              {frame.functionName}() · depth {frame.depth}
+                            </strong>
+                            <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
+                              {JSON.stringify(frame.args)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {capabilities.supportsMemoryInspection && (
+                  <div>
+                    <span className="rabit-algo-kicker">
+                      Conceptual auxiliary storage
+                    </span>
+                    {memoryBlocks.length === 0 ? (
+                      <p style={{ margin: "0.25rem 0 0", fontSize: "0.8rem", color: "var(--text-secondary)" }}>
+                        No active logical allocations.
+                      </p>
+                    ) : (
+                      <div className="rabit-var-grid" style={{ marginTop: "0.35rem" }}>
+                        {memoryBlocks.map((block) => (
+                          <div key={block.blockId} className="rabit-var-chip">
+                            <strong>{block.label}</strong>
+                            <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
+                              {block.units} unit(s) · {block.category}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </TabsContent>
+          )}
+
+          <TabsContent value="complexity" style={{ paddingTop: "0.75rem" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.55rem", fontSize: "0.82rem" }}>
+              <div className="rabit-algo-row">
+                {complexity.bestTime && (
+                  <span>Best: <strong>{complexity.bestTime}</strong></span>
+                )}
+                {complexity.averageTime && (
+                  <span>Avg: <strong>{complexity.averageTime}</strong></span>
+                )}
+                {complexity.worstTime && (
+                  <span>Worst: <strong>{complexity.worstTime}</strong></span>
+                )}
+                {complexity.auxiliarySpace && (
+                  <span>Space: <strong>{complexity.auxiliarySpace}</strong></span>
+                )}
+              </div>
+              <div className="rabit-algo-row" style={{ color: "var(--text-secondary)" }}>
+                <span>Stable: {complexity.stable ? "Yes" : "No"}</span>
+                <span>In-place: {complexity.inPlace ? "Yes" : "No"}</span>
+                <span>Adaptive: {complexity.adaptive ? "Yes" : "No"}</span>
+                <span>Recursive: {complexity.recursive ? "Yes" : "No"}</span>
+              </div>
+              {complexity.explanation && (
+                <p style={{ margin: 0, color: "var(--text-secondary)" }}>
+                  {complexity.explanation}
+                </p>
+              )}
+            </div>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </div>
+  )
+}

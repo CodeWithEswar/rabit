@@ -1,0 +1,343 @@
+"use client"
+
+import {
+  type GapSequenceStrategy,
+  type InputPresetId,
+  type RendererFamily,
+  type UniversalVisualizationState,
+} from "@rabit/algorithm-engine"
+import { InsertionHistoryRenderer } from "../../insertion-sort/components/insertion-history"
+import {
+  ShellMemoryRenderer,
+  ShellSortVisualization,
+} from "../../shell-sort/components/shell-sort-visualization"
+import {
+  CocktailMemoryRenderer,
+  CocktailSortVisualization,
+} from "../../cocktail-shaker-sort/components/cocktail-visualization"
+import {
+  CombMemoryRenderer,
+  CombSortVisualization,
+} from "../../comb-sort/components/comb-visualization"
+import { LinearSearchVisualization } from "../../linear-search/components/linear-search-visualization"
+import { BinarySearchVisualization } from "../../binary-search/components/binary-search-visualization"
+import { JumpSearchVisualization } from "../../jump-search/components/jump-search-visualization"
+import { BucketMemoryRenderer } from "../../bucket-sort/components/bucket-inspectors"
+import { BucketPipelineCanvas } from "../../bucket-sort/components/bucket-pipeline-canvas"
+import { CountingMemoryRenderer } from "../../counting-sort/components/counting-inspectors"
+import { CountingPipelineCanvas } from "../../counting-sort/components/counting-pipeline-canvas"
+import { RadixMemoryRenderer } from "../../radix-sort/components/radix-inspectors"
+import { RadixPipelineCanvas } from "../../radix-sort/components/radix-pipeline-canvas"
+import { HeapCanvas } from "../../heap-sort/components/heap-canvas"
+import { HeapMemoryRenderer } from "../../heap-sort/components/heap-inspectors"
+import { LevelOverviewRenderer } from "../../merge-sort/components/level-overview"
+import { MergeWorkspaceRenderer } from "../../merge-sort/components/merge-workspace"
+import { CallStackRenderer } from "../../merge-sort/components/recursion-stack"
+import { RecursionTreeRenderer } from "../../merge-sort/components/recursion-tree"
+import { PartitionRegionsRenderer } from "../../quick-sort/components/partition-canvas"
+import { ArrayBarRenderer } from "./array-bar-renderer"
+import { ArrayCellRenderer } from "./array-cell-renderer"
+import { CandidateHistoryRenderer } from "./candidate-history-renderer"
+import { PassMatrixRenderer } from "./pass-matrix-renderer"
+
+export function RendererHost({
+  rendererId,
+  state,
+  selectedVariant,
+  customGaps,
+  onSeekStep,
+  onSelectVariant,
+  onSelectShellStrategy,
+  onApplyCustomGaps,
+  onChangeCombShrinkFactor,
+  onLoadDataset,
+}: {
+  rendererId: RendererFamily
+  state: UniversalVisualizationState
+  selectedVariant?: string
+  customGaps?: readonly number[]
+  onSeekStep?: (stepIndex: number) => void
+  onSelectVariant?: (variantId: string) => void
+  onSelectShellStrategy?: (strategy: GapSequenceStrategy, gaps?: number[]) => void
+  onApplyCustomGaps?: (gaps: number[]) => void
+  onChangeCombShrinkFactor?: (factor: number) => void
+  onLoadDataset?: (
+    presetId: InputPresetId,
+    values: number[],
+    variantId?: string,
+  ) => void
+}) {
+  switch (rendererId) {
+    case "shell-pipeline":
+      return (
+        <ShellSortVisualization
+          state={state}
+          mode="full"
+          selectedVariant={selectedVariant}
+          customGaps={customGaps}
+          onSelectStrategy={onSelectShellStrategy}
+          onApplyCustomGaps={onApplyCustomGaps}
+          onSeekStep={onSeekStep}
+        />
+      )
+    case "gap-connections":
+      return (
+        <ShellSortVisualization
+          state={state}
+          mode="connections"
+          selectedVariant={selectedVariant}
+          customGaps={customGaps}
+          onSelectStrategy={onSelectShellStrategy}
+          onApplyCustomGaps={onApplyCustomGaps}
+          onSeekStep={onSeekStep}
+        />
+      )
+    case "interleaved-groups":
+      return (
+        <ShellSortVisualization
+          state={state}
+          mode="groups"
+          selectedVariant={selectedVariant}
+          customGaps={customGaps}
+          onSelectStrategy={onSelectShellStrategy}
+          onApplyCustomGaps={onApplyCustomGaps}
+          onSeekStep={onSeekStep}
+        />
+      )
+    case "cocktail-pipeline":
+      return <CocktailSortVisualization state={state} mode="full" onSeekStep={onSeekStep} />
+    case "bidirectional-traversal":
+      return (
+        <CocktailSortVisualization state={state} mode="traversal" onSeekStep={onSeekStep} />
+      )
+    case "sweep-matrix":
+      return <CocktailSortVisualization state={state} mode="matrix" onSeekStep={onSeekStep} />
+    case "comb-pipeline":
+      return (
+        <CombSortVisualization
+          state={state}
+          mode="full"
+          onChangeShrinkFactor={onChangeCombShrinkFactor}
+          onSeekStep={onSeekStep}
+        />
+      )
+    case "gap-bridge":
+      return (
+        <CombSortVisualization
+          state={state}
+          mode="bridge"
+          onChangeShrinkFactor={onChangeCombShrinkFactor}
+          onSeekStep={onSeekStep}
+        />
+      )
+    case "bucket-pipeline":
+      return (
+        <BucketPipelineCanvas
+          state={state}
+          mode="full"
+          onSelectVariant={onSelectVariant}
+          onLoadDataset={onLoadDataset}
+          onSeekStep={onSeekStep}
+        />
+      )
+    case "range-partition":
+      return (
+        <BucketPipelineCanvas
+          state={state}
+          mode="partition"
+          onSelectVariant={onSelectVariant}
+          onLoadDataset={onLoadDataset}
+          onSeekStep={onSeekStep}
+        />
+      )
+    case "bucket-distribution":
+      return (
+        <BucketPipelineCanvas
+          state={state}
+          mode="distribution"
+          onSelectVariant={onSelectVariant}
+          onLoadDataset={onLoadDataset}
+          onSeekStep={onSeekStep}
+        />
+      )
+    case "bucket-density":
+      return (
+        <BucketPipelineCanvas
+          state={state}
+          mode="density"
+          onSelectVariant={onSelectVariant}
+          onLoadDataset={onLoadDataset}
+          onSeekStep={onSeekStep}
+        />
+      )
+    case "local-sort":
+      return (
+        <BucketPipelineCanvas
+          state={state}
+          mode="local-sort"
+          onSelectVariant={onSelectVariant}
+          onLoadDataset={onLoadDataset}
+          onSeekStep={onSeekStep}
+        />
+      )
+    case "bucket-collection":
+      return (
+        <BucketPipelineCanvas
+          state={state}
+          mode="collection"
+          onSelectVariant={onSelectVariant}
+          onLoadDataset={onLoadDataset}
+          onSeekStep={onSeekStep}
+        />
+      )
+    case "radix-pipeline":
+      return (
+        <RadixPipelineCanvas
+          state={state}
+          mode="full"
+          onSelectBase={onSelectVariant}
+          onLoadDataset={onLoadDataset}
+        />
+      )
+    case "digit-extraction":
+      return (
+        <RadixPipelineCanvas
+          state={state}
+          mode="extraction"
+          onSelectBase={onSelectVariant}
+          onLoadDataset={onLoadDataset}
+        />
+      )
+    case "distribution-buckets":
+      return (
+        <RadixPipelineCanvas
+          state={state}
+          mode="buckets"
+          onSelectBase={onSelectVariant}
+          onLoadDataset={onLoadDataset}
+        />
+      )
+    case "pass-history":
+      return (
+        <RadixPipelineCanvas
+          state={state}
+          mode="history"
+          onSelectBase={onSelectVariant}
+          onLoadDataset={onLoadDataset}
+        />
+      )
+    case "counting-pipeline":
+      return <CountingPipelineCanvas state={state} mode="full" />
+    case "frequency-histogram":
+      return <CountingPipelineCanvas state={state} mode="histogram" />
+    case "prefix-sum":
+      return <CountingPipelineCanvas state={state} mode="prefix" />
+    case "stable-placement":
+      return <CountingPipelineCanvas state={state} mode="placement" />
+    case "heap":
+      return <HeapCanvas state={state} showSynchronizedArray />
+    case "binary-tree":
+      return <HeapCanvas state={state} showSynchronizedArray={false} />
+    case "memory":
+      return state.combState ? (
+        <CombMemoryRenderer state={state} />
+      ) : state.cocktailState ? (
+        <CocktailMemoryRenderer state={state} />
+      ) : state.shellState ? (
+        <ShellMemoryRenderer state={state} />
+      ) : state.bucketState ? (
+        <BucketMemoryRenderer state={state} />
+      ) : state.radixState ? (
+        <RadixMemoryRenderer state={state} />
+      ) : state.countingState ? (
+        <CountingMemoryRenderer state={state} />
+      ) : (
+        <HeapMemoryRenderer state={state} />
+      )
+    case "partition-regions":
+      return <PartitionRegionsRenderer state={state} />
+    case "recursion-tree":
+      return <RecursionTreeRenderer state={state} />
+    case "merge-workspace":
+      return <MergeWorkspaceRenderer state={state} />
+    case "call-stack":
+      return <CallStackRenderer state={state} />
+    case "level-overview":
+      return <LevelOverviewRenderer state={state} onSeekStep={onSeekStep} />
+    case "insertion-history":
+      return <InsertionHistoryRenderer state={state} onSeekStep={onSeekStep} />
+    case "candidate-history":
+      return <CandidateHistoryRenderer state={state} onSeekStep={onSeekStep} />
+    case "pass-matrix":
+      return <PassMatrixRenderer state={state} onSeekStep={onSeekStep} />
+    case "array-cells":
+      return state.jumpSearchState ? (
+        <JumpSearchVisualization
+          state={state}
+          rendererMode="cells"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.binarySearchState ? (
+        <BinarySearchVisualization
+          state={state}
+          rendererMode="cells"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.searchState ? (
+        <LinearSearchVisualization
+          state={state}
+          rendererMode="cells"
+          onSeekStep={onSeekStep}
+        />
+      ) : (
+        <ArrayCellRenderer state={state} />
+      )
+    case "jump-search-pipeline":
+      return (
+        <JumpSearchVisualization
+          state={state}
+          rendererMode="cells"
+          onSeekStep={onSeekStep}
+        />
+      )
+    case "binary-search-pipeline":
+      return (
+        <BinarySearchVisualization
+          state={state}
+          rendererMode="cells"
+          onSeekStep={onSeekStep}
+        />
+      )
+    case "linear-search-pipeline":
+      return (
+        <LinearSearchVisualization
+          state={state}
+          rendererMode="cells"
+          onSeekStep={onSeekStep}
+        />
+      )
+    case "array-bars":
+    default:
+      return state.jumpSearchState ? (
+        <JumpSearchVisualization
+          state={state}
+          rendererMode="bars"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.binarySearchState ? (
+        <BinarySearchVisualization
+          state={state}
+          rendererMode="bars"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.searchState ? (
+        <LinearSearchVisualization
+          state={state}
+          rendererMode="bars"
+          onSeekStep={onSeekStep}
+        />
+      ) : (
+        <ArrayBarRenderer state={state} />
+      )
+  }
+}
