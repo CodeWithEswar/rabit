@@ -1,0 +1,943 @@
+/* Phase 15.1 — Rabit Premium Framed Application Shell */
+
+.rabit-app-shell {
+  --header-height: var(--shell-toolbar-height, 50px);
+  min-block-size: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--shell-background);
+  color: var(--shell-text);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+}
+
+.rabit-skip-link {
+  position: fixed;
+  inset-block-start: -4rem;
+  inset-inline-start: 0.75rem;
+  z-index: calc(var(--layer-dialog) + 5);
+  padding: 0.5rem 0.85rem;
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: var(--type-navigation);
+  font-weight: var(--weight-medium);
+}
+.rabit-skip-link:focus {
+  inset-block-start: 0.75rem;
+}
+
+/* Integrated Compact Application Toolbar (48-52px desktop, 56px mobile) */
+.rabit-app-toolbar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--layer-header);
+  background: var(--shell-toolbar);
+  color: var(--header-foreground, var(--shell-text));
+  padding-block-start: env(safe-area-inset-top, 0px);
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  container: rabit-toolbar / inline-size;
+}
+.rabit-app-toolbar.docs-header {
+  container-name: rabit-toolbar docs-header;
+  container-type: inline-size;
+  border-block-end: 0;
+  box-shadow: none;
+}
+
+.rabit-app-toolbar-inner,
+.rabit-app-toolbar-inner.docs-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  inline-size: 100%;
+  block-size: var(--shell-toolbar-height, 50px);
+  padding-inline: 12px;
+}
+
+.rabit-toolbar-left,
+.rabit-toolbar-center,
+.rabit-toolbar-right {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  gap: 6px;
+}
+
+.rabit-toolbar-left {
+  flex: 1 1 0;
+}
+
+.rabit-toolbar-center {
+  flex: 0 1 auto;
+  justify-content: center;
+}
+
+.rabit-toolbar-right {
+  flex: 1 1 0;
+  justify-content: flex-end;
+}
+.rabit-toolbar-right .ui-button {
+  --ui-height: var(--control-sm);
+}
+
+.rabit-toolbar-brand {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+  overflow: hidden;
+}
+.rabit-toolbar-brand-symbol {
+  display: none;
+}
+
+.rabit-toolbar-icon-btn.ui-button {
+  --ui-height: 30px;
+  inline-size: 30px;
+  padding: 0;
+  color: var(--shell-text-secondary);
+}
+.rabit-toolbar-icon-btn.ui-button:hover:not(:disabled) {
+  background: var(--shell-hover);
+  color: var(--shell-text);
+}
+
+.rabit-toolbar-history {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.rabit-toolbar-workspace-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--shell-border-outer);
+  border-radius: var(--radius-md);
+  background: var(--surface-recessed);
+  color: var(--shell-text-secondary);
+  font-size: 0.78125rem;
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+.rabit-toolbar-workspace-pill:hover {
+  color: var(--shell-text);
+  border-color: var(--shell-border-strong);
+}
+
+.rabit-toolbar-search {
+  min-inline-size: clamp(11rem, 22vw, 18rem);
+  --ui-height: 32px;
+  background: var(--surface-recessed);
+  border-color: var(--shell-border);
+}
+
+.rabit-mobile-menu-wrap,
+.rabit-mobile-back-wrap,
+.rabit-toolbar-mobile-title {
+  display: none;
+}
+
+/* Body Grid: Integrated Sidebar + Inset Rounded Workspace Frame */
+.rabit-app-body {
+  display: grid;
+  grid-template-columns: var(--active-sidebar-width, 0px) minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-block-size: 0;
+  transition: grid-template-columns var(--duration-normal) var(--ease-standard);
+}
+
+/* Integrated Graphite Sidebar */
+.rabit-app-sidebar {
+  position: sticky;
+  inset-block-start: var(--shell-toolbar-height, 50px);
+  block-size: calc(
+    100dvh - var(--shell-toolbar-height, 50px) - var(--shell-workspace-gap, 8px)
+  );
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  background: var(--shell-sidebar);
+  color: var(--sidebar-foreground, var(--shell-text-secondary));
+  z-index: calc(var(--layer-header) - 2);
+}
+
+.rabit-sidebar-inner {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  min-block-size: 0;
+  padding: 4px 8px 10px;
+}
+
+.rabit-workspace-switcher-wrap {
+  flex: none;
+  padding-block-end: 6px;
+}
+
+.rabit-workspace-switcher {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  inline-size: 100%;
+  min-block-size: 40px;
+  padding: 5px 8px;
+  border: 1px solid var(--shell-border-outer);
+  border-radius: var(--radius-lg);
+  background: var(--shell-panel);
+  color: var(--shell-text);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard);
+}
+.rabit-workspace-switcher:hover {
+  background: var(--shell-hover);
+  border-color: var(--shell-border-strong);
+}
+
+.rabit-ws-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--shell-border);
+  background: var(--shell-surface);
+  color: var(--shell-text);
+}
+
+.rabit-ws-meta {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+}
+.rabit-ws-meta strong {
+  font-size: 0.8125rem;
+  font-weight: var(--weight-semibold);
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rabit-ws-meta small {
+  font-size: 0.6875rem;
+  color: var(--shell-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rabit-sidebar-scroll {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-inline-end: 2px;
+}
+
+.rabit-nav-groups {
+  display: grid;
+  gap: 6px;
+  padding-block: 4px;
+}
+
+.rabit-nav-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  inline-size: 100%;
+  padding: 4px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--shell-text-muted);
+  font-size: 0.6875rem;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.rabit-nav-group-header:hover {
+  color: var(--shell-text-secondary);
+}
+
+.rabit-chevron-open {
+  transform: rotate(0deg);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+.rabit-chevron-closed {
+  transform: rotate(-90deg);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.rabit-nav-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rabit-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: var(--shell-nav-row, 36px);
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--sidebar-foreground, var(--shell-text-secondary));
+  font-size: 0.8125rem;
+  font-weight: var(--weight-medium);
+  transition:
+    background-color 100ms var(--ease-standard),
+    border-color 100ms var(--ease-standard),
+    color 100ms var(--ease-standard);
+}
+.rabit-nav-item:hover {
+  background: var(--shell-hover);
+  color: var(--shell-text);
+}
+.rabit-nav-item[data-active] {
+  background: var(--shell-selected);
+  border-color: var(--shell-border);
+  box-shadow: inset 0 1px 0
+    color-mix(in srgb, var(--shell-edge-highlight) 70%, transparent);
+  color: var(--shell-text);
+  font-weight: var(--weight-semibold);
+}
+.rabit-nav-label {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rabit-sidebar-contextual {
+  margin-block-start: 10px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--shell-border-outer);
+}
+
+.rabit-sidebar-footer {
+  flex: none;
+  display: grid;
+  gap: 2px;
+  padding-block-start: 8px;
+  margin-block-start: 6px;
+  border-block-start: 1px solid var(--shell-border-outer);
+}
+
+/* Collapsed Icon-Only Rail */
+.rabit-sidebar-collapsed-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  block-size: 100%;
+  padding: 8px 6px;
+}
+.rabit-collapsed-list {
+  display: grid;
+  gap: 6px;
+}
+.rabit-collapsed-item {
+  display: grid;
+  place-items: center;
+  inline-size: 38px;
+  block-size: 38px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--shell-text-secondary);
+}
+.rabit-collapsed-item:hover {
+  background: var(--shell-hover);
+  color: var(--shell-text);
+}
+.rabit-collapsed-item[data-active] {
+  background: var(--shell-selected);
+  border-color: var(--shell-border);
+  box-shadow: inset 0 1px 0
+    color-mix(in srgb, var(--shell-edge-highlight) 70%, transparent);
+  color: var(--shell-text);
+}
+
+/* Resizable Vertical Divider matching docs-resize */
+.rabit-sidebar-resize {
+  position: absolute;
+  inset: 6px -4px 12px auto;
+  inline-size: 8px;
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 4;
+}
+.rabit-sidebar-resize::after {
+  position: absolute;
+  inset: 0 3px;
+  inline-size: 2px;
+  border-radius: 2px;
+  background: transparent;
+  content: "";
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+.rabit-sidebar-resize:is(:hover, :focus-visible)::after {
+  background: var(--shell-border-strong);
+}
+
+/* Inset Rounded Workspace Frame */
+.rabit-workspace-outer {
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 0 var(--shell-workspace-gap, 8px) var(--shell-workspace-gap, 8px) 0;
+}
+.rabit-app-shell[data-sidebar-hidden] .rabit-workspace-outer {
+  padding-inline-start: var(--shell-workspace-gap, 8px);
+}
+
+.rabit-workspace-frame {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: calc(
+    100dvh - var(--shell-toolbar-height, 50px) - var(--shell-workspace-gap, 8px)
+  );
+  background: var(--shell-workspace);
+  border: 1px solid var(--shell-border);
+  border-radius: var(--shell-workspace-radius, 13px);
+  box-shadow: inset 0 1px 0
+    color-mix(in srgb, var(--shell-edge-highlight) 48%, transparent);
+  overflow-x: clip;
+}
+
+.rabit-workspace-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: calc(var(--layer-header) - 2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  min-block-size: 46px;
+  padding: 6px clamp(0.85rem, 2vw, 1.5rem);
+  border-block-end: 1px solid var(--shell-border-outer);
+  background: var(--shell-panel);
+  border-radius: var(--shell-workspace-radius, 13px)
+    var(--shell-workspace-radius, 13px) 0 0;
+}
+.rabit-workspace-header-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  font-size: 0.84375rem;
+}
+.rabit-workspace-header-title {
+  font-weight: var(--weight-semibold);
+}
+.rabit-workspace-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+.rabit-ws-crumb-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.rabit-ws-crumb-sep {
+  color: var(--shell-text-muted);
+}
+.rabit-workspace-breadcrumb a {
+  color: var(--shell-text-secondary);
+}
+.rabit-workspace-breadcrumb a:hover {
+  color: var(--shell-text);
+}
+.rabit-workspace-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+@media (max-width: 640px) {
+  .rabit-workspace-header-actions {
+    width: 100%;
+  }
+}
+
+.rabit-workspace-split {
+  display: flex;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.rabit-workspace-main {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+.rabit-workspace-main[data-variant="standard"] {
+  padding: clamp(1rem, 2.5vw, 1.75rem);
+}
+.rabit-workspace-main[data-variant="wide"] {
+  padding: clamp(0.9rem, 2.2vw, 1.5rem);
+}
+.rabit-workspace-main[data-variant="edge-to-edge"],
+.rabit-workspace-main[data-variant="split"],
+.rabit-workspace-main[data-variant="fullscreen"],
+.rabit-workspace-main[data-variant="reading"] {
+  padding: 0;
+}
+
+.rabit-workspace-inspector {
+  flex: none;
+  inline-size: var(--shell-secondary-width, 280px);
+  border-inline-start: 1px solid var(--shell-border-outer);
+  background: var(--shell-panel);
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+.rabit-inspector-head {
+  padding: 0.65rem 0.9rem;
+  border-block-end: 1px solid var(--shell-border-outer);
+  font-size: 0.75rem;
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--shell-text-secondary);
+}
+.rabit-inspector-scroll {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding: 0.85rem;
+}
+
+.rabit-workspace-statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-block-size: 26px;
+  padding: 2px 12px;
+  border-block-start: 1px solid var(--shell-border-outer);
+  background: var(--shell-panel);
+  color: var(--shell-text-muted);
+  font-size: 0.75rem;
+  border-radius: 0 0 var(--shell-workspace-radius, 13px)
+    var(--shell-workspace-radius, 13px);
+}
+
+/* Docs integrations inside unified shell */
+.rabit-app-shell .rabit-workspace-main[data-variant="reading"] {
+  display: flex;
+  flex-direction: column;
+}
+.rabit-app-shell .docs-frame {
+  --header-height: var(--shell-toolbar-height, 50px);
+  --docs-sidebar-space: 0px;
+  min-block-size: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+.rabit-app-shell .ds-reference {
+  --header-height: var(--shell-toolbar-height, 50px);
+  min-block-size: 0;
+  background: transparent;
+}
+.rabit-app-shell .ds-sidebar {
+  position: static;
+  inset: auto;
+  max-block-size: none;
+  padding: 0;
+  border-inline-end: 0;
+}
+.rabit-app-shell .ds-shell {
+  --ds-gutter: clamp(1rem, 2.5vw, 2.25rem);
+}
+@media (max-width: 48rem) {
+  .rabit-app-shell .ds-shell {
+    --ds-gutter: clamp(0.75rem, 3vw, 1.25rem);
+  }
+}
+.rabit-app-shell .studio {
+  min-block-size: 0;
+  background: transparent;
+}
+@media (width > 43rem) and (height >= 36rem) {
+  .rabit-app-shell .studio {
+    block-size: calc(
+      100dvh - var(--shell-toolbar-height, 50px) -
+        var(--shell-workspace-gap, 8px) - 2px
+    );
+  }
+}
+@media (max-width: 63.999rem) and (width > 43rem) and (height >= 36rem) {
+  .rabit-app-shell .studio {
+    block-size: calc(100dvh - var(--shell-toolbar-height, 56px));
+  }
+}
+.rabit-app-shell .docs-shell-grid {
+  display: block;
+  flex: 1 1 auto;
+  inline-size: 100%;
+  margin-inline: 0;
+}
+.rabit-app-shell .docs-footer {
+  inline-size: 100%;
+  padding-inline: var(--docs-gutter, clamp(1rem, 3.3vw, 2.75rem));
+  border-radius: 0 0 var(--shell-workspace-radius, 13px)
+    var(--shell-workspace-radius, 13px);
+}
+.rabit-app-sidebar .docs-nav-scroll {
+  padding-inline: 0;
+}
+
+@media (min-width: 64rem) {
+  .rabit-app-shell {
+    block-size: 100dvh;
+    overflow: hidden;
+  }
+  .rabit-app-body {
+    flex: 1 1 0;
+    grid-template-rows: minmax(0, 1fr);
+    min-block-size: 0;
+    overflow: hidden;
+  }
+  .rabit-app-sidebar {
+    position: relative;
+    inset: auto;
+    block-size: 100%;
+    min-block-size: 0;
+  }
+  .rabit-workspace-outer {
+    position: relative;
+    block-size: 100%;
+    min-block-size: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .rabit-workspace-frame {
+    flex: 1 1 0;
+    min-block-size: 0;
+    block-size: 100%;
+    overflow-y: auto;
+    overflow-x: clip;
+    overscroll-behavior: contain;
+  }
+  .rabit-app-shell .studio {
+    block-size: 100%;
+    min-block-size: 0;
+  }
+  .rabit-app-shell .docs-frame {
+    --header-height: 0px;
+  }
+  .rabit-app-shell .docs-article :is(h2[id], h3[id], h4[id]) {
+    scroll-margin-block-start: 1.5rem;
+  }
+  .rabit-app-shell .ds-reference {
+    --header-height: 0px;
+  }
+}
+
+@media (min-width: 64rem) and (max-width: 79.999rem) {
+  .rabit-app-shell
+    .docs-frame:not([data-reading="focus"], [data-outline-hidden])
+    .docs-outline[data-dock] {
+    inset-block-start: 0;
+  }
+}
+
+@media (min-width: 80rem) {
+  .rabit-app-shell
+    .docs-frame:not([data-reading="focus"], [data-outline-hidden])
+    .docs-article[data-outline]
+    > .docs-outline {
+    position: fixed;
+    inset-block-start: calc(var(--shell-toolbar-height, 50px) + 20px);
+    inset-inline-end: max(
+      20px,
+      calc(var(--shell-workspace-gap, 8px) + var(--docs-gutter))
+    );
+    max-block-size: calc(100dvh - var(--shell-toolbar-height, 50px) - 52px);
+  }
+}
+
+@container rabit-toolbar (max-width: 63.999rem) {
+  .rabit-toolbar-left {
+    flex: 1 1 auto;
+  }
+  .rabit-toolbar-center,
+  .rabit-toolbar-right {
+    flex: 0 0 auto;
+  }
+}
+
+@container rabit-toolbar (max-width: 56rem) {
+  .rabit-app-toolbar .rabit-toolbar-search,
+  .rabit-app-toolbar .ds-search {
+    --ui-height: var(--control-sm);
+    inline-size: var(--control-sm);
+    block-size: var(--control-sm);
+    min-inline-size: var(--control-sm);
+    min-block-size: var(--control-sm);
+    padding-inline: 0;
+    justify-content: center;
+    border-radius: var(--radius-lg);
+    border-color: var(--control-border);
+    background: var(--surface-secondary);
+    box-shadow: var(--shadow-raised-sm);
+    color: var(--foreground);
+  }
+  .rabit-app-toolbar .rabit-toolbar-search:hover,
+  .rabit-app-toolbar .ds-search:hover {
+    background: var(--surface-hover);
+  }
+  .rabit-toolbar-search .ui-button-label,
+  .ds-search .ui-button-label {
+    justify-content: center;
+  }
+  .rabit-toolbar-search .ui-button-label > :is(span, kbd),
+  .ds-search .ui-button-label > :is(span, kbd),
+  .rabit-toolbar-search .rabit-cmd-trigger-text,
+  .rabit-toolbar-search .rabit-cmd-trigger-kbd {
+    display: none;
+  }
+}
+
+@container rabit-toolbar (max-width: 43rem) {
+  .docs-platform,
+  .docs-repository,
+  .rabit-toolbar-mobile-title {
+    display: none;
+  }
+  .rabit-toolbar-right .docs-account-action {
+    inline-size: var(--control-sm);
+    min-inline-size: var(--control-sm);
+    padding-inline: 0;
+    justify-content: center;
+  }
+  .rabit-toolbar-right .docs-account-action .rabit-account-trigger-label,
+  .rabit-toolbar-right .docs-account-action .rabit-account-trigger-chevron {
+    display: none;
+  }
+  .rabit-app-toolbar-inner,
+  .rabit-app-toolbar-inner.docs-header-inner {
+    padding-inline: 8px;
+    gap: 6px;
+  }
+  .rabit-toolbar-brand {
+    margin-inline-start: 4px;
+  }
+  .rabit-toolbar-brand .rabit-brand-image,
+  .rabit-brand-image.rabit-toolbar-brand {
+    --brand-size: 1.55rem;
+  }
+  .rabit-mobile-back-wrap {
+    align-items: center;
+    justify-content: center;
+    margin-inline-start: 0;
+  }
+  .rabit-mobile-back-wrap .rabit-back-button {
+    --mobile-back-button-size: var(--control-sm);
+    --ui-height: var(--control-sm);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-inline-start: 0;
+    inline-size: var(--control-sm);
+    block-size: var(--control-sm);
+    min-inline-size: var(--control-sm);
+    min-block-size: var(--control-sm);
+    border-radius: var(--radius-lg);
+  }
+  .rabit-mobile-back-wrap .rabit-back-button-disc {
+    inline-size: var(--control-sm);
+    block-size: var(--control-sm);
+    border-radius: var(--radius-lg);
+  }
+}
+
+@container rabit-toolbar (max-width: 30rem) {
+  .rabit-app-toolbar-inner,
+  .rabit-app-toolbar-inner.docs-header-inner {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .rabit-toolbar-left,
+  .rabit-toolbar-center,
+  .rabit-toolbar-right {
+    gap: 4px;
+  }
+  .rabit-toolbar-left {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+  }
+  .rabit-toolbar-brand-wordmark {
+    display: none;
+  }
+  .rabit-toolbar-brand-symbol {
+    display: inline-flex;
+    --brand-size: 1.55rem;
+  }
+  .rabit-toolbar-right .ui-button,
+  .rabit-app-toolbar .rabit-toolbar-search,
+  .rabit-app-toolbar .ds-search,
+  .docs-menu .ui-button,
+  .rabit-mobile-back-wrap .rabit-back-button {
+    --ui-height: var(--control-xs);
+  }
+  .rabit-toolbar-right .docs-account-action,
+  .rabit-app-toolbar .rabit-toolbar-search,
+  .rabit-app-toolbar .ds-search,
+  .rabit-mobile-back-wrap .rabit-back-button {
+    inline-size: var(--control-xs);
+    block-size: var(--control-xs);
+    min-inline-size: var(--control-xs);
+    min-block-size: var(--control-xs);
+  }
+  .docs-menu .ui-button,
+  .rabit-toolbar-right .ui-button[aria-label] {
+    min-inline-size: var(--control-xs);
+  }
+  .rabit-mobile-back-wrap .rabit-back-button-disc {
+    inline-size: var(--control-xs);
+    block-size: var(--control-xs);
+  }
+}
+
+@container rabit-toolbar (max-width: 19rem) {
+  .rabit-app-toolbar-inner,
+  .rabit-app-toolbar-inner.docs-header-inner {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .rabit-toolbar-left,
+  .rabit-toolbar-center,
+  .rabit-toolbar-right {
+    gap: 4px;
+  }
+  .rabit-toolbar-brand .rabit-brand-image,
+  .rabit-brand-image.rabit-toolbar-brand {
+    --brand-size: 1.35rem;
+  }
+  .rabit-toolbar-right .ui-button,
+  .rabit-app-toolbar .rabit-toolbar-search,
+  .rabit-app-toolbar .ds-search,
+  .docs-menu .ui-button {
+    --ui-height: var(--control-xs);
+  }
+  .rabit-toolbar-right .docs-account-action,
+  .rabit-app-toolbar .rabit-toolbar-search,
+  .rabit-app-toolbar .ds-search {
+    inline-size: var(--control-xs);
+    block-size: var(--control-xs);
+    min-inline-size: var(--control-xs);
+    min-block-size: var(--control-xs);
+  }
+}
+
+/* Tablet & Mobile Native Frame */
+@media (max-width: 63.999rem) {
+  .rabit-app-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rabit-app-sidebar,
+  .rabit-desktop-only,
+  .rabit-workspace-inspector {
+    display: none;
+  }
+  .rabit-mobile-menu-wrap,
+  .rabit-mobile-back-wrap {
+    display: inline-flex;
+  }
+  .rabit-workspace-outer {
+    padding: 0;
+  }
+  .rabit-workspace-frame {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    min-block-size: calc(100dvh - var(--shell-toolbar-height, 56px));
+  }
+  .rabit-workspace-drawer .ui-sheet-body {
+    padding: 0;
+  }
+  .rabit-workspace-drawer .rabit-sidebar-scroll.ds-sidebar {
+    display: block;
+  }
+  .rabit-workspace-drawer .rabit-sidebar-inner {
+    block-size: auto;
+    min-block-size: 100%;
+    padding: 8px 10px 16px;
+  }
+  .rabit-app-toolbar {
+    border-block-end: 1px solid var(--shell-border-outer);
+  }
+  .rabit-workspace-header {
+    border-radius: 0;
+    inset-block-start: calc(
+      var(--shell-toolbar-height, 50px) + env(safe-area-inset-top, 0px) + 1px
+    );
+    z-index: calc(var(--layer-header) - 1);
+  }
+}
+
+@media (max-width: 47.999rem) {
+  .rabit-app-shell {
+    --shell-toolbar-height: 56px;
+  }
+  .rabit-app-toolbar-inner {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .rabit-workspace-header {
+    min-block-size: 40px;
+    padding: 6px 12px;
+  }
+  .rabit-workspace-main[data-variant="standard"],
+  .rabit-workspace-main[data-variant="wide"] {
+    padding: 0.875rem 0.75rem 2.25rem;
+  }
+}
+
+@media (max-width: 22rem) {
+  .rabit-mobile-back-wrap {
+    display: none;
+  }
+}
+
+@media print {
+  .rabit-app-toolbar,
+  .rabit-app-sidebar,
+  .rabit-workspace-header,
+  .rabit-workspace-inspector,
+  .rabit-workspace-statusbar {
+    display: none !important;
+  }
+  .rabit-app-shell,
+  .rabit-workspace-outer,
+  .rabit-workspace-frame {
+    display: block;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    margin: 0;
+    box-shadow: none;
+  }
+}

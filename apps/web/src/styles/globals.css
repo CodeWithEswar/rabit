@@ -1,0 +1,363 @@
+@import "tailwindcss";
+@import "shadcn/tailwind.css";
+@import "@rabit/ui/theme.css";
+@import "@rabit/ui/components.css";
+@import "@rabit/ui/scrollbar.css";
+@import "./illustrations.css";
+@import "./feedback.css";
+
+@source "../../../../packages/ui/src";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-sidebar: var(--sidebar);
+  --color-layout: var(--layout);
+  --color-header: var(--header);
+  --color-surface-recessed: var(--surface-recessed);
+  --color-surface-shell: var(--surface-shell);
+  --color-border-inner: var(--border-inner);
+  --color-border-outer: var(--border-outer);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-active: var(--surface-active);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-body: var(--text-body);
+  --color-text-disabled: var(--text-disabled);
+  --color-code-background: var(--code-background);
+  --color-code-header: var(--code-header);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-destructive: var(--destructive);
+  --color-info: var(--info);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-info-foreground: var(--info-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --spacing: var(--space-unit);
+  --shadow-sm: var(--elevation-low);
+  --shadow-md: var(--elevation-raised);
+
+  --font-sans: var(
+    --studio-font-interface,
+    var(--font-geist-sans),
+    system-ui,
+    sans-serif
+  );
+  --font-mono: var(
+    --studio-font-code,
+    var(--font-geist-mono),
+    ui-monospace,
+    monospace
+  );
+
+  --text-body: var(--type-body);
+  --text-body--line-height: var(--leading-body);
+  --text-navigation: var(--type-navigation);
+  --text-navigation--line-height: var(--leading-compact);
+  --text-metadata: var(--type-metadata);
+  --text-metadata--line-height: var(--leading-compact);
+  --text-code: var(--type-code);
+  --text-code--line-height: var(--leading-body);
+  --text-article-title: var(--type-article-title);
+  --text-article-title--line-height: var(--leading-heading);
+  --text-article-title--font-weight: var(--weight-semibold);
+  --text-section-heading: var(--type-section-heading);
+  --text-section-heading--line-height: var(--leading-heading);
+  --text-section-heading--font-weight: var(--weight-semibold);
+}
+
+@layer base {
+  html {
+    background: var(--background);
+  }
+
+  body {
+    min-block-size: 100dvh;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(
+      --studio-font-interface,
+      var(--font-geist-sans),
+      system-ui,
+      sans-serif
+    );
+    font-size: var(--studio-font-interface-size, var(--type-body));
+    font-weight: var(--studio-font-interface-weight, var(--weight-normal));
+    line-height: var(--studio-font-interface-leading, var(--leading-body));
+    letter-spacing: var(--studio-font-interface-spacing, normal);
+    overflow-wrap: anywhere;
+  }
+
+  ::selection {
+    background: var(--selection-background, var(--primary));
+    color: var(--selection-foreground, var(--primary-foreground));
+  }
+
+  [data-theme-motion] :is(body, .theme-surface) {
+    transition:
+      background-color var(--duration-slow) var(--ease-standard),
+      border-color var(--duration-slow) var(--ease-standard),
+      color var(--duration-slow) var(--ease-standard);
+  }
+
+  :focus-visible {
+    outline: var(--focus-ring-width) solid var(--ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  img,
+  video {
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(
+      --studio-font-code,
+      var(--font-geist-mono),
+      ui-monospace,
+      monospace
+    );
+    font-size: var(--studio-font-code-size, var(--type-code));
+  }
+
+  pre,
+  .katex-display {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-x: auto;
+    overflow-wrap: normal;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      transition-delay: 0ms !important;
+    }
+  }
+}
+
+@media (max-width: 63.999rem) {
+  .ui-dialog.rabit-navigation-sheet[data-position] {
+    inline-size: min(18rem, calc(100vw - 3.5rem));
+  }
+}
+
+.rabit-search-result > span {
+  min-inline-size: 0;
+  flex: 1;
+  font-weight: var(--weight-medium);
+}
+.rabit-search-result small {
+  margin-block-start: 2px;
+  font-weight: var(--weight-normal);
+}
+.rabit-search-result > svg {
+  flex: none;
+  color: var(--text-secondary);
+}
+.rabit-search-result > svg:last-child {
+  opacity: 0;
+}
+.rabit-search-result[data-selected="true"] > svg:last-child {
+  opacity: 1;
+}
+
+/* Apply to a labelled wrapper around wide tables and diagrams. */
+@utility scroll-region {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  overflow-wrap: normal;
+}
+
+.rabit-account-trigger-label {
+  max-inline-size: 7.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-menu.rabit-account-menu {
+  inline-size: min(17rem, calc(100vw - 1.5rem));
+}
+
+/* Shared responsive mobile navigation header, circular back button & action bar */
+.rabit-mobile-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--layer-header);
+  padding-block-start: env(safe-area-inset-top, 0px);
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  background: var(--header);
+  color: var(--header-foreground, var(--foreground));
+  border-block-end: 1px solid var(--border-outer);
+  transition: box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.rabit-mobile-header[data-scrolled] {
+  box-shadow: var(--shadow-raised-sm);
+}
+
+.rabit-mobile-header-inner {
+  display: grid;
+  grid-template-columns: minmax(3.25rem, 1fr) minmax(0, auto) minmax(
+      3.25rem,
+      1fr
+    );
+  align-items: center;
+  gap: 0.5rem;
+  block-size: var(--mobile-header-height, 56px);
+  padding-inline: clamp(0.5rem, 2.5vw, 1rem);
+}
+
+.rabit-mobile-header-leading {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-inline-size: 0;
+}
+
+.rabit-mobile-header-center {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  min-inline-size: 0;
+}
+
+.rabit-mobile-header-title {
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--studio-font-heading, inherit);
+  font-size: 0.9375rem;
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.rabit-mobile-header-subtitle {
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.rabit-mobile-header-trailing {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.375rem;
+  min-inline-size: 0;
+}
+
+.rabit-back-button {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: var(--mobile-touch-target, 44px);
+  min-block-size: var(--mobile-touch-target, 44px);
+  margin-inline-start: -0.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rabit-back-button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--ring);
+  outline-offset: -2px;
+}
+
+.rabit-back-button-disc {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--mobile-back-button-size, 36px);
+  block-size: var(--mobile-back-button-size, 36px);
+  border-radius: 999px;
+  border: var(--border-width, 1px) solid var(--border-inner, var(--border));
+  background: var(--surface);
+  color: currentColor;
+  box-shadow: var(--shadow-raised-sm);
+  transition:
+    transform var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.rabit-back-button:hover .rabit-back-button-disc {
+  background: var(--surface-hover);
+}
+
+.rabit-back-button:active .rabit-back-button-disc {
+  transform: scale(0.95);
+  box-shadow: var(--shadow-inset);
+}
+
+.rabit-mobile-action-bar-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+@media (max-width: 39.99rem) {
+  .rabit-mobile-action-bar {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: var(--layer-header);
+    margin-inline: -1.25rem;
+    margin-block-end: -1.25rem;
+    padding: 0.75rem max(1rem, env(safe-area-inset-right, 0px))
+      max(0.75rem, env(safe-area-inset-bottom, 0px))
+      max(1rem, env(safe-area-inset-left, 0px));
+    background: var(--header);
+    border-block-start: 1px solid var(--border-outer);
+    box-shadow: 0 -2px 10px rgb(0 0 0 / 8%);
+  }
+
+  .rabit-mobile-action-bar-inner {
+    flex-wrap: nowrap;
+  }
+}

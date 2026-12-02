@@ -1,0 +1,94 @@
+@media print {
+  .docs-frame {
+    --background: #fff;
+    --foreground: #171717;
+    --surface: #fff;
+    --surface-elevated: #f0f0f0;
+    --surface-hover: #f4f4f4;
+    --text-body: #171717;
+    --text-secondary: #444;
+    --border: #bbb;
+    --code-background: #fff;
+    --code-header: #f4f4f4;
+    color-scheme: light;
+    color: var(--foreground);
+    background: var(--background);
+    display: block;
+  }
+  .docs-frame
+    :is(
+      .docs-header,
+      .docs-sidebar,
+      .docs-footer,
+      .docs-skip,
+      .docs-outline,
+      .docs-actions,
+      .docs-feedback,
+      .docs-related,
+      .docs-adjacent,
+      .rc-diagram-footer,
+      .rc-code-more,
+      .rc-table-tools,
+      button
+    ) {
+    display: none !important;
+  }
+  .docs-frame
+    :is(
+      .docs-shell-grid,
+      .docs-article,
+      .docs-index,
+      .docs-reading,
+      .docs-prose
+    ) {
+    display: block;
+    inline-size: 100%;
+    max-inline-size: none;
+    padding: 0;
+    margin: 0;
+  }
+  .docs-article-header {
+    margin-block-end: 1rem;
+  }
+  .docs-prose :is(h2, h3, h4) {
+    break-after: avoid;
+  }
+  .docs-prose :is(.rc-code-scroll, .ui-table-region, .rc-math, .katex-display) {
+    max-block-size: none !important;
+    overflow: visible;
+  }
+  .docs-prose :is(.rc-code, .rc-technical-data, .rc-diagram) {
+    overflow: visible;
+  }
+  .docs-prose .ui-table :is(th, td) {
+    min-inline-size: 0;
+    max-inline-size: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .docs-prose .rc-code-lines > code {
+    min-inline-size: 0;
+  }
+  .docs-prose .rc-code-text {
+    min-inline-size: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .docs-prose .rc-code-text span {
+    color: var(--syntax-light, #171717);
+  }
+  .docs-prose .rc-code-number {
+    position: static;
+  }
+  .docs-prose .rc-diagram {
+    break-inside: avoid;
+  }
+  .docs-prose .rc-diagram-canvas {
+    background: #121214;
+    print-color-adjust: exact;
+  }
+  .docs-prose .rc-diagram-canvas img {
+    transform: none !important;
+    max-block-size: 14rem;
+  }
+}

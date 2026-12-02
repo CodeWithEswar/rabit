@@ -1,0 +1,339 @@
+.studio-mcp-stack {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.studio-mcp-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.75rem;
+}
+
+.studio-mcp-metric-card {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius-lg);
+}
+
+.studio-mcp-metric-label {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.studio-mcp-metric-card strong {
+  font-size: 1.125rem;
+  font-weight: var(--weight-semibold);
+  color: var(--foreground);
+}
+
+.studio-mcp-inline-link {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.studio-mcp-inline-link:hover {
+  color: var(--foreground);
+}
+
+.studio-mcp-connections,
+.studio-mcp-proposal-list {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.studio-mcp-connection-card,
+.studio-mcp-proposal-card {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.95rem 1rem;
+  border-radius: var(--radius-lg);
+}
+
+.studio-mcp-connection-top,
+.studio-mcp-proposal-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.studio-mcp-connection-title,
+.studio-mcp-proposal-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.studio-mcp-policy-switches {
+  border-block-start: 1px solid var(--border-inner);
+  padding-block-start: 0.35rem;
+}
+
+.studio-mcp-label-help {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.studio-mcp-prompt-list {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.studio-mcp-prompt-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border-inner);
+  border-radius: var(--radius-md);
+  background: var(--surface-secondary);
+  font-size: 0.8125rem;
+}
+
+.studio-mcp-filter-bar,
+.studio-mcp-filter-tabs,
+.studio-mcp-row-actions,
+.studio-mcp-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block-end: 0.75rem;
+}
+
+.studio-mcp-empty {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: var(--radius-lg);
+}
+
+.ui-dialog.studio-mcp-review-dialog {
+  inline-size: min(66rem, calc(100vw - 2rem));
+  max-inline-size: min(66rem, calc(100vw - 2rem));
+}
+
+.studio-mcp-review-body {
+  display: grid;
+  gap: 1rem;
+  max-block-size: min(76vh, 46rem);
+  overflow-y: auto;
+  padding-inline-end: 0.25rem;
+}
+
+.studio-mcp-review-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding-block-end: 0.5rem;
+  border-block-end: 1px solid var(--border-inner);
+}
+
+.studio-mcp-review-badges,
+.studio-mcp-review-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.studio-mcp-alert {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-md);
+  font-size: 0.8125rem;
+}
+
+.studio-mcp-section {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.studio-mcp-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.studio-mcp-section-head h3 {
+  font-size: 0.875rem;
+  font-weight: var(--weight-semibold);
+}
+
+.studio-mcp-diff-search {
+  max-inline-size: 16rem;
+}
+
+.studio-mcp-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.studio-mcp-preview-pane {
+  display: grid;
+  gap: 0.4rem;
+  border: 1px solid var(--border-inner);
+  border-radius: var(--radius-lg);
+  padding: 0.55rem;
+  background: var(--surface-secondary);
+  min-inline-size: 0;
+}
+
+.studio-mcp-preview-pane .studio-preview-window {
+  position: relative;
+  block-size: 13.5rem;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-inner);
+  background: var(--background);
+}
+
+.studio-mcp-preview-pane .studio-preview-screen {
+  block-size: 100%;
+  inline-size: 100%;
+}
+
+.studio-mcp-preview-pane .studio-preview-frame {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+}
+
+.studio-mcp-preview-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.studio-mcp-token-name {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.studio-mcp-token-name code,
+.studio-mcp-token-value code {
+  font-size: 0.75rem;
+}
+
+.studio-mcp-token-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.studio-mcp-swatch {
+  display: inline-block;
+  inline-size: 0.85rem;
+  block-size: 0.85rem;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+  flex: none;
+}
+
+.studio-mcp-contrast-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.65rem;
+}
+
+.studio-mcp-contrast-card {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--radius-md);
+}
+
+.studio-mcp-contrast-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.studio-mcp-contrast-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.studio-mcp-contrast-swatches > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.studio-mcp-mobile-tabs,
+.studio-mcp-mobile-compare-switch {
+  display: none;
+}
+
+@media (max-width: 48rem) {
+  .ui-dialog.studio-mcp-review-dialog {
+    inline-size: 100vw;
+    max-inline-size: 100vw;
+  }
+
+  .studio-mcp-mobile-tabs,
+  .studio-mcp-mobile-compare-switch {
+    display: block;
+  }
+
+  .studio-mcp-section:not([data-mobile-active]) {
+    display: none;
+  }
+
+  .studio-mcp-preview-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .studio-mcp-preview-pane:not([data-compare-active]) {
+    display: none;
+  }
+
+  .studio-mcp-review-footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .studio-mcp-review-footer .ui-button {
+    inline-size: 100%;
+  }
+
+  .studio-mcp-diff-search {
+    max-inline-size: 100%;
+  }
+}

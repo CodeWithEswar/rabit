@@ -1,0 +1,984 @@
+/* Phase 19 — Rabit Learning Progression, Roadmaps, Emblems & Signature XP Animations */
+
+/* Global Header XP Indicator */
+.rabit-header-xp-pill {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-block-size: 32px;
+  padding: 0 0.65rem 0 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-recessed);
+  color: var(--foreground);
+  font-size: 0.78125rem;
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease,
+    transform 180ms ease,
+    box-shadow 220ms ease;
+}
+
+.rabit-header-xp-pill:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-panel);
+}
+
+.rabit-header-xp-pill[data-pulse="true"] {
+  border-color: var(--foreground);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--foreground) 16%, transparent);
+  transform: scale(1.04);
+}
+
+.rabit-header-xp-desktop {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.rabit-header-xp-value {
+  font-weight: var(--weight-semibold);
+}
+
+.rabit-header-xp-mini-bar {
+  width: 44px;
+}
+
+.rabit-header-xp-mobile {
+  display: none;
+  font-weight: var(--weight-semibold);
+}
+
+@media (max-width: 640px) {
+  .rabit-header-xp-desktop {
+    display: none;
+  }
+  .rabit-header-xp-mobile {
+    display: inline;
+  }
+  .rabit-header-xp-pill {
+    min-block-size: 32px;
+    gap: 0.3rem;
+    padding: 0 0.45rem 0 0.25rem;
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .rabit-header-xp-pill {
+    min-block-size: var(--control-xs, 28px);
+    padding: 0 0.42rem 0 0.22rem;
+    font-size: 0.72rem;
+  }
+}
+
+/* Header Progression Popover */
+.rabit-xp-popover {
+  width: min(360px, calc(100vw - 24px));
+  padding: 0.95rem !important;
+}
+
+.rabit-xp-popover-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.rabit-xp-popover-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.rabit-xp-popover-level {
+  font-size: 0.92rem;
+  font-weight: var(--weight-semibold);
+  color: var(--foreground);
+}
+
+.rabit-xp-popover-sub {
+  font-size: 0.775rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.rabit-xp-popover-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.rabit-xp-popover-meter-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.rabit-xp-popover-section {
+  display: block;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 0.4rem;
+}
+
+.rabit-xp-popover-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.rabit-xp-popover-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-recessed);
+}
+
+.rabit-xp-popover-reason {
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rabit-xp-popover-delta {
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+  flex-shrink: 0;
+}
+
+.rabit-xp-popover-empty {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.rabit-xp-popover-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+/* Signature Floating +XP, Particles & Viewport Energy Transfer Overlay */
+.rabit-xp-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--layer-dialog, 50) + 12);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.rabit-xp-burst-origin {
+  position: fixed;
+  width: 0;
+  height: 0;
+}
+
+.rabit-xp-floating-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-panel);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+  animation: rabit-xp-float-label 1180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.rabit-xp-burst-origin[data-reduced="true"] .rabit-xp-floating-label {
+  animation: rabit-xp-float-reduced 650ms ease forwards;
+}
+
+.rabit-xp-particle {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  background: var(--foreground);
+  opacity: 0;
+  animation: rabit-xp-particle-burst 620ms cubic-bezier(0.16, 1, 0.3, 1) var(--pdelay, 0ms) forwards;
+}
+
+.rabit-xp-particle[data-shape="diamond"] {
+  transform: rotate(45deg);
+  width: 6px;
+  height: 6px;
+}
+
+.rabit-xp-particle[data-shape="dot"] {
+  border-radius: 999px;
+}
+
+.rabit-xp-energy-particle {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--foreground);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--foreground) 45%, transparent);
+  opacity: 0;
+  animation: rabit-xp-energy-arc 540ms cubic-bezier(0.32, 0.08, 0.24, 1) var(--tdelay, 260ms) forwards;
+}
+
+@keyframes rabit-xp-float-label {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -20%) scale(0.85);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -70%) scale(1.06);
+  }
+  35% {
+    opacity: 1;
+    transform: translate(-50%, -92%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -155%) scale(0.98);
+  }
+}
+
+@keyframes rabit-xp-float-reduced {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -45%);
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -65%);
+  }
+}
+
+@keyframes rabit-xp-particle-burst {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  25% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--px)), calc(-50% + var(--py))) scale(0.85);
+  }
+}
+
+@keyframes rabit-xp-energy-arc {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+  20% {
+    opacity: 0.95;
+  }
+  55% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--cx)), calc(-50% + var(--cy))) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(0.5);
+  }
+}
+
+/* Level-up / Rank-up Celebration Stage */
+.rabit-reward-celebration {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.75rem;
+  padding: 1rem 0.5rem 0.5rem;
+  overflow: hidden;
+}
+
+.rabit-reward-spotlight {
+  position: absolute;
+  inset: -24px;
+  background-image:
+    radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--foreground) 11%, transparent) 0%, transparent 58%),
+    radial-gradient(color-mix(in srgb, var(--border-strong) 45%, transparent) 1px, transparent 1px);
+  background-size: 100% 100%, 16px 16px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.rabit-reward-celebration > *:not(.rabit-reward-spotlight) {
+  position: relative;
+  z-index: 1;
+}
+
+.rabit-reward-kicker {
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+}
+
+.rabit-reward-emblem-stage {
+  margin-block: 0.25rem;
+}
+
+.rabit-reward-title {
+  margin: 0;
+  font-size: 1.55rem;
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.02em;
+}
+
+.rabit-reward-rank {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: var(--weight-medium);
+  color: var(--foreground);
+}
+
+.rabit-reward-desc {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  max-width: 34ch;
+}
+
+.rabit-reward-progress-box {
+  width: 100%;
+  max-width: 320px;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-recessed);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.rabit-reward-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.rabit-reward-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 0.4rem;
+}
+
+/* Learning Hub Layouts & Roadmap Interactive DAG */
+.rabit-learn-hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 1.25rem;
+  align-items: center;
+}
+
+.rabit-learn-hero-body {
+  min-width: 0;
+  width: 100%;
+}
+
+.rabit-learn-hero-kicker {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+}
+
+.rabit-learn-hero-kicker > :first-child {
+  min-width: 0;
+}
+
+.rabit-learn-hero-meter {
+  margin-top: 0.75rem;
+  width: 100%;
+  max-width: 460px;
+}
+
+.rabit-learn-public-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.rabit-learn-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.rabit-learn-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.rabit-learn-roadmap-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 1rem;
+  align-items: start;
+}
+
+.rabit-roadmap-canvas {
+  position: relative;
+  min-height: 460px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background-color: var(--surface-recessed);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--border-strong) 40%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 18px 18px;
+  overflow: hidden;
+  touch-action: none;
+}
+
+/* React Flow Roadmap Canvas & Theme-Aware Solid Bevel Nodes */
+.rabit-rf-canvas {
+  position: relative;
+  width: 100%;
+  height: 520px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-recessed);
+  overflow: hidden;
+  touch-action: pan-x pan-y;
+}
+
+.rabit-rf-canvas .react-flow {
+  --xy-background-color: transparent;
+  --xy-node-background-color: transparent;
+  --xy-minimap-background-color: var(--surface-panel);
+  --xy-minimap-node-background-color: var(--border-strong);
+  font-family: inherit;
+}
+
+.rabit-rf-handle {
+  width: 7px !important;
+  height: 7px !important;
+  background: var(--border-strong) !important;
+  border: 1.5px solid var(--surface-panel) !important;
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+
+.rabit-rf-node {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.72rem 0.85rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-panel);
+  color: var(--foreground);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--foreground) 7%, transparent),
+    0 2px 10px rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease,
+    box-shadow 140ms ease,
+    opacity 160ms ease,
+    transform 140ms ease;
+}
+
+.rabit-rf-node:hover {
+  border-color: var(--foreground);
+  transform: translateY(-1px);
+}
+
+.rabit-rf-node:hover .rabit-rf-handle,
+.rabit-rf-node[data-selected="true"] .rabit-rf-handle {
+  opacity: 0.9;
+}
+
+.rabit-rf-node[data-state="completed"],
+.rabit-rf-node[data-state="in_progress"] {
+  border-color: color-mix(in srgb, var(--foreground) 48%, var(--border-strong));
+}
+
+.rabit-rf-node[data-state="locked"] {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--surface-recessed) 78%, var(--surface-panel));
+  opacity: 0.78;
+}
+
+.rabit-rf-node[data-optional="true"] {
+  border-style: dotted;
+}
+
+.rabit-rf-node[data-dimmed="true"] {
+  opacity: 0.62;
+}
+
+.rabit-rf-node[data-selected="true"] {
+  border-style: solid;
+  border-color: var(--foreground);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--foreground) 20%, transparent),
+    0 8px 22px rgba(0, 0, 0, 0.16);
+  opacity: 1;
+}
+
+.rabit-rf-node-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  font-size: 0.68rem;
+  color: var(--text-secondary);
+}
+
+.rabit-rf-node-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.02em;
+  color: var(--foreground);
+}
+
+.rabit-rf-node[data-state="locked"] .rabit-rf-node-state {
+  color: var(--text-secondary);
+}
+
+.rabit-rf-node-meta {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.rabit-rf-node-title {
+  font-size: 0.84rem;
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+  color: var(--foreground);
+  word-break: break-word;
+}
+
+.rabit-rf-node-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding-top: 0.32rem;
+  border-top: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  font-size: 0.67rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.rabit-rf-minimap {
+  border-radius: var(--radius-sm) !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface-panel) !important;
+  overflow: hidden;
+}
+
+.rabit-learn-desktop-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.rabit-learn-mobile-strip {
+  display: none;
+}
+
+.rabit-learn-tablet-only {
+  display: none;
+}
+
+@media (max-width: 63.999rem) {
+  .rabit-learn-tablet-only {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 640px) {
+  .rabit-learn-desktop-strip {
+    display: none;
+  }
+
+  .rabit-learn-mobile-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-top: 0.15rem;
+  }
+
+  .rabit-rf-canvas {
+    height: 390px;
+  }
+}
+
+.rabit-roadmap-node {
+  cursor: pointer;
+}
+
+.rabit-roadmap-node-card {
+  rx: 10;
+  fill: var(--surface-panel);
+  stroke: var(--border-strong);
+  stroke-width: 1.4;
+  transition: stroke 140ms ease, fill 140ms ease;
+}
+
+.rabit-roadmap-node[data-state="completed"] .rabit-roadmap-node-card {
+  stroke: var(--foreground);
+  stroke-width: 1.8;
+}
+
+.rabit-roadmap-node[data-state="in_progress"] .rabit-roadmap-node-card,
+.rabit-roadmap-node[data-selected="true"] .rabit-roadmap-node-card {
+  stroke: var(--foreground);
+  stroke-width: 2;
+}
+
+.rabit-roadmap-node[data-state="locked"] .rabit-roadmap-node-card {
+  opacity: 0.6;
+  stroke-dasharray: 4 3;
+}
+
+.rabit-ach-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.85rem;
+}
+
+.rabit-ach-card {
+  appearance: none;
+  text-align: left;
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  padding: 0.9rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-panel);
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+
+.rabit-ach-card:hover {
+  border-color: var(--border-strong);
+}
+
+.rabit-ach-card[data-unlocked="true"] {
+  border-color: color-mix(in srgb, var(--foreground) 32%, var(--border));
+}
+
+.rabit-chart-bars {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  align-items: end;
+  height: 168px;
+  padding-top: 0.75rem;
+  width: 100%;
+  overflow: hidden;
+}
+
+.rabit-chart-bar {
+  width: 100%;
+  min-height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--foreground);
+  opacity: 0.82;
+  transition: opacity 120ms ease;
+}
+
+.rabit-chart-bar:hover {
+  opacity: 1;
+}
+
+/* Recharts Progression Curve Explorer */
+.rabit-prog-head-inline {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
+.rabit-prog-motion-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+  width: 100%;
+}
+
+.rabit-prog-motion-group > button {
+  width: 100%;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+@media (max-width: 440px) {
+  .rabit-prog-motion-group {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.rabit-prog-chart-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  width: 100%;
+}
+
+.rabit-prog-chart-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.rabit-prog-segmented {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.25rem;
+  padding: 3px;
+  border-radius: var(--radius-md, 10px);
+  border: 1px solid var(--border);
+  background: var(--surface-recessed, color-mix(in srgb, var(--surface) 70%, var(--background)));
+}
+
+.rabit-prog-segmented > button {
+  justify-content: center;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .rabit-prog-segmented {
+    display: grid;
+    grid-auto-flow: initial;
+    width: 100%;
+  }
+
+  .rabit-prog-segmented[data-cols="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rabit-prog-segmented[data-cols="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.rabit-prog-chart-canvas {
+  width: 100%;
+  height: 228px;
+  min-width: 0;
+  padding: 0.5rem 0.35rem 0.2rem;
+  border-radius: var(--radius-md, 10px);
+  border: 1px solid var(--border);
+  background: var(--surface-recessed, color-mix(in srgb, var(--surface) 70%, var(--background)));
+}
+
+.rabit-recharts-tooltip {
+  background: var(--surface-elevated, var(--surface));
+  border: 1px solid var(--border-strong, var(--border));
+  border-radius: 10px;
+  padding: 0.6rem 0.75rem;
+  box-shadow: 0 10px 24px color-mix(in srgb, #000 18%, transparent);
+  font-size: 0.76rem;
+  min-width: 185px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rabit-recharts-tooltip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.rabit-recharts-tooltip-badge {
+  font-size: 0.66rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+}
+
+.rabit-recharts-tooltip-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.24rem;
+}
+
+.rabit-recharts-tooltip-rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.rabit-recharts-tooltip-rows > div[data-active="true"],
+.rabit-recharts-tooltip-rows > div strong {
+  color: var(--foreground);
+}
+
+.rabit-prog-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.75rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.rabit-prog-legend-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.85rem;
+}
+
+.rabit-prog-legend-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.rabit-prog-legend-dot::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--foreground) 35%, transparent);
+}
+
+.rabit-prog-legend-dot[data-tone="current"]::before {
+  background: var(--viz-state-done, #22c55e);
+}
+
+.rabit-prog-legend-dot[data-tone="target"]::before {
+  background: var(--primary, #9e3f27);
+}
+
+.rabit-prog-chart-hint {
+  font-size: 0.72rem;
+  opacity: 0.75;
+}
+
+@media (max-width: 960px) {
+  .rabit-learn-hero {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+  .rabit-learn-hero .rabit-ws-hero-actions {
+    grid-column: 1 / -1;
+  }
+  .rabit-learn-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rabit-learn-split,
+  .rabit-learn-roadmap-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .rabit-learn-hero {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+    gap: 0.9rem;
+  }
+  .rabit-learn-hero-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .rabit-learn-hero-kicker {
+    justify-content: center;
+  }
+  .rabit-learn-hero-meter {
+    max-width: 100%;
+    text-align: left;
+  }
+  .rabit-roadmap-canvas {
+    min-height: 360px;
+  }
+  .rabit-chart-bars {
+    gap: 2px;
+  }
+  .rabit-prog-chart-canvas {
+    height: 196px;
+    padding: 0.35rem 0.15rem 0.15rem;
+  }
+  .rabit-learn-split .rabit-ws-row-card {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 520px) {
+  .rabit-learn-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rabit-ach-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rabit-xp-particle,
+  .rabit-xp-energy-particle {
+    display: none;
+  }
+}

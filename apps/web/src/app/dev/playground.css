@@ -1,0 +1,132 @@
+.dev-workspace {
+  inline-size: min(100%, 86rem);
+  min-inline-size: 0;
+  margin-inline: auto;
+  padding: clamp(1rem, 3.5vw, 2.75rem) clamp(1rem, 3vw, 2.5rem) 2rem;
+}
+
+.dev-control-panel {
+  min-inline-size: 0;
+  padding: clamp(0.8rem, 2vw, 1.15rem);
+  border: 1px solid var(--border-outer);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised-sm);
+}
+
+.dev-field {
+  display: grid;
+  gap: 0.4rem;
+  min-inline-size: 0;
+  align-content: start;
+}
+
+.dev-field > label {
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: var(--weight-medium);
+}
+
+.dev-field > .ui-select-trigger {
+  --select-width: 100%;
+}
+
+.dev-preview-frame {
+  display: grid;
+  min-inline-size: 0;
+  border: 1px solid var(--border-outer);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised-sm);
+}
+
+.dev-preview-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem 0.7rem;
+  padding: 0.65rem 0.85rem;
+  border-block-end: 1px solid var(--border-outer);
+  font-size: var(--type-navigation);
+  color: var(--text-secondary);
+}
+
+.dev-preview-bar h2 {
+  color: var(--foreground);
+  font-weight: var(--weight-semibold);
+}
+
+.dev-preview-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: start center;
+  min-inline-size: 0;
+  padding: clamp(0.45rem, 2vw, 1.4rem);
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  background-color: var(--surface-recessed);
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--foreground) 10%, transparent) 0.75px,
+    transparent 1px
+  );
+  background-size: 18px 18px;
+}
+
+.dev-recovery {
+  display: grid;
+  gap: clamp(1rem, 2.6vw, 1.6rem);
+}
+
+.dev-recovery-workbench {
+  display: grid;
+  align-items: start;
+  gap: clamp(0.75rem, 2vw, 1.4rem);
+}
+
+.dev-recovery-settings {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.dev-recovery-fields {
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: minmax(0, 1.45fr) repeat(2, minmax(0, 1fr));
+}
+
+.dev-recovery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.45rem 0.7rem;
+  border-block-start: 1px solid var(--border-outer);
+  padding-block-start: 0.8rem;
+}
+
+.dev-recovery-actions label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--text-secondary);
+  font-size: var(--type-navigation);
+}
+
+@container lab (min-width: 64rem) {
+  .dev-recovery-workbench {
+    grid-template-columns: minmax(14.5rem, 16.5rem) minmax(0, 1fr);
+  }
+  .dev-recovery-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container lab (max-width: 40rem) {
+  .dev-recovery-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dev-recovery-fields > :first-child {
+    grid-column: 1 / -1;
+  }
+}

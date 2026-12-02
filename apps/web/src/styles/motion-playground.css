@@ -1,0 +1,305 @@
+.landing {
+  --landing-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  color: var(--foreground);
+}
+.landing-container {
+  width: min(100%, 85rem);
+  padding-inline: clamp(1rem, 4.3vw, 4.125rem);
+  margin-inline: auto;
+}
+.landing-section {
+  padding-block: clamp(2rem, 5vw, 4rem);
+}
+.motion-playground-controls {
+  display: grid;
+  gap: 0.9rem;
+  margin-block: 1.5rem;
+}
+.dev-motion-fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+.dev-motion-actions {
+  border-block-start: 1px solid var(--border-outer);
+  padding-block-start: 0.8rem;
+}
+.dev-motion-actions > label {
+  margin-inline-start: auto;
+  color: var(--text-secondary);
+  font-size: var(--type-navigation);
+}
+@media (max-width: 42rem) {
+  .dev-motion-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dev-motion-actions > label {
+    margin-inline-start: 0;
+  }
+}
+.landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem;
+}
+.landing-mono {
+  font:
+    0.75rem var(--font-geist-mono),
+    monospace;
+}
+.landing-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.8rem;
+  margin-block: 1rem 1.5rem;
+}
+.landing-metrics div {
+  border: 1px solid var(--border-inner);
+  border-radius: var(--radius-md);
+  padding: 0.6rem 0.75rem;
+  background: var(--surface);
+}
+.landing-metrics dt {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+.landing-metrics dd {
+  margin: 0.15rem 0 0;
+  font:
+    0.8rem var(--font-geist-mono),
+    monospace;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-playground-motion][data-behavior="Focus"] .landing-mascot-focus {
+    animation: landing-focus 350ms var(--landing-ease);
+  }
+}
+.landing-portal-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.landing-svg-grid,
+.landing-svg-guides {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.landing-svg-guides {
+  fill: none;
+}
+.landing-svg-trace {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.4;
+}
+.landing-ring-outer {
+  fill: var(--code-background);
+  stroke: var(--border-strong);
+  stroke-width: 1.15;
+}
+.landing-ring-inner {
+  fill: var(--surface-elevated);
+  stroke: var(--brand-border);
+  stroke-width: 1.2;
+}
+.landing-ring-axis {
+  fill: var(--background);
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+.landing-portal-lip {
+  fill: var(--surface-elevated);
+  stroke: var(--brand-border);
+  stroke-width: 1;
+}
+.landing-portal-label {
+  font:
+    10px var(--font-geist-mono),
+    monospace;
+  letter-spacing: 0.04em;
+  fill: var(--text-secondary);
+}
+.landing-portal-label rect {
+  fill: var(--surface);
+  stroke: var(--border-strong);
+}
+.landing-portal-label path,
+.landing-portal-label circle {
+  stroke: var(--brand-ink);
+  stroke-width: 1.2;
+}
+.landing-portal-label circle {
+  fill: var(--surface);
+}
+.landing-portal-rings,
+.landing-portal-peek,
+.landing-portal-travel {
+  transform-box: fill-box;
+  transform-origin: 50% 85%;
+}
+.landing-scene-rabbit [data-layer$="ear"],
+.landing-scene-rabbit [data-layer="eyes"] {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+@keyframes landing-peek {
+  0% {
+    translate: 0 135px;
+  }
+  80% {
+    translate: 0 -5px;
+  }
+  100% {
+    translate: 0;
+  }
+}
+@keyframes landing-ear {
+  40% {
+    rotate: -6deg;
+  }
+  76% {
+    rotate: 2deg;
+  }
+}
+@keyframes landing-blink {
+  45% {
+    scale: 1 0.13;
+  }
+}
+@keyframes landing-trace {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes landing-travel {
+  0% {
+    translate: -154px 93px;
+  }
+  41% {
+    translate: -63px 7px;
+  }
+  74% {
+    translate: 9px -11px;
+  }
+  100% {
+    translate: 0;
+  }
+}
+@keyframes landing-focus {
+  from {
+    rotate: -10deg;
+    translate: -3px 2px;
+  }
+}
+@keyframes landing-type {
+  35% {
+    rotate: 2deg;
+    translate: 1px 1px;
+  }
+  65% {
+    rotate: -1deg;
+  }
+}
+@keyframes landing-celebrate {
+  38% {
+    rotate: 10deg;
+    translate: 0 -4px;
+  }
+}
+@keyframes landing-line {
+  from {
+    scale: 0 1;
+  }
+}
+
+.motion-playground-stage {
+  display: grid;
+  place-items: center;
+  min-height: 14rem;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-outer);
+  background: var(--sidebar);
+  box-shadow: var(--shadow-raised-sm);
+  margin-bottom: 2rem;
+  --background: #000000;
+  --sidebar: #111113;
+  --border: #27272a;
+  --border-strong: #52525b;
+  --surface: #18181b;
+  --surface-elevated: #27272a;
+  --code-background: #111113;
+  --brand-border: #52525b;
+  --brand-ink: #e4e4e7;
+  --text-secondary: #a1a1aa;
+}
+.motion-playground-stage:not([data-playground-motion]) * {
+  animation: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-playground-motion][data-behavior="Hop"] .motion-playground-hop {
+    animation: landing-demo-hop 450ms var(--landing-ease) both;
+  }
+  [data-playground-motion][data-behavior="Trace"] .landing-svg-trace {
+    animation: landing-trace 650ms var(--landing-ease) both;
+  }
+  [data-playground-motion][data-behavior="Peek"] .landing-portal-peek {
+    animation: landing-peek 900ms var(--landing-ease) both;
+  }
+  [data-playground-motion][data-behavior="Portal"] .landing-portal-travel {
+    animation: landing-travel 1100ms var(--landing-ease) both;
+  }
+}
+@keyframes landing-demo-hop {
+  0% {
+    translate: -25px 0;
+  }
+  42% {
+    translate: 0 -18px;
+  }
+  100% {
+    translate: 12px 0;
+  }
+}
+.motion-demo-examples {
+  margin-top: 2.5rem;
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.motion-demo-examples > h2 {
+  font-size: 1.5rem;
+}
+.motion-demo-examples [data-stack] {
+  margin-top: 1rem;
+}
+.motion-demo-examples[data-motion-preview-reduced] .home-stack-panel {
+  position: static;
+}
+.motion-demo-examples[data-motion-preview-reduced] .home-stack-motion {
+  transform: none !important;
+}
+.motion-demo-spring {
+  display: grid;
+  gap: 0.75rem;
+}
+.motion-demo-spring-track {
+  position: relative;
+  height: 2rem;
+  border: 1px solid var(--border);
+  border-radius: 0.35rem;
+  background: var(--surface);
+}
+.motion-demo-spring-track > span {
+  position: absolute;
+  inset-block: 0.25rem;
+  width: 1.4rem;
+  border-radius: 0.25rem;
+  background: var(--foreground);
+}

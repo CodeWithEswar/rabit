@@ -1,0 +1,112 @@
+.docs-outline-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--foreground);
+  font-size: var(--type-navigation);
+  font-weight: var(--weight-semibold);
+}
+
+.docs-outline-heading h2 {
+  margin: 0;
+  font: inherit;
+}
+
+.docs-outline-heading svg {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.docs-outline-desktop ul,
+.docs-outline-compact ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:where(.docs-outline-desktop) {
+  display: none;
+}
+.docs-outline-compact summary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: var(--docs-outline-bar);
+  cursor: pointer;
+  color: var(--foreground);
+  font-size: var(--type-navigation);
+  font-weight: var(--weight-semibold);
+}
+.docs-outline-compact summary::-webkit-details-marker {
+  display: none;
+}
+.docs-outline-compact summary > svg {
+  flex: none;
+  color: var(--text-secondary);
+}
+.docs-outline-compact summary > svg:last-of-type {
+  margin-inline-start: auto;
+  transition: rotate var(--duration-fast) var(--ease-standard);
+}
+.docs-outline-compact[open] summary > svg:last-of-type {
+  rotate: 180deg;
+}
+.docs-outline-compact nav {
+  max-block-size: min(14rem, 42dvh);
+  overflow: auto;
+  padding: 0.45rem 2px;
+}
+.docs-outline-progress {
+  display: block;
+  flex: none;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--surface-recessed);
+}
+.docs-outline-progress span {
+  display: block;
+  height: 100%;
+  transform: scaleX(var(--docs-progress, 0));
+  transform-origin: left;
+  background: var(--text-secondary);
+  transition: transform var(--duration-fast) linear;
+}
+.docs-outline-compact .docs-outline-progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+}
+.docs-outline-list {
+  min-block-size: 0;
+  overflow: auto;
+  padding: 2px;
+}
+:is(.docs-outline-desktop, .docs-outline-compact) li[data-depth="3"] {
+  padding-inline-start: 0.6rem;
+}
+:is(.docs-outline-desktop, .docs-outline-compact) li[data-depth="4"] {
+  padding-inline-start: 1.2rem;
+}
+:is(.docs-outline-desktop, .docs-outline-compact) a {
+  display: block;
+  color: var(--text-secondary);
+  padding: 5px 8px;
+  border-radius: var(--radius-md);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+:is(.docs-outline-desktop, .docs-outline-compact) a[aria-current] {
+  color: var(--toc-indicator, var(--foreground));
+  background: var(--surface-active);
+  font-weight: var(--weight-semibold);
+}
+:is(.docs-outline-desktop, .docs-outline-compact) a:hover:not([aria-current]) {
+  background: var(--surface-hover);
+  color: var(--foreground);
+}

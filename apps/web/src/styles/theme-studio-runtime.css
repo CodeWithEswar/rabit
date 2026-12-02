@@ -1,0 +1,148 @@
+/* Customization overlays on the same tokens that power the rest of Rabit. */
+[data-studio-editing]
+  :is(body, .theme-surface, .home-global-header, .home-tech, .home-feature) {
+  transition-duration: 0s;
+}
+
+[data-studio-motion] *,
+[data-studio-motion] *::before,
+[data-studio-motion] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0ms !important;
+}
+
+:root[data-studio-motion] {
+  scroll-behavior: auto !important;
+}
+
+[data-studio-motion] .home-cursor {
+  display: none;
+}
+
+[data-home-field]::after,
+.rabit-status-scene::before,
+.rabit-status-mesh-trace {
+  animation-play-state: var(--studio-background-play, running);
+}
+
+:is(.home-rabit-run [data-layer], .rabit-status-drawing [data-scene-part]) {
+  animation-play-state: var(--studio-mascot-play, running);
+}
+
+:is(.motion-carousel-track, .motion-carousel-art, .motion-carousel-art svg *) {
+  animation-play-state: var(--studio-carousel-play, running);
+}
+
+:is(
+  .home-global-header,
+  .rabit-status-header,
+  .dev-playground-header,
+  .design-header
+) {
+  color: var(--header-foreground, var(--foreground));
+  border-block-end-color: var(--header-border, var(--border-outer));
+}
+
+:is(
+    .home-global-header,
+    .docs-header,
+    .studio-header,
+    .rabit-status-header,
+    .dev-playground-header,
+    .design-header
+  )
+  [data-rabit-asset] {
+  --mark: var(--header-foreground, var(--foreground));
+}
+
+.docs-header .docs-platform a:hover,
+.home-primary-nav a:hover {
+  background: var(--navigation-hover, transparent);
+}
+
+.home-primary-nav .home-nav-current {
+  background: var(--navigation-indicator, var(--surface-active));
+}
+
+:is(.docs-tree-row, .docs-overview-link) :is(a, button) {
+  color: var(--sidebar-foreground, inherit);
+}
+
+.docs-outline nav a[aria-current] {
+  color: var(--toc-indicator, var(--foreground));
+}
+
+.ui-breadcrumb a {
+  color: var(--breadcrumb-color, var(--text-secondary));
+}
+
+.rc-prose :not(pre) > code:not(.rc-code-lines > code) {
+  color: var(--inline-code-foreground, inherit);
+  font-family: var(
+    --studio-font-inline,
+    var(--studio-font-code, var(--font-geist-mono), monospace)
+  );
+  font-size: var(--studio-font-inline-size, 0.875em);
+  font-weight: var(--studio-font-inline-weight, inherit);
+  font-variant-ligatures: var(--studio-font-inline-ligatures, normal);
+  letter-spacing: var(--studio-font-inline-spacing, normal);
+  line-height: var(--studio-font-inline-leading, inherit);
+}
+
+.rc-code-lines[data-terminal] {
+  font-family: var(
+    --studio-font-terminal,
+    var(--studio-font-code, var(--font-geist-mono), monospace)
+  );
+  font-size: var(--studio-font-terminal-size, inherit);
+  font-weight: var(--studio-font-terminal-weight, inherit);
+  line-height: var(
+    --studio-font-terminal-leading,
+    var(--studio-font-code-leading, 1.65)
+  );
+  font-variant-ligatures: var(--studio-font-terminal-ligatures, normal);
+  letter-spacing: var(--studio-font-terminal-spacing, normal);
+}
+
+:is(
+  .ui-kbd,
+  .ui-file-label,
+  .rc-diagram-meta,
+  .rc-code-footer,
+  .home-kicker,
+  .rabit-status-code
+) {
+  font-family: var(--studio-font-metadata, inherit);
+  font-size: var(--studio-font-metadata-size, var(--type-metadata));
+  font-weight: var(--studio-font-metadata-weight, inherit);
+  line-height: var(--studio-font-metadata-leading, inherit);
+  letter-spacing: var(--studio-font-metadata-spacing, normal);
+}
+
+.rc-prose figcaption {
+  color: var(--article-caption, var(--text-secondary));
+}
+
+.home-array {
+  background: var(--chart-surface, transparent);
+}
+
+.home-array li {
+  border-color: var(--chart-grid, var(--border));
+  color: var(--chart-series, var(--foreground));
+}
+
+.home-array li small {
+  color: var(--chart-label, var(--text-secondary));
+}
+
+.home-array li[data-cell="current"] {
+  border-color: var(--chart-focus, var(--border-strong));
+}
+
+.rabit-home [data-home-field]::after {
+  animation-play-state: var(--studio-background-play, running);
+}

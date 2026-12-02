@@ -1,0 +1,93 @@
+.particle-workbench {
+  display: grid;
+  grid-template-columns: minmax(12rem, 15rem) minmax(0, 1fr);
+  gap: 1.25rem;
+}
+.particle-workbench aside {
+  display: grid;
+  gap: 0.9rem;
+  align-content: start;
+}
+.particle-workbench aside > label {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.8rem;
+}
+.particle-workbench aside > .particle-range {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.particle-range span {
+  display: flex;
+  justify-content: space-between;
+}
+.particle-range input {
+  width: 100%;
+  accent-color: var(--primary);
+}
+.particle-preview {
+  min-width: 0;
+}
+.particle-preview-window {
+  position: relative;
+  width: 100%;
+  height: clamp(22rem, 71vh, 48rem);
+  border: 1px solid var(--border-inner);
+  border-radius: var(--radius-card);
+  background: var(--surface-recessed);
+  box-shadow: var(--shadow-raised-sm);
+  overflow: hidden;
+  margin-inline: auto;
+}
+.particle-preview-window[data-size="390"] {
+  max-width: 390px;
+  aspect-ratio: 0.51;
+  height: auto;
+}
+.particle-preview-window[data-size="768"] {
+  max-width: 768px;
+  aspect-ratio: 1.04;
+  height: auto;
+}
+.particle-preview-window .cinema-canvas {
+  position: absolute;
+  inset: 0;
+}
+.particle-preview-message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  color: var(--text-secondary);
+  margin: 0;
+}
+.particle-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  gap: 0.5rem;
+  margin-block-start: 0.8rem;
+  color: var(--text-secondary);
+  font:
+    0.74rem var(--font-geist-mono),
+    monospace;
+}
+.particle-stats div {
+  background: var(--surface);
+  border: 1px solid var(--border-inner);
+  border-radius: var(--radius-md);
+  padding: 0.65rem 0.8rem;
+}
+.particle-stats dd {
+  color: var(--foreground);
+  margin: 0.25rem 0 0;
+}
+@container lab (max-width: 46rem) {
+  .particle-workbench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .particle-workbench aside {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+  }
+}

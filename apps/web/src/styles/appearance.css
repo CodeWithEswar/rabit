@@ -1,0 +1,6 @@
+.appearance-switch {
+  display: flex;
+  flex: none;
+  align-items: center;
+  block-size: var(--control-sm);
+}

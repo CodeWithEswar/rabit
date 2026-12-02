@@ -1,0 +1,391 @@
+@import "@rabit/foundation/styles.css";
+
+.foundation-studio {
+  max-inline-size: 100rem;
+  margin-inline: auto;
+  padding: clamp(0.85rem, 2vw, 2rem);
+}
+
+.foundation-studio :is(p, small),
+.foundation-preview-page :is(p, small) {
+  color: var(--text-secondary);
+}
+
+.foundation-studio-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: end;
+  gap: 0.75rem;
+  margin-block-end: 1.35rem;
+}
+
+.foundation-panel-heading p {
+  margin-block-start: 0.45rem;
+  max-inline-size: 54ch;
+  font-size: var(--type-navigation);
+  line-height: 1.55;
+}
+
+.foundation-studio-grid {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr) 14rem;
+  align-items: start;
+  gap: clamp(0.6rem, 1.5vw, 1.15rem);
+}
+
+.foundation-navigation,
+.foundation-inspector,
+.foundation-stage {
+  min-inline-size: 0;
+  border: var(--border-width) solid var(--border-outer);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow-bevel);
+}
+
+.foundation-navigation,
+.foundation-inspector {
+  position: sticky;
+  inset-block-start: calc(var(--header-height) + 1rem);
+  padding: 0.6rem;
+}
+
+.foundation-navigation {
+  display: grid;
+  align-content: start;
+  gap: 0.22rem;
+}
+
+.foundation-navigation .ui-button {
+  justify-content: start;
+  min-block-size: 2.35rem;
+  text-align: start;
+}
+
+.foundation-navigation .ui-button[aria-current="page"] {
+  background: var(--surface-active);
+}
+
+.foundation-inspector {
+  padding: 0.85rem;
+}
+
+.foundation-inspector h2 {
+  margin-block-end: 0.75rem;
+  font-size: var(--type-navigation);
+  font-weight: var(--weight-semibold);
+}
+
+.foundation-inspector-fields {
+  display: grid;
+  gap: 0.8rem;
+  min-inline-size: 0;
+}
+
+.foundation-inspector-fields label {
+  display: grid;
+  gap: 0.28rem;
+  color: var(--text-secondary);
+  font-size: var(--type-metadata);
+}
+
+.foundation-inspector-fields .ui-select-trigger,
+.foundation-compact-navigation .ui-select-trigger {
+  --select-width: 100%;
+  min-inline-size: 0;
+}
+
+.foundation-compact-navigation,
+.foundation-inspector-toggle.ui-button {
+  display: none;
+}
+
+.foundation-stage-toolbar,
+.foundation-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.foundation-stage-toolbar {
+  padding: 0.7rem 0.85rem;
+  border-block-end: var(--border-width) solid var(--border-outer);
+}
+
+.foundation-stage-toolbar h2 {
+  font-size: var(--type-navigation);
+  font-weight: var(--weight-semibold);
+}
+
+.foundation-viewport {
+  min-inline-size: 0;
+  padding: 0.45rem;
+  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+  background-color: var(--surface-recessed);
+  background-image: radial-gradient(
+    circle,
+    var(--border-strong) 0.75px,
+    transparent 0.85px
+  );
+  background-size: 18px 18px;
+}
+
+.foundation-viewport-screen {
+  position: relative;
+  block-size: clamp(27rem, 68dvh, 55rem);
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--background);
+}
+
+.foundation-viewport-screen iframe {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: block;
+  border: 0;
+  transform-origin: top left;
+}
+
+.foundation-status {
+  margin-block-start: 0.75rem;
+  color: var(--text-secondary);
+  font-size: var(--type-metadata);
+}
+
+.foundation-status i {
+  display: inline-block;
+  inline-size: 0.45rem;
+  block-size: 0.45rem;
+  margin-inline-end: 0.35rem;
+  border-radius: 50%;
+  background: var(--success);
+}
+
+.foundation-source,
+.foundation-preview-page {
+  padding: clamp(0.8rem, 3.4vw, 1.65rem);
+}
+
+.foundation-preview-page {
+  display: grid;
+  gap: 1rem;
+  min-inline-size: 0;
+  min-block-size: 100dvh;
+  align-content: start;
+}
+
+.foundation-preview-page[data-density="compact"] {
+  gap: 0.65rem;
+  padding-block: 0.75rem;
+}
+
+.foundation-preview-page[data-density="spacious"] {
+  gap: 1.45rem;
+  padding-block: 2rem;
+}
+
+.foundation-source pre,
+.foundation-file-preview pre {
+  max-inline-size: 100%;
+  max-block-size: 21rem;
+  margin-block-start: 0.75rem;
+  padding: 0.85rem;
+  overflow: auto;
+  border: var(--border-width) solid var(--border-outer);
+  border-radius: var(--radius-md);
+  background: var(--surface-recessed);
+  font:
+    0.8rem/1.6 var(--studio-font-code, var(--font-geist-mono)),
+    monospace;
+}
+
+.foundation-panel-heading h2,
+.foundation-overview-card h2 {
+  color: var(--foreground);
+  font-size: clamp(1.4rem, 4.2vw, 2.2rem);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.04em;
+  line-height: 1.12;
+}
+
+.foundation-overview,
+.foundation-overview-links,
+.foundation-surface-grid,
+.foundation-collection {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.foundation-overview-card,
+.foundation-surface-sample,
+.foundation-overview-links a {
+  min-inline-size: 0;
+  padding: clamp(0.8rem, 3vw, 1.3rem);
+  border-radius: var(--radius-card);
+}
+
+.foundation-overview-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(3rem, 7rem);
+  align-items: center;
+  gap: 0.75rem;
+  background: var(--surface-shell);
+}
+
+.foundation-overview-card p {
+  max-inline-size: 43ch;
+  margin-block: 0.55rem 0.9rem;
+}
+
+.foundation-overview-links,
+.foundation-surface-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+
+.foundation-overview-links a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.3rem;
+  border: var(--border-width) solid var(--border-outer);
+  background: var(--surface);
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.foundation-overview-links a:hover {
+  background: var(--surface-hover);
+}
+
+.foundation-overview-links p {
+  grid-column: 1;
+  font-size: var(--type-metadata);
+}
+
+.foundation-overview-links svg {
+  grid-area: 1 / 2;
+}
+
+.foundation-surface-sample,
+.foundation-form,
+.foundation-inspector-fields,
+.foundation-file-picker {
+  min-inline-size: 0;
+}
+
+.foundation-surface-sample {
+  display: grid;
+  align-content: start;
+  gap: 0.65rem;
+}
+
+.foundation-surface-heading,
+.foundation-tokens,
+.foundation-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.foundation-tokens span {
+  min-inline-size: 0;
+  flex: 1 1 4.2rem;
+  font-size: 0.73rem;
+}
+
+.foundation-tokens i {
+  display: block;
+  block-size: 1.2rem;
+  margin-block-end: 0.25rem;
+  border: var(--border-width) solid var(--border-inner);
+  border-radius: var(--radius-sm);
+}
+
+.foundation-asset-detail {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.foundation-asset-sample {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 3.4rem;
+  block-size: 3.4rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-recessed);
+}
+
+.foundation-asset-sample :is(img, svg) {
+  inline-size: 88%;
+  block-size: auto;
+  max-block-size: 88%;
+}
+
+.foundation-collection {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.25rem), 1fr));
+}
+
+.foundation-collection[data-view="list"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.foundation-collection li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  min-inline-size: 0;
+  padding: 0.6rem;
+  border: var(--border-width) solid var(--border-outer);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  font-size: var(--type-navigation);
+}
+
+.foundation-collection li > div:nth-child(2) {
+  flex: 1 1 5rem;
+}
+
+@container lab (width < 62rem) {
+  .foundation-studio-grid {
+    grid-template-columns: 12rem minmax(0, 1fr);
+  }
+  .foundation-inspector {
+    display: none;
+  }
+  .foundation-inspector-toggle.ui-button {
+    display: inline-flex;
+  }
+}
+
+@container lab (width < 47rem) {
+  .foundation-studio-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .foundation-navigation {
+    display: none;
+  }
+  .foundation-compact-navigation {
+    display: block;
+  }
+}
+
+@container lab (width < 28rem) {
+  .foundation-viewport-screen {
+    block-size: max(27rem, 70dvh);
+  }
+}
+
+@media (width < 28rem) {
+  .foundation-overview-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .foundation-overview-card .rabit-illustration {
+    display: none;
+  }
+}

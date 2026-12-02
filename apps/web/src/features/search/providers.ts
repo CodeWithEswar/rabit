@@ -1,0 +1,1653 @@
+import type { Appearance } from "@/config/theme"
+import {
+  buildAlgorithmDocMappings,
+  createDefaultAlgorithmRegistry,
+} from "@rabit/algorithm-engine"
+import { builtInThemes, preset } from "@/lib/theme/presets"
+import type { RabitTheme } from "@/lib/theme/schema"
+import type { ThemeLibrary } from "@/lib/theme/storage"
+import {
+  clearRecentSearchHistory,
+  readSearchStorage,
+  type SearchStorageSnapshot,
+} from "./storage"
+import { scoreSearchItem } from "./engine"
+import type {
+  ParsedSearchQuery,
+  SearchItem,
+  SearchProvider,
+  SearchResponsePayload,
+} from "./types"
+
+export interface SupplementalNavGroup {
+  label: string
+  pages: readonly {
+    title: string
+    href: string
+    description?: string
+  }[]
+}
+
+export interface CommandDependencies {
+  pathname: string
+  authenticated: boolean
+  activeThemeId?: string
+  hasThemeDraft: boolean
+  hasPreviewPane: boolean
+  isDesktop: boolean
+  library: ThemeLibrary
+  scopeId?: string | null
+  setPreference: (appearance: Appearance) => void
+  applyTheme: (themeId: string, appearance: Appearance) => void
+  requestConfirmation: (prompt: string, onConfirm: () => void) => void
+  onOpenNestedView: (viewId: "themes" | "docs-toc") => void
+  onTogglePreviewPane: () => void
+  onCopyUrl: () => void
+  onNavigate: (href: string) => void
+  onNotify: (message: string, kind?: "success" | "info" | "error") => void
+  onStorageChange: (snapshot: SearchStorageSnapshot) => void
+  contextualItems: readonly SearchItem[]
+}
+
+export function buildThemeCatalogItems(deps: {
+  library: ThemeLibrary
+  activeThemeId?: string
+  hasThemeDraft: boolean
+  applyTheme: (themeId: string, appearance: Appearance) => void
+  requestConfirmation: (prompt: string, onConfirm: () => void) => void
+  onNotify: (message: string, kind?: "success" | "info" | "error") => void
+}): SearchItem[] {
+  const savedItems: SearchItem[] = deps.library.themes.map(
+    (theme: RabitTheme) => {
+      const isActive = deps.activeThemeId === theme.id
+      const basePreset = theme.baseTheme ? preset(theme.baseTheme) : undefined
+      const palette = basePreset?.palette ?? [
+        theme.appearance === "dark" ? "#09090b" : "#ffffff",
+        theme.appearance === "dark" ? "#18181b" : "#fafafa",
+        theme.appearance === "dark" ? "#fafafa" : "#09090b",
+      ]
+      return {
+        id: `theme:saved:${theme.id}`,
+        kind: "theme",
+        domain: "themes",
+        title: theme.name,
+        subtitle: `${theme.appearance === "dark" ? "Dark" : "Light"} · Saved theme`,
+        description: `Apply saved personal theme "${theme.name}" (${theme.appearance} appearance).`,
+        breadcrumb: "Theme Studio / Saved Themes",
+        category: "Themes",
+        icon: theme.appearance === "dark" ? "moon" : "sun",
+        score: isActive ? 22 : 16,
+        sourceWeight: 14,
+        badges: [isActive ? "Active" : "Saved", theme.appearance],
+        keywords: ["theme", "saved", theme.appearance, theme.name],
+        preview: {
+          summary: `Saved Theme Studio configuration (${theme.appearance} mode).`,
+          palette,
+          appearance: theme.appearance,
+          themeSource: "Saved",
+          requiresConfirmation: deps.hasThemeDraft,
+          confirmationMessage: `Discard your unsaved Theme Studio preview and apply "${theme.name}"?`,
+        },
+        run: () => {
+          const execute = () => {
+            deps.applyTheme(theme.id, theme.appearance)
+            deps.onNotify(`Applied theme "${theme.name}"`, "success")
+          }
+          if (deps.hasThemeDraft) {
+            deps.requestConfirmation(
+              `Discard your unsaved Theme Studio draft and apply "${theme.name}"?`,
+              execute,
+            )
+            return
+          }
+          execute()
+        },
+      }
+    },
+  )
+
+  const builtInItems: SearchItem[] = builtInThemes.map((theme) => {
+    const isActive = deps.activeThemeId === theme.id
+    return {
+      id: `theme:builtin:${theme.id}`,
+      kind: "theme",
+      domain: "themes",
+      title: theme.name,
+      subtitle: `${theme.appearance === "dark" ? "Dark" : "Light"} · ${theme.collection}`,
+      description: `Switch Rabit to the ${theme.name} preset (${theme.collection}).`,
+      breadcrumb: `Themes / ${theme.collection}`,
+      category: "Themes",
+      icon: theme.appearance === "dark" ? "moon" : "sun",
+      score: isActive ? 20 : 12,
+      sourceWeight: 12,
+      badges: [
+        ...(isActive ? ["Active"] : []),
+        theme.appearance,
+        theme.collection,
+      ],
+      keywords: [
+        "theme",
+        "preset",
+        theme.collection,
+        theme.appearance,
+        theme.id,
+      ],
+      preview: {
+        summary: `${theme.collection} built-in palette for Rabit UI and docs.`,
+        palette: theme.palette,
+        appearance: theme.appearance,
+        themeSource: "Built-in",
+        requiresConfirmation: deps.hasThemeDraft,
+        confirmationMessage: `Discard your unsaved Theme Studio preview and apply "${theme.name}"?`,
+      },
+      run: () => {
+        const execute = () => {
+          deps.applyTheme(theme.id, theme.appearance)
+          deps.onNotify(`Applied theme "${theme.name}"`, "success")
+        }
+        if (deps.hasThemeDraft) {
+          deps.requestConfirmation(
+            `Discard your unsaved Theme Studio draft and apply "${theme.name}"?`,
+            execute,
+          )
+          return
+        }
+        execute()
+      },
+    }
+  })
+
+  return [...savedItems, ...builtInItems]
+}
+
+export function buildCoreCommandItems(deps: CommandDependencies): SearchItem[] {
+  const storage = readSearchStorage(deps.scopeId)
+  const items: SearchItem[] = [
+    {
+      id: "cmd:theme:change",
+      kind: "command",
+      domain: "commands",
+      title: "Change Theme",
+      subtitle: "Browse built-in and saved Theme Studio palettes",
+      description:
+        "Open nested theme picker to switch across Rabit presets and saved personal themes.",
+      breadcrumb: "Appearance / Themes",
+      category: "Commands",
+      icon: "sun",
+      score: 18,
+      sourceWeight: 18,
+      nestedViewId: "themes",
+      badges: ["Nested menu"],
+      aliases: ["switch theme", "palette", "color scheme"],
+      keywords: ["theme", "palette", "studio", "colors"],
+      preview: {
+        summary:
+          "Browse all built-in Rabit presets and saved cloud/local themes cleanly.",
+        commandGroup: "Appearance",
+      },
+      run: () => deps.onOpenNestedView("themes"),
+    },
+    {
+      id: "cmd:appearance:dark",
+      kind: "command",
+      domain: "commands",
+      title: "Switch appearance to Dark",
+      subtitle: "Set interface mode to dark",
+      description: "Apply dark appearance immediately without page reload.",
+      breadcrumb: "Appearance / Mode",
+      category: "Commands",
+      icon: "moon",
+      score: 16,
+      sourceWeight: 16,
+      aliases: ["dark mode", "night mode", "appearance dark"],
+      keywords: ["dark", "theme", "appearance"],
+      preview: {
+        summary: "Switches global CSS color mode to dark immediately.",
+        commandGroup: "Appearance",
+      },
+      run: () => {
+        const applyDark = () => {
+          deps.setPreference("dark")
+          deps.onNotify("Switched to dark mode", "success")
+        }
+        if (deps.hasThemeDraft) {
+          deps.requestConfirmation(
+            "Switch to dark appearance? Active draft overrides will be cleared.",
+            applyDark,
+          )
+          return
+        }
+        applyDark()
+      },
+    },
+    {
+      id: "cmd:appearance:light",
+      kind: "command",
+      domain: "commands",
+      title: "Switch appearance to Light",
+      subtitle: "Set interface mode to light",
+      description: "Apply light appearance immediately without page reload.",
+      breadcrumb: "Appearance / Mode",
+      category: "Commands",
+      icon: "sun",
+      score: 16,
+      sourceWeight: 16,
+      aliases: ["light mode", "day mode", "appearance light"],
+      keywords: ["light", "theme", "appearance"],
+      preview: {
+        summary: "Switches global CSS color mode to light immediately.",
+        commandGroup: "Appearance",
+      },
+      run: () => {
+        const applyLight = () => {
+          deps.setPreference("light")
+          deps.onNotify("Switched to light mode", "success")
+        }
+        if (deps.hasThemeDraft) {
+          deps.requestConfirmation(
+            "Switch to light appearance? Active draft overrides will be cleared.",
+            applyLight,
+          )
+          return
+        }
+        applyLight()
+      },
+    },
+    {
+      id: "cmd:appearance:system",
+      kind: "command",
+      domain: "commands",
+      title: "Use System appearance",
+      subtitle: "Follow operating system light/dark preference",
+      description:
+        "Synchronize Rabit interface theme with your OS color preference.",
+      breadcrumb: "Appearance / Mode",
+      category: "Commands",
+      icon: "monitor",
+      score: 12,
+      sourceWeight: 12,
+      aliases: ["system theme", "auto appearance"],
+      keywords: ["system", "auto", "appearance"],
+      preview: {
+        summary: "Follows OS prefers-color-scheme light/dark state.",
+        commandGroup: "Appearance",
+      },
+      run: () => {
+        deps.setPreference("system")
+        deps.onNotify("Appearance set to follow system", "success")
+      },
+    },
+    {
+      id: "cmd:nav:docs",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Open Documentation",
+      subtitle: "Browse published computer science guides and articles",
+      href: "/docs",
+      breadcrumb: "Navigation / Documentation",
+      category: "Navigation",
+      icon: "book",
+      score: 15,
+      sourceWeight: 15,
+      aliases: ["docs", "knowledge library", "articles"],
+      keywords: ["documentation", "docs", "read"],
+      preview: {
+        summary: "Open the main Rabit documentation library at /docs.",
+        commandGroup: "Navigation",
+      },
+    },
+    ...(deps.authenticated
+      ? [
+          {
+            id: "cmd:ws:overview",
+            kind: "navigation" as const,
+            domain: "navigation" as const,
+            title: "Open Learning Workspace",
+            subtitle: "Personal dashboard, notes, bookmarks & activity",
+            href: "/workspace",
+            breadcrumb: "Workspace / Overview",
+            category: "Navigation",
+            icon: "notebook" as const,
+            score: 18,
+            sourceWeight: 18,
+            requiresAuth: true,
+            aliases: ["workspace", "dashboard", "personal notes"],
+            keywords: ["workspace", "notes", "dashboard", "study"],
+            preview: {
+              summary: "Open your private Rabit learning workspace.",
+              commandGroup: "Workspace",
+            },
+          },
+          {
+            id: "cmd:ws:notebooks",
+            kind: "navigation" as const,
+            domain: "navigation" as const,
+            title: "Open Notebooks",
+            subtitle: "Folders and Markdown technical notes",
+            href: "/workspace/notebooks",
+            breadcrumb: "Workspace / Notebooks",
+            category: "Navigation",
+            icon: "folder" as const,
+            score: 15,
+            sourceWeight: 15,
+            requiresAuth: true,
+            aliases: ["notebooks", "notes", "markdown"],
+            keywords: ["notebook", "notes", "editor"],
+            preview: {
+              summary: "Open notebook explorer and Markdown notes.",
+              commandGroup: "Workspace",
+            },
+          },
+          {
+            id: "cmd:ws:study",
+            kind: "navigation" as const,
+            domain: "navigation" as const,
+            title: "Open Focus Timer & Study Sessions",
+            subtitle: "Start stopwatch, countdown, or Pomodoro session",
+            href: "/workspace/study",
+            breadcrumb: "Workspace / Study",
+            category: "Navigation",
+            icon: "clock" as const,
+            score: 14,
+            sourceWeight: 14,
+            requiresAuth: true,
+            aliases: ["study timer", "pomodoro", "focus session"],
+            keywords: ["timer", "focus", "pomodoro", "study"],
+            preview: {
+              summary: "Open server-backed focus timer and study log.",
+              commandGroup: "Workspace",
+            },
+          },
+          {
+            id: "cmd:ws:planner",
+            kind: "navigation" as const,
+            domain: "navigation" as const,
+            title: "Open Study Planner",
+            subtitle: "Plan topics, tasks, and review schedules",
+            href: "/workspace/planner",
+            breadcrumb: "Workspace / Planner",
+            category: "Navigation",
+            icon: "calendar" as const,
+            score: 13,
+            sourceWeight: 13,
+            requiresAuth: true,
+            aliases: ["planner", "tasks", "schedule"],
+            keywords: ["planner", "calendar", "tasks"],
+            preview: {
+              summary: "Open your personal study task planner.",
+              commandGroup: "Workspace",
+            },
+          },
+          {
+            id: "cmd:ws:graph",
+            kind: "navigation" as const,
+            domain: "navigation" as const,
+            title: "Open Knowledge Graph",
+            subtitle: "Inspect links across notes, articles, and collections",
+            href: "/workspace/graph",
+            breadcrumb: "Workspace / Graph",
+            category: "Navigation",
+            icon: "graph" as const,
+            score: 12,
+            sourceWeight: 12,
+            requiresAuth: true,
+            aliases: ["graph", "backlinks", "knowledge graph"],
+            keywords: ["graph", "links", "connections"],
+            preview: {
+              summary: "Visualize personal knowledge connections.",
+              commandGroup: "Workspace",
+            },
+          },
+          {
+            id: "cmd:nav:learning",
+            kind: "navigation" as const,
+            domain: "navigation" as const,
+            title: "Open Learning & Roadmaps Hub",
+            subtitle: "Developer rank, XP progression, skill trees & streaks",
+            href: "/learning",
+            breadcrumb: "Learning / Overview",
+            category: "Navigation",
+            icon: "roadmap" as const,
+            score: 16,
+            sourceWeight: 16,
+            requiresAuth: true,
+            aliases: ["xp", "progression", "level", "rank", "gamification"],
+            keywords: ["learning", "progression", "xp", "roadmaps"],
+            preview: {
+              summary: "View active roadmaps, daily objectives, and developer XP level.",
+              commandGroup: "Learning",
+            },
+          },
+          {
+            id: "cmd:nav:learning-roadmaps",
+            kind: "navigation" as const,
+            domain: "navigation" as const,
+            title: "Open Learning Roadmaps",
+            subtitle: "Interactive CS dependency graphs and milestones",
+            href: "/learning/roadmaps",
+            breadcrumb: "Learning / Roadmaps",
+            category: "Navigation",
+            icon: "roadmap" as const,
+            score: 14,
+            sourceWeight: 14,
+            requiresAuth: true,
+            aliases: ["roadmaps", "cs roadmap", "skill graph"],
+            keywords: ["roadmap", "milestones", "prerequisites"],
+            preview: {
+              summary: "Follow curated CS roadmaps and track topic milestones.",
+              commandGroup: "Learning",
+            },
+          },
+          {
+            id: "cmd:nav:learning-achievements",
+            kind: "navigation" as const,
+            domain: "navigation" as const,
+            title: "Open Achievements",
+            subtitle: "Geometric badge gallery and showcase",
+            href: "/learning/achievements",
+            breadcrumb: "Learning / Achievements",
+            category: "Navigation",
+            icon: "award" as const,
+            score: 13,
+            sourceWeight: 13,
+            requiresAuth: true,
+            aliases: ["badges", "achievements", "trophies"],
+            keywords: ["achievements", "badges", "rarity"],
+            preview: {
+              summary: "Browse unlocked, in-progress, and secret badges.",
+              commandGroup: "Learning",
+            },
+          },
+          {
+            id: "cmd:nav:learning-revision",
+            kind: "navigation" as const,
+            domain: "navigation" as const,
+            title: "Open Spaced Revision",
+            subtitle: "Due reviews and deterministic interval scheduling",
+            href: "/learning/revision",
+            breadcrumb: "Learning / Revision",
+            category: "Navigation",
+            icon: "refresh" as const,
+            score: 13,
+            sourceWeight: 13,
+            requiresAuth: true,
+            aliases: ["revision", "spaced repetition", "flashcards"],
+            keywords: ["revision", "review", "recall"],
+            preview: {
+              summary: "Review due topics with recall ratings and linked notes.",
+              commandGroup: "Learning",
+            },
+          },
+        ]
+      : []),
+    {
+      id: "cmd:nav:design-system",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Open Design System",
+      subtitle: "Solid Bevel UI primitives, typography, and component docs",
+      href: "/design-system",
+      breadcrumb: "Navigation / UI Reference",
+      category: "Navigation",
+      icon: "code",
+      score: 12,
+      sourceWeight: 12,
+      aliases: ["components", "rabit ui", "tokens"],
+      keywords: ["design system", "ui", "components"],
+      preview: {
+        summary: "Open Rabit UI component and token specifications.",
+        commandGroup: "Navigation",
+      },
+    },
+    {
+      id: "cmd:nav:theme-studio",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Open Theme Studio",
+      subtitle: "Customize colors, typography, and saved themes",
+      href: "/settings/appearance",
+      breadcrumb: "Appearance / Theme Studio",
+      category: "Navigation",
+      icon: "settings",
+      score: 14,
+      sourceWeight: 14,
+      aliases: ["appearance settings", "theme editor", "studio"],
+      keywords: ["theme", "studio", "appearance", "colors"],
+      preview: {
+        summary: "Open full Theme Studio workspace at /settings/appearance.",
+        commandGroup: "Appearance",
+      },
+    },
+    {
+      id: "cmd:nav:mcp-console",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Open MCP Console",
+      subtitle: "Manage external AI clients, tools, scopes, and activity",
+      href: "/settings/mcp",
+      breadcrumb: "Settings / MCP",
+      category: "Navigation",
+      icon: "terminal",
+      score: 14,
+      sourceWeight: 14,
+      requiresAuth: true,
+      badges: deps.authenticated ? ["Console"] : ["Sign in required"],
+      aliases: ["mcp", "integrations", "oauth clients"],
+      keywords: ["mcp", "console", "tools", "claude", "cursor"],
+      preview: {
+        summary:
+          "Inspect connected OAuth 2.1 clients, MCP tool explorer, and telemetry.",
+        commandGroup: "MCP",
+      },
+    },
+    {
+      id: "cmd:nav:account",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Account settings",
+      subtitle: "Manage profile, identity, and geometric avatar",
+      href: "/settings/account",
+      breadcrumb: "Settings / Account",
+      category: "Navigation",
+      icon: "user",
+      score: 11,
+      sourceWeight: 11,
+      requiresAuth: true,
+      badges: deps.authenticated ? ["Profile"] : ["Sign in required"],
+      aliases: ["profile settings", "account"],
+      keywords: ["account", "profile", "settings"],
+      preview: {
+        summary: "Manage your Rabit profile details and identity.",
+        commandGroup: "Account",
+      },
+    },
+    {
+      id: "cmd:nav:security",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Security settings",
+      subtitle: "Manage authenticator MFA and active sessions",
+      href: "/settings/security",
+      breadcrumb: "Settings / Security",
+      category: "Navigation",
+      icon: "shield",
+      score: 11,
+      sourceWeight: 11,
+      requiresAuth: true,
+      badges: deps.authenticated ? ["MFA"] : ["Sign in required"],
+      aliases: ["mfa", "totp", "sessions"],
+      keywords: ["security", "mfa", "sessions", "totp"],
+      preview: {
+        summary: "Manage TOTP two-factor authentication and session grants.",
+        commandGroup: "Security",
+      },
+    },
+    {
+      id: "cmd:nav:algorithms",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Open Algorithm Lab",
+      subtitle: "Interactive algorithm catalog & builder",
+      href: "/algorithms",
+      breadcrumb: "Algorithm Lab",
+      category: "Navigation",
+      icon: "analytics",
+      score: 14,
+      sourceWeight: 14,
+      aliases: ["algorithms", "algorithm builder", "visualizer"],
+      keywords: ["algorithm", "algorithms", "sorting", "lab", "visualizer"],
+      preview: {
+        summary: "Explore published algorithms and interactive execution workspaces.",
+        commandGroup: "Algorithms",
+      },
+    },
+    {
+      id: "cmd:nav:bubble-sort",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Bubble Sort Visualization",
+      subtitle: "Sorting · Beginner · Stable · In-place",
+      href: "/algorithms/sorting/bubble-sort",
+      breadcrumb: "Algorithm Lab / Sorting / Bubble Sort",
+      category: "Algorithms",
+      icon: "analytics",
+      score: 16,
+      sourceWeight: 16,
+      badges: ["Sorting", "Beginner"],
+      aliases: ["bubble sort", "bubble-sort", "sorting visualizer"],
+      keywords: [
+        "bubble",
+        "sort",
+        "sorting",
+        "adjacent",
+        "swaps",
+        "algorithm",
+      ],
+      preview: {
+        summary:
+          "Compare adjacent elements step by step with standard and early-exit optimized Bubble Sort.",
+        commandGroup: "Algorithms",
+      },
+    },
+    {
+      id: "cmd:nav:selection-sort",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Selection Sort Visualization",
+      subtitle: "Sorting · Beginner · Unstable · In-place",
+      href: "/algorithms/sorting/selection-sort",
+      breadcrumb: "Algorithm Lab / Sorting / Selection Sort",
+      category: "Algorithms",
+      icon: "analytics",
+      score: 16,
+      sourceWeight: 16,
+      badges: ["Sorting", "Beginner"],
+      aliases: ["selection sort", "selection-sort", "minimum sort", "min sort"],
+      keywords: [
+        "selection",
+        "sort",
+        "sorting",
+        "minimum",
+        "candidate",
+        "swap",
+        "algorithm",
+      ],
+      preview: {
+        summary:
+          "Track minimum candidates, sorted prefix growth, long-distance swaps, and Bubble Sort comparison.",
+        commandGroup: "Algorithms",
+      },
+    },
+    {
+      id: "cmd:nav:insertion-sort",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Insertion Sort Visualization",
+      subtitle: "Sorting · Beginner · Stable · In-place · Adaptive",
+      href: "/algorithms/sorting/insertion-sort",
+      breadcrumb: "Algorithm Lab / Sorting / Insertion Sort",
+      category: "Algorithms",
+      icon: "analytics",
+      score: 16,
+      sourceWeight: 16,
+      badges: ["Sorting", "Beginner"],
+      aliases: ["insertion sort", "insertion-sort", "shift sort", "key extraction"],
+      keywords: [
+        "insertion",
+        "sort",
+        "sorting",
+        "key",
+        "shift",
+        "inversion",
+        "stable",
+        "adaptive",
+        "algorithm",
+      ],
+      preview: {
+        summary:
+          "Extract floating keys, shift elements into the conceptual slot, inspect inversions, and compare sorting algorithms.",
+        commandGroup: "Algorithms",
+      },
+    },
+    {
+      id: "cmd:nav:merge-sort",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Merge Sort Visualization",
+      subtitle: "Sorting · Intermediate · Stable · Divide & Conquer · O(n log n)",
+      href: "/algorithms/sorting/merge-sort",
+      breadcrumb: "Algorithm Lab / Sorting / Merge Sort",
+      category: "Algorithms",
+      icon: "analytics",
+      score: 16,
+      sourceWeight: 16,
+      badges: ["Sorting", "Intermediate"],
+      aliases: ["merge sort", "merge-sort", "divide and conquer", "recursion tree"],
+      keywords: [
+        "merge",
+        "sort",
+        "sorting",
+        "recursion",
+        "tree",
+        "auxiliary",
+        "stable",
+        "divide",
+        "conquer",
+        "algorithm",
+      ],
+      preview: {
+        summary:
+          "Trace recursive array splits, call stack frames, auxiliary buffers, dual merge pointers, and recurrence complexity.",
+        commandGroup: "Algorithms",
+      },
+    },
+    {
+      id: "cmd:nav:quick-sort",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Quick Sort Visualization",
+      subtitle: "Sorting · Intermediate · In-place Partition · Divide & Conquer",
+      href: "/algorithms/sorting/quick-sort",
+      breadcrumb: "Algorithm Lab / Sorting / Quick Sort",
+      category: "Algorithms",
+      icon: "analytics",
+      score: 16,
+      sourceWeight: 16,
+      badges: ["Sorting", "Intermediate"],
+      aliases: ["quick sort", "quick-sort", "lomuto", "partition sort", "pivot"],
+      keywords: [
+        "quick",
+        "sort",
+        "sorting",
+        "pivot",
+        "lomuto",
+        "partition",
+        "median",
+        "recursion",
+        "divide",
+        "conquer",
+        "algorithm",
+      ],
+      preview: {
+        summary:
+          "Trace Lomuto partitioning, 5 pivot strategies (last, first, middle, random, median-of-three), loop invariants, and unbalanced vs balanced recursion.",
+        commandGroup: "Algorithms",
+      },
+    },
+    {
+      id: "cmd:nav:heap-sort",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Heap Sort Visualization",
+      subtitle: "Sorting · Intermediate · Floyd Bottom-Up · Complete Binary Heap",
+      href: "/algorithms/sorting/heap-sort",
+      breadcrumb: "Algorithm Lab / Sorting / Heap Sort",
+      category: "Algorithms",
+      icon: "analytics",
+      score: 16,
+      sourceWeight: 16,
+      badges: ["Sorting", "Intermediate"],
+      aliases: ["heap sort", "heap-sort", "binary heap", "sift down", "floyd heap"],
+      keywords: [
+        "heap",
+        "sort",
+        "sorting",
+        "max-heap",
+        "min-heap",
+        "sift",
+        "floyd",
+        "binary tree",
+        "extract",
+        "algorithm",
+      ],
+      preview: {
+        summary:
+          "Trace synchronized complete binary heap + contiguous array, Floyd O(n) bottom-up construction, max/min modes, and root extraction boundary.",
+        commandGroup: "Algorithms",
+      },
+    },
+    {
+      id: "cmd:nav:counting-sort",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Counting Sort Visualization",
+      subtitle: "Sorting · Intermediate · Distribution · Non-Comparison O(n + k)",
+      href: "/algorithms/sorting/counting-sort",
+      breadcrumb: "Algorithm Lab / Sorting / Counting Sort",
+      category: "Algorithms",
+      icon: "analytics",
+      score: 16,
+      sourceWeight: 16,
+      badges: ["Sorting", "Intermediate"],
+      aliases: ["counting sort", "counting-sort", "frequency histogram", "prefix sum", "non comparison"],
+      keywords: [
+        "counting",
+        "sort",
+        "sorting",
+        "histogram",
+        "prefix",
+        "frequency",
+        "distribution",
+        "stable",
+        "negative offset",
+        "algorithm",
+      ],
+      preview: {
+        summary:
+          "Trace range scanning, offset-mapped frequency counting, interactive histograms, prefix sums, and right-to-left stable output placement.",
+        commandGroup: "Algorithms",
+      },
+    },
+    {
+      id: "cmd:nav:radix-sort",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Radix Sort Visualization",
+      subtitle: "Sorting · Intermediate · LSD Multi-Pass Digits · Bases 2/4/8/10/16",
+      href: "/algorithms/sorting/radix-sort",
+      breadcrumb: "Algorithm Lab / Sorting / Radix Sort",
+      category: "Algorithms",
+      icon: "analytics",
+      score: 16,
+      sourceWeight: 16,
+      badges: ["Sorting", "Intermediate"],
+      aliases: ["radix sort", "radix-sort", "lsd radix", "digit extraction", "bucket distribution"],
+      keywords: [
+        "radix",
+        "sort",
+        "sorting",
+        "lsd",
+        "digit",
+        "bucket",
+        "base",
+        "binary",
+        "hexadecimal",
+        "stable",
+        "non comparison",
+        "algorithm",
+      ],
+      preview: {
+        summary:
+          "Trace LSD positional digit extraction, encounter-order distribution buckets, stable Counting Sort passes, buffer swaps, and Base 2/4/8/10/16 complexity.",
+        commandGroup: "Algorithms",
+      },
+    },
+    {
+      id: "cmd:nav:bucket-sort",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Bucket Sort Visualization",
+      subtitle: "Sorting · Intermediate · Range Partition + Nested Insertion Sort",
+      href: "/algorithms/sorting/bucket-sort",
+      breadcrumb: "Algorithm Lab / Sorting / Bucket Sort",
+      category: "Algorithms",
+      icon: "analytics",
+      score: 16,
+      sourceWeight: 16,
+      badges: ["Sorting", "Intermediate"],
+      aliases: ["bucket sort", "bucket-sort", "range partition", "bin sort", "nested insertion sort"],
+      keywords: [
+        "bucket",
+        "sort",
+        "sorting",
+        "partition",
+        "distribution",
+        "density",
+        "occupancy",
+        "insertion",
+        "stable",
+        "algorithm",
+      ],
+      preview: {
+        summary:
+          "Partition signed integers into equal-width buckets, inspect occupancy density, trace nested stable Insertion Sort, and collect B0..B(k-1).",
+        commandGroup: "Algorithms",
+      },
+    },
+    {
+      id: "cmd:nav:shell-sort",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Shell Sort Visualization",
+      subtitle: "Sorting · Intermediate · Diminishing-Gap Insertion Sort",
+      href: "/algorithms/sorting/shell-sort",
+      breadcrumb: "Algorithm Lab / Sorting / Shell Sort",
+      category: "Algorithms",
+      icon: "analytics",
+      score: 16,
+      sourceWeight: 16,
+      aliases: [
+        "shell sort",
+        "shell-sort",
+        "diminishing increment",
+        "gap insertion sort",
+        "knuth gaps",
+        "hibbard gaps",
+        "ciura gaps",
+      ],
+      keywords: [
+        "shell",
+        "sort",
+        "sorting",
+        "gap",
+        "knuth",
+        "hibbard",
+        "ciura",
+        "interleaved",
+        "insertion",
+        "algorithm",
+      ],
+      preview: {
+        summary:
+          "Explore Shell Sort across Shell, Knuth, Hibbard, Ciura, and custom gap schedules with interleaved subarrays, long-distance insertion shifts, and h-sorted verification.",
+        commandGroup: "Algorithms",
+      },
+    },
+    {
+      id: "cmd:nav:cocktail-shaker-sort",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Cocktail Shaker Sort Visualization",
+      subtitle: "Sorting · Beginner · Bidirectional Adjacent Exchange",
+      href: "/algorithms/sorting/cocktail-shaker-sort",
+      breadcrumb: "Algorithm Lab / Sorting / Cocktail Shaker Sort",
+      category: "Algorithms",
+      icon: "analytics",
+      score: 16,
+      sourceWeight: 16,
+      aliases: [
+        "Cocktail Sort",
+        "Cocktail Shaker Sort",
+        "Bidirectional Bubble Sort",
+        "Shaker Sort",
+        "cocktail-shaker-sort",
+      ],
+      keywords: [
+        "cocktail",
+        "shaker",
+        "sort",
+        "sorting",
+        "bidirectional",
+        "bubble",
+        "turtle",
+        "rabbit",
+        "sweep",
+        "stable",
+        "algorithm",
+      ],
+      preview: {
+        summary:
+          "Trace alternating forward and backward sweeps, dual shrinking boundaries [left, right], adaptive early exit, and smallest-last turtle recovery.",
+        commandGroup: "Algorithms",
+      },
+    },
+    {
+      id: "cmd:nav:comb-sort",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Comb Sort Visualization",
+      subtitle: "Sorting · Intermediate · Dynamic Shrinking-Gap Exchange",
+      href: "/algorithms/sorting/comb-sort",
+      breadcrumb: "Algorithm Lab / Sorting / Comb Sort",
+      category: "Algorithms",
+      icon: "analytics",
+      score: 16,
+      sourceWeight: 16,
+      aliases: ["Comb Sort", "comb-sort", "shrinking gap sort", "gap exchange sort"],
+      keywords: [
+        "comb",
+        "sort",
+        "sorting",
+        "shrink",
+        "factor",
+        "1.3",
+        "gap",
+        "convergence",
+        "instability",
+        "algorithm",
+      ],
+      preview: {
+        summary:
+          "Explore dynamic gap reduction (floor(gap / shrinkFactor)), variable-distance pair bridges, long-distance swaps, shrink-factor comparison, and gap-1 convergence.",
+        commandGroup: "Algorithms",
+      },
+    },
+    {
+      id: "cmd:nav:searching",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Searching Algorithms",
+      subtitle: "Algorithm Lab · Category Overview",
+      href: "/algorithms/searching",
+      breadcrumb: "Algorithm Lab / Searching",
+      category: "Algorithms",
+      icon: "search",
+      score: 16,
+      sourceWeight: 16,
+      aliases: ["Searching Algorithms", "searching", "search category"],
+      keywords: ["searching", "search", "linear", "sequential", "algorithms"],
+      preview: {
+        summary:
+          "Explore sequential and interval searching labs with step-by-step comparisons and target queries.",
+        commandGroup: "Algorithms",
+      },
+    },
+    {
+      id: "cmd:nav:linear-search",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Open Linear Search",
+      subtitle: "Searching · Beginner · Sequential Traversal",
+      href: "/algorithms/searching/linear-search",
+      breadcrumb: "Algorithm Lab / Searching / Linear Search",
+      category: "Algorithms",
+      icon: "search",
+      score: 17,
+      sourceWeight: 17,
+      aliases: [
+        "Linear Search",
+        "Sequential Search",
+        "Linear Scan",
+        "linear-search",
+        "Visualize Linear Search",
+      ],
+      keywords: [
+        "linear",
+        "search",
+        "sequential",
+        "scan",
+        "target",
+        "unsorted",
+        "early exit",
+        "first",
+        "last",
+        "all occurrences",
+      ],
+      preview: {
+        summary:
+          "Trace sequential array traversal, live target comparisons, and First / Last / All occurrence search modes.",
+        commandGroup: "Algorithms",
+      },
+    },
+    {
+      id: "cmd:nav:linear-search-all",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Search all occurrences (Linear Search)",
+      subtitle: "Searching · All Occurrences Mode",
+      href: "/algorithms/searching/linear-search?variant=all",
+      breadcrumb: "Algorithm Lab / Searching / Linear Search / All Occurrences",
+      category: "Algorithms",
+      icon: "search",
+      score: 14,
+      sourceWeight: 14,
+      aliases: ["Search all occurrences", "linear search all", "find all matches"],
+      keywords: ["linear", "search", "all", "occurrences", "duplicates", "matches"],
+      preview: {
+        summary:
+          "Scan the entire array to collect every index where a[i] matches target.",
+        commandGroup: "Algorithms",
+      },
+    },
+    {
+      id: "cmd:nav:binary-search",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Open Binary Search",
+      subtitle: "Searching · Beginner · Divide & Conquer Interval Halving",
+      href: "/algorithms/searching/binary-search",
+      breadcrumb: "Algorithm Lab / Searching / Binary Search",
+      category: "Algorithms",
+      icon: "search",
+      score: 18,
+      sourceWeight: 18,
+      aliases: [
+        "Binary Search",
+        "Binary Search algorithm",
+        "Divide and conquer",
+        "Visualize Binary Search",
+        "Low mid high",
+        "Search range",
+        "Logarithmic complexity",
+      ],
+      keywords: [
+        "binary",
+        "search",
+        "midpoint",
+        "low",
+        "mid",
+        "high",
+        "divide",
+        "conquer",
+        "logarithmic",
+        "recursive",
+      ],
+      preview: {
+        summary:
+          "Animate interval elimination across sorted arrays, inspect overflow-safe midpoints, recursive stack unwinding, and boundary searches.",
+        commandGroup: "Algorithms",
+      },
+    },
+    {
+      id: "cmd:nav:binary-search-first",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Find first occurrence (Binary Search)",
+      subtitle: "Searching · Left Boundary Search",
+      href: "/algorithms/searching/binary-search?variant=first",
+      breadcrumb: "Algorithm Lab / Searching / Binary Search / First",
+      category: "Algorithms",
+      icon: "search",
+      score: 14,
+      sourceWeight: 14,
+      aliases: ["Find first occurrence", "First occurrence", "left boundary binary search"],
+      keywords: ["binary", "search", "first", "occurrence", "duplicates", "boundary"],
+      preview: {
+        summary: "Preserve candidate match and shrink high = mid - 1 to locate leftmost occurrence.",
+        commandGroup: "Algorithms",
+      },
+    },
+    {
+      id: "cmd:nav:binary-search-last",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Find last occurrence (Binary Search)",
+      subtitle: "Searching · Right Boundary Search",
+      href: "/algorithms/searching/binary-search?variant=last",
+      breadcrumb: "Algorithm Lab / Searching / Binary Search / Last",
+      category: "Algorithms",
+      icon: "search",
+      score: 14,
+      sourceWeight: 14,
+      aliases: ["Find last occurrence", "Last occurrence", "right boundary binary search"],
+      keywords: ["binary", "search", "last", "occurrence", "duplicates", "boundary"],
+      preview: {
+        summary: "Preserve candidate match and advance low = mid + 1 to locate rightmost occurrence.",
+        commandGroup: "Algorithms",
+      },
+    },
+    {
+      id: "cmd:nav:binary-search-lower-bound",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Explore lower bound (Binary Search)",
+      subtitle: "Searching · First Element >= Target",
+      href: "/algorithms/searching/binary-search?variant=lower-bound",
+      breadcrumb: "Algorithm Lab / Searching / Binary Search / Lower Bound",
+      category: "Algorithms",
+      icon: "search",
+      score: 14,
+      sourceWeight: 14,
+      aliases: ["Explore lower bound", "Lower bound", "Insertion position"],
+      keywords: ["lower", "bound", "insertion", "position", "half-open"],
+      preview: {
+        summary: "Find first element >= target on half-open [low, high) bounds including insertion index n.",
+        commandGroup: "Algorithms",
+      },
+    },
+    {
+      id: "cmd:nav:binary-search-upper-bound",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Explore upper bound (Binary Search)",
+      subtitle: "Searching · First Element > Target",
+      href: "/algorithms/searching/binary-search?variant=upper-bound",
+      breadcrumb: "Algorithm Lab / Searching / Binary Search / Upper Bound",
+      category: "Algorithms",
+      icon: "search",
+      score: 14,
+      sourceWeight: 14,
+      aliases: ["Explore upper bound", "Upper bound", "strictly greater insertion position"],
+      keywords: ["upper", "bound", "insertion", "position", "half-open"],
+      preview: {
+        summary: "Find first element strictly > target on half-open [low, high) bounds.",
+        commandGroup: "Algorithms",
+      },
+    },
+    {
+      id: "cmd:nav:compare-linear-binary",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Compare Linear, Binary & Jump Search",
+      subtitle: "Searching · Identical-Input Probe & Complexity Comparison",
+      href: "/docs/algorithms/searching/jump-search#comparison-linear-binary-and-jump-search",
+      breadcrumb: "Documentation / Searching / Comparison",
+      category: "Algorithms",
+      icon: "analytics",
+      score: 14,
+      sourceWeight: 14,
+      aliases: [
+        "Compare searching algorithms",
+        "Compare Linear and Binary Search",
+        "Linear vs Binary Search",
+        "Jump Search vs Binary Search",
+        "Jump Search vs Linear Search",
+        "Logarithmic complexity",
+      ],
+      keywords: ["compare", "linear", "binary", "jump", "search", "probes", "complexity"],
+      preview: {
+        summary:
+          "Compare sequential scanning, logarithmic range halving, and square-root block jumping on identical sorted inputs.",
+        commandGroup: "Algorithms",
+      },
+    },
+    {
+      id: "cmd:nav:jump-search",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Open Jump Search",
+      subtitle: "Searching · Beginner · Block-Based Searching Θ(√n)",
+      href: "/algorithms/searching/jump-search",
+      breadcrumb: "Algorithm Lab / Searching / Jump Search",
+      category: "Algorithms",
+      icon: "search",
+      score: 18,
+      sourceWeight: 18,
+      aliases: [
+        "Jump Search",
+        "Jump Search algorithm",
+        "Visualize Jump Search",
+        "Block search",
+        "Square root search",
+        "Jump size",
+        "Block endpoint",
+        "Candidate block",
+        "Sequential scan",
+        "Jump Search complexity",
+      ],
+      keywords: [
+        "jump",
+        "search",
+        "block",
+        "square root",
+        "sqrt",
+        "endpoint",
+        "candidate",
+        "scan",
+        "search-space",
+        "reduction",
+      ],
+      preview: {
+        summary:
+          "Animate block partitioning, SVG endpoint hops, candidate block detection, and left-to-right sequential scanning.",
+        commandGroup: "Algorithms",
+      },
+    },
+    {
+      id: "cmd:nav:jump-search-custom",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Explore jump size (Jump Search)",
+      subtitle: "Searching · Custom Block Width Optimization",
+      href: "/algorithms/searching/jump-search?variant=custom",
+      breadcrumb: "Algorithm Lab / Searching / Jump Search / Custom",
+      category: "Algorithms",
+      icon: "analytics",
+      score: 14,
+      sourceWeight: 14,
+      aliases: [
+        "Explore jump size",
+        "Custom jump size",
+        "Jump size optimization",
+        "Optimal jump size",
+      ],
+      keywords: ["jump", "size", "optimization", "sqrt", "blocks", "custom"],
+      preview: {
+        summary:
+          "Configure custom block step widths m in [1, n] and inspect the f(m) = n/m + m optimization curve.",
+        commandGroup: "Algorithms",
+      },
+    },
+    ...buildAlgorithmDocMappings(
+      createDefaultAlgorithmRegistry({ includeDevFixtures: false }),
+      "searching",
+    ).map((entry) => ({
+      id: `cmd:doc:${entry.algorithmId}`,
+      kind: "navigation" as const,
+      domain: "docs" as const,
+      title: `Read ${entry.name} documentation`,
+      subtitle: `Docs · Searching · ${entry.strategy}`,
+      href: entry.documentationPath,
+      breadcrumb: `Documentation / Searching / ${entry.name}`,
+      category: "Documentation",
+      icon: "book" as const,
+      score: 15,
+      sourceWeight: 15,
+      aliases: [
+        `Read ${entry.name} documentation`,
+        `${entry.name} docs`,
+        `Learn ${entry.name} complexity`,
+        "Sequential Search",
+        "Linear Scan",
+      ],
+      keywords: [
+        entry.name.toLowerCase(),
+        entry.algorithmId,
+        "searching",
+        "linear search",
+        "complexity",
+        "documentation",
+      ],
+      preview: {
+        summary: `Interactive textbook chapter, loop invariant proof, and trace explorer for ${entry.name}.`,
+        commandGroup: "Documentation",
+      },
+    })),
+    ...buildAlgorithmDocMappings(
+      createDefaultAlgorithmRegistry({ includeDevFixtures: false }),
+      "sorting",
+    ).map((entry) => ({
+      id: `cmd:doc:${entry.algorithmId}`,
+      kind: "navigation" as const,
+      domain: "docs" as const,
+      title: `Open ${entry.name} documentation`,
+      subtitle: `Docs · Sorting · ${entry.strategy}`,
+      href: entry.documentationPath,
+      breadcrumb: `Documentation / Sorting / ${entry.name}`,
+      category: "Documentation",
+      icon: "book" as const,
+      score: 14,
+      sourceWeight: 14,
+      aliases: [
+        `${entry.name} docs`,
+        `Open ${entry.name} documentation`,
+        `Find ${entry.name} complexity`,
+      ],
+      keywords: [
+        entry.name.toLowerCase(),
+        entry.algorithmId,
+        "documentation",
+        "complexity",
+        "stability",
+        "sorting",
+      ],
+      preview: {
+        summary: `Read proofs, interactive walkthroughs, multi-language code, and complexity derivations for ${entry.name}.`,
+        commandGroup: "Documentation",
+      },
+    })),
+    {
+      id: "cmd:doc:sorting-comparison",
+      kind: "navigation",
+      domain: "docs",
+      title: "Compare sorting algorithms",
+      subtitle: "Docs · Registry comparison matrix across all 12 algorithms",
+      href: "/docs/algorithms/sorting/comparison-guide",
+      breadcrumb: "Documentation / Sorting / Comparison Guide",
+      category: "Documentation",
+      icon: "analytics",
+      score: 15,
+      sourceWeight: 15,
+      aliases: ["comparison guide", "sorting comparison", "compare sorting algorithms"],
+      keywords: ["compare", "sorting", "matrix", "tradeoffs", "complexity"],
+      preview: {
+        summary: "Interactive 12-algorithm comparison table and live benchmark runner.",
+        commandGroup: "Documentation",
+      },
+    },
+    {
+      id: "cmd:doc:sorting-stability",
+      kind: "navigation",
+      domain: "docs",
+      title: "Learn sorting stability",
+      subtitle: "Docs · Duplicate identity preservation & counterexamples",
+      href: "/docs/algorithms/sorting/stability",
+      breadcrumb: "Documentation / Sorting / Stability",
+      category: "Documentation",
+      icon: "book",
+      score: 14,
+      sourceWeight: 14,
+      aliases: ["learn sorting stability", "stable sort", "duplicate order"],
+      keywords: ["stability", "stable", "unstable", "duplicates", "sorting"],
+      preview: {
+        summary: "Understand equal-key identity ordering and compare stable vs unstable sorts.",
+        commandGroup: "Documentation",
+      },
+    },
+    {
+      id: "cmd:doc:sorting-practice",
+      kind: "navigation",
+      domain: "docs",
+      title: "Open sorting practice",
+      subtitle: "Docs · Operation prediction drills & interview preparation",
+      href: "/docs/algorithms/sorting/practice",
+      breadcrumb: "Documentation / Sorting / Practice",
+      category: "Documentation",
+      icon: "book",
+      score: 14,
+      sourceWeight: 14,
+      aliases: ["open sorting practice", "sorting exercises", "sorting interview questions"],
+      keywords: ["practice", "drills", "exercises", "sorting", "quiz"],
+      preview: {
+        summary: "Solve deterministic sorting operation predictions and debugging drills.",
+        commandGroup: "Documentation",
+      },
+    },
+    {
+      id: "cmd:nav:home",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Go to Home",
+      subtitle: "Return to Rabit landing overview",
+      href: "/",
+      breadcrumb: "Navigation / Home",
+      category: "Navigation",
+      icon: "home",
+      score: 8,
+      sourceWeight: 8,
+      aliases: ["landing", "start"],
+      keywords: ["home", "landing"],
+      preview: {
+        summary: "Navigate to the Rabit home page.",
+        commandGroup: "Navigation",
+      },
+    },
+    {
+      id: "cmd:nav:search-page",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Open Search Results Page",
+      subtitle: "Full-page searchable index across docs, MCP, and commands",
+      href: "/search",
+      breadcrumb: "Search / Full View",
+      category: "Navigation",
+      icon: "search",
+      score: 9,
+      sourceWeight: 9,
+      aliases: ["full search", "search page"],
+      keywords: ["search", "results", "filter"],
+      preview: {
+        summary: "Open the dedicated full-page search view at /search.",
+        commandGroup: "Search",
+      },
+    },
+    {
+      id: "cmd:util:copy-url",
+      kind: "command",
+      domain: "commands",
+      title: "Copy Current Page URL",
+      subtitle: deps.pathname,
+      description: "Copy the active route address to your clipboard.",
+      breadcrumb: "Utilities / Clipboard",
+      category: "Commands",
+      icon: "copy",
+      score: 10,
+      sourceWeight: 10,
+      aliases: ["copy link", "share link"],
+      keywords: ["copy", "url", "link"],
+      preview: {
+        summary: `Copies the current URL (${deps.pathname}) to your clipboard.`,
+        commandGroup: "Utilities",
+      },
+      run: () => deps.onCopyUrl(),
+    },
+  ]
+
+  if (deps.isDesktop) {
+    items.push({
+      id: "cmd:util:toggle-preview",
+      kind: "command",
+      domain: "commands",
+      title: deps.hasPreviewPane
+        ? "Hide Command Center Preview Pane"
+        : "Show Command Center Preview Pane",
+      subtitle: "Toggle split result preview inspector",
+      description:
+        "Show or collapse the right-hand detail inspector inside the desktop Command Center.",
+      breadcrumb: "Search / Layout",
+      category: "Commands",
+      icon: "expand",
+      score: 7,
+      sourceWeight: 7,
+      aliases: ["preview pane", "inspector"],
+      keywords: ["preview", "pane", "inspector", "layout"],
+      preview: {
+        summary: "Toggles the split detail preview pane on desktop screens.",
+        commandGroup: "Search",
+      },
+      run: () => deps.onTogglePreviewPane(),
+    })
+  }
+
+  if (storage.recent.length > 0) {
+    items.push({
+      id: "cmd:util:clear-history",
+      kind: "command",
+      domain: "commands",
+      title: "Clear recent searches",
+      subtitle: `Remove ${storage.recent.length} stored recent item${storage.recent.length === 1 ? "" : "s"}`,
+      description: "Clear local Command Center recent search history.",
+      breadcrumb: "Privacy / Search History",
+      category: "Commands",
+      icon: "refresh",
+      score: 9,
+      sourceWeight: 9,
+      aliases: ["clear history", "reset recent"],
+      keywords: ["clear", "history", "recent", "privacy"],
+      preview: {
+        summary:
+          "Removes recent searches stored locally for the active account.",
+        commandGroup: "Privacy",
+      },
+      run: () => {
+        const next = clearRecentSearchHistory(deps.scopeId)
+        deps.onStorageChange(next)
+        deps.onNotify("Recent searches cleared", "success")
+      },
+    })
+  }
+
+  if (process.env.NODE_ENV === "development") {
+    items.push({
+      id: "cmd:dev:search-diagnostics",
+      kind: "navigation",
+      domain: "navigation",
+      title: "Open Search Diagnostics (/dev/search)",
+      subtitle: "Development-only parser, scoring, and provider inspector",
+      href: "/dev/search",
+      breadcrumb: "Development / Search Playground",
+      category: "Navigation",
+      icon: "filter",
+      score: 6,
+      sourceWeight: 6,
+      badges: ["Dev only"],
+      aliases: ["dev search", "search diagnostics"],
+      keywords: ["dev", "diagnostics", "ranking", "playground"],
+      preview: {
+        summary:
+          "Inspect query tokenization, synonyms, scores, and provider latency.",
+        commandGroup: "Development",
+      },
+    })
+  }
+
+  return [...deps.contextualItems, ...items]
+}
+
+export function createLocalProviders(params: {
+  commands: readonly SearchItem[]
+  themes: readonly SearchItem[]
+  supplementalDocs: readonly SearchItem[]
+}): SearchProvider[] {
+  return [
+    {
+      id: "local-commands",
+      domain: "commands",
+      supportsMode: (mode) => mode === "all" || mode === "commands",
+      search: async ({ parsed, limit }) => {
+        const candidates = params.commands.filter(
+          (item) =>
+            parsed.mode !== "commands" ||
+            item.domain === "commands" ||
+            item.domain === "navigation",
+        )
+        return candidates
+          .map((item) => ({
+            ...item,
+            score: scoreSearchItem(item, parsed),
+          }))
+          .filter((item) => item.score > 0 || parsed.isEmpty)
+          .slice(0, limit)
+      },
+    },
+    {
+      id: "local-themes",
+      domain: "themes",
+      supportsMode: (mode) => mode === "all" || mode === "themes",
+      search: async ({ parsed, limit }) => {
+        return params.themes
+          .map((item) => ({
+            ...item,
+            score: scoreSearchItem(item, parsed),
+          }))
+          .filter((item) => item.score > 0 || parsed.isEmpty)
+          .slice(0, limit)
+      },
+    },
+    ...(params.supplementalDocs.length > 0
+      ? [
+          {
+            id: "local-supplemental-docs",
+            domain: "docs" as const,
+            supportsMode: (
+              mode: "all" | "docs" | "commands" | "themes" | "mcp",
+            ) => mode === "all" || mode === "docs",
+            search: async ({
+              parsed,
+              limit,
+            }: {
+              parsed: ParsedSearchQuery
+              limit: number
+            }) => {
+              return params.supplementalDocs
+                .map((item) => ({
+                  ...item,
+                  score: scoreSearchItem(item, parsed),
+                }))
+                .filter((item) => item.score > 0)
+                .slice(0, limit)
+            },
+          },
+        ]
+      : []),
+  ]
+}
+
+export function createRemoteApiProvider(
+  simulateMode: "normal" | "error" | "offline" = "normal",
+): SearchProvider {
+  return {
+    id: "remote-search-api",
+    domain: "docs",
+    supportsMode: (mode) => mode === "all" || mode === "docs" || mode === "mcp",
+    search: async ({ parsed, signal, limit }) => {
+      if (simulateMode === "offline") {
+        throw new Error("Simulated offline network state")
+      }
+      if (simulateMode === "error") {
+        throw new Error("Simulated search index provider failure")
+      }
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        throw new Error("Browser offline")
+      }
+
+      const url = new URL("/api/search", window.location.origin)
+      url.searchParams.set("q", parsed.text)
+      url.searchParams.set("mode", parsed.mode)
+      url.searchParams.set("limit", String(limit))
+
+      const response = await fetch(url.toString(), {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        signal,
+      })
+
+      if (!response.ok) {
+        throw new Error(`Search endpoint returned HTTP ${response.status}`)
+      }
+
+      const payload = (await response.json()) as SearchResponsePayload
+      return payload.results
+    },
+  }
+}

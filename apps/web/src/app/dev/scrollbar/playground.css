@@ -1,0 +1,83 @@
+.scroll-demo h2 {
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+.scroll-demo-controls {
+  display: grid;
+  gap: 0.9rem;
+  margin-block: 1.25rem;
+}
+.scroll-demo-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+.scroll-demo-options {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  border-block-start: 1px solid var(--border-outer);
+  padding-block-start: 0.8rem;
+}
+@container lab (max-width: 34rem) {
+  .scroll-demo-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .scroll-demo-fields > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+.scroll-demo-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+.scroll-demo-stage {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--border-inner);
+  border-radius: var(--radius-card);
+  background: var(--surface-recessed);
+  box-shadow: var(--shadow-raised-sm);
+}
+.scroll-demo-viewport {
+  height: 320px;
+  padding: 0.75rem 3.5rem 0.75rem 0.75rem;
+}
+.scroll-demo-viewport[data-orientation="horizontal"] {
+  height: 140px;
+  padding: 1rem;
+}
+.scroll-demo-horizontal {
+  display: flex;
+  inline-size: max-content;
+  gap: 0.5rem;
+}
+.scroll-demo-horizontal span {
+  padding: 0.75rem;
+  min-width: 9rem;
+  border: 1px solid var(--border-inner);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.scroll-demo-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 1.25rem 0 1.75rem;
+  color: var(--text-secondary);
+}
+.scroll-demo-metrics dd {
+  margin: 0;
+  color: var(--foreground);
+  font-family: var(--font-geist-mono), monospace;
+}
+.scroll-demo-metrics > div {
+  flex: 1 1 7rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border-inner);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}

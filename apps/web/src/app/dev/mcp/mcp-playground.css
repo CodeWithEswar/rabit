@@ -1,0 +1,129 @@
+.dev-mcp-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(0.75rem, 2cqi, 1.25rem);
+  overflow-wrap: anywhere;
+}
+
+.dev-mcp-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-block-size: 4rem;
+  padding: 0.75rem;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.dev-mcp-loading .ui-loader {
+  flex: none;
+}
+
+.dev-mcp-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: clamp(0.65rem, 2.2cqi, 1rem);
+  border: 1px solid var(--border-inner);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.dev-mcp-identity {
+  display: flex;
+  min-inline-size: 0;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.dev-mcp-identity > :first-child {
+  flex: none;
+}
+
+.dev-mcp-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.75rem;
+}
+
+.dev-mcp-meta-cell {
+  padding: 0.75rem;
+  border: 1px solid var(--border-inner);
+  border-radius: var(--radius-md);
+  background: var(--surface-recessed);
+  font-size: 0.8125rem;
+}
+
+.dev-mcp-meta-cell strong {
+  display: block;
+  margin-block-end: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.dev-mcp-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid var(--border-inner);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.dev-mcp-row {
+  display: grid;
+  gap: 0.35rem;
+  padding: clamp(0.65rem, 2cqi, 0.9rem);
+  border-block-end: 1px solid var(--border-inner);
+}
+
+.dev-mcp-row:last-child {
+  border-block-end: 0;
+}
+
+.dev-mcp-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.dev-mcp-code-name {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.dev-mcp-tester {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.875rem;
+  padding: clamp(0.65rem, 2.2cqi, 1rem);
+  border: 1px solid var(--border-inner);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.dev-mcp-tester .ui-select-trigger {
+  inline-size: min(100%, 20rem);
+}
+
+.dev-mcp-json {
+  margin: 0;
+  padding: 0.875rem;
+  max-block-size: 18rem;
+  overflow: auto;
+  border: 1px solid var(--border-inner);
+  border-radius: var(--radius-md);
+  background: var(--code-background);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
