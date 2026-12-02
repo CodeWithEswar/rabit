@@ -6,23 +6,23 @@ import type {
   SupportedLanguage,
 } from "@rabit/algorithm-engine"
 import { create } from "zustand"
+import {
+  getSupportedVisualizationOptions,
+  VISUALIZATION_OPTIONS_REGISTRY,
+  type VisualizationOptionId,
+} from "../config/visualization-options"
 
 export type WorkspaceViewMode =
-  | "balanced"
-  | "visualization"
-  | "code"
-  | "inspector"
+  "balanced" | "visualization" | "code" | "inspector"
 
 export type MobileWorkspaceTab =
-  | "visual"
-  | "groups"
-  | "sweeps"
-  | "gaps"
-  | "code"
-  | "inspect"
-  | "learn"
+  "visual" | "groups" | "sweeps" | "gaps" | "code" | "inspect" | "learn"
 
 const PREF_STORAGE_KEY = "rabit.algorithm-builder.prefs.v1"
+
+export type VisualizationOptionMap = Partial<
+  Record<VisualizationOptionId, boolean>
+>
 
 interface PersistedPreferences {
   speed: PlaybackSpeed
@@ -31,6 +31,8 @@ interface PersistedPreferences {
   selectedLanguage: SupportedLanguage
   viewMode: WorkspaceViewMode
   pauseAtCheckpoints: boolean
+  sharedVisualizationPrefs: VisualizationOptionMap
+  algorithmVisualizationPrefs: Record<string, VisualizationOptionMap>
 }
 
 const DEFAULT_PREFERENCES: PersistedPreferences = {
@@ -40,6 +42,8 @@ const DEFAULT_PREFERENCES: PersistedPreferences = {
   selectedLanguage: "typescript",
   viewMode: "balanced",
   pauseAtCheckpoints: false,
+  sharedVisualizationPrefs: {},
+  algorithmVisualizationPrefs: {},
 }
 
 function readStoredPreferences(): PersistedPreferences {
@@ -52,15 +56,31 @@ function readStoredPreferences(): PersistedPreferences {
       speed: parsed.speed ?? DEFAULT_PREFERENCES.speed,
       preferredRenderer:
         parsed.preferredRenderer ?? DEFAULT_PREFERENCES.preferredRenderer,
-      preferredRendererByAlgorithm:
-        parsed.preferredRendererByAlgorithm ?? {},
+      preferredRendererByAlgorithm: parsed.preferredRendererByAlgorithm ?? {},
       selectedLanguage:
         parsed.selectedLanguage ?? DEFAULT_PREFERENCES.selectedLanguage,
       viewMode: parsed.viewMode ?? DEFAULT_PREFERENCES.viewMode,
       pauseAtCheckpoints: Boolean(parsed.pauseAtCheckpoints),
+      sharedVisualizationPrefs: parsed.sharedVisualizationPrefs ?? {},
+      algorithmVisualizationPrefs: parsed.algorithmVisualizationPrefs ?? {},
     }
   } catch {
     return DEFAULT_PREFERENCES
+  }
+}
+
+function extractPersistedPreferences(
+  state: PersistedPreferences,
+): PersistedPreferences {
+  return {
+    speed: state.speed,
+    preferredRenderer: state.preferredRenderer,
+    preferredRendererByAlgorithm: state.preferredRendererByAlgorithm,
+    selectedLanguage: state.selectedLanguage,
+    viewMode: state.viewMode,
+    pauseAtCheckpoints: state.pauseAtCheckpoints,
+    sharedVisualizationPrefs: state.sharedVisualizationPrefs,
+    algorithmVisualizationPrefs: state.algorithmVisualizationPrefs,
   }
 }
 
@@ -73,6 +93,27 @@ function persistPreferences(prefs: PersistedPreferences) {
   }
 }
 
+export function resolveVisualizationOptionValue(
+  algorithmId: string,
+  optionId: VisualizationOptionId,
+  state: Pick<
+    PersistedPreferences,
+    | "pauseAtCheckpoints"
+    | "sharedVisualizationPrefs"
+    | "algorithmVisualizationPrefs"
+  >,
+): boolean {
+  const def = VISUALIZATION_OPTIONS_REGISTRY[optionId]
+  const algoValue = state.algorithmVisualizationPrefs[algorithmId]?.[optionId]
+  if (algoValue !== undefined) return algoValue
+  if (def.scope === "shared") {
+    const sharedValue = state.sharedVisualizationPrefs[optionId]
+    if (sharedValue !== undefined) return sharedValue
+    if (optionId === "pauseAtCheckpoints") return state.pauseAtCheckpoints
+  }
+  return def.defaultValue
+}
+
 interface AlgorithmSessionStore extends PersistedPreferences {
   hydrated: boolean
   hydrateFromStorage: () => void
@@ -81,6 +122,15 @@ interface AlgorithmSessionStore extends PersistedPreferences {
   setSelectedLanguage: (language: SupportedLanguage) => void
   setViewMode: (mode: WorkspaceViewMode) => void
   setPauseAtCheckpoints: (enabled: boolean) => void
+  setVisualizationOption: (
+    algorithmId: string,
+    optionId: VisualizationOptionId,
+    enabled: boolean,
+  ) => void
+  resetVisualizationOptions: (
+    algorithmId: string,
+    includePlaybackOptions?: boolean,
+  ) => void
 }
 
 export const useAlgorithmSessionStore = create<AlgorithmSessionStore>(
@@ -94,93 +144,225 @@ export const useAlgorithmSessionStore = create<AlgorithmSessionStore>(
     },
     setSpeed: (speed) => {
       set({ speed })
-      const {
-        preferredRenderer,
-        preferredRendererByAlgorithm,
-        selectedLanguage,
-        viewMode,
-        pauseAtCheckpoints,
-      } = get()
-      persistPreferences({
-        speed,
-        preferredRenderer,
-        preferredRendererByAlgorithm,
-        selectedLanguage,
-        viewMode,
-        pauseAtCheckpoints,
-      })
+      persistPreferences(extractPersistedPreferences({ ...get(), speed }))
     },
     setPreferredRenderer: (preferredRenderer, algorithmId) => {
-      const nextByAlgorithm = algorithmId
-        ? { ...get().preferredRendererByAlgorithm, [algorithmId]: preferredRenderer }
+      const preferredRendererByAlgorithm = algorithmId
+        ? {
+            ...get().preferredRendererByAlgorithm,
+            [algorithmId]: preferredRenderer,
+          }
         : get().preferredRendererByAlgorithm
-      set({
-        preferredRenderer,
-        preferredRendererByAlgorithm: nextByAlgorithm,
-      })
-      const { speed, selectedLanguage, viewMode, pauseAtCheckpoints } = get()
-      persistPreferences({
-        speed,
-        preferredRenderer,
-        preferredRendererByAlgorithm: nextByAlgorithm,
-        selectedLanguage,
-        viewMode,
-        pauseAtCheckpoints,
-      })
+      set({ preferredRenderer, preferredRendererByAlgorithm })
+      persistPreferences(
+        extractPersistedPreferences({
+          ...get(),
+          preferredRenderer,
+          preferredRendererByAlgorithm,
+        }),
+      )
     },
     setSelectedLanguage: (selectedLanguage) => {
       set({ selectedLanguage })
-      const {
-        speed,
-        preferredRenderer,
-        preferredRendererByAlgorithm,
-        viewMode,
-        pauseAtCheckpoints,
-      } = get()
-      persistPreferences({
-        speed,
-        preferredRenderer,
-        preferredRendererByAlgorithm,
-        selectedLanguage,
-        viewMode,
-        pauseAtCheckpoints,
-      })
+      persistPreferences(
+        extractPersistedPreferences({ ...get(), selectedLanguage }),
+      )
     },
     setViewMode: (viewMode) => {
       set({ viewMode })
-      const {
-        speed,
-        preferredRenderer,
-        preferredRendererByAlgorithm,
-        selectedLanguage,
-        pauseAtCheckpoints,
-      } = get()
-      persistPreferences({
-        speed,
-        preferredRenderer,
-        preferredRendererByAlgorithm,
-        selectedLanguage,
-        viewMode,
-        pauseAtCheckpoints,
-      })
+      persistPreferences(extractPersistedPreferences({ ...get(), viewMode }))
     },
     setPauseAtCheckpoints: (pauseAtCheckpoints) => {
-      set({ pauseAtCheckpoints })
-      const {
-        speed,
-        preferredRenderer,
-        preferredRendererByAlgorithm,
-        selectedLanguage,
-        viewMode,
-      } = get()
-      persistPreferences({
-        speed,
-        preferredRenderer,
-        preferredRendererByAlgorithm,
-        selectedLanguage,
-        viewMode,
+      const sharedVisualizationPrefs: VisualizationOptionMap = {
+        ...get().sharedVisualizationPrefs,
         pauseAtCheckpoints,
+      }
+      set({ pauseAtCheckpoints, sharedVisualizationPrefs })
+      persistPreferences(
+        extractPersistedPreferences({
+          ...get(),
+          pauseAtCheckpoints,
+          sharedVisualizationPrefs,
+        }),
+      )
+    },
+    setVisualizationOption: (algorithmId, optionId, enabled) => {
+      const def = VISUALIZATION_OPTIONS_REGISTRY[optionId]
+      const current = get()
+
+      if (def.scope === "algorithm") {
+        const nextAlgoPrefs = {
+          ...current.algorithmVisualizationPrefs,
+          [algorithmId]: {
+            ...current.algorithmVisualizationPrefs[algorithmId],
+            [optionId]: enabled,
+          },
+        }
+        set({ algorithmVisualizationPrefs: nextAlgoPrefs })
+        persistPreferences(
+          extractPersistedPreferences({
+            ...current,
+            algorithmVisualizationPrefs: nextAlgoPrefs,
+          }),
+        )
+        return
+      }
+
+      const nextShared: VisualizationOptionMap = {
+        ...current.sharedVisualizationPrefs,
+        [optionId]: enabled,
+      }
+      const nextAlgoMap: VisualizationOptionMap = {
+        ...(current.algorithmVisualizationPrefs[algorithmId] ?? {}),
+      }
+      delete nextAlgoMap[optionId]
+      const nextAlgoPrefs = {
+        ...current.algorithmVisualizationPrefs,
+        [algorithmId]: nextAlgoMap,
+      }
+      const nextPause =
+        optionId === "pauseAtCheckpoints" ? enabled : current.pauseAtCheckpoints
+
+      set({
+        pauseAtCheckpoints: nextPause,
+        sharedVisualizationPrefs: nextShared,
+        algorithmVisualizationPrefs: nextAlgoPrefs,
       })
+      persistPreferences(
+        extractPersistedPreferences({
+          ...current,
+          pauseAtCheckpoints: nextPause,
+          sharedVisualizationPrefs: nextShared,
+          algorithmVisualizationPrefs: nextAlgoPrefs,
+        }),
+      )
+    },
+    resetVisualizationOptions: (algorithmId, includePlaybackOptions = true) => {
+      const current = get()
+      const options = getSupportedVisualizationOptions({
+        algorithmId,
+        includePlaybackOptions,
+      })
+      const nextAlgoMap: VisualizationOptionMap = {}
+
+      for (const opt of options) {
+        if (opt.scope === "shared") {
+          const sharedVal =
+            opt.id === "pauseAtCheckpoints"
+              ? (current.sharedVisualizationPrefs[opt.id] ??
+                current.pauseAtCheckpoints)
+              : current.sharedVisualizationPrefs[opt.id]
+          if (sharedVal !== undefined && sharedVal !== opt.defaultValue) {
+            // Preserve other visualizations' shared preferences by pinning this visualization's reset value locally.
+            nextAlgoMap[opt.id] = opt.defaultValue
+          }
+        }
+      }
+
+      const nextAlgoPrefs = {
+        ...current.algorithmVisualizationPrefs,
+        [algorithmId]: nextAlgoMap,
+      }
+      set({ algorithmVisualizationPrefs: nextAlgoPrefs })
+      persistPreferences(
+        extractPersistedPreferences({
+          ...current,
+          algorithmVisualizationPrefs: nextAlgoPrefs,
+        }),
+      )
     },
   }),
 )
+
+export function useVisualizationOption(
+  algorithmId: string,
+  optionId: VisualizationOptionId,
+): boolean {
+  return useAlgorithmSessionStore((state) =>
+    resolveVisualizationOptionValue(algorithmId, optionId, state),
+  )
+}
+
+export function useResolvedVisualizationOptions(
+  algorithmId: string,
+  includePlaybackOptions = false,
+): Record<VisualizationOptionId, boolean> {
+  const pauseAtCheckpoints = useAlgorithmSessionStore(
+    (s) => s.pauseAtCheckpoints,
+  )
+  const sharedVisualizationPrefs = useAlgorithmSessionStore(
+    (s) => s.sharedVisualizationPrefs,
+  )
+  const algorithmVisualizationPrefs = useAlgorithmSessionStore(
+    (s) => s.algorithmVisualizationPrefs[algorithmId],
+  )
+
+  const stateSlice = {
+    pauseAtCheckpoints,
+    sharedVisualizationPrefs,
+    algorithmVisualizationPrefs: algorithmVisualizationPrefs
+      ? { [algorithmId]: algorithmVisualizationPrefs }
+      : {},
+  }
+
+  const options = getSupportedVisualizationOptions({
+    algorithmId,
+    includePlaybackOptions,
+  })
+  const result: Record<VisualizationOptionId, boolean> = {
+    showBlocks: VISUALIZATION_OPTIONS_REGISTRY.showBlocks.defaultValue,
+    showJumpPaths: VISUALIZATION_OPTIONS_REGISTRY.showJumpPaths.defaultValue,
+    showDistributionGraph:
+      VISUALIZATION_OPTIONS_REGISTRY.showDistributionGraph.defaultValue,
+    showEstimationLines:
+      VISUALIZATION_OPTIONS_REGISTRY.showEstimationLines.defaultValue,
+    showExpansionPaths:
+      VISUALIZATION_OPTIONS_REGISTRY.showExpansionPaths.defaultValue,
+    showDoublingSequence:
+      VISUALIZATION_OPTIONS_REGISTRY.showDoublingSequence.defaultValue,
+    showCandidateInterval:
+      VISUALIZATION_OPTIONS_REGISTRY.showCandidateInterval.defaultValue,
+    showBinaryPointers:
+      VISUALIZATION_OPTIONS_REGISTRY.showBinaryPointers.defaultValue,
+    showFibonacciSequence:
+      VISUALIZATION_OPTIONS_REGISTRY.showFibonacciSequence.defaultValue,
+    showFibonacciPartition:
+      VISUALIZATION_OPTIONS_REGISTRY.showFibonacciPartition.defaultValue,
+    showOffsetPointer:
+      VISUALIZATION_OPTIONS_REGISTRY.showOffsetPointer.defaultValue,
+    showProbeCalculation:
+      VISUALIZATION_OPTIONS_REGISTRY.showProbeCalculation.defaultValue,
+    showConceptualWindow:
+      VISUALIZATION_OPTIONS_REGISTRY.showConceptualWindow.defaultValue,
+    showPartitionHistory:
+      VISUALIZATION_OPTIONS_REGISTRY.showPartitionHistory.defaultValue,
+    showFirstMidpoint:
+      VISUALIZATION_OPTIONS_REGISTRY.showFirstMidpoint.defaultValue,
+    showSecondMidpoint:
+      VISUALIZATION_OPTIONS_REGISTRY.showSecondMidpoint.defaultValue,
+    showLowHighPointers:
+      VISUALIZATION_OPTIONS_REGISTRY.showLowHighPointers.defaultValue,
+    showPartitionBoundaries:
+      VISUALIZATION_OPTIONS_REGISTRY.showPartitionBoundaries.defaultValue,
+    showPartitionLabels:
+      VISUALIZATION_OPTIONS_REGISTRY.showPartitionLabels.defaultValue,
+    showComparisonPaths:
+      VISUALIZATION_OPTIONS_REGISTRY.showComparisonPaths.defaultValue,
+    showPhaseIndicator:
+      VISUALIZATION_OPTIONS_REGISTRY.showPhaseIndicator.defaultValue,
+    showEliminated: VISUALIZATION_OPTIONS_REGISTRY.showEliminated.defaultValue,
+    showIndices: VISUALIZATION_OPTIONS_REGISTRY.showIndices.defaultValue,
+    showComparison: VISUALIZATION_OPTIONS_REGISTRY.showComparison.defaultValue,
+    autoScroll: VISUALIZATION_OPTIONS_REGISTRY.autoScroll.defaultValue,
+    pauseAtCheckpoints:
+      VISUALIZATION_OPTIONS_REGISTRY.pauseAtCheckpoints.defaultValue,
+  }
+  for (const opt of options) {
+    result[opt.id] = resolveVisualizationOptionValue(
+      algorithmId,
+      opt.id,
+      stateSlice,
+    )
+  }
+  return result
+}

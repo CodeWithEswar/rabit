@@ -1,5 +1,6 @@
 "use client"
 
+import { AlgorithmCardHeader } from "@/components/mdx/algorithms/algorithm-card-header"
 import {
   BUCKET_VS_COMPARISON_ROWS,
   bucketSortAlgorithm,
@@ -127,16 +128,26 @@ export function BucketDistributionExplorer() {
     <Stack gap={16}>
       <Card variant="framed">
         <CardHeader>
-          <Cluster gap={8} style={{ justifyContent: "space-between", alignItems: "center" }}>
-            <Badge tone="information">Distribution Performance &amp; Asymptotic Analysis</Badge>
-            <Badge tone="note">n = {n} · k = {bucketCount}</Badge>
-          </Cluster>
+          <AlgorithmCardHeader
+            title="Distribution Performance & Asymptotic Analysis"
+            badge={
+              <Badge tone="note">
+                n = {n} · k = {bucketCount}
+              </Badge>
+            }
+            helpTitle="Bucket Sort distribution & complexity"
+            helpDescription="Uniform inputs spread into roughly equal buckets yielding Θ(n + k); clustered inputs concentrate in one bucket and degrade toward Θ(n²)."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
             <ResponsiveGrid minimum={260} gap={12}>
               <InsetPanel>
-                <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-tertiary)" }}>
+                <Text
+                  variant="small"
+                  as="p"
+                  style={{ margin: 0, color: "var(--text-tertiary)" }}
+                >
                   Time complexity (actual: Theta(n + k + I))
                 </Text>
                 <div
@@ -145,7 +156,11 @@ export function BucketDistributionExplorer() {
                 />
               </InsetPanel>
               <InsetPanel>
-                <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-tertiary)" }}>
+                <Text
+                  variant="small"
+                  as="p"
+                  style={{ margin: 0, color: "var(--text-tertiary)" }}
+                >
                   Auxiliary memory (bucket descriptors + elements + output)
                 </Text>
                 <div
@@ -163,19 +178,19 @@ export function BucketDistributionExplorer() {
                   <Badge tone="note">{distribution}</Badge>
                 </div>
                 <Cluster gap={8}>
-                  {(["uniform", "clustered", "skewed", "descending"] as const).map(
-                    (dist) => (
-                      <Button
-                        key={dist}
-                        type="button"
-                        size="sm"
-                        variant={distribution === dist ? "primary" : "outline"}
-                        onClick={() => setDistribution(dist)}
-                      >
-                        {dist}
-                      </Button>
-                    ),
-                  )}
+                  {(
+                    ["uniform", "clustered", "skewed", "descending"] as const
+                  ).map((dist) => (
+                    <Button
+                      key={dist}
+                      type="button"
+                      size="sm"
+                      variant={distribution === dist ? "primary" : "outline"}
+                      onClick={() => setDistribution(dist)}
+                    >
+                      {dist}
+                    </Button>
+                  ))}
                 </Cluster>
               </div>
 
@@ -226,11 +241,23 @@ export function BucketDistributionExplorer() {
 
             {activeTrace && analysis ? (
               <ResponsiveGrid minimum={165} gap={12}>
-                <StatCard label="Local comparisons" value={activeTrace.finalMetrics.localComparisons} />
-                <StatCard label="Local shifts (I)" value={activeTrace.finalMetrics.shifts} />
+                <StatCard
+                  label="Local comparisons"
+                  value={activeTrace.finalMetrics.localComparisons}
+                />
+                <StatCard
+                  label="Local shifts (I)"
+                  value={activeTrace.finalMetrics.shifts}
+                />
                 <StatCard label="Max occupancy" value={analysis.maxOccupancy} />
-                <StatCard label="Occupancy variance" value={analysis.occupancyVariance} />
-                <StatCard label="Worst-case cmp bound" value={analysis.worstCaseLocalComparisonsBound} />
+                <StatCard
+                  label="Occupancy variance"
+                  value={analysis.occupancyVariance}
+                />
+                <StatCard
+                  label="Worst-case cmp bound"
+                  value={analysis.worstCaseLocalComparisonsBound}
+                />
               </ResponsiveGrid>
             ) : null}
           </Stack>
@@ -242,7 +269,8 @@ export function BucketDistributionExplorer() {
         <CardHeader>
           <Cluster gap={8}>
             <Badge tone="note">
-              Same Input ({n} items, {distribution}) Across Bucket Counts k = 1..32
+              Same Input ({n} items, {distribution}) Across Bucket Counts k =
+              1..32
             </Badge>
           </Cluster>
         </CardHeader>
@@ -254,7 +282,12 @@ export function BucketDistributionExplorer() {
                 margin={{ top: 10, right: 14, left: -6, bottom: 4 }}
               >
                 <AlgorithmBarGradients idPrefix="bucket-comp" />
-                <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" strokeOpacity={0.55} />
+                <CartesianGrid
+                  vertical={false}
+                  stroke="var(--border)"
+                  strokeDasharray="3 3"
+                  strokeOpacity={0.55}
+                />
                 <XAxis
                   dataKey="label"
                   axisLine={false}
@@ -307,7 +340,9 @@ export function BucketDistributionExplorer() {
       <Card variant="framed">
         <CardHeader>
           <Cluster gap={8}>
-            <Badge tone="note">Bucket Sort vs linear &amp; comparison sorting</Badge>
+            <Badge tone="note">
+              Bucket Sort vs linear &amp; comparison sorting
+            </Badge>
           </Cluster>
         </CardHeader>
         <CardContent>

@@ -1,5 +1,6 @@
 "use client"
 
+import { AlgorithmCardHeader } from "@/components/mdx/algorithms/algorithm-card-header"
 import {
   LINEAR_SEARCH_MODES,
   LINEAR_SEARCH_PRESETS,
@@ -29,24 +30,48 @@ export function LinearSearchExplanation({
     <Stack gap={16}>
       <Card variant="framed">
         <CardHeader>
-          <Badge tone="information">Core Mechanism · Sequential Scanning</Badge>
+          <AlgorithmCardHeader
+            title="Core Mechanism · Sequential Scanning"
+            helpTitle="How sequential scanning works"
+            helpDescription="Linear Search walks elements from index 0 to n - 1 without requiring a sorted input array."
+            helpContent={
+              <div className="rabit-lub-help-body">
+                <span>
+                  Only <strong>First Occurrence</strong> exits early on a match;{" "}
+                  <strong>Last</strong> and <strong>All</strong> inspect the
+                  full range to verify remaining positions.
+                </span>
+              </div>
+            }
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
-            <Text as="p" variant="small" style={{ margin: 0, color: "var(--text-secondary)" }}>
-              Linear Search inspects index <code>0, 1, ..., n - 1</code> in strict sequential
-              order, testing <code>a[i] === target</code> at every position. Unlike Binary
-              Search, it requires <strong>no preconditions on array ordering</strong>.
+            <Text
+              as="p"
+              variant="small"
+              style={{ margin: 0, color: "var(--text-secondary)" }}
+            >
+              Linear Search inspects index <code>0, 1, ..., n - 1</code> in
+              strict sequential order, testing <code>a[i] === target</code> at
+              every position. Unlike Binary Search, it requires{" "}
+              <strong>no preconditions on array ordering</strong>.
             </Text>
 
             <InsetPanel>
               <Stack gap={8}>
                 <strong style={{ fontSize: "0.84rem" }}>Loop Invariant</strong>
-                <Text as="p" variant="small" style={{ margin: 0, color: "var(--text-secondary)" }}>
-                  At the start of iteration <code>i</code> in <strong>First Occurrence</strong> mode,
-                  none of the elements in the checked prefix <code>a[0 .. i - 1]</code> equal{" "}
-                  <code>target</code>. When <code>a[i] === target</code>, the loop terminates
-                  immediately because index <code>i</code> is guaranteed to be the smallest matching index.
+                <Text
+                  as="p"
+                  variant="small"
+                  style={{ margin: 0, color: "var(--text-secondary)" }}
+                >
+                  At the start of iteration <code>i</code> in{" "}
+                  <strong>First Occurrence</strong> mode, none of the elements
+                  in the checked prefix <code>a[0 .. i - 1]</code> equal{" "}
+                  <code>target</code>. When <code>a[i] === target</code>, the
+                  loop terminates immediately because index <code>i</code> is
+                  guaranteed to be the smallest matching index.
                 </Text>
               </Stack>
             </InsetPanel>
@@ -74,7 +99,11 @@ export function LinearSearchExplanation({
                         {m.earlyTermination ? "Early exit" : "Full scan"}
                       </Badge>
                     </div>
-                    <Text as="p" variant="small" style={{ margin: 0, color: "var(--text-secondary)" }}>
+                    <Text
+                      as="p"
+                      variant="small"
+                      style={{ margin: 0, color: "var(--text-secondary)" }}
+                    >
                       {m.description}
                     </Text>
                     <Text
@@ -98,7 +127,11 @@ export function LinearSearchExplanation({
       {onLoadScenario && (
         <Card variant="framed">
           <CardHeader>
-            <Badge tone="note">Interactive Presets · Test Edge Cases</Badge>
+            <AlgorithmCardHeader
+              title="Interactive Presets · Test Edge Cases"
+              helpTitle="Scenario presets"
+              helpDescription="Load curated edge-case arrays into the interactive trace player, including unsorted, missing-target, and duplicate inputs."
+            />
           </CardHeader>
           <CardContent>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>

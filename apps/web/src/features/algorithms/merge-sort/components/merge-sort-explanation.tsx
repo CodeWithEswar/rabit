@@ -1,5 +1,6 @@
 "use client"
 
+import { AlgorithmCardHeader } from "@/components/mdx/algorithms/algorithm-card-header"
 import {
   Badge,
   Button,
@@ -26,30 +27,49 @@ export function MergeSortExplanation({
     <Stack gap={16}>
       <Card variant="framed">
         <CardHeader>
-          <Stack gap={8}>
-            <Cluster gap={8}>
-              <Badge tone="information">Divide-and-conquer strategy</Badge>
-            </Cluster>
-            <Text variant="section" as="h2">
-              Half-open recursive splitting, call-stack descent, and auxiliary merging
-            </Text>
-          </Stack>
+          <AlgorithmCardHeader
+            title="Half-open recursive splitting, call-stack descent, and auxiliary merging"
+            as="h2"
+            helpTitle="Divide-and-conquer strategy"
+            helpDescription="Recursively split half-open intervals [lo, hi) at mid, wait for sorted halves, and merge stably with temporary left/right buffers."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
-            <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)", lineHeight: 1.65 }}>
-              Canonical top-down Merge Sort divides a half-open subrange <code>[lo, hi)</code> at{" "}
-              <code>mid = lo + floor((hi - lo) / 2)</code> into <code>[lo, mid)</code> and <code>[mid, hi)</code>.
-              Execution proceeds depth-first: each parent frame waits on the call stack until both child ranges finish,
-              then allocates temporary left/right buffers, compares their heads using <code>left[i] &lt;= right[j]</code>{" "}
-              for stability, writes sorted elements back into <code>a[k]</code>, and releases temporary storage.
+            <Text
+              variant="small"
+              as="p"
+              style={{
+                margin: 0,
+                color: "var(--text-secondary)",
+                lineHeight: 1.65,
+              }}
+            >
+              Canonical top-down Merge Sort divides a half-open subrange{" "}
+              <code>[lo, hi)</code> at{" "}
+              <code>mid = lo + floor((hi - lo) / 2)</code> into{" "}
+              <code>[lo, mid)</code> and <code>[mid, hi)</code>. Execution
+              proceeds depth-first: each parent frame waits on the call stack
+              until both child ranges finish, then allocates temporary
+              left/right buffers, compares their heads using{" "}
+              <code>left[i] &lt;= right[j]</code> for stability, writes sorted
+              elements back into <code>a[k]</code>, and releases temporary
+              storage.
             </Text>
 
             <div className="rabit-learn-preset-grid">
-              <Button size="sm" variant="primary" onClick={onLoadGuidedWalkthrough}>
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={onLoadGuidedWalkthrough}
+              >
                 Guided [38, 27, 43, 3, 9, 82, 10, 15]
               </Button>
-              <Button size="sm" variant="outline" onClick={onLoadUnevenSplitDemo}>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={onLoadUnevenSplitDemo}
+              >
                 Uneven split [7, 3, 9, 1, 5, 2, 8]
               </Button>
               <Button size="sm" variant="outline" onClick={onLoadStabilityDemo}>
@@ -66,9 +86,18 @@ export function MergeSortExplanation({
             <Badge tone="note">Half-open [lo, hi) convention</Badge>
           </CardHeader>
           <CardContent>
-            <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)", lineHeight: 1.55 }}>
-              <code>lo</code> is inclusive, <code>hi</code> is exclusive, so slice length is simply{" "}
-              <code>hi - lo</code> and consecutive subranges <code>[lo, mid)</code> and <code>[mid, hi)</code> touch
+            <Text
+              variant="small"
+              as="p"
+              style={{
+                margin: 0,
+                color: "var(--text-secondary)",
+                lineHeight: 1.55,
+              }}
+            >
+              <code>lo</code> is inclusive, <code>hi</code> is exclusive, so
+              slice length is simply <code>hi - lo</code> and consecutive
+              subranges <code>[lo, mid)</code> and <code>[mid, hi)</code> touch
               seamlessly without overlap or +1/-1 ambiguity.
             </Text>
           </CardContent>
@@ -79,9 +108,19 @@ export function MergeSortExplanation({
             <Badge tone="note">Auxiliary buffers vs in-place</Badge>
           </CardHeader>
           <CardContent>
-            <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)", lineHeight: 1.55 }}>
-              Merging copies <code>m = hi - lo</code> elements into temporary left/right buffers before writing back to{" "}
-              <code>a[lo..hi - 1]</code>, separating auxiliary-buffer writes from main-array writes cleanly (peak Θ(n)).
+            <Text
+              variant="small"
+              as="p"
+              style={{
+                margin: 0,
+                color: "var(--text-secondary)",
+                lineHeight: 1.55,
+              }}
+            >
+              Merging copies <code>m = hi - lo</code> elements into temporary
+              left/right buffers before writing back to{" "}
+              <code>a[lo..hi - 1]</code>, separating auxiliary-buffer writes
+              from main-array writes cleanly (peak Θ(n)).
             </Text>
           </CardContent>
         </Card>
@@ -91,9 +130,18 @@ export function MergeSortExplanation({
             <Badge tone="note">Stable tie rule (&lt;=)</Badge>
           </CardHeader>
           <CardContent>
-            <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)", lineHeight: 1.55 }}>
-              Every element in the left buffer originally preceded every element in the right buffer. Picking the left
-              buffer on equal ties (<code>4A &lt;= 4B</code>) preserves original duplicate ordering.
+            <Text
+              variant="small"
+              as="p"
+              style={{
+                margin: 0,
+                color: "var(--text-secondary)",
+                lineHeight: 1.55,
+              }}
+            >
+              Every element in the left buffer originally preceded every element
+              in the right buffer. Picking the left buffer on equal ties (
+              <code>4A &lt;= 4B</code>) preserves original duplicate ordering.
             </Text>
           </CardContent>
         </Card>
@@ -103,9 +151,19 @@ export function MergeSortExplanation({
             <Badge tone="note">Common implementation bugs</Badge>
           </CardHeader>
           <CardContent>
-            <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)", lineHeight: 1.55 }}>
-              Forgetting base case <code>hi - lo &lt;= 1</code> (infinite recursion on empty/length-1 arrays), forgetting
-              tail remainder loops, or using <code>&lt;</code> instead of <code>&lt;=</code> (breaking stability).
+            <Text
+              variant="small"
+              as="p"
+              style={{
+                margin: 0,
+                color: "var(--text-secondary)",
+                lineHeight: 1.55,
+              }}
+            >
+              Forgetting base case <code>hi - lo &lt;= 1</code> (infinite
+              recursion on empty/length-1 arrays), forgetting tail remainder
+              loops, or using <code>&lt;</code> instead of <code>&lt;=</code>{" "}
+              (breaking stability).
             </Text>
           </CardContent>
         </Card>
@@ -113,21 +171,33 @@ export function MergeSortExplanation({
 
       <Card variant="framed">
         <CardHeader>
-          <Badge tone="note">Related documentation</Badge>
+          <AlgorithmCardHeader
+            title="Related documentation"
+            helpTitle="Recommended background reading"
+            helpDescription="Compare Merge Sort's guaranteed Θ(n log n) recurrence with sorting fundamentals and Insertion Sort."
+          />
         </CardHeader>
         <CardContent>
           <Cluster gap={8}>
             <Button asChild size="sm" variant="outline">
-              <Link href="/docs/algorithms/sorting/fundamentals">Sorting fundamentals</Link>
+              <Link href="/docs/algorithms/sorting/fundamentals">
+                Sorting fundamentals
+              </Link>
             </Button>
             <Button asChild size="sm" variant="outline">
-              <Link href="/docs/data-structures/arrays/introduction">Arrays guide</Link>
+              <Link href="/docs/data-structures/arrays/introduction">
+                Arrays guide
+              </Link>
             </Button>
             <Button asChild size="sm" variant="outline">
-              <Link href="/docs/algorithms/complexity/asymptotic-notation">Asymptotic notation</Link>
+              <Link href="/docs/algorithms/complexity/asymptotic-notation">
+                Asymptotic notation
+              </Link>
             </Button>
             <Button asChild size="sm" variant="outline">
-              <Link href="/algorithms/sorting/insertion-sort">Compare Insertion Sort</Link>
+              <Link href="/algorithms/sorting/insertion-sort">
+                Compare Insertion Sort
+              </Link>
             </Button>
           </Cluster>
         </CardContent>

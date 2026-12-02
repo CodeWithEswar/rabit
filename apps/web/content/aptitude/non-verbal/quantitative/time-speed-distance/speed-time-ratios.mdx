@@ -1,0 +1,70 @@
+---
+id: aptitude.tsd.speed-time-ratios
+title: "Speed & Time Ratios and Arrival Schedules"
+description: "Invert speed ratios over constant distances, derive percentage time shifts, and solve early/late arrival problems algebraically."
+subject: aptitude
+order: 6
+difficulty: Intermediate
+status: published
+prerequisites: ["aptitude.tsd.relative-speed"]
+tags: ["ratios", "percentage-change", "early-late-arrival"]
+references:
+  - title: "Elementary Algebra 2e — Section 3.5: Solve Uniform Motion Applications"
+    organization: "OpenStax"
+    url: "https://openstax.org/books/elementary-algebra-2e/pages/3-5-solve-uniform-motion-applications"
+---
+
+## 1. Introduction
+
+When a trip covers the **exact same positive distance** $D$, speed and time act as reciprocals. Recognizing this inverse symmetry lets you find percentage time shifts and route distances without knowing intermediate speeds directly.
+
+<LearningObjectives lessonId="tsd-speed-time-ratios" />
+
+## 2. Mathematical Derivations
+
+### Inverse Speed-Time Ratio
+
+<FormulaDerivation formulaId="tsd-ratio-inverse" />
+
+### Percentage Speed Changes ($p > 0$)
+
+1. **Speed increase of $p\%$**: $v_2 = v_1\left(1 + \frac{p}{100}\right) \implies t_2 = \frac{100}{100+p}\,t_1$. Time decreases by:
+   $$
+   \Delta t_{\%\text{ reduction}} = \frac{100p}{100 + p}\%
+   $$
+2. **Speed decrease of $p\%$ ($0 < p < 100$)**: $v_2 = v_1\left(1 - \frac{p}{100}\right) \implies t_2 = \frac{100}{100-p}\,t_1$. Time increases by:
+   $$
+   \Delta t_{\%\text{ increase}} = \frac{100p}{100 - p}\%
+   $$
+
+### Early and Late Arrival Equation
+
+<FormulaDerivation formulaId="tsd-early-late-distance" />
+
+<MotionChartsExplorer initialMode="speed-vs-duration" distanceKm={120} />
+
+## 3. Worked Examples
+
+<WorkedExample exampleId="ex-tsd-ratio-1" />
+
+<WorkedExample exampleId="ex-tsd-ratio-2" />
+
+<WorkedExample exampleId="ex-tsd-ratio-3" />
+
+## 4. Shortcut Techniques & Counterexamples
+
+<ShortcutTechnique techniqueId="tsd-sc-pct-ratio" />
+
+<ShortcutTechnique techniqueId="tsd-sc-early-late" />
+
+## 5. Knowledge Check & Practice
+
+<KnowledgeCheck questionId="q-tsd-ratio-01" />
+
+<KnowledgeCheck questionId="q-tsd-ratio-06" />
+
+<PracticeLink topicId="time-speed-distance" lessonId="tsd-speed-time-ratios" />
+
+### Summary
+
+Invert speed ratios only across identical positive distances, and align all late/early durations in consistent hours or minutes before applying $D = \frac{(a+b)uv}{v-u}$. Next: [Meeting and Overtaking](/aptitude/non-verbal/quantitative/time-speed-distance/meeting-overtaking).

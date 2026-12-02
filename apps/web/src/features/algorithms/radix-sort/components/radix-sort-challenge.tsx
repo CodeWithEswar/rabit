@@ -1,5 +1,6 @@
 "use client"
 
+import { AlgorithmCardHeader } from "@/components/mdx/algorithms/algorithm-card-header"
 import { RADIX_SORT_PRACTICE_QUESTIONS } from "@rabit/algorithm-engine"
 import {
   Badge,
@@ -21,16 +22,22 @@ export function RadixSortChallenge() {
   const [unitsGuess, setUnitsGuess] = useState("")
   const [tensGuess, setTensGuess] = useState("")
   const [hundredsGuess, setHundredsGuess] = useState("")
-  const [extractStatus, setExtractStatus] = useState<"idle" | "correct" | "incorrect">("idle")
+  const [extractStatus, setExtractStatus] = useState<
+    "idle" | "correct" | "incorrect"
+  >("idle")
 
   // Challenge 2: Predict Pass 1 output on [170, 45, 75, 90, 802, 24, 2, 66]
   const [pass1Guess, setPass1Guess] = useState("")
-  const [pass1Status, setPass1Status] = useState<"idle" | "correct" | "incorrect">("idle")
+  const [pass1Status, setPass1Status] = useState<
+    "idle" | "correct" | "incorrect"
+  >("idle")
 
   // Challenge 3: Compute d for max = 255 in Base 2 & Base 16
   const [base2Passes, setBase2Passes] = useState("")
   const [base16Passes, setBase16Passes] = useState("")
-  const [baseStatus, setBaseStatus] = useState<"idle" | "correct" | "incorrect">("idle")
+  const [baseStatus, setBaseStatus] = useState<
+    "idle" | "correct" | "incorrect"
+  >("idle")
 
   // Challenge 4: Conceptual quiz
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({})
@@ -51,13 +58,19 @@ export function RadixSortChallenge() {
       {/* Challenge 1 */}
       <Card variant="framed">
         <CardHeader>
-          <Cluster gap={8}>
-            <Badge tone="information">Practice 01 · Positional Digit Extraction</Badge>
-          </Cluster>
+          <AlgorithmCardHeader
+            title="Practice 01 · Positional Digit Extraction"
+            helpTitle="Positional digit extraction"
+            helpDescription="Compute floor(key / exp) % base for units (exp=1), tens (exp=10), and hundreds (exp=100)."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
-            <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)" }}>
+            <Text
+              variant="small"
+              as="p"
+              style={{ margin: 0, color: "var(--text-secondary)" }}
+            >
               Given key <strong>802</strong> in Base 10, evaluate{" "}
               <code>floor(802 / exp) % 10</code> at each pass:
             </Text>
@@ -114,13 +127,19 @@ export function RadixSortChallenge() {
       {/* Challenge 2 */}
       <Card variant="framed">
         <CardHeader>
-          <Cluster gap={8}>
-            <Badge tone="information">Practice 02 · Predict Pass 1 (Units Column) Order</Badge>
-          </Cluster>
+          <AlgorithmCardHeader
+            title="Practice 02 · Predict Pass 1 (Units Column) Order"
+            helpTitle="Units-column stable ordering"
+            helpDescription="Group numbers stably by their least-significant digit without scrambling items that share the same digit."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
-            <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)" }}>
+            <Text
+              variant="small"
+              as="p"
+              style={{ margin: 0, color: "var(--text-secondary)" }}
+            >
               Enter the stable order after Pass 1 (<code>exp = 1</code>) on{" "}
               <code>170, 45, 75, 90, 802, 24, 2, 66</code>:
             </Text>
@@ -164,14 +183,21 @@ export function RadixSortChallenge() {
       {/* Challenge 3 */}
       <Card variant="framed">
         <CardHeader>
-          <Cluster gap={8}>
-            <Badge tone="information">Practice 03 · Radix Base Pass Count (max = 255)</Badge>
-          </Cluster>
+          <AlgorithmCardHeader
+            title="Practice 03 · Radix Base Pass Count (max = 255)"
+            helpTitle="Counting passes across bases"
+            helpDescription="Higher radix bases shrink pass count d = ceil(log_b(max + 1)) at the cost of a wider count table."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
-            <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)" }}>
-              How many passes <code>d</code> does value <strong>255</strong> take in Base 2 vs Base 16?
+            <Text
+              variant="small"
+              as="p"
+              style={{ margin: 0, color: "var(--text-secondary)" }}
+            >
+              How many passes <code>d</code> does value <strong>255</strong>{" "}
+              take in Base 2 vs Base 16?
             </Text>
             <Cluster gap={8} style={{ alignItems: "center" }}>
               <Input
@@ -219,12 +245,22 @@ export function RadixSortChallenge() {
       {/* Challenge 4: Conceptual Quiz */}
       <Card variant="framed">
         <CardHeader>
-          <Cluster gap={8} style={{ justifyContent: "space-between", alignItems: "center" }}>
-            <Badge tone="information">Concept Mastery Check</Badge>
-            <Badge tone={quizCorrect === RADIX_SORT_PRACTICE_QUESTIONS.length ? "success" : "note"}>
-              {quizCorrect}/{RADIX_SORT_PRACTICE_QUESTIONS.length} verified
-            </Badge>
-          </Cluster>
+          <AlgorithmCardHeader
+            title="Concept Mastery Check"
+            badge={
+              <Badge
+                tone={
+                  quizCorrect === RADIX_SORT_PRACTICE_QUESTIONS.length
+                    ? "success"
+                    : "note"
+                }
+              >
+                {quizCorrect}/{RADIX_SORT_PRACTICE_QUESTIONS.length} verified
+              </Badge>
+            }
+            helpTitle="Radix Sort concepts"
+            helpDescription="Test why LSD requires stability per digit pass, base trade-offs, and non-negative integer handling."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
@@ -256,7 +292,10 @@ export function RadixSortChallenge() {
                               whiteSpace: "normal",
                             }}
                             onClick={() =>
-                              setQuizAnswers((prev) => ({ ...prev, [question.id]: optIdx }))
+                              setQuizAnswers((prev) => ({
+                                ...prev,
+                                [question.id]: optIdx,
+                              }))
                             }
                           >
                             {opt}
@@ -265,7 +304,9 @@ export function RadixSortChallenge() {
                       })}
                     </Stack>
                     {answered ? (
-                      <InlineMessage variant={isCorrect ? "success" : "warning"}>
+                      <InlineMessage
+                        variant={isCorrect ? "success" : "warning"}
+                      >
                         {isCorrect ? "Correct: " : "Review: "}
                         {question.explanation}
                       </InlineMessage>

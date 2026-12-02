@@ -31,10 +31,7 @@ import {
   type UserProgressionRecord,
   type XpTransactionRecord,
 } from "@rabit/progression"
-import {
-  toLocalDateKey,
-  type LearningProgressState,
-} from "@rabit/workspace"
+import { toLocalDateKey, type LearningProgressState } from "@rabit/workspace"
 import { recordSecurityEvent } from "@/features/identity/identity.server"
 import {
   getEligibleArticlesCatalog,
@@ -58,6 +55,11 @@ const ALGORITHM_KEYS = new Set([
   "cs.algorithms.complexity.asymptotic-notation",
   "cs.algorithms.searching.linear-search",
   "cs.algorithms.searching.binary-search",
+  "cs.algorithms.searching.jump-search",
+  "cs.algorithms.searching.interpolation-search",
+  "cs.algorithms.searching.exponential-search",
+  "cs.algorithms.searching.fibonacci-search",
+  "cs.algorithms.searching.ternary-search",
   "cs.algorithms.sorting.fundamentals",
 ])
 
@@ -68,7 +70,9 @@ const DATA_STRUCTURE_KEYS = new Set([
   "cs.data-structures.graphs.introduction",
 ])
 
-function mapProgressionRow(row: Tables["user_progression"]["Row"]): UserProgressionRecord {
+function mapProgressionRow(
+  row: Tables["user_progression"]["Row"],
+): UserProgressionRecord {
   const motion =
     row.motion_preference === "reduced" || row.motion_preference === "minimal"
       ? row.motion_preference
@@ -90,7 +94,9 @@ function mapProgressionRow(row: Tables["user_progression"]["Row"]): UserProgress
   }
 }
 
-function mapTransactionRow(row: Tables["xp_transactions"]["Row"]): XpTransactionRecord {
+function mapTransactionRow(
+  row: Tables["xp_transactions"]["Row"],
+): XpTransactionRecord {
   return {
     id: row.id,
     userId: row.user_id,
@@ -103,14 +109,18 @@ function mapTransactionRow(row: Tables["xp_transactions"]["Row"]): XpTransaction
     idempotencyKey: row.idempotency_key,
     reason: row.reason,
     metadata:
-      row.metadata && typeof row.metadata === "object" && !Array.isArray(row.metadata)
+      row.metadata &&
+      typeof row.metadata === "object" &&
+      !Array.isArray(row.metadata)
         ? (row.metadata as Record<string, unknown>)
         : {},
     createdAt: row.created_at,
   }
 }
 
-function mapObjectiveRow(row: Tables["user_objectives"]["Row"]): ObjectiveRecord {
+function mapObjectiveRow(
+  row: Tables["user_objectives"]["Row"],
+): ObjectiveRecord {
   return {
     id: row.id,
     userId: row.user_id,
@@ -131,7 +141,9 @@ function mapObjectiveRow(row: Tables["user_objectives"]["Row"]): ObjectiveRecord
   }
 }
 
-function mapRevisionItemRow(row: Tables["revision_items"]["Row"]): RevisionItemRecord {
+function mapRevisionItemRow(
+  row: Tables["revision_items"]["Row"],
+): RevisionItemRecord {
   return {
     id: row.id,
     userId: row.user_id,
@@ -152,12 +164,16 @@ function mapRewardNotificationRow(
   row: Tables["reward_notifications"]["Row"],
 ): ConfirmedRewardEvent {
   const payload =
-    row.payload && typeof row.payload === "object" && !Array.isArray(row.payload)
+    row.payload &&
+    typeof row.payload === "object" &&
+    !Array.isArray(row.payload)
       ? (row.payload as Record<string, unknown>)
       : {}
   return {
     transactionId: row.id,
-    kind: (payload.kind as RewardAnimationKind) ?? (row.event_type as RewardAnimationKind),
+    kind:
+      (payload.kind as RewardAnimationKind) ??
+      (row.event_type as RewardAnimationKind),
     xpAwarded: Number(payload.xpAwarded ?? 0),
     previousTotalXp: Number(payload.previousTotalXp ?? 0),
     newTotalXp: Number(payload.newTotalXp ?? 0),
@@ -313,12 +329,10 @@ export async function ensureActiveObjectivesForUser(
   ].filter((row) => !existingKeys.has(`${row.objective_key}:${row.period_key}`))
 
   if (toInsert.length > 0) {
-    await admin
-      .from("user_objectives")
-      .upsert(toInsert, {
-        onConflict: "user_id,objective_key,period_key",
-        ignoreDuplicates: true,
-      })
+    await admin.from("user_objectives").upsert(toInsert, {
+      onConflict: "user_id,objective_key,period_key",
+      ignoreDuplicates: true,
+    })
   }
 }
 
@@ -378,7 +392,10 @@ async function advanceMatchingObjectives(
         amount: row.xp_reward,
         idempotencyKey: `obj:${row.period}:${row.objective_key}:${row.period_key}:v1`,
         reason: `Completed objective: ${row.title}`,
-        metadata: { objectiveKey: row.objective_key, periodKey: row.period_key },
+        metadata: {
+          objectiveKey: row.objective_key,
+          periodKey: row.period_key,
+        },
         notifKind: "quest_completed",
         notifTitle: "Objective completed",
         notifSubtitle: row.title,
@@ -388,7 +405,10 @@ async function advanceMatchingObjectives(
         userId,
         eventType: "objective.completed",
         outcome: "success",
-        metadata: { objectiveKey: row.objective_key, periodKey: row.period_key },
+        metadata: {
+          objectiveKey: row.objective_key,
+          periodKey: row.period_key,
+        },
       })
     }
   }
@@ -504,8 +524,13 @@ async function syncMilestonesAndRoadmaps(
       completedRoadmapsCount += 1
     }
 
-    const enrollment = (enrollments ?? []).find((e) => e.roadmap_id === roadmap.id)
-    if (!enrollment || (enrollment.status !== "active" && enrollment.status !== "completed")) {
+    const enrollment = (enrollments ?? []).find(
+      (e) => e.roadmap_id === roadmap.id,
+    )
+    if (
+      !enrollment ||
+      (enrollment.status !== "active" && enrollment.status !== "completed")
+    ) {
       continue
     }
 
@@ -520,7 +545,10 @@ async function syncMilestonesAndRoadmaps(
             roadmap_id: roadmap.id,
             milestone_key: milestone.key,
           },
-          { onConflict: "user_id,roadmap_id,milestone_key", ignoreDuplicates: true },
+          {
+            onConflict: "user_id,roadmap_id,milestone_key",
+            ignoreDuplicates: true,
+          },
         )
         .select("id")
         .maybeSingle()
@@ -596,49 +624,57 @@ async function syncAchievementsFromSnapshot(
   if (!hasSupabaseAdminConfig()) return
   const admin = createSupabaseAdminClient()
 
-  const [progRes, notesRes, sessRes, streakRes, revRes, objRes, xpProjRes, roadmapsRes] =
-    await Promise.all([
-      admin
-        .from("learning_progress")
-        .select("article_key, status")
-        .eq("user_id", userId),
-      admin
-        .from("notes")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", userId)
-        .is("deleted_at", null),
-      admin
-        .from("study_sessions")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", userId)
-        .eq("status", "completed")
-        .eq("is_manual_override", false)
-        .gte("active_duration_seconds", 900),
-      admin
-        .from("user_streaks")
-        .select("longest_streak")
-        .eq("user_id", userId)
-        .maybeSingle(),
-      admin
-        .from("revision_reviews")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", userId),
-      admin
-        .from("user_objectives")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", userId)
-        .eq("status", "completed"),
-      admin
-        .from("user_progression")
-        .select("current_level")
-        .eq("user_id", userId)
-        .maybeSingle(),
-      admin
-        .from("user_roadmap_enrollments")
-        .select("roadmap_id, status")
-        .eq("user_id", userId)
-        .eq("status", "completed"),
-    ])
+  const [
+    progRes,
+    notesRes,
+    sessRes,
+    streakRes,
+    revRes,
+    objRes,
+    xpProjRes,
+    roadmapsRes,
+  ] = await Promise.all([
+    admin
+      .from("learning_progress")
+      .select("article_key, status")
+      .eq("user_id", userId),
+    admin
+      .from("notes")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .is("deleted_at", null),
+    admin
+      .from("study_sessions")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .eq("status", "completed")
+      .eq("is_manual_override", false)
+      .gte("active_duration_seconds", 900),
+    admin
+      .from("user_streaks")
+      .select("longest_streak")
+      .eq("user_id", userId)
+      .maybeSingle(),
+    admin
+      .from("revision_reviews")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId),
+    admin
+      .from("user_objectives")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .eq("status", "completed"),
+    admin
+      .from("user_progression")
+      .select("current_level")
+      .eq("user_id", userId)
+      .maybeSingle(),
+    admin
+      .from("user_roadmap_enrollments")
+      .select("roadmap_id, status")
+      .eq("user_id", userId)
+      .eq("status", "completed"),
+  ])
 
   const completedArticles = (progRes.data ?? []).filter(
     (p) => p.status === "completed",
@@ -823,7 +859,10 @@ export async function processLearningActivityEvent(
         amount: 30,
         idempotencyKey: `session:${event.sessionId}:v1`,
         reason: `Completed ${minutes}-minute verified focus session`,
-        metadata: { sessionId: event.sessionId, durationSeconds: event.activeDurationSeconds },
+        metadata: {
+          sessionId: event.sessionId,
+          durationSeconds: event.activeDurationSeconds,
+        },
         notifKind: "xp_gained",
         notifTitle: "Focus session completed",
         notifSubtitle: `${minutes} minutes recorded`,
@@ -841,7 +880,9 @@ export async function processLearningActivityEvent(
     }
   } else if (event.type === "revision.reviewed") {
     const title =
-      event.title ?? resolveArticleMetaMap()[event.articleKey]?.title ?? event.articleKey
+      event.title ??
+      resolveArticleMetaMap()[event.articleKey]?.title ??
+      event.articleKey
     const txId = await grantXpReward({
       userId,
       ruleKey: "revision.completed",
@@ -900,10 +941,16 @@ export async function getLearningProgressionSummary(
   if (admin) {
     await admin
       .from("user_progression")
-      .upsert({ user_id: userId }, { onConflict: "user_id", ignoreDuplicates: true })
+      .upsert(
+        { user_id: userId },
+        { onConflict: "user_id", ignoreDuplicates: true },
+      )
     await admin
       .from("user_streaks")
-      .upsert({ user_id: userId }, { onConflict: "user_id", ignoreDuplicates: true })
+      .upsert(
+        { user_id: userId },
+        { onConflict: "user_id", ignoreDuplicates: true },
+      )
   }
 
   const prefRes = await supabase
@@ -933,7 +980,11 @@ export async function getLearningProgressionSummary(
     highlightsRes,
     unseenRes,
   ] = await Promise.all([
-    supabase.from("user_progression").select("*").eq("user_id", userId).maybeSingle(),
+    supabase
+      .from("user_progression")
+      .select("*")
+      .eq("user_id", userId)
+      .maybeSingle(),
     supabase
       .from("xp_transactions")
       .select("*")
@@ -964,7 +1015,11 @@ export async function getLearningProgressionSummary(
       .eq("user_id", userId)
       .order("activity_date", { ascending: false })
       .limit(400),
-    supabase.from("user_streaks").select("*").eq("user_id", userId).maybeSingle(),
+    supabase
+      .from("user_streaks")
+      .select("*")
+      .eq("user_id", userId)
+      .maybeSingle(),
     supabase
       .from("revision_items")
       .select("*")
@@ -1022,7 +1077,9 @@ export async function getLearningProgressionSummary(
       }
 
   const levelBreakdown = computeLevelFromXp(progression.totalXp)
-  const rankDef = findRankByKey(progression.currentRankKey) ?? resolveRankForLevel(levelBreakdown.level)
+  const rankDef =
+    findRankByKey(progression.currentRankKey) ??
+    resolveRankForLevel(levelBreakdown.level)
   const nextRank = resolveNextRank(rankDef.key)
 
   const progressMap = new Map<string, LearningProgressState>()
@@ -1078,30 +1135,33 @@ export async function getLearningProgressionSummary(
     }
   }
 
-  const enrichedRevisions: RevisionItemWithMeta[] = revisionItems.map((item) => {
-    const cat = eligibleTitleMap.get(item.articleKey)
-    const fallbackMeta = articleMeta[item.articleKey]
-    const dueMs = Date.parse(item.dueAt)
-    const status =
-      dueMs <= nowMs - 86_400_000
-        ? "overdue"
-        : dueMs <= nowMs
-          ? "due"
-          : "upcoming"
-    const matchingNotes = noteMatchesByArticle.get(item.articleKey) ?? []
-    const matchingHighlights = highlightsByArticle.get(item.articleKey) ?? []
-    return {
-      ...item,
-      articleTitle: cat?.title ?? fallbackMeta?.title ?? item.articleKey,
-      articleHref: cat?.href ?? fallbackMeta?.href ?? "/docs",
-      subjectTitle: cat?.subjectTitle ?? item.subjectKey ?? "Computer Science",
-      status,
-      noteCount: matchingNotes.length,
-      highlightCount: matchingHighlights.length,
-      recentNoteExcerpt: matchingNotes[0] ?? null,
-      recentHighlightQuote: matchingHighlights[0] ?? null,
-    }
-  })
+  const enrichedRevisions: RevisionItemWithMeta[] = revisionItems.map(
+    (item) => {
+      const cat = eligibleTitleMap.get(item.articleKey)
+      const fallbackMeta = articleMeta[item.articleKey]
+      const dueMs = Date.parse(item.dueAt)
+      const status =
+        dueMs <= nowMs - 86_400_000
+          ? "overdue"
+          : dueMs <= nowMs
+            ? "due"
+            : "upcoming"
+      const matchingNotes = noteMatchesByArticle.get(item.articleKey) ?? []
+      const matchingHighlights = highlightsByArticle.get(item.articleKey) ?? []
+      return {
+        ...item,
+        articleTitle: cat?.title ?? fallbackMeta?.title ?? item.articleKey,
+        articleHref: cat?.href ?? fallbackMeta?.href ?? "/docs",
+        subjectTitle:
+          cat?.subjectTitle ?? item.subjectKey ?? "Computer Science",
+        status,
+        noteCount: matchingNotes.length,
+        highlightCount: matchingHighlights.length,
+        recentNoteExcerpt: matchingNotes[0] ?? null,
+        recentHighlightQuote: matchingHighlights[0] ?? null,
+      }
+    },
+  )
 
   const dueRevisionMeta = new Map(
     enrichedRevisions.map((r) => [
@@ -1134,7 +1194,9 @@ export async function getLearningProgressionSummary(
     nowMs,
   })
 
-  const unlockedMap = new Map((achRes.data ?? []).map((a) => [a.achievement_key, a]))
+  const unlockedMap = new Map(
+    (achRes.data ?? []).map((a) => [a.achievement_key, a]),
+  )
   const progressValueMap = new Map(
     (achProgRes.data ?? []).map((p) => [p.achievement_key, p.current_value]),
   )
@@ -1163,7 +1225,10 @@ export async function getLearningProgressionSummary(
         xpBonus: def.xpBonus,
         isSecret: def.isSecret,
         status,
-        currentValue: Math.min(def.targetValue, unlocked ? def.targetValue : current),
+        currentValue: Math.min(
+          def.targetValue,
+          unlocked ? def.targetValue : current,
+        ),
         targetValue: def.targetValue,
         unlockedAt: unlocked?.unlocked_at ?? null,
         isShowcased: unlocked?.is_showcased ?? false,
@@ -1203,17 +1268,19 @@ export async function getLearningProgressionSummary(
   const byCategory = aggregateXpByCategory(transactions)
 
   const todayKey = toLocalDateKey(new Date(), timezone)
-  const recentReviews: RevisionReviewRecord[] = (revReviewsRes.data ?? []).map((r) => ({
-    id: r.id,
-    userId: r.user_id,
-    revisionItemId: r.revision_item_id,
-    occurrenceKey: r.occurrence_key,
-    rating: r.rating as RevisionReviewRecord["rating"],
-    notes: r.notes,
-    previousIntervalDays: r.previous_interval_days,
-    nextIntervalDays: r.next_interval_days,
-    reviewedAt: r.reviewed_at,
-  }))
+  const recentReviews: RevisionReviewRecord[] = (revReviewsRes.data ?? []).map(
+    (r) => ({
+      id: r.id,
+      userId: r.user_id,
+      revisionItemId: r.revision_item_id,
+      occurrenceKey: r.occurrence_key,
+      rating: r.rating as RevisionReviewRecord["rating"],
+      notes: r.notes,
+      previousIntervalDays: r.previous_interval_days,
+      nextIntervalDays: r.next_interval_days,
+      reviewedAt: r.reviewed_at,
+    }),
+  )
 
   const completedTodayCount = recentReviews.filter(
     (r) => toLocalDateKey(new Date(r.reviewedAt), timezone) === todayKey,
@@ -1262,7 +1329,8 @@ export async function getLearningProgressionSummary(
     revisions: {
       items: enrichedRevisions,
       dueCount: enrichedRevisions.filter((r) => r.status === "due").length,
-      overdueCount: enrichedRevisions.filter((r) => r.status === "overdue").length,
+      overdueCount: enrichedRevisions.filter((r) => r.status === "overdue")
+        .length,
       completedTodayCount,
       recentReviews,
     },
@@ -1369,8 +1437,12 @@ export async function getPublicProgressionProfileByUsername(
     rankKey: prog.public_show_rank ? prog.current_rank_key : null,
     rankName: prog.public_show_rank ? rankDef.name : null,
     emblemVariant: prog.public_show_rank ? rankDef.emblemVariant : null,
-    currentStreak: prog.public_show_streaks ? (streakRes.data?.current_streak ?? 0) : null,
-    longestStreak: prog.public_show_streaks ? (streakRes.data?.longest_streak ?? 0) : null,
+    currentStreak: prog.public_show_streaks
+      ? (streakRes.data?.current_streak ?? 0)
+      : null,
+    longestStreak: prog.public_show_streaks
+      ? (streakRes.data?.longest_streak ?? 0)
+      : null,
     showcasedAchievements,
     completedRoadmaps,
   }

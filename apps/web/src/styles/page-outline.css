@@ -83,6 +83,9 @@
   overflow: auto;
   padding: 2px;
 }
+:is(.docs-outline-desktop, .docs-outline-compact) li {
+  min-inline-size: 0;
+}
 :is(.docs-outline-desktop, .docs-outline-compact) li[data-depth="3"] {
   padding-inline-start: 0.6rem;
 }
@@ -91,12 +94,13 @@
 }
 :is(.docs-outline-desktop, .docs-outline-compact) a {
   display: block;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   color: var(--text-secondary);
   padding: 5px 8px;
   border-radius: var(--radius-md);
   font-size: 0.8125rem;
   line-height: 1.55;
-  overflow-wrap: anywhere;
   transition:
     background-color var(--duration-fast) var(--ease-standard),
     color var(--duration-fast) var(--ease-standard);

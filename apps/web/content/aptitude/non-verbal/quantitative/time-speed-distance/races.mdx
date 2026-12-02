@@ -1,0 +1,78 @@
+---
+id: aptitude.tsd.races
+title: "Linear Races, Head Starts & Margins"
+description: "Convert winning distance and time margins into speed ratios, account for head starts via actual remaining distance, and evaluate dead-heat ties."
+subject: aptitude
+order: 10
+difficulty: Advanced
+status: published
+prerequisites: ["aptitude.tsd.boats-streams"]
+tags: ["races", "head-start", "winning-margin"]
+references:
+  - title: "Elementary Algebra 2e — Section 3.5: Solve Uniform Motion Applications"
+    organization: "OpenStax"
+    url: "https://openstax.org/books/elementary-algebra-2e/pages/3-5-solve-uniform-motion-applications"
+---
+
+## 1. Introduction
+
+Linear race questions test proportional reasoning under **equal elapsed finish time**: when the winner crosses the finish line, where is the trailing runner positioned at that exact instant?
+
+<LearningObjectives lessonId="tsd-races" />
+
+## 2. Mathematical Model for Equal Starts vs. Head Starts
+
+### Case A — Equal Starting Positions ($x_{A0} = x_{B0} = 0$)
+
+In a race of length $L$, if Runner $A$ reaches $L$ at the same clock moment Runner $B$ reaches $L - d$:
+
+$$
+t_{\text{finish}} = \frac{L}{v_A} = \frac{L - d}{v_B} \implies \frac{v_A}{v_B} = \frac{L}{L - d}
+$$
+
+The winning **time difference** over a simultaneous equal start is:
+
+$$
+\Delta t = \frac{L}{v_B} - \frac{L}{v_A}
+$$
+
+### Case B — Head Starts ($x_{A0}, x_{B0} \ge 0$)
+
+Whenever Runner $B$ receives a distance head start $h_B$ ($0 \le h_B < L$), Runner $B$ only covers $L - h_B$. Compute **each runner's individual finish time directly** rather than applying $L : (L - d)$:
+
+$$
+t_A = \frac{L - h_A}{v_A}, \qquad t_B = \frac{L - h_B}{v_B}
+$$
+
+## 3. Multi-Lane Race Simulator
+
+Adjust lane speeds and head starts below—runners stop smoothly upon reaching the finish line, showing dead heats when finish times match.
+
+<RaceSimulator />
+
+## 4. Worked Examples
+
+<WorkedExample exampleId="ex-tsd-race-1" />
+
+<WorkedExample exampleId="ex-tsd-race-2" />
+
+<WorkedExample exampleId="ex-tsd-race-3" />
+
+## 5. Shortcut Technique & Edge Cases
+
+<ShortcutTechnique techniqueId="tsd-sc-race-margin" />
+
+- **Invalid head starts**: A head start $h \ge L$ leaves zero or negative distance to run and is mathematically invalid for a linear race of length $L$.
+- **Winning by time vs. distance**: Saying "$A$ beats $B$ by $d$ metres or $t$ seconds" directly yields $B$'s speed $v_B = d / t$!
+
+## 6. Knowledge Check & Practice
+
+<KnowledgeCheck questionId="q-tsd-race-01" />
+
+<KnowledgeCheck questionId="q-tsd-race-04" />
+
+<PracticeLink topicId="time-speed-distance" lessonId="tsd-races" />
+
+### Summary
+
+Use $v_A : v_B = L : (L - d)$ solely for equal-start same-line races; use $t_i = (L - h_i)/v_i$ whenever head starts exist. Next: [Circular Tracks](/aptitude/non-verbal/quantitative/time-speed-distance/circular-tracks).

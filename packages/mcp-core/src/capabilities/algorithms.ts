@@ -242,6 +242,8 @@ export function registerAlgorithmCapabilities(
               "all",
               "lower-bound",
               "upper-bound",
+              "any-match",
+              "first-occurrence",
             ])
             .optional(),
           implementation: z.enum(["iterative", "recursive"]).optional(),

@@ -19,6 +19,10 @@ import type { CombSortState } from "../structures/gap/comb-state"
 import type { SearchVisualizationState } from "../structures/search/search-state"
 import type { BinarySearchVisualizationState } from "../structures/search/binary-search-state"
 import type { JumpSearchVisualizationState } from "../structures/search/jump-search-state"
+import type { InterpolationSearchVisualizationState } from "../structures/search/interpolation-search-state"
+import type { ExponentialSearchVisualizationState } from "../structures/search/exponential-search-state"
+import type { FibonacciSearchVisualizationState } from "../structures/search/fibonacci-search-state"
+import type { TernarySearchVisualizationState } from "../structures/search/ternary-search-state"
 import type {
   RecursionFrame,
   RecursionNodeState,
@@ -228,6 +232,10 @@ export const RENDERER_FAMILIES = [
   "linear-search-pipeline",
   "binary-search-pipeline",
   "jump-search-pipeline",
+  "interpolation-search-pipeline",
+  "exponential-search-pipeline",
+  "fibonacci-search-pipeline",
+  "ternary-search-pipeline",
   "bit-grid",
   "memory",
   "string-sequence",
@@ -305,6 +313,42 @@ export const METRIC_KEYS = [
   "eliminatedBlocks",
   "scanAdvances",
   "jumpSize",
+  "boundaryReads",
+  "targetRangeComparisons",
+  "boundaryEqualityComparisons",
+  "probeEqualityComparisons",
+  "probeOrderingComparisons",
+  "positionCalculations",
+  "divisionOperations",
+  "provisionalMatches",
+  "initialProbes",
+  "expansionProbes",
+  "binaryProbes",
+  "initialComparisons",
+  "expansionComparisons",
+  "binaryComparisons",
+  "boundDoublings",
+  "candidateRangeSize",
+  "binaryIterations",
+  "uniqueInspectedIndices",
+  "fibonacciAdditions",
+  "fibonacciInitIterations",
+  "mainLoopProbes",
+  "finalCandidateProbes",
+  "windowReductions",
+  "leftReductions",
+  "rightReductions",
+  "offsetUpdates",
+  "probeClamps",
+  "conceptualWindow",
+  "thirdCalculations",
+  "leftPartitions",
+  "middlePartitions",
+  "rightPartitions",
+  "firstMidpointMatches",
+  "secondMidpointMatches",
+  "secondProbesSkipped",
+  "coincidingMidpointStops",
   "baseCases",
   "iterations",
   "passes",
@@ -417,11 +461,22 @@ export type InputPresetId =
   | "comb-instability"
   | "classic-sorted"
   | "classic-jump"
+  | "uniform-arithmetic"
+  | "seeded-uniform"
+  | "skewed-tail"
+  | "quadratic-growth"
+  | "exponential-growth"
+  | "clustered-values"
+  | "large-gaps"
+  | "duplicate-heavy"
   | "classic-unsorted"
   | "target-beginning"
+  | "target-near-beginning"
   | "target-middle"
   | "target-end"
   | "target-at-endpoint"
+  | "target-at-bound"
+  | "target-between-bounds"
   | "target-absent"
   | "target-absent-between"
   | "target-below-min"
@@ -669,6 +724,10 @@ export interface UniversalVisualizationState {
   searchState: SearchVisualizationState | null
   binarySearchState: BinarySearchVisualizationState | null
   jumpSearchState: JumpSearchVisualizationState | null
+  interpolationSearchState: InterpolationSearchVisualizationState | null
+  exponentialSearchState: ExponentialSearchVisualizationState | null
+  fibonacciSearchState: FibonacciSearchVisualizationState | null
+  ternarySearchState: TernarySearchVisualizationState | null
   currentAuxiliarySlots: number
   peakAuxiliarySlots: number
   cumulativeAuxiliarySlots: number

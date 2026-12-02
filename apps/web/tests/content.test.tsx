@@ -2,8 +2,9 @@
 import "@testing-library/jest-dom/vitest"
 
 import { MarkdownRenderer } from "@rabit/content/markdown"
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, expect, it } from "vitest"
+import { CodeBlock } from "../../../packages/content/src/code/code-block"
 import { highlightCode } from "../../../packages/content/src/code/highlighter"
 import {
   parseFence,
@@ -170,4 +171,24 @@ it("quotes CSV values and neutralizes spreadsheet formulas", () => {
   const csv = formatTable(columns, rows, "csv")
   expect(csv).toContain('"\' =SUM(1,2)\n""a""|pipe","-1"')
   expect(formatTable(columns, rows, "markdown")).toContain("\\|pipe")
+})
+
+it("renders centered expand/collapse toggle with arrow icon on long code blocks", () => {
+  const code = Array.from(
+    { length: 19 },
+    (_, index) => `x_${index} = ${index}`,
+  ).join("\n")
+  const { container } = render(
+    <CodeBlock code={code} language="python" meta="collapse" />,
+  )
+
+  const toggle = screen.getByRole("button", { name: "Show all 19 lines" })
+  expect(toggle).toHaveAttribute("aria-expanded", "false")
+  expect(toggle.closest(".rc-code-more")).toBeTruthy()
+  expect(toggle.querySelector("svg")).toBeTruthy()
+
+  fireEvent.click(toggle)
+  const collapse = screen.getByRole("button", { name: "Show less" })
+  expect(collapse).toHaveAttribute("aria-expanded", "true")
+  expect(container.querySelector(".rc-code-more > button svg")).toBeTruthy()
 })

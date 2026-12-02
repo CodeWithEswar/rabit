@@ -89,7 +89,7 @@ describe("Phase 20.2.03 — Jump Search Web, Docs, Search & UI Integration", () 
     expect(screen.getByTestId("jump-search-complexity-explorer")).toBeInTheDocument()
 
     render(<SearchAlgorithmComparison />)
-    expect(screen.getByText(/Jump Search/)).toBeInTheDocument()
+    expect(screen.getByRole("columnheader", { name: "Jump Search" })).toBeInTheDocument()
 
     render(<JumpSearchChallenge />)
     fireEvent.click(screen.getByRole("button", { name: "Block 2 — indices [6, 9)" }))

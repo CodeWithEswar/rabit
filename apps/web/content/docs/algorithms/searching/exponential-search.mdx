@@ -1,0 +1,233 @@
+---
+id: "cs.algorithms.searching.exponential-search"
+title: "Exponential Search"
+description: "Two-stage searching over sorted random-access arrays combining doubling exponential range discovery (1 -> 2 -> 4 -> 8) with bounded Binary Search for O(log(p + 2)) position-sensitive complexity."
+algorithmId: exponential-search
+category: searching
+subject: algorithms
+chapter: searching
+order: 5
+difficulty: "intermediate"
+status: "published"
+tags: ["Algorithms", "Searching", "Exponential Search", "Doubling Search", "Bounded Binary Search", "Sorted Array"]
+prerequisites:
+  - "cs.data-structures.arrays.introduction"
+  - "cs.algorithms.complexity.asymptotic-notation"
+  - "cs.algorithms.searching.binary-search"
+  - "cs.algorithms.searching.interpolation-search"
+objectives:
+  - "Execute Stage 0 initial probe at index 0 followed by Stage 1 exponential doubling (1 -> 2 -> 4 -> 8 -> ...)"
+  - "Derive candidate bounds [floor(bound / 2) + 1, min(bound, n - 1)] cleanly without ever reading array[bound] when bound >= n"
+  - "Prove position-sensitive time complexity O(log(p + 2)) and compare targets near the front vs. near the end against direct Binary Search"
+  - "Contrast any-match early return with first-occurrence duplicate search inside the discovered interval"
+related:
+  - "cs.algorithms.searching.index"
+  - "cs.algorithms.searching.linear-search"
+  - "cs.algorithms.searching.binary-search"
+  - "cs.algorithms.searching.jump-search"
+  - "cs.algorithms.searching.interpolation-search"
+references:
+  - title: "An almost optimal algorithm for unbounded searching"
+    author: "Jon Louis Bentley and Andrew Chi-Chih Yao"
+    organization: "Information Processing Letters (1976)"
+  - title: "Algorithms (4th ed.) — Binary & Searching in Sorted Arrays"
+    author: "Robert Sedgewick and Kevin Wayne"
+    organization: "Addison-Wesley"
+---
+
+<AlgorithmHero algorithmId="exponential-search" />
+
+## 1. Core intuition & two-stage architecture
+
+**Exponential Search** (also known as **doubling search** in bounded sorted arrays, and closely related to unbounded exponential *galloping* probes) breaks searching a sorted array into two complementary stages:
+
+1. **Stage 0 &amp; Stage 1 — Exponential Range Discovery:** Inspect `array[0]`, then check exponentially spaced indices $1, 2, 4, 8, 16, \dots, 2^k$ while `bound < n` and `array[bound] < target`. Instead of inspecting every intermediate slot, the active window doubles rapidly until `array[bound] >= target` or `bound >= n`.
+2. **Stage 2 — Bounded Binary Search:** Delegate **only** the tight discovered candidate interval $[\lfloor \text{bound} / 2 \rfloor + 1,\; \min(\text{bound}, n - 1)]$ to Binary Search — reusing the exact existing Binary Search kernel on inclusive bounds without slicing or copying the underlying array.
+
+<LearningObjectives
+  objectives={[
+    "Inspect index 0 cleanly before starting exponential doubling at bound = 1",
+    "Avoid out-of-bounds reads when bound doubles past array length n",
+    "Calculate candidate bounds low = floor(bound / 2) + 1 and high = min(bound, n - 1)",
+    "Explain why position-sensitive O(log(p + 2)) beats Binary Search near index 0 but adds doubling overhead near n - 1"
+  ]}
+/>
+
+---
+
+## 2. Sorted input, index-zero guard & safe doubling
+
+Exponential Search assumes a **non-decreasing sorted random-access array**. Starting doubling at `bound = 0` would stall infinitely (`0 * 2 = 0`), so index `0` is handled first:
+
+- If `n === 0`, return `-1` immediately (0 reads).
+- If `array[0] === target`, return `0` in $\Theta(1)$ (even in `first-occurrence` mode, no smaller index exists than `0`).
+- If `array[0] > target`, monotonic order proves no match exists anywhere; return `-1` immediately.
+- Only when `array[0] < target` does `bound = 1` launch the doubling loop `while (bound < n && array[bound] < target) bound *= 2`. Stopping strictly when `bound >= n` prevents out-of-bounds access and avoids 32-bit signed bitwise shift overflow.
+
+---
+
+## 3. Candidate interval derivation & out-of-bounds clamping
+
+Once expansion halts at `stoppingBound`:
+
+- Every index $\le \lfloor \text{stoppingBound} / 2 \rfloor$ has **already** been checked and proven smaller than `target` (when `bound = 1`, that previous index is `0`; when `bound = 8`, that previous index is `4`).
+- Therefore, the canonical implementation safely sets:
+
+$$
+\text{low} = \left\lfloor \frac{\text{bound}}{2} \right\rfloor + 1, \qquad \text{high} = \min(\text{bound},\; n - 1)
+$$
+
+*(Note: some textbook presentations include `floor(bound / 2)` as `low`, which stays correct but adds one redundant element to the Binary Search window.)*
+
+When `stoppingBound >= n` (for instance `bound = 16` on length `n = 10` searching for `100`), `low = 9` and `high = 9`, clamping strictly inside valid memory. If the target exceeds `array[n - 1]` (e.g., searching `[10, 20, 30, 40, 50]` for `100`), `stoppingBound = 8` produces `low = 5` and `high = 4` (`low > high`), so bounded Binary Search performs **0 probes** and returns `-1` cleanly.
+
+<ExpansionSequenceExplorer />
+
+---
+
+## 4. Conceptual execution flow
+
+```mermaid title="Exponential Search parent-to-child execution pipeline"
+flowchart TD
+  Start["n === 0? -> return -1"] --> Init["Inspect a[0]"]
+  Init -- "a[0] == target" --> RetZero["Return 0 (O(1))"]
+  Init -- "a[0] > target" --> RetNeg["Return -1"]
+  Init -- "a[0] < target" --> Exp["bound = 1; while bound < n and a[bound] < target: bound *= 2"]
+  Exp --> Cand["low = floor(bound / 2) + 1; high = min(bound, n - 1)"]
+  Cand --> Child["Bounded Binary Search on [low, high]"]
+  Child -- "any-match" --> MatchA["Return mid on first equality"]
+  Child -- "first-occurrence" --> MatchF["Record bestMatch = mid; shrink high = mid - 1"]
+```
+
+---
+
+## 5. Interactive Exponential Search walkthrough
+
+Run `[10, 20, 30, 40, 50, 60, 70, 80, 90, 100]` for `target = 70`: index `0` (`10 < 70`), expansion probes `[1, 2, 4, 8]` stop at `a[8] = 90 >= 70`, candidate interval locks `[5, 8]`, and bounded Binary Search probes `mid = 6` (`a[6] = 70`) for `6` total reads and `7` comparisons.
+
+<AlgorithmEmbed
+  algorithmId="exponential-search"
+  preset="ascending"
+  mode="guided"
+/>
+
+<AlgorithmStepper
+  algorithmId="exponential-search"
+  preset="ascending"
+  walkthroughId="range-discovery"
+/>
+
+---
+
+## 6. Any-match vs. first-occurrence & duplicate handling
+
+Never return immediately inside Stage 1 when `array[bound] === target` if earlier duplicates matter! For example, on `[1, 2, 3, 4, 7, 7, 7, 7, 7, 9]` looking for `7`:
+
+- `a[1] = 2 < 7`, `a[2] = 3 < 7`, `a[4] = 7 >= 7` stops expansion at `bound = 4`.
+- Candidate interval `[3, 4]` enters bounded Binary Search in `first-occurrence` mode, records `mid = 3` (`4 < 7`), then confirms `4` as the smallest matching index (whereas `[1, 2, 4, 4, 4, 4, 7, 9]` looking for `4` stops at `bound = 2`, candidate `[2, 2]`, confirming `2`).
+
+<CandidateRangeExplorer />
+
+---
+
+## 7. Mathematical complexity & position-sensitive bound
+
+After $k$ doublings, $\text{bound} = 2^k$. To reach or bracket a matching position $p > 0$:
+
+$$
+2^k \ge p \implies k = \lceil \log_2 p \rceil
+$$
+
+Stage 1 executes $\approx \lceil \log_2 p \rceil + 1$ probes. The discovered interval $[\lfloor 2^k / 2 \rfloor + 1, \min(2^k, n - 1)]$ has width $\le 2^{k - 1} < p$, so Stage 2 executes at most $O(\log p)$ binary comparisons. Combining both stages yields:
+
+$$
+T(p) = O(\log(p + 2)), \qquad T_{\text{worst}}(n) = \Theta(\log n), \qquad S(n) = \Theta(1)
+$$
+
+*(For absent keys, substitute the insertion index $p$ into the bound above; edge case $p = 0$ finishes in $\Theta(1)$ via the index-0 check. Bounds exclude upfront $O(n)$ sorted-order validation and trace storage.)*
+
+<ComplexityCard algorithmId="exponential-search" />
+
+---
+
+## 8. Verified 7-language reference implementations
+
+<SourceCodeTabs algorithmId="exponential-search" />
+
+---
+
+## 9. Unbounded-search context & practical trade-offs
+
+- **Unbounded / unknown-length conceptual link:** Bentley and Yao (1976) analyzed exponential range doubling for sorted sequences whose upper boundary $n$ is unknown in advance. Here on Rabit, Exponential Search operates strictly on bounded finite in-memory arrays `[0 .. n - 1]` with upfront length validation (`0..128`).
+- **Binary Search vs. Exponential Search:** When target lies near index `0` of a large sorted array, Exponential Search reaches the match in $O(\log(p + 2))$ reads — fewer than Binary Search's $\lceil \log_2 n \rceil$. Near the end (`p ≈ n`), Exponential Search still pays $\approx \log_2 n$ doubling steps *plus* $\approx \log_2(n/2)$ binary steps.
+
+---
+
+## 10. Five-way identical-input comparison
+
+<SearchAlgorithmComparison />
+
+---
+
+## 11. Common mistakes & edge cases
+
+1. **Starting `bound = 0` in the doubling loop** (`0 * 2` loops forever).
+2. **Reading `array[bound]` before checking `bound < n`** — triggers out-of-bounds exceptions on targets near the maximum.
+3. **Forgetting `+ 1` or forgetting `min(bound, n - 1)`** when calculating candidate bounds `[low, high]`.
+4. **Returning early inside Stage 1 on `array[bound] === target`** when earlier duplicates exist between `floor(bound / 2) + 1` and `bound - 1`.
+5. **Copying the subrange into a new slice** (`array.slice(...)`) — destroys $O(1)$ space and shifts indices away from original array positions.
+
+<AlgorithmLimitations algorithmId="exponential-search" />
+
+---
+
+## 12. Knowledge check
+
+<KnowledgeCheck
+  questions={[
+    {
+      id: "es-doc-q1",
+      prompt: "For sorted array [10, 20, 30, 40, 50, 60, 70, 80, 90, 100] and target = 70, expansion halts at bound = 8. What is the exact candidate interval?",
+      options: [
+        "[5, 8] (low = floor(8 / 2) + 1, high = min(8, 9))",
+        "[4, 8] (width 5)",
+        "[0, 8] (width 9)",
+        "[5, 9] (width 5)"
+      ],
+      correctIndex: 0,
+      explanation: "Because a[4] = 50 was already proven < 70 during Stage 1, low starts at floor(8 / 2) + 1 = 5 and high = min(8, 9) = 8."
+    },
+    {
+      id: "es-doc-q2",
+      prompt: "In an array of length 10 searching for target = 100, bound doubles to 16 (>= 10). How is candidate interval formed safely?",
+      options: [
+        "Stop expansion without reading a[16], set low = 9, high = min(16, 9) = 9, and binary search [9, 9].",
+        "Return -1 immediately once bound reaches n.",
+        "Read a[16] as 0 and continue doubling.",
+        "Restart doubling from index 0."
+      ],
+      correctIndex: 0,
+      explanation: "Checking bound < n before indexing prevents any out-of-bounds read while high = min(bound, n - 1) keeps binary search inside [9, 9]."
+    },
+    {
+      id: "es-doc-q3",
+      prompt: "When does Exponential Search beat direct Binary Search on reads, and when does it cost more?",
+      options: [
+        "Beats Binary Search when target appears near index 0 via O(log(p + 2)); near the end, expansion overhead doubles total logarithmic probes.",
+        "Always uses fewer reads at every index.",
+        "Only outperforms Binary Search on unsorted inputs.",
+        "Uses Θ(sqrt(n)) reads."
+      ],
+      correctIndex: 0,
+      explanation: "Small target index p gives tiny log2(p) doublings + binary interval, whereas targets near n - 1 require both log2(n) doublings and ~log2(n/2) binary probes."
+    }
+  ]}
+/>
+
+---
+
+## 13. Open interactive Exponential Search Lab
+
+<AlgorithmPlaygroundLink algorithmId="exponential-search" />
+
+<RelatedAlgorithms algorithmId="exponential-search" />

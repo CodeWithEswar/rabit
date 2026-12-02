@@ -1,0 +1,69 @@
+---
+id: aptitude.tsd.fundamentals
+title: "Fundamentals of Motion & Graphs"
+description: "Derive proportional relationships among distance, speed, and time, and interpret slopes and areas on kinematic graphs."
+subject: aptitude
+order: 2
+difficulty: Beginner
+status: published
+prerequisites: ["aptitude.tsd.introduction"]
+tags: ["fundamentals", "kinematics", "graphs"]
+references:
+  - title: "Elementary Algebra 2e — Section 3.5: Solve Uniform Motion Applications"
+    organization: "OpenStax"
+    url: "https://openstax.org/books/elementary-algebra-2e/pages/3-5-solve-uniform-motion-applications"
+  - title: "Physics — Section 2.2: Speed and Velocity"
+    organization: "OpenStax"
+    url: "https://openstax.org/books/physics/pages/2-2-speed-and-velocity"
+---
+
+## 1. Introduction
+
+Algebraic rearranging of $d = v \times t$ becomes effortless once you understand the **three proportionality invariants** and how kinematic curves encode speed, position, and area geometrically.
+
+<LearningObjectives lessonId="tsd-fundamentals" />
+
+## 2. Proportionality Laws & Derivations
+
+Hold one variable fixed at a positive constant to isolate the dependence between the remaining two:
+
+1. **Constant speed ($v > 0$)**: $d \propto t$ (direct proportion). Doubling travel time doubles distance.
+2. **Constant duration ($t > 0$)**: $d \propto v$ (direct proportion). Increasing speed by $25\%$ covers $25\%$ more distance in the same time.
+3. **Constant positive distance ($d > 0$)**: $v \times t = d \implies t \propto \frac{1}{v}$ (inverse proportion). Doubling speed halves travel time.
+
+<FormulaDerivation formulaId="tsd-time" />
+
+## 3. Kinematic Graph Interpretation
+
+Distance-time, position-time, and speed-time plots turn abstract word problems into direct visual geometry:
+
+- **Slope of a distance-time graph** $\frac{\Delta d}{\Delta t}$ equals instantaneous speed wherever smooth. Horizontal flat regions represent stationary pauses ($v = 0$).
+- **Slope of a position-time graph** $\frac{\Delta x}{\Delta t}$ equals signed velocity. Negative slopes signify reverse movement toward the origin.
+- **Area under a speed-time graph** $\int v(t)\,dt$ equals total travelled distance; signed area under velocity-time equals net displacement.
+
+<MotionChartsExplorer initialMode="distance-time" speedKmph={60} durationHours={4} distanceKm={120} />
+
+## 4. Worked Examples
+
+<WorkedExample exampleId="ex-tsd-fund-1" />
+
+<WorkedExample exampleId="ex-tsd-fund-2" />
+
+<WorkedExample exampleId="ex-tsd-fund-3" />
+
+## 5. Shortcut & Common Edge Cases
+
+- **Verify zero bounds**: Zero speed yields zero distance ($d = 0 \cdot t = 0$), never division by zero unless solving for $t = d/v$ with $d > 0$.
+- **Avoid plotting $t = d/v$ at $v = 0$**: The hyperbolic curve $t = d/v$ has a vertical asymptote at $v = 0$.
+
+## 6. Knowledge Check & Practice
+
+<KnowledgeCheck questionId="q-tsd-fund-03" />
+
+<KnowledgeCheck questionId="q-tsd-fund-08" />
+
+<PracticeLink topicId="time-speed-distance" lessonId="tsd-fundamentals" />
+
+### Summary
+
+Hold one variable constant cleanly to classify direct vs. inverse scaling, and read slope as rate and bounded area as distance. Next: [Unit Conversion](/aptitude/non-verbal/quantitative/time-speed-distance/unit-conversion).

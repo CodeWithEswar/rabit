@@ -1,5 +1,6 @@
 "use client"
 
+import { AlgorithmCardHeader } from "@/components/mdx/algorithms/algorithm-card-header"
 import {
   applyUniversalEvent,
   bubbleSortAlgorithm,
@@ -8,19 +9,18 @@ import {
 } from "@rabit/algorithm-engine"
 import {
   Badge,
-  Button,
   Card,
   CardContent,
   CardHeader,
-  Cluster,
   InsetPanel,
   ResponsiveGrid,
-  Slider,
   Stack,
   Text,
 } from "@rabit/ui"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { AlgorithmPlaybackToolbar } from "../../components/algorithm-playback-toolbar"
 import { ArrayCellRenderer } from "../../components/renderers/array-cell-renderer"
+import { useAlgorithmSessionStore } from "../../stores/algorithm-session-store"
 
 export function BubbleSortVariantComparison({
   values,
@@ -56,20 +56,26 @@ export function BubbleSortVariantComparison({
 
   const [step, setStep] = useState(-1)
   const [playing, setPlaying] = useState(false)
+  const speed = useAlgorithmSessionStore((s) => s.speed)
+  const setSpeed = useAlgorithmSessionStore((s) => s.setSpeed)
+  const cardRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     if (!playing) return
-    const timer = window.setInterval(() => {
-      setStep((prev) => {
-        if (prev >= maxStep) {
-          setPlaying(false)
-          return prev
-        }
-        return prev + 1
-      })
-    }, 320)
+    const timer = window.setInterval(
+      () => {
+        setStep((prev) => {
+          if (prev >= maxStep) {
+            setPlaying(false)
+            return prev
+          }
+          return prev + 1
+        })
+      },
+      Math.max(40, Math.round(320 / speed)),
+    )
     return () => window.clearInterval(timer)
-  }, [playing, maxStep])
+  }, [playing, maxStep, speed])
 
   const stdState = useMemo(() => {
     if (!traces.standard) return null
@@ -92,95 +98,107 @@ export function BubbleSortVariantComparison({
         )
       : 0
 
+  const totalSteps = maxStep + 1
+  const status = playing
+    ? "playing"
+    : step >= maxStep && maxStep >= 0
+      ? "completed"
+      : step >= 0
+        ? "paused"
+        : "ready"
+
   return (
-    <Card variant="framed">
+    <Card ref={cardRef} tabIndex={-1} variant="framed">
       <CardHeader>
-        <Stack gap={8}>
-          <Cluster gap={8} style={{ justifyContent: "space-between", alignItems: "center" }}>
-            <Badge tone="information">Side-by-side variant comparison</Badge>
-            {traces.standard && traces.optimized && (
+        <AlgorithmCardHeader
+          title={`Standard vs Optimized on [${safeValues.join(", ")}]`}
+          as="h2"
+          badge={
+            traces.standard && traces.optimized ? (
               <Badge tone="note">{cmpSaved} cmp saved</Badge>
-            )}
-          </Cluster>
-          <Text variant="section" as="h2">
-            Standard vs Optimized on [{safeValues.join(", ")}]
-          </Text>
-        </Stack>
+            ) : undefined
+          }
+          helpTitle="Side-by-side variant comparison"
+          helpDescription="Standard Bubble Sort always executes all passes; Optimized stops early as soon as a pass performs zero swaps."
+        />
       </CardHeader>
       <CardContent>
         <Stack gap={12}>
-          <Cluster gap={8} style={{ alignItems: "center" }}>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
+          <AlgorithmPlaybackToolbar
+            status={status}
+            currentStep={step}
+            totalSteps={totalSteps}
+            speed={speed}
+            hasTrace={totalSteps > 0}
+            supportsReverse
+            scopeRef={cardRef}
+            onPlayPause={() => {
+              if (playing) {
                 setPlaying(false)
-                setStep((s) => Math.max(-1, s - 1))
-              }}
-            >
-              Prev step
-            </Button>
-            <Button
-              size="sm"
-              variant="primary"
-              onClick={() => setPlaying((p) => !p)}
-            >
-              {playing ? "Pause" : "Play comparison"}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                setPlaying(false)
-                setStep((s) => Math.min(maxStep, s + 1))
-              }}
-            >
-              Next step
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                setPlaying(false)
-                setStep(maxStep)
-              }}
-            >
-              Jump to end
-            </Button>
-          </Cluster>
-
-          <Slider
-            label="Synchronized comparison step"
-            min={-1}
-            max={Math.max(0, maxStep)}
-            step={1}
-            disabled={maxStep < 0}
-            value={[Math.min(step, maxStep)]}
-            onValueChange={(next) => {
-              if (next[0] !== undefined) {
-                setPlaying(false)
-                setStep(next[0])
+                return
               }
+              if (step >= maxStep) setStep(-1)
+              setPlaying(true)
             }}
+            onRestart={() => {
+              setPlaying(false)
+              setStep(-1)
+            }}
+            onStepBackward={() => {
+              setPlaying(false)
+              setStep((s) => Math.max(-1, s - 1))
+            }}
+            onStepForward={() => {
+              setPlaying(false)
+              setStep((s) => Math.min(maxStep, s + 1))
+            }}
+            onSeek={(nextStep) => {
+              setPlaying(false)
+              setStep(Math.max(-1, Math.min(maxStep, nextStep)))
+            }}
+            onJumpToStart={() => {
+              setPlaying(false)
+              setStep(-1)
+            }}
+            onJumpToEnd={() => {
+              setPlaying(false)
+              setStep(maxStep)
+            }}
+            onChangeSpeed={setSpeed}
           />
 
           {traces.standard && traces.optimized && (
-            <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)" }}>
-              Final optimized savings on this input:{" "}
-              <strong>{cmpSaved}</strong> fewer comparison(s) (
-              {traces.optimized.finalMetrics.comparisons} vs{" "}
-              {traces.standard.finalMetrics.comparisons}).
+            <Text
+              variant="small"
+              as="p"
+              style={{ margin: 0, color: "var(--text-secondary)" }}
+            >
+              Final optimized savings on this input: <strong>{cmpSaved}</strong>{" "}
+              fewer comparison(s) ({traces.optimized.finalMetrics.comparisons}{" "}
+              vs {traces.standard.finalMetrics.comparisons}).
             </Text>
           )}
 
           <ResponsiveGrid minimum={280} gap={16}>
             {stdState && (
-              <InsetPanel style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+              <InsetPanel
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "0.5rem",
+                }}
+              >
                 <div className="rabit-algo-header-bar">
                   <strong>Standard Bubble Sort</strong>
-                  <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
+                  <span
+                    style={{
+                      fontSize: "0.75rem",
+                      color: "var(--text-secondary)",
+                    }}
+                  >
                     Cmp: {stdState.metrics.comparisons} · Swaps:{" "}
-                    {stdState.metrics.swaps} · Passes: {stdState.completedPasses}
+                    {stdState.metrics.swaps} · Passes:{" "}
+                    {stdState.completedPasses}
                   </span>
                 </div>
                 <ArrayCellRenderer state={stdState} />
@@ -188,12 +206,24 @@ export function BubbleSortVariantComparison({
             )}
 
             {optState && (
-              <InsetPanel style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+              <InsetPanel
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "0.5rem",
+                }}
+              >
                 <div className="rabit-algo-header-bar">
                   <strong>Optimized Bubble Sort</strong>
-                  <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
+                  <span
+                    style={{
+                      fontSize: "0.75rem",
+                      color: "var(--text-secondary)",
+                    }}
+                  >
                     Cmp: {optState.metrics.comparisons} · Swaps:{" "}
-                    {optState.metrics.swaps} · Passes: {optState.completedPasses}
+                    {optState.metrics.swaps} · Passes:{" "}
+                    {optState.completedPasses}
                     {optState.earlyExited ? " · Early exit" : ""}
                   </span>
                 </div>

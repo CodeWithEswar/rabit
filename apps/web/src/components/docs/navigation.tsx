@@ -30,6 +30,7 @@ import {
 } from "react"
 import { EmptyState } from "@/components/feedback"
 import { AccountNavAction } from "@/features/identity/components/account-nav-action"
+import { useCloseOnMediaMatch } from "@/hooks/use-close-on-media-match"
 import {
   containsDocument,
   filterDocumentationTree,
@@ -463,13 +464,21 @@ export function DocsMenu({
 }: NavigationData & { repository?: string }) {
   const pathname = usePathname()
   const [openAt, setOpenAt] = useState<string | null>(null)
+  const sheetOpen = openAt !== null && openAt === pathname
+  useCloseOnMediaMatch("(min-width: 64rem)", sheetOpen, () => setOpenAt(null))
+
   return (
     <div className="docs-menu">
       <Sheet
         side="left"
-        title="Documentation navigation"
+        title={
+          <>
+            <span aria-hidden="true">Docs</span>
+            <span className="ui-sr-only">Documentation navigation</span>
+          </>
+        }
         className="rabit-navigation-sheet docs-menu-sheet"
-        open={openAt !== null && openAt === pathname}
+        open={sheetOpen}
         onOpenChange={(open) => setOpenAt(open ? pathname : null)}
         trigger={
           <IconButton label="Open documentation navigation">

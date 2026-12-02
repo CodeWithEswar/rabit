@@ -1,5 +1,6 @@
 "use client"
 
+import { AlgorithmCardHeader } from "@/components/mdx/algorithms/algorithm-card-header"
 import {
   computeTheoreticalCountingSortMetrics,
   COUNTING_VS_COMPARISON_ROWS,
@@ -34,7 +35,9 @@ export function CountingComplexityExplorer() {
   const [n, setN] = useState(32)
   const [rangeK, setRangeK] = useState(16)
   const [offsetMin, setOffsetMin] = useState(-4)
-  const [distribution, setDistribution] = useState<"random" | "ascending" | "descending" | "all-equal">("random")
+  const [distribution, setDistribution] = useState<
+    "random" | "ascending" | "descending" | "all-equal"
+  >("random")
 
   const generatedValues = useMemo(() => {
     const safeHigh = offsetMin + Math.max(1, rangeK) - 1
@@ -90,37 +93,47 @@ export function CountingComplexityExplorer() {
     [liveRun?.k, n, rangeK, theoretical.rangeToInputRatio],
   )
 
-  const inputPct = liveRun ? (liveRun.n / Math.max(1, liveRun.n + liveRun.auxSlots)) * 100 : 33
-  const countPct = liveRun ? (liveRun.k / Math.max(1, liveRun.n + liveRun.auxSlots)) * 100 : 33
+  const inputPct = liveRun
+    ? (liveRun.n / Math.max(1, liveRun.n + liveRun.auxSlots)) * 100
+    : 33
+  const countPct = liveRun
+    ? (liveRun.k / Math.max(1, liveRun.n + liveRun.auxSlots)) * 100
+    : 33
   const outputPct = Math.max(0, 100 - inputPct - countPct)
 
   return (
     <Stack gap={16}>
       <Card variant="framed" data-testid="counting-complexity-explorer">
         <CardHeader>
-          <Stack gap={8}>
-            <Cluster gap={8}>
-              <Badge tone="information">Range &amp; memory explorer</Badge>
-              <Badge tone={theoretical.rangeToInputRatio > 2 ? "warning" : "success"}>
+          <AlgorithmCardHeader
+            title="Counting Sort complexity across input size n, range k, and signed offsets"
+            as="h3"
+            badge={
+              <Badge
+                tone={theoretical.rangeToInputRatio > 2 ? "warning" : "success"}
+              >
                 k / n = {theoretical.rangeToInputRatio.toFixed(2)}×
               </Badge>
-            </Cluster>
-            <Text variant="subsection" as="h3">
-              Counting Sort complexity across input size n, range k, and signed offsets
-            </Text>
-          </Stack>
+            }
+            helpTitle="Range & memory explorer"
+            helpDescription="Inspect how key span k = max - min + 1 scales the count array size relative to input size n, and watch when k/n makes dense counting expensive."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
             <div className="rabit-learn-preset-grid">
-              {(["random", "ascending", "descending", "all-equal"] as const).map((dist) => (
+              {(
+                ["random", "ascending", "descending", "all-equal"] as const
+              ).map((dist) => (
                 <Button
                   key={dist}
                   size="sm"
                   variant={distribution === dist ? "primary" : "outline"}
                   onClick={() => setDistribution(dist)}
                 >
-                  {dist === "all-equal" ? "All equal" : dist.charAt(0).toUpperCase() + dist.slice(1)}
+                  {dist === "all-equal"
+                    ? "All equal"
+                    : dist.charAt(0).toUpperCase() + dist.slice(1)}
                 </Button>
               ))}
             </div>
@@ -203,10 +216,17 @@ export function CountingComplexityExplorer() {
 
                 <InsetPanel>
                   <Stack gap={8}>
-                    <Cluster gap={8} style={{ justifyContent: "space-between", alignItems: "center" }}>
+                    <Cluster
+                      gap={8}
+                      style={{
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
                       <Badge tone="note">Logical buffer distribution</Badge>
                       <Text variant="small" as="span">
-                        Input {liveRun.n} · Count {liveRun.k} · Output {liveRun.n} slots
+                        Input {liveRun.n} · Count {liveRun.k} · Output{" "}
+                        {liveRun.n} slots
                       </Text>
                     </Cluster>
                     <div
@@ -218,9 +238,24 @@ export function CountingComplexityExplorer() {
                         display: "flex",
                       }}
                     >
-                      <div style={{ width: `${inputPct}%`, background: "var(--viz-state-key, #8b5cf6)" }} />
-                      <div style={{ width: `${countPct}%`, background: "var(--viz-state-shift, #f59e0b)" }} />
-                      <div style={{ width: `${outputPct}%`, background: "var(--viz-state-done, #22c55e)" }} />
+                      <div
+                        style={{
+                          width: `${inputPct}%`,
+                          background: "var(--viz-state-key, #8b5cf6)",
+                        }}
+                      />
+                      <div
+                        style={{
+                          width: `${countPct}%`,
+                          background: "var(--viz-state-shift, #f59e0b)",
+                        }}
+                      />
+                      <div
+                        style={{
+                          width: `${outputPct}%`,
+                          background: "var(--viz-state-done, #22c55e)",
+                        }}
+                      />
                     </div>
                   </Stack>
                 </InsetPanel>
@@ -229,8 +264,15 @@ export function CountingComplexityExplorer() {
 
             <InsetPanel>
               <Stack gap={8}>
-                <div style={{ overflowX: "auto" }} dangerouslySetInnerHTML={{ __html: complexityMathHtml }} />
-                <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)" }}>
+                <div
+                  style={{ overflowX: "auto" }}
+                  dangerouslySetInnerHTML={{ __html: complexityMathHtml }}
+                />
+                <Text
+                  variant="small"
+                  as="p"
+                  style={{ margin: 0, color: "var(--text-secondary)" }}
+                >
                   {theoretical.rangeToInputRatio > 2
                     ? "Sparse range detected (k > 2n): dense count allocation and zero-fill prefix passes dominate total work even when input size n is small."
                     : "Compact range (k ≤ 2n): Counting Sort runs in linear work proportional to n with zero physical swaps and guaranteed stability."}

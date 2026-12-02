@@ -7,7 +7,7 @@ import {
 } from "@rabit/algorithm-engine"
 import { CopyButton, DropdownMenu, IconButton, SelectField } from "@rabit/ui"
 import { Icon } from "@rabit/ui/icons"
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react"
 import { createPortal } from "react-dom"
 
 export function SourceCodePanel({
@@ -25,7 +25,11 @@ export function SourceCodePanel({
   const [showNumbers, setShowNumbers] = useState(true)
   const [fullscreen, setFullscreen] = useState(false)
   const [autoScroll, setAutoScroll] = useState(true)
+  const [expanded, setExpanded] = useState(false)
+  const [previewOverflows, setPreviewOverflows] = useState(false)
+  const sourceId = useId()
   const scrollContainerRef = useRef<HTMLDivElement>(null)
+  const codeLinesRef = useRef<HTMLDivElement>(null)
   const activeLineRef = useRef<HTMLDivElement>(null)
 
   const currentDef = useMemo(
@@ -70,12 +74,32 @@ export function SourceCodePanel({
       : undefined
 
   useEffect(() => {
-    if (!autoScroll || !activeRange) return
+    if (!autoScroll || !activeRange || (expanded && !fullscreen)) return
     const el = activeLineRef.current
     if (el && typeof el.scrollIntoView === "function") {
       el.scrollIntoView({ block: "nearest", behavior: "smooth" })
     }
-  }, [autoScroll, activeRange?.startLine, activeRange?.endLine, activeRange])
+  }, [autoScroll, activeRange, expanded, fullscreen])
+
+  useEffect(() => {
+    if (expanded || fullscreen) return
+    const viewport = scrollContainerRef.current
+    const lines = codeLinesRef.current
+    if (!viewport || !lines) return
+
+    function measure() {
+      if (viewport) {
+        setPreviewOverflows(viewport.scrollHeight > viewport.clientHeight + 1)
+      }
+    }
+
+    measure()
+    if (typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(measure)
+    observer.observe(viewport)
+    observer.observe(lines)
+    return () => observer.disconnect()
+  }, [currentDef, expanded, fullscreen])
 
   useEffect(() => {
     if (!fullscreen || typeof document === "undefined") return
@@ -138,6 +162,7 @@ export function SourceCodePanel({
     <section
       className="rabit-code-panel"
       data-fullscreen={fullscreen ? "true" : undefined}
+      data-expanded={expanded && !fullscreen ? "true" : undefined}
       data-wrap={wrapLines ? "true" : undefined}
       aria-label="Synchronized source code"
       role={fullscreen ? "dialog" : undefined}
@@ -219,51 +244,73 @@ export function SourceCodePanel({
         </div>
       </div>
 
-      <div ref={scrollContainerRef} className="rabit-code-scroll">
-        {rawLines.map((lineText, idx) => {
-          const lineNumber = idx + 1
-          const isActive =
-            Boolean(activeRange) &&
-            lineNumber >= activeRange!.startLine &&
-            lineNumber <= activeRange!.endLine
-          const lineTokens = tokensForRender?.[idx]
-          const attachRef = isActive && lineNumber === activeRange?.startLine
+      <div id={sourceId} ref={scrollContainerRef} className="rabit-code-scroll">
+        <div ref={codeLinesRef}>
+          {rawLines.map((lineText, idx) => {
+            const lineNumber = idx + 1
+            const isActive =
+              Boolean(activeRange) &&
+              lineNumber >= activeRange!.startLine &&
+              lineNumber <= activeRange!.endLine
+            const lineTokens = tokensForRender?.[idx]
+            const attachRef = isActive && lineNumber === activeRange?.startLine
 
-          return (
-            <div
-              key={lineNumber}
-              ref={attachRef ? activeLineRef : undefined}
-              className="rabit-code-line"
-              data-active={isActive ? "true" : undefined}
-              data-line-number={lineNumber}
-            >
-              {showNumbers && (
-                <span className="rabit-code-ln" aria-hidden="true">
-                  {lineNumber}
-                </span>
-              )}
-              <code style={{ flex: 1, minWidth: 0 }}>
-                {lineTokens
-                  ? lineTokens.map((tok, tIdx) => (
-                      <span
-                        key={tIdx}
-                        className="rabit-code-tok"
-                        style={
-                          {
-                            "--tok-light": tok.light,
-                            "--tok-dark": tok.dark,
-                          } as CSSProperties
-                        }
-                      >
-                        {tok.text}
-                      </span>
-                    ))
-                  : lineText || " "}
-              </code>
-            </div>
-          )
-        })}
+            return (
+              <div
+                key={lineNumber}
+                ref={attachRef ? activeLineRef : undefined}
+                className="rabit-code-line"
+                data-active={isActive ? "true" : undefined}
+                data-line-number={lineNumber}
+              >
+                {showNumbers && (
+                  <span className="rabit-code-ln" aria-hidden="true">
+                    {lineNumber}
+                  </span>
+                )}
+                <code style={{ flex: 1, minWidth: 0 }}>
+                  {lineTokens
+                    ? lineTokens.map((tok, tIdx) => (
+                        <span
+                          key={tIdx}
+                          className="rabit-code-tok"
+                          style={
+                            {
+                              "--tok-light": tok.light,
+                              "--tok-dark": tok.dark,
+                            } as CSSProperties
+                          }
+                        >
+                          {tok.text}
+                        </span>
+                      ))
+                    : lineText || " "}
+                </code>
+              </div>
+            )
+          })}
+        </div>
       </div>
+
+      {!fullscreen && (previewOverflows || expanded) && (
+        <div className="rabit-code-preview-actions">
+          <IconButton
+            label={expanded ? "Show code preview" : "Show full code"}
+            variant="ghost"
+            aria-controls={sourceId}
+            aria-expanded={expanded}
+            onClick={(event) => {
+              const trigger = event.currentTarget
+              setExpanded(!expanded)
+              if (expanded) {
+                requestAnimationFrame(() => trigger.scrollIntoView({ block: "nearest" }))
+              }
+            }}
+          >
+            <Icon name="chevron" size={16} />
+          </IconButton>
+        </div>
+      )}
 
       {activeRange?.label && (
         <div className="rabit-viz-caption-strip">

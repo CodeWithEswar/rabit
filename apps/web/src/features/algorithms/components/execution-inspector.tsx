@@ -47,17 +47,26 @@ export function ExecutionInspector({
   return (
     <div className="rabit-algo-frame">
       <div className="rabit-algo-surface">
-        <Tabs defaultValue="variables">
-          <TabsList>
-            <TabsTrigger value="variables">Variables</TabsTrigger>
+        <Tabs defaultValue="variables" className="rabit-execution-inspector">
+          <TabsList
+            className="rabit-inspector-tabs"
+            data-native-scrollbar="compact"
+          >
+            <TabsTrigger value="variables" aria-label="Vars (variables)">
+              Vars
+            </TabsTrigger>
             <TabsTrigger value="history">
               History ({totalEvents})
             </TabsTrigger>
             {(capabilities.supportsCallStack ||
               capabilities.supportsMemoryInspection) && (
-              <TabsTrigger value="runtime">Stack & Memory</TabsTrigger>
+              <TabsTrigger value="runtime" aria-label="Stack & Memory">
+                Memory
+              </TabsTrigger>
             )}
-            <TabsTrigger value="complexity">Complexity</TabsTrigger>
+            <TabsTrigger value="complexity" aria-label="Cost (complexity)">
+              Cost
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="variables" style={{ paddingTop: "0.75rem" }}>

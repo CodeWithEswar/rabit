@@ -60,6 +60,10 @@ const FALLBACK_STRATEGY_BY_ID: Readonly<Record<string, string>> = {
   "linear-search": "sequential",
   "binary-search": "divide-and-conquer",
   "jump-search": "block-search",
+  "interpolation-search": "value-estimation",
+  "exponential-search": "exponential-range-expansion",
+  "fibonacci-search": "fibonacci-partitioning",
+  "ternary-search": "three-way-partitioning",
 }
 
 export function toAlgorithmDocumentationMapping(

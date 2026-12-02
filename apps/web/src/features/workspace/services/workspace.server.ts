@@ -38,6 +38,10 @@ import {
   recordSecurityEvent,
 } from "@/features/identity/identity.server"
 import { csSubjectTaxonomy } from "@rabit/content/knowledge"
+import {
+  publishedAptitudePages,
+  resolveAptitudePageId,
+} from "@/lib/aptitude/source"
 import { publishedDocsPages, resolvePageId } from "@/lib/docs/source"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 
@@ -48,7 +52,7 @@ const subjectTitleBySlug = new Map(
 )
 
 export function getEligibleArticlesCatalog(): EligibleArticleSummary[] {
-  return publishedDocsPages
+  const docsItems = publishedDocsPages
     .filter((p) => p.slugs.length > 1 && p.data.status !== "draft")
     .map((p) => {
       const subjectKey = p.data.subject ?? p.slugs[0] ?? "general"
@@ -61,7 +65,17 @@ export function getEligibleArticlesCatalog(): EligibleArticleSummary[] {
         order: p.data.order ?? 999,
       }
     })
-    .sort((a, b) => a.subjectKey.localeCompare(b.subjectKey) || a.order - b.order)
+  const aptitudeItems = publishedAptitudePages.map((p) => ({
+    articleKey: resolveAptitudePageId(p),
+    subjectKey: "aptitude",
+    subjectTitle: subjectTitleBySlug.get("aptitude") ?? "Aptitude",
+    title: p.data.title,
+    href: p.url,
+    order: p.data.order ?? 999,
+  }))
+  return [...docsItems, ...aptitudeItems].sort(
+    (a, b) => a.subjectKey.localeCompare(b.subjectKey) || a.order - b.order,
+  )
 }
 
 export function resolveArticleMetaMap(): Record<
@@ -74,6 +88,12 @@ export function resolveArticleMetaMap(): Record<
     const id = resolvePageId(page)
     const subjectKey = page.data.subject ?? page.slugs[0] ?? "general"
     const entry = { title: page.data.title, href: page.url, subjectKey }
+    out[id] = entry
+    out[page.url] = entry
+  }
+  for (const page of publishedAptitudePages) {
+    const id = resolveAptitudePageId(page)
+    const entry = { title: page.data.title, href: page.url, subjectKey: "aptitude" }
     out[id] = entry
     out[page.url] = entry
   }

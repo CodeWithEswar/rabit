@@ -47,6 +47,7 @@
 
 .rabit-app-toolbar-inner,
 .rabit-app-toolbar-inner.docs-header-inner {
+  --toolbar-action-size: var(--control-sm);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -78,10 +79,6 @@
   flex: 1 1 0;
   justify-content: flex-end;
 }
-.rabit-toolbar-right .ui-button {
-  --ui-height: var(--control-sm);
-}
-
 .rabit-toolbar-brand {
   flex: 0 1 auto;
   min-inline-size: 0;
@@ -133,9 +130,20 @@
 
 .rabit-toolbar-search {
   min-inline-size: clamp(11rem, 22vw, 18rem);
-  --ui-height: 32px;
   background: var(--surface-recessed);
   border-color: var(--shell-border);
+}
+
+.rabit-app-toolbar .rabit-toolbar-center .rabit-toolbar-search,
+.rabit-app-toolbar .rabit-toolbar-right .ui-button,
+.rabit-app-toolbar .rabit-mobile-menu-wrap .ui-button {
+  --ui-height: var(--toolbar-action-size);
+  block-size: var(--toolbar-action-size);
+  min-block-size: var(--toolbar-action-size);
+}
+
+.rabit-app-toolbar .appearance-switch {
+  block-size: var(--toolbar-action-size);
 }
 
 .rabit-mobile-menu-wrap,
@@ -327,6 +335,29 @@
   padding-block-start: 10px;
   border-block-start: 1px solid var(--shell-border-outer);
 }
+.rabit-sidebar-contextual .docs-nav-controls {
+  padding: 0.2rem 0 0.65rem;
+  gap: 0.55rem;
+}
+.rabit-sidebar-contextual .docs-rail-heading {
+  padding: 0 10px;
+  color: var(--shell-text-muted);
+  font-size: 0.6875rem;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.rabit-sidebar-contextual .docs-nav-scroll {
+  overflow: visible;
+  padding: 0;
+}
+.rabit-sidebar-contextual .docs-tree-label {
+  margin: 0.35rem 0 0.25rem;
+  padding: 0.55rem 10px 0;
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
 
 .rabit-sidebar-footer {
   flex: none;
@@ -418,6 +449,8 @@
 }
 
 .rabit-workspace-header {
+  --workspace-header-height: 46px;
+  --workspace-header-gutter: clamp(0.85rem, 2vw, 1.5rem);
   position: sticky;
   inset-block-start: 0;
   z-index: calc(var(--layer-header) - 2);
@@ -426,12 +459,15 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem 1rem;
-  min-block-size: 46px;
-  padding: 6px clamp(0.85rem, 2vw, 1.5rem);
+  min-block-size: var(--workspace-header-height);
+  padding: 6px var(--workspace-header-gutter);
   border-block-end: 1px solid var(--shell-border-outer);
   background: var(--shell-panel);
   border-radius: var(--shell-workspace-radius, 13px)
     var(--shell-workspace-radius, 13px) 0 0;
+}
+.rabit-workspace-header-dock:empty {
+  display: none;
 }
 .rabit-workspace-header-left {
   display: flex;
@@ -689,11 +725,8 @@
 @container rabit-toolbar (max-width: 56rem) {
   .rabit-app-toolbar .rabit-toolbar-search,
   .rabit-app-toolbar .ds-search {
-    --ui-height: var(--control-sm);
-    inline-size: var(--control-sm);
-    block-size: var(--control-sm);
-    min-inline-size: var(--control-sm);
-    min-block-size: var(--control-sm);
+    inline-size: var(--toolbar-action-size);
+    min-inline-size: var(--toolbar-action-size);
     padding-inline: 0;
     justify-content: center;
     border-radius: var(--radius-lg);
@@ -724,9 +757,9 @@
   .rabit-toolbar-mobile-title {
     display: none;
   }
-  .rabit-toolbar-right .docs-account-action {
-    inline-size: var(--control-sm);
-    min-inline-size: var(--control-sm);
+  .rabit-app-toolbar .rabit-toolbar-right .docs-account-action {
+    inline-size: var(--toolbar-action-size);
+    min-inline-size: var(--toolbar-action-size);
     padding-inline: 0;
     justify-content: center;
   }
@@ -774,6 +807,7 @@
 @container rabit-toolbar (max-width: 30rem) {
   .rabit-app-toolbar-inner,
   .rabit-app-toolbar-inner.docs-header-inner {
+    --toolbar-action-size: var(--control-xs);
     padding-inline: 8px;
     gap: 4px;
   }
@@ -794,17 +828,8 @@
     display: inline-flex;
     --brand-size: 1.55rem;
   }
-  .rabit-toolbar-right .ui-button,
-  .rabit-app-toolbar .rabit-toolbar-search,
-  .rabit-app-toolbar .ds-search,
-  .docs-menu .ui-button,
   .rabit-mobile-back-wrap .rabit-back-button {
     --ui-height: var(--control-xs);
-  }
-  .rabit-toolbar-right .docs-account-action,
-  .rabit-app-toolbar .rabit-toolbar-search,
-  .rabit-app-toolbar .ds-search,
-  .rabit-mobile-back-wrap .rabit-back-button {
     inline-size: var(--control-xs);
     block-size: var(--control-xs);
     min-inline-size: var(--control-xs);
@@ -835,20 +860,6 @@
   .rabit-brand-image.rabit-toolbar-brand {
     --brand-size: 1.35rem;
   }
-  .rabit-toolbar-right .ui-button,
-  .rabit-app-toolbar .rabit-toolbar-search,
-  .rabit-app-toolbar .ds-search,
-  .docs-menu .ui-button {
-    --ui-height: var(--control-xs);
-  }
-  .rabit-toolbar-right .docs-account-action,
-  .rabit-app-toolbar .rabit-toolbar-search,
-  .rabit-app-toolbar .ds-search {
-    inline-size: var(--control-xs);
-    block-size: var(--control-xs);
-    min-inline-size: var(--control-xs);
-    min-block-size: var(--control-xs);
-  }
 }
 
 /* Tablet & Mobile Native Frame */
@@ -874,16 +885,59 @@
     box-shadow: none;
     min-block-size: calc(100dvh - var(--shell-toolbar-height, 56px));
   }
-  .rabit-workspace-drawer .ui-sheet-body {
+  .rabit-workspace-drawer {
+    display: flex;
+    flex-direction: column;
+    block-size: 100dvh;
+    overflow: hidden;
+  }
+  .rabit-workspace-drawer > .ui-bevel-frame-inner {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-block-size: 0;
+    overflow: hidden;
+  }
+  .rabit-workspace-drawer .ui-dialog-header {
+    flex: none;
+    align-items: center;
+    padding: 0.625rem 0.75rem;
+    background: var(--shell-panel, var(--popover));
+  }
+  .rabit-workspace-drawer .ui-dialog-title {
+    font-size: 0.9375rem;
+  }
+  .rabit-workspace-drawer .ui-dialog-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-block-size: 0;
+    overflow: hidden;
     padding: 0;
   }
   .rabit-workspace-drawer .rabit-sidebar-scroll.ds-sidebar {
     display: block;
   }
   .rabit-workspace-drawer .rabit-sidebar-inner {
+    flex: 1;
     block-size: auto;
-    min-block-size: 100%;
-    padding: 8px 10px 16px;
+    min-block-size: 0;
+    padding: 0.5rem 0.625rem 0.625rem;
+  }
+  .rabit-workspace-drawer .docs-menu-platform {
+    padding: 0.45rem 0.625rem 0.55rem;
+    gap: 2px;
+  }
+  @media (max-height: 30rem) {
+    .rabit-workspace-drawer .ui-dialog-body {
+      overflow-y: auto;
+    }
+    .rabit-workspace-drawer .rabit-sidebar-inner {
+      flex: none;
+    }
+    .rabit-workspace-drawer .rabit-sidebar-scroll {
+      overflow-y: visible;
+    }
   }
   .rabit-app-toolbar {
     border-block-end: 1px solid var(--shell-border-outer);
@@ -894,6 +948,19 @@
       var(--shell-toolbar-height, 50px) + env(safe-area-inset-top, 0px) + 1px
     );
     z-index: calc(var(--layer-header) - 1);
+  }
+  .rabit-workspace-header:has(> .rabit-workspace-header-dock:not(:empty)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-block-end: 0;
+    border-block-end: 0;
+  }
+  .rabit-workspace-header:has(> .rabit-workspace-header-dock:not(:empty)) > .rabit-workspace-header-left {
+    min-block-size: calc(var(--workspace-header-height) - 13px);
+  }
+  .rabit-workspace-header-dock {
+    margin: 6px calc(-1 * var(--workspace-header-gutter)) 0;
   }
 }
 
@@ -906,8 +973,8 @@
     gap: 4px;
   }
   .rabit-workspace-header {
-    min-block-size: 40px;
-    padding: 6px 12px;
+    --workspace-header-height: 40px;
+    --workspace-header-gutter: 12px;
   }
   .rabit-workspace-main[data-variant="standard"],
   .rabit-workspace-main[data-variant="wide"] {

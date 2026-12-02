@@ -20,6 +20,8 @@ globalThis.ResizeObserver ??= class ResizeObserver {
   disconnect() {}
 }
 import { AlgorithmEmbed } from "@/components/mdx/algorithms/algorithm-embed"
+import { ExecutionTraceTable } from "@/components/mdx/algorithms/execution-trace-table"
+import { AlgorithmKnowledgeCheck } from "@/components/mdx/algorithms/knowledge-check"
 import {
   DuplicateOccurrenceDocsExplorer,
   SearchPositionExplorer,
@@ -34,13 +36,17 @@ afterEach(cleanup)
 
 describe("Phase 20.2.01 — Linear Search Web, Docs & Search Integration", () => {
   it("registers linear-search in searching category with canonical routes and 3 source modes", () => {
-    const registry = createDefaultAlgorithmRegistry({ includeDevFixtures: false })
+    const registry = createDefaultAlgorithmRegistry({
+      includeDevFixtures: false,
+    })
     const searching = registry.listProductionByCategory("searching")
     expect(searching.map((a) => a.id)).toContain("linear-search")
 
     const paths = getAlgorithmPaths("linear-search", "searching")
     expect(paths.visualizationPath).toBe("/algorithms/searching/linear-search")
-    expect(paths.documentationPath).toBe("/docs/algorithms/searching/linear-search")
+    expect(paths.documentationPath).toBe(
+      "/docs/algorithms/searching/linear-search",
+    )
 
     expect(
       getLinearSearchSourceCode("first")[1]?.source.includes("return i"),
@@ -57,7 +63,11 @@ describe("Phase 20.2.01 — Linear Search Web, Docs & Search Integration", () =>
       hasThemeDraft: false,
       hasPreviewPane: false,
       isDesktop: true,
-      library: { saved: [], defaultPresetId: "paper", customThemes: [] } as unknown as ThemeLibrary,
+      library: {
+        saved: [],
+        defaultPresetId: "paper",
+        customThemes: [],
+      } as unknown as ThemeLibrary,
       setPreference: () => {},
       applyTheme: () => {},
       requestConfirmation: () => {},
@@ -98,22 +108,47 @@ describe("Phase 20.2.01 — Linear Search Web, Docs & Search Integration", () =>
     }
 
     render(<LinearSearchVisualization state={state} />)
-    expect(screen.getByTestId("linear-search-visualization")).toBeInTheDocument()
+    expect(
+      screen.getByTestId("linear-search-visualization"),
+    ).toBeInTheDocument()
     expect(screen.getByText(/Found at index \[3\]/)).toBeInTheDocument()
   })
 
   it("renders LinearSearchComplexityExplorer and DuplicateOccurrenceDocsExplorer interactively", () => {
     render(<LinearSearchComplexityExplorer initialSize={10} />)
-    expect(screen.getByTestId("linear-search-complexity-explorer")).toBeInTheDocument()
+    expect(
+      screen.getByTestId("linear-search-complexity-explorer"),
+    ).toBeInTheDocument()
     expect(screen.getByText("10 cmps")).toBeInTheDocument()
 
     render(<DuplicateOccurrenceDocsExplorer />)
-    expect(screen.getByTestId("duplicate-occurrence-explorer")).toBeInTheDocument()
+    expect(
+      screen.getByTestId("duplicate-occurrence-explorer"),
+    ).toBeInTheDocument()
+    expect(screen.queryByText("Live comparison")).toBeNull()
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Explain duplicate occurrence comparison",
+      }),
+    )
+    expect(
+      screen.getByText("Live occurrence mode comparison"),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("combobox", { name: "Target preset" }),
+    ).toBeInTheDocument()
     expect(screen.getByText("[1, 3, 5]")).toBeInTheDocument()
+    fireEvent.click(
+      screen.getByRole("button", { name: "Select value 21 at index 4" }),
+    )
+    expect(screen.getByRole("table")).toHaveTextContent("[4]")
   })
 
   it("renders SearchPositionExplorer, LinearSearchChallenge, and AlgorithmEmbed for linear-search", () => {
     render(<SearchPositionExplorer />)
+    expect(
+      screen.getByRole("combobox", { name: "Target position case" }),
+    ).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: /Target absent/i }))
     expect(screen.getByText(/Not found \(-1\)/)).toBeInTheDocument()
 
@@ -124,6 +159,66 @@ describe("Phase 20.2.01 — Linear Search Web, Docs & Search Integration", () =>
     expect(screen.getByText(/Exact match/)).toBeInTheDocument()
 
     render(<AlgorithmEmbed algorithmId="linear-search" mode="compact" />)
-    expect(screen.getByText(/Linear Search — Live Interactive Trace/)).toBeInTheDocument()
+    expect(
+      screen.getByText(/Linear Search — Live Interactive Trace/),
+    ).toBeInTheDocument()
+  })
+
+  it("renders ExecutionTraceTable with dedicated trace-table column wrapping class", () => {
+    const { container } = render(
+      <ExecutionTraceTable algorithmId="linear-search" />,
+    )
+    expect(
+      screen.getByText(/Linear Search — Key Trace Checkpoints/),
+    ).toBeInTheDocument()
+    expect(
+      container.querySelector(
+        ".rabit-algo-matrix-table.rabit-algo-trace-table",
+      ),
+    ).toBeTruthy()
+  })
+
+  it("renders multi-question MDX KnowledgeCheck cards used in searching docs", () => {
+    render(
+      <AlgorithmKnowledgeCheck
+        questions={[
+          {
+            id: "ls-doc-q1",
+            prompt:
+              "Which precondition is required before running Linear Search?",
+            options: ["Sorted input", "No ordering precondition"],
+            correctIndex: 1,
+            explanation: "Linear Search checks slots sequentially.",
+          },
+          {
+            id: "ls-doc-q2",
+            prompt: "How many comparisons on absent target for n = 5?",
+            options: ["1", "5"],
+            correctIndex: 1,
+            explanation: "All 5 elements must be checked.",
+          },
+        ]}
+      />,
+    )
+
+    expect(
+      screen.getByText(
+        /Which precondition is required before running Linear Search\?/,
+      ),
+    ).toBeInTheDocument()
+    const checkBtn = screen.getByRole("button", { name: "Check answers" })
+    expect(checkBtn).toBeDisabled()
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "No ordering precondition" }),
+    )
+    fireEvent.click(screen.getByRole("button", { name: "5" }))
+    expect(checkBtn).toBeEnabled()
+
+    fireEvent.click(checkBtn)
+    expect(screen.getByText("Score: 2 / 2")).toBeInTheDocument()
+    expect(
+      screen.getByText("Linear Search checks slots sequentially."),
+    ).toBeInTheDocument()
   })
 })

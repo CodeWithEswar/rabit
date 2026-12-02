@@ -43,6 +43,22 @@ import type {
   JumpSearchResult,
   JumpStrategy,
 } from "../structures/search/jump-search-state"
+import type {
+  InterpolationSearchMode,
+  InterpolationSearchResult,
+} from "../structures/search/interpolation-search-state"
+import type {
+  ExponentialSearchMode,
+  ExponentialSearchResult,
+} from "../structures/search/exponential-search-state"
+import type {
+  FibonacciSearchMode,
+  FibonacciSearchResult,
+} from "../structures/search/fibonacci-search-state"
+import type {
+  TernarySearchMode,
+  TernarySearchResult,
+} from "../structures/search/ternary-search-state"
 
 export const EXECUTION_EVENT_TYPES = [
   "execution.started",
@@ -222,6 +238,44 @@ export const EXECUTION_EVENT_TYPES = [
   "jump.candidate_block_found",
   "jump.scan_started",
   "jump.scan_advanced",
+  "interpolation.boundaries_read",
+  "interpolation.lower_bound_checked",
+  "interpolation.upper_bound_checked",
+  "interpolation.equal_boundaries_checked",
+  "interpolation.constant_range_resolved",
+  "interpolation.numerator_calculated",
+  "interpolation.denominator_calculated",
+  "interpolation.position_calculated",
+  "search.best_match_updated",
+  "search.boundaries_updated",
+  "exponential.initial_probe",
+  "exponential.expansion_started",
+  "exponential.bound_selected",
+  "exponential.bound_checked",
+  "exponential.bound_doubled",
+  "exponential.expansion_stopped",
+  "exponential.candidate_range_calculated",
+  "exponential.binary_search_started",
+  "exponential.binary_search_completed",
+  "fibonacci.generation_started",
+  "fibonacci.number_generated",
+  "fibonacci.initial_window_selected",
+  "fibonacci.offset_initialized",
+  "fibonacci.probe_calculated",
+  "fibonacci.probe_clamped",
+  "fibonacci.partition_selected",
+  "fibonacci.window_updated",
+  "fibonacci.offset_updated",
+  "fibonacci.final_candidate_selected",
+  "fibonacci.final_candidate_skipped",
+  "ternary.iteration_started",
+  "ternary.third_calculated",
+  "ternary.midpoints_calculated",
+  "ternary.first_probe_selected",
+  "ternary.second_probe_selected",
+  "ternary.second_probe_skipped",
+  "ternary.partition_selected",
+  "ternary.iteration_completed",
   "checkpoint.created",
 ] as const
 
@@ -1549,9 +1603,22 @@ export type ExecutionEvent =
       "search.started",
       {
         target: number
-        mode: LinearSearchMode | BinarySearchMode | "jump"
+        mode:
+          | LinearSearchMode
+          | BinarySearchMode
+          | "jump"
+          | InterpolationSearchMode
+          | ExponentialSearchMode
+          | FibonacciSearchMode
+          | TernarySearchMode
         elementCount: number
-        implementation?: BinarySearchImplementation | JumpStrategy
+        implementation?:
+          | BinarySearchImplementation
+          | JumpStrategy
+          | "interpolation"
+          | "exponential"
+          | "fibonacci"
+          | "ternary"
       }
     >
   | EventEnvelopeBase<
@@ -1588,7 +1655,7 @@ export type ExecutionEvent =
       "search.range_eliminated",
       {
         eliminatedIndices: number[]
-        side: "left" | "right" | "midpoint"
+        side: "left" | "right" | "midpoint" | "middle" | "outer" | "both"
         low: number
         high: number
       }
@@ -1667,7 +1734,14 @@ export type ExecutionEvent =
         index: number
         value: number
         target: number
-        mode: LinearSearchMode | BinarySearchMode | "jump"
+        mode:
+          | LinearSearchMode
+          | BinarySearchMode
+          | "jump"
+          | InterpolationSearchMode
+          | ExponentialSearchMode
+          | FibonacciSearchMode
+          | TernarySearchMode
       }
     >
   | EventEnvelopeBase<
@@ -1698,7 +1772,14 @@ export type ExecutionEvent =
   | EventEnvelopeBase<
       "search.range_exhausted",
       {
-        mode: LinearSearchMode | BinarySearchMode | "jump"
+        mode:
+          | LinearSearchMode
+          | BinarySearchMode
+          | "jump"
+          | InterpolationSearchMode
+          | ExponentialSearchMode
+          | FibonacciSearchMode
+          | TernarySearchMode
         visitedCount: number
         matchCount: number
       }
@@ -1706,9 +1787,23 @@ export type ExecutionEvent =
   | EventEnvelopeBase<
       "search.result_returned",
       {
-        mode: LinearSearchMode | BinarySearchMode | "jump"
+        mode:
+          | LinearSearchMode
+          | BinarySearchMode
+          | "jump"
+          | InterpolationSearchMode
+          | ExponentialSearchMode
+          | FibonacciSearchMode
+          | TernarySearchMode
         target: number
-        result: LinearSearchResult | BinarySearchResult | JumpSearchResult
+        result:
+          | LinearSearchResult
+          | BinarySearchResult
+          | JumpSearchResult
+          | InterpolationSearchResult
+          | ExponentialSearchResult
+          | FibonacciSearchResult
+          | TernarySearchResult
         comparisons: number
       }
     >
@@ -1798,6 +1893,392 @@ export type ExecutionEvent =
         blockIndex: number
         fromIndex: number
         toIndex: number
+      }
+    >
+  | EventEnvelopeBase<
+      "interpolation.boundaries_read",
+      {
+        iteration: number
+        low: number
+        high: number
+        lowValue: number
+        highValue: number
+        target: number
+      }
+    >
+  | EventEnvelopeBase<
+      "interpolation.lower_bound_checked",
+      {
+        iteration: number
+        low: number
+        lowValue: number
+        target: number
+        outOfRange: boolean
+      }
+    >
+  | EventEnvelopeBase<
+      "interpolation.upper_bound_checked",
+      {
+        iteration: number
+        high: number
+        highValue: number
+        target: number
+        outOfRange: boolean
+      }
+    >
+  | EventEnvelopeBase<
+      "interpolation.equal_boundaries_checked",
+      {
+        iteration: number
+        low: number
+        high: number
+        lowValue: number
+        highValue: number
+        equal: boolean
+        explanation: string
+      }
+    >
+  | EventEnvelopeBase<
+      "interpolation.constant_range_resolved",
+      {
+        iteration: number
+        low: number
+        high: number
+        value: number
+        target: number
+      }
+    >
+  | EventEnvelopeBase<
+      "interpolation.numerator_calculated",
+      {
+        iteration: number
+        low: number
+        high: number
+        lowValue: number
+        target: number
+        valueDifference: number
+        indexSpan: number
+        numerator: number
+      }
+    >
+  | EventEnvelopeBase<
+      "interpolation.denominator_calculated",
+      {
+        iteration: number
+        lowValue: number
+        highValue: number
+        denominator: number
+      }
+    >
+  | EventEnvelopeBase<
+      "interpolation.position_calculated",
+      {
+        iteration: number
+        low: number
+        high: number
+        lowValue: number
+        highValue: number
+        target: number
+        numerator: number
+        denominator: number
+        fractionalOffset: number
+        continuousPosition: number
+        estimatedOffset: number
+        position: number
+      }
+    >
+  | EventEnvelopeBase<
+      "search.best_match_updated",
+      {
+        candidateIndex: number
+        previousCandidate: number | null
+        value: number
+        target: number
+      }
+    >
+  | EventEnvelopeBase<
+      "search.boundaries_updated",
+      {
+        previousLow: number
+        previousHigh: number
+        low: number
+        high: number
+        updatedPointer: "low" | "high" | "both"
+        comparisonText: string
+        outcomeText: string
+      }
+    >
+  | EventEnvelopeBase<
+      "exponential.initial_probe",
+      {
+        index: number
+        value: number
+        target: number
+        matched: boolean
+        exceeded: boolean
+      }
+    >
+  | EventEnvelopeBase<
+      "exponential.expansion_started",
+      {
+        initialBound: number
+        elementCount: number
+        target: number
+      }
+    >
+  | EventEnvelopeBase<
+      "exponential.bound_selected",
+      {
+        bound: number
+        previousValidBound: number | null
+        inBounds: boolean
+        elementCount: number
+      }
+    >
+  | EventEnvelopeBase<
+      "exponential.bound_checked",
+      {
+        bound: number
+        value: number
+        target: number
+        continueDoubling: boolean
+      }
+    >
+  | EventEnvelopeBase<
+      "exponential.bound_doubled",
+      {
+        previousBound: number
+        nextBound: number
+        nextInBounds: boolean
+        doublings: number
+      }
+    >
+  | EventEnvelopeBase<
+      "exponential.expansion_stopped",
+      {
+        stoppingBound: number
+        lastValidBound: number
+        outOfBounds: boolean
+        reason: string
+      }
+    >
+  | EventEnvelopeBase<
+      "exponential.candidate_range_calculated",
+      {
+        stoppingBound: number
+        elementCount: number
+        low: number
+        high: number
+        size: number
+        eliminatedLeftIndices: number[]
+        eliminatedRightIndices: number[]
+      }
+    >
+  | EventEnvelopeBase<
+      "exponential.binary_search_started",
+      {
+        low: number
+        high: number
+        target: number
+        mode: ExponentialSearchMode
+      }
+    >
+  | EventEnvelopeBase<
+      "exponential.binary_search_completed",
+      {
+        low: number
+        high: number
+        resultIndex: number
+        binaryProbes: number
+        binaryComparisons: number
+      }
+    >
+  | EventEnvelopeBase<
+      "fibonacci.generation_started",
+      {
+        arrayLength: number
+        initialSequence: number[]
+        fibM2: number
+        fibM1: number
+        fibM: number
+      }
+    >
+  | EventEnvelopeBase<
+      "fibonacci.number_generated",
+      {
+        step: number
+        prev2: number
+        prev1: number
+        nextValue: number
+        sequenceIndex: number
+        targetLength: number
+      }
+    >
+  | EventEnvelopeBase<
+      "fibonacci.initial_window_selected",
+      {
+        arrayLength: number
+        fibM2: number
+        fibM1: number
+        fibM: number
+        sequence: number[]
+        additions: number
+      }
+    >
+  | EventEnvelopeBase<
+      "fibonacci.offset_initialized",
+      {
+        offset: number
+        arrayLength: number
+      }
+    >
+  | EventEnvelopeBase<
+      "fibonacci.probe_calculated",
+      {
+        offset: number
+        fibM2: number
+        rawIndex: number
+        maxIndex: number
+        clampedIndex: number
+        wasClamped: boolean
+        fibM1: number
+        fibM: number
+      }
+    >
+  | EventEnvelopeBase<
+      "fibonacci.probe_clamped",
+      {
+        rawIndex: number
+        maxIndex: number
+        clampedIndex: number
+      }
+    >
+  | EventEnvelopeBase<
+      "fibonacci.partition_selected",
+      {
+        direction: "right" | "left" | "left-first-occurrence" | "match"
+        probeIndex: number
+        probeValue: number
+        target: number
+      }
+    >
+  | EventEnvelopeBase<
+      "fibonacci.window_updated",
+      {
+        direction: "left" | "right"
+        prevFibM2: number
+        prevFibM1: number
+        prevFibM: number
+        fibM2: number
+        fibM1: number
+        fibM: number
+      }
+    >
+  | EventEnvelopeBase<
+      "fibonacci.offset_updated",
+      {
+        previousOffset: number
+        nextOffset: number
+        excludedCount: number
+      }
+    >
+  | EventEnvelopeBase<
+      "fibonacci.final_candidate_selected",
+      {
+        finalIndex: number
+        fibM1: number
+        offset: number
+        value: number
+      }
+    >
+  | EventEnvelopeBase<
+      "fibonacci.final_candidate_skipped",
+      {
+        fibM1: number
+        finalIndex: number
+        arrayLength: number
+        reason: string
+      }
+    >
+  | EventEnvelopeBase<
+      "ternary.iteration_started",
+      {
+        iteration: number
+        low: number
+        high: number
+        remaining: number
+      }
+    >
+  | EventEnvelopeBase<
+      "ternary.third_calculated",
+      {
+        iteration: number
+        low: number
+        high: number
+        third: number
+      }
+    >
+  | EventEnvelopeBase<
+      "ternary.midpoints_calculated",
+      {
+        iteration: number
+        low: number
+        high: number
+        third: number
+        mid1: number
+        mid2: number
+        midpointsCoincide: boolean
+        left: [number, number] | null
+        middle: [number, number] | null
+        right: [number, number] | null
+      }
+    >
+  | EventEnvelopeBase<
+      "ternary.first_probe_selected",
+      {
+        iteration: number
+        mid1: number
+      }
+    >
+  | EventEnvelopeBase<
+      "ternary.second_probe_selected",
+      {
+        iteration: number
+        mid2: number
+      }
+    >
+  | EventEnvelopeBase<
+      "ternary.second_probe_skipped",
+      {
+        iteration: number
+        mid1: number
+        mid2: number
+        reason: "first-midpoint-matched" | "midpoints-coincide"
+      }
+    >
+  | EventEnvelopeBase<
+      "ternary.partition_selected",
+      {
+        iteration: number
+        decision:
+          | "left"
+          | "middle"
+          | "right"
+          | "match"
+          | "first-occurrence-left"
+          | "coinciding-stop"
+        mid1: number
+        mid2: number
+        nextLow: number
+        nextHigh: number
+      }
+    >
+  | EventEnvelopeBase<
+      "ternary.iteration_completed",
+      {
+        iteration: number
+        low: number
+        high: number
       }
     >
   | EventEnvelopeBase<"checkpoint.created", { reason: string }>
@@ -2768,6 +3249,219 @@ export function buildDeterministicExplanation(
       return {
         key: "jump.scan_advanced",
         summary: `Advance sequential scan pointer ${draft.payload.fromIndex} -> ${draft.payload.toIndex}.`,
+      }
+    case "interpolation.boundaries_read":
+      return {
+        key: "interpolation.boundaries_read",
+        summary: `Iteration ${draft.payload.iteration}: boundaries a[${draft.payload.low}] = ${draft.payload.lowValue}, a[${draft.payload.high}] = ${draft.payload.highValue}.`,
+      }
+    case "interpolation.lower_bound_checked":
+      return {
+        key: "interpolation.lower_bound_checked",
+        summary: draft.payload.outOfRange
+          ? `Range check: ${draft.payload.target} < a[${draft.payload.low}] (${draft.payload.lowValue}) -> target below minimum; terminate.`
+          : `Range check: ${draft.payload.target} < ${draft.payload.lowValue} is false (lower bound passed).`,
+      }
+    case "interpolation.upper_bound_checked":
+      return {
+        key: "interpolation.upper_bound_checked",
+        summary: draft.payload.outOfRange
+          ? `Range check: ${draft.payload.target} > a[${draft.payload.high}] (${draft.payload.highValue}) -> target above maximum; terminate.`
+          : `Range check: ${draft.payload.target} > ${draft.payload.highValue} is false (upper bound passed).`,
+      }
+    case "interpolation.equal_boundaries_checked":
+      return {
+        key: "interpolation.equal_boundaries_checked",
+        summary: draft.payload.equal
+          ? `Equal boundaries: a[${draft.payload.low}] === a[${draft.payload.high}] = ${draft.payload.lowValue}. ${draft.payload.explanation}`
+          : `Boundaries differ: a[${draft.payload.high}] - a[${draft.payload.low}] = ${draft.payload.highValue - draft.payload.lowValue} > 0.`,
+      }
+    case "interpolation.constant_range_resolved":
+      return {
+        key: "interpolation.constant_range_resolved",
+        summary: `Constant interval a[${draft.payload.low}..${draft.payload.high}] = ${draft.payload.value} matches target ${draft.payload.target}: return index ${draft.payload.low} with 0 divisions.`,
+      }
+    case "interpolation.numerator_calculated":
+      return {
+        key: "interpolation.numerator_calculated",
+        summary: `Numerator = (${draft.payload.target} - ${draft.payload.lowValue}) × (${draft.payload.high} - ${draft.payload.low}) = ${draft.payload.valueDifference} × ${draft.payload.indexSpan} = ${draft.payload.numerator}.`,
+      }
+    case "interpolation.denominator_calculated":
+      return {
+        key: "interpolation.denominator_calculated",
+        summary: `Denominator = ${draft.payload.highValue} - ${draft.payload.lowValue} = ${draft.payload.denominator}.`,
+      }
+    case "interpolation.position_calculated":
+      return {
+        key: "interpolation.position_calculated",
+        summary: `Position = ${draft.payload.low} + floor(${draft.payload.numerator} / ${draft.payload.denominator}) = ${draft.payload.position}.`,
+      }
+    case "search.best_match_updated":
+      return {
+        key: "search.best_match_updated",
+        summary: `Recorded provisional match at index ${draft.payload.candidateIndex}; continuing left search for first occurrence.`,
+      }
+    case "search.boundaries_updated":
+      return {
+        key: "search.boundaries_updated",
+        summary: `${draft.payload.comparisonText}: update ${draft.payload.updatedPointer}; active interval [${draft.payload.low}, ${draft.payload.high}].`,
+      }
+    case "exponential.initial_probe":
+      return {
+        key: "exponential.initial_probe",
+        summary: draft.payload.matched
+          ? `Index 0 contains ${draft.payload.value} === ${draft.payload.target}. Return index 0 immediately.`
+          : draft.payload.exceeded
+            ? `Index 0 contains ${draft.payload.value} > ${draft.payload.target}. Target cannot exist; return -1.`
+            : `Index 0 contains ${draft.payload.value} < ${draft.payload.target}. Begin exponential expansion at bound = 1.`,
+      }
+    case "exponential.expansion_started":
+      return {
+        key: "exponential.expansion_started",
+        summary: `Start exponential range discovery at bound = ${draft.payload.initialBound} for target ${draft.payload.target}.`,
+      }
+    case "exponential.bound_selected":
+      return {
+        key: "exponential.bound_selected",
+        summary: draft.payload.inBounds
+          ? `Select valid expansion bound = ${draft.payload.bound}.`
+          : `Calculated bound = ${draft.payload.bound} reaches or exceeds n = ${draft.payload.elementCount}; stop without reading out of bounds.`,
+      }
+    case "exponential.bound_checked":
+      return {
+        key: "exponential.bound_checked",
+        summary: draft.payload.continueDoubling
+          ? `Index ${draft.payload.bound} contains ${draft.payload.value} < ${draft.payload.target}. Double expansion bound to ${draft.payload.bound * 2}.`
+          : `Index ${draft.payload.bound} contains ${draft.payload.value} >= ${draft.payload.target}. Stop expansion and lock candidate interval.`,
+      }
+    case "exponential.bound_doubled":
+      return {
+        key: "exponential.bound_doubled",
+        summary: `Doubling #${draft.payload.doublings}: ${draft.payload.previousBound} × 2 = ${draft.payload.nextBound}${draft.payload.nextInBounds ? "" : " (out of array bounds)"}.`,
+      }
+    case "exponential.expansion_stopped":
+      return {
+        key: "exponential.expansion_stopped",
+        summary: draft.payload.reason,
+      }
+    case "exponential.candidate_range_calculated":
+      return {
+        key: "exponential.candidate_range_calculated",
+        summary:
+          draft.payload.size > 0
+            ? `Candidate interval [${draft.payload.low}, ${draft.payload.high}] (${draft.payload.size} element(s)) discovered from stopping bound ${draft.payload.stoppingBound}.`
+            : `Candidate interval [${draft.payload.low}, ${draft.payload.high}] is empty (target exceeds array[${draft.payload.elementCount - 1}]).`,
+      }
+    case "exponential.binary_search_started":
+      return {
+        key: "exponential.binary_search_started",
+        summary: `Enter bounded Binary Search on [${draft.payload.low}, ${draft.payload.high}] (${draft.payload.mode}).`,
+      }
+    case "exponential.binary_search_completed":
+      return {
+        key: "exponential.binary_search_completed",
+        summary:
+          draft.payload.resultIndex >= 0
+            ? `Bounded Binary Search resolved match at index ${draft.payload.resultIndex} (${draft.payload.binaryProbes} binary probe(s)).`
+            : `Bounded Binary Search exhausted [${draft.payload.low}, ${draft.payload.high}] -> -1 (${draft.payload.binaryProbes} binary probe(s)).`,
+      }
+    case "fibonacci.generation_started":
+      return {
+        key: "fibonacci.generation_started",
+        summary: `Initialized covering Fibonacci triple for array length ${draft.payload.arrayLength}.`,
+      }
+    case "fibonacci.number_generated":
+      return {
+        key: "fibonacci.number_generated",
+        summary: `${draft.payload.prev2} + ${draft.payload.prev1} = ${draft.payload.nextValue}.`,
+      }
+    case "fibonacci.initial_window_selected":
+      return {
+        key: "fibonacci.initial_window_selected",
+        summary: `Selected covering window F(m) = ${draft.payload.fibM} -> (${draft.payload.fibM2}, ${draft.payload.fibM1}, ${draft.payload.fibM}).`,
+      }
+    case "fibonacci.offset_initialized":
+      return {
+        key: "fibonacci.offset_initialized",
+        summary: `Initialized excluded prefix offset = ${draft.payload.offset}.`,
+      }
+    case "fibonacci.probe_calculated":
+      return {
+        key: "fibonacci.probe_calculated",
+        summary: `Probe = min(${draft.payload.offset} + ${draft.payload.fibM2}, ${draft.payload.maxIndex}) = ${draft.payload.clampedIndex}.`,
+      }
+    case "fibonacci.probe_clamped":
+      return {
+        key: "fibonacci.probe_clamped",
+        summary: `Clamped raw probe ${draft.payload.rawIndex} to maximum valid index ${draft.payload.clampedIndex}.`,
+      }
+    case "fibonacci.partition_selected":
+      return {
+        key: "fibonacci.partition_selected",
+        summary: `Probe ${draft.payload.probeIndex} (${draft.payload.probeValue}) vs target ${draft.payload.target} -> ${draft.payload.direction}.`,
+      }
+    case "fibonacci.window_updated":
+      return {
+        key: "fibonacci.window_updated",
+        summary: `Reduced ${draft.payload.direction} window to (${draft.payload.fibM2}, ${draft.payload.fibM1}, ${draft.payload.fibM}).`,
+      }
+    case "fibonacci.offset_updated":
+      return {
+        key: "fibonacci.offset_updated",
+        summary: `Updated offset from ${draft.payload.previousOffset} to ${draft.payload.nextOffset}.`,
+      }
+    case "fibonacci.final_candidate_selected":
+      return {
+        key: "fibonacci.final_candidate_selected",
+        summary: `Checking final candidate at offset + 1 = ${draft.payload.finalIndex} (value ${draft.payload.value}).`,
+      }
+    case "fibonacci.final_candidate_skipped":
+      return {
+        key: "fibonacci.final_candidate_skipped",
+        summary: `Skipped final candidate check: ${draft.payload.reason}`,
+      }
+    case "ternary.iteration_started":
+      return {
+        key: "ternary.iteration_started",
+        summary: `Iteration ${draft.payload.iteration}: searching [${draft.payload.low}, ${draft.payload.high}] (${draft.payload.remaining} candidates).`,
+      }
+    case "ternary.third_calculated":
+      return {
+        key: "ternary.third_calculated",
+        summary: `third = floor((${draft.payload.high} - ${draft.payload.low}) / 3) = ${draft.payload.third}.`,
+      }
+    case "ternary.midpoints_calculated":
+      return {
+        key: "ternary.midpoints_calculated",
+        summary: `Midpoints calculated: mid1 = ${draft.payload.mid1}, mid2 = ${draft.payload.mid2}.`,
+      }
+    case "ternary.first_probe_selected":
+      return {
+        key: "ternary.first_probe_selected",
+        summary: `Select first midpoint index mid1 = ${draft.payload.mid1}.`,
+      }
+    case "ternary.second_probe_selected":
+      return {
+        key: "ternary.second_probe_selected",
+        summary: `Select second midpoint index mid2 = ${draft.payload.mid2}.`,
+      }
+    case "ternary.second_probe_skipped":
+      return {
+        key: "ternary.second_probe_skipped",
+        summary:
+          draft.payload.reason === "midpoints-coincide"
+            ? `Midpoints coincide at ${draft.payload.mid1}: skip duplicate second read.`
+            : `Matched M1 at ${draft.payload.mid1}: skip second midpoint ${draft.payload.mid2}.`,
+      }
+    case "ternary.partition_selected":
+      return {
+        key: "ternary.partition_selected",
+        summary: `Partition selected: ${draft.payload.decision} -> [${draft.payload.nextLow}, ${draft.payload.nextHigh}].`,
+      }
+    case "ternary.iteration_completed":
+      return {
+        key: "ternary.iteration_completed",
+        summary: `Iteration ${draft.payload.iteration} complete: next bounds [${draft.payload.low}, ${draft.payload.high}].`,
       }
     case "checkpoint.created":
       return {

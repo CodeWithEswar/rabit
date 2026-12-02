@@ -175,6 +175,12 @@
 :is(.rc-diagram, .rc-technical-data) .ui-code-header > div:last-child {
   gap: 4px;
 }
+:is(.rc-code, .rc-diagram, .rc-technical-data) .ui-code-header .ui-button {
+  --ui-height: var(--control-sm);
+  block-size: var(--control-sm);
+  min-block-size: var(--control-sm);
+  border-radius: var(--radius-md);
+}
 .rc-diagram .ui-code-header .ui-button,
 .rc-diagram-footer .ui-button {
   background: var(--surface);
@@ -364,8 +370,22 @@
   padding-block: 0.35rem;
 }
 .rc-code-more {
+  display: flex;
+  justify-content: center;
   border-block-start: 1px solid var(--border);
-  padding: 0.2rem 0.55rem;
+  padding: 0.25rem 0.55rem;
+}
+.rc-code-more > .ui-button {
+  color: var(--text-secondary);
+}
+.rc-code-more > .ui-button:hover {
+  color: var(--foreground);
+}
+.rc-code-more > .ui-button svg {
+  transition: rotate var(--duration-fast) var(--ease-standard);
+}
+.rc-code-more > .ui-button[aria-expanded="true"] svg {
+  rotate: 180deg;
 }
 .rc-code-group > .ui-tabs-content {
   min-inline-size: 0;
@@ -373,8 +393,30 @@
 .rc-code-group > .ui-tabs-list {
   max-inline-size: 100%;
 }
+.ui-fullscreen .rc-code {
+  display: flex;
+  flex: 1;
+  min-block-size: 0;
+  flex-direction: column;
+  margin: 0;
+}
 .ui-fullscreen .rc-code-scroll {
-  max-block-size: 68dvh;
+  flex: 1;
+  min-block-size: 0;
+  max-block-size: none;
+}
+.ui-fullscreen .rc-technical-data,
+.ui-fullscreen .rc-table {
+  display: flex;
+  flex: 1;
+  min-block-size: 0;
+  flex-direction: column;
+  margin: 0;
+}
+.ui-fullscreen .rc-table .ui-table-region {
+  flex: 1;
+  min-block-size: 0;
+  max-block-size: none;
 }
 
 .rc-diagram-meta {
@@ -426,8 +468,20 @@
 .rc-diagram-canvas:not([data-drag]) img {
   transition: transform var(--duration-spring) var(--ease-spring);
 }
+.ui-fullscreen .rc-diagram-canvas {
+  flex: 1;
+  min-block-size: 0;
+  border: 1px solid var(--border-inner);
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+}
 .ui-fullscreen .rc-diagram-canvas img {
-  max-block-size: 62dvh;
+  max-block-size: 100%;
+}
+.ui-fullscreen .rc-diagram-footer {
+  flex: none;
+  border: 1px solid var(--border-inner);
+  border-block-start: 0;
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
 }
 .rc-diagram-footer {
   justify-content: flex-start;
@@ -464,8 +518,8 @@
   max-inline-size: 100%;
 }
 .rc-prose .ui-table td {
-  min-inline-size: 9ch;
-  max-inline-size: 30ch;
+  min-inline-size: 6ch;
+  max-inline-size: 28ch;
 }
 .rc-prose .ui-table [data-numeric],
 .rc-prose .ui-table .rc-complexity {
@@ -487,6 +541,7 @@
 }
 .rc-table[data-bounded] .ui-table-region {
   max-block-size: 20rem;
+  overflow-y: auto;
 }
 .rc-table[data-first-column] tr > :first-child {
   position: sticky;
@@ -495,9 +550,24 @@
   z-index: 1;
   border-inline-end: 1px solid var(--border);
 }
+.rc-table[data-first-column] tbody tr > :first-child {
+  min-inline-size: 9rem;
+  max-inline-size: 16rem;
+  white-space: normal;
+}
 .rc-table[data-first-column] thead tr > :first-child {
-  background: var(--code-header);
+  background: var(--table-header, var(--code-header));
   z-index: 3;
+}
+@media (max-width: 43rem) {
+  .rc-table[data-first-column] tr > :first-child {
+    position: static;
+    border-inline-end: 0;
+  }
+  .rc-table[data-first-column] tbody tr > :first-child {
+    min-inline-size: 10.5rem;
+    max-inline-size: 14rem;
+  }
 }
 .rc-technical-data .rc-table {
   margin: 0;
@@ -667,6 +737,14 @@
     align-items: center;
     gap: 6px;
     font-variant-numeric: tabular-nums;
+  }
+  .ui-fullscreen .rc-diagram-dialog-header {
+    border: 1px solid var(--border-inner);
+    border-block-end: 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+  }
+  .ui-fullscreen .rc-diagram-canvas {
+    border-radius: 0 0 var(--radius-card) var(--radius-card);
   }
   .rc-diagram-header .ui-file-label svg {
     flex: none;

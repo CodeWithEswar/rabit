@@ -1,5 +1,6 @@
 "use client"
 
+import { AlgorithmCardHeader } from "@/components/mdx/algorithms/algorithm-card-header"
 import {
   COUNTING_SORT_DUPLICATE_INPUT,
   COUNTING_SORT_GUIDED_INPUT,
@@ -51,14 +52,12 @@ export function CountingSortExplanation({
     <Stack gap={16}>
       <Card variant="framed">
         <CardHeader>
-          <Stack gap={8}>
-            <Cluster gap={8}>
-              <Badge tone="information">Distribution sorting &amp; stable prefix placement</Badge>
-            </Cluster>
-            <Text variant="section" as="h2">
-              Three synchronized buffers: input, count/prefix, and stable output
-            </Text>
-          </Stack>
+          <AlgorithmCardHeader
+            title="Three synchronized buffers: input, count/prefix, and stable output"
+            as="h2"
+            helpTitle="Distribution sorting & stable prefix placement"
+            helpDescription="Counting Sort avoids pairwise comparisons by tallying key frequencies, scanning prefix sums, and placing elements right-to-left for stability."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
@@ -67,37 +66,54 @@ export function CountingSortExplanation({
                 <Button
                   size="sm"
                   variant="primary"
-                  onClick={() => onLoadPresetInput([...COUNTING_SORT_GUIDED_INPUT])}
+                  onClick={() =>
+                    onLoadPresetInput([...COUNTING_SORT_GUIDED_INPUT])
+                  }
                 >
                   Guided [4, 2, 2, 8, 3, 3, 1]
                 </Button>
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => onLoadPresetInput([...COUNTING_SORT_NEGATIVE_INPUT])}
+                  onClick={() =>
+                    onLoadPresetInput([...COUNTING_SORT_NEGATIVE_INPUT])
+                  }
                 >
                   Signed [-3, 2, -1, 0, -3]
                 </Button>
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => onLoadPresetInput([...COUNTING_SORT_STABILITY_INPUT])}
+                  onClick={() =>
+                    onLoadPresetInput([...COUNTING_SORT_STABILITY_INPUT])
+                  }
                 >
                   Stability [2, 1, 2, 1, 2]
                 </Button>
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => onLoadPresetInput([...COUNTING_SORT_DUPLICATE_INPUT])}
+                  onClick={() =>
+                    onLoadPresetInput([...COUNTING_SORT_DUPLICATE_INPUT])
+                  }
                 >
                   All-equal [4, 4, 4, 4]
                 </Button>
               </div>
             )}
 
-            <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)", lineHeight: 1.55 }}>
-              Notice that dense range k = max - min + 1 measures the integer span rather than distinct
-              key count: [1, 100] has only n = 2 elements but k = 100 count slots.
+            <Text
+              variant="small"
+              as="p"
+              style={{
+                margin: 0,
+                color: "var(--text-secondary)",
+                lineHeight: 1.55,
+              }}
+            >
+              Notice that dense range k = max - min + 1 measures the integer
+              span rather than distinct key count: [1, 100] has only n = 2
+              elements but k = 100 count slots.
             </Text>
           </Stack>
         </CardContent>
@@ -120,7 +136,11 @@ export function CountingSortExplanation({
               <Text
                 variant="small"
                 as="p"
-                style={{ margin: 0, color: "var(--text-secondary)", lineHeight: 1.55 }}
+                style={{
+                  margin: 0,
+                  color: "var(--text-secondary)",
+                  lineHeight: 1.55,
+                }}
               >
                 {sec.body}
               </Text>
@@ -131,19 +151,19 @@ export function CountingSortExplanation({
 
       <Card variant="framed">
         <CardHeader>
-          <Stack gap={8}>
-            <Cluster gap={8}>
-              <Badge tone="note">Related documentation &amp; next steps</Badge>
-            </Cluster>
-            <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)" }}>
-              Counting Sort&apos;s reusable stable bucket/prefix passes form the core digit subroutine for upcoming Radix Sort.
-            </Text>
-          </Stack>
+          <AlgorithmCardHeader
+            title="Related documentation & next steps"
+            meta="Counting Sort's reusable stable bucket/prefix passes form the core digit subroutine for upcoming Radix Sort."
+            helpTitle="Next topics"
+            helpDescription="Explore Radix Sort and comparison sorting labs to contrast linear-time distribution passes against O(n log n) comparison bounds."
+          />
         </CardHeader>
         <CardContent>
           <Cluster gap={8}>
             <Button asChild size="sm" variant="outline">
-              <Link href="/docs/algorithms/sorting/fundamentals">Sorting fundamentals</Link>
+              <Link href="/docs/algorithms/sorting/fundamentals">
+                Sorting fundamentals
+              </Link>
             </Button>
             <Button asChild size="sm" variant="outline">
               <Link href="/algorithms/sorting/radix-sort">Radix Sort lab</Link>

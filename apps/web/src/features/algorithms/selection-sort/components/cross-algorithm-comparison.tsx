@@ -38,8 +38,17 @@ import {
   TableRow,
 } from "@rabit/ui"
 import { Icon } from "@rabit/ui/icons"
-import { useEffect, useId, useMemo, useState, type FormEvent } from "react"
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react"
+import { AlgorithmPlaybackToolbar } from "../../components/algorithm-playback-toolbar"
 import { ArrayCellRenderer } from "../../components/renderers/array-cell-renderer"
+import { useAlgorithmSessionStore } from "../../stores/algorithm-session-store"
 
 export type ComparableSortChoice =
   | "comb-sort"
@@ -85,7 +94,10 @@ function runCompatibleAlgorithm(
 ) {
   switch (choice) {
     case "comb-sort":
-      return generateExecutionTrace(combSortAlgorithm, { values, shrinkFactor: 1.3 })
+      return generateExecutionTrace(combSortAlgorithm, {
+        values,
+        shrinkFactor: 1.3,
+      })
     case "cocktail-shaker-sort":
       return generateExecutionTrace(cocktailShakerSortAlgorithm, { values })
     case "shell-sort":
@@ -343,6 +355,9 @@ export function CrossAlgorithmComparison({
   const [step, setStep] = useState(-1)
   const [playing, setPlaying] = useState(false)
   const [parseError, setParseError] = useState<string | null>(null)
+  const speed = useAlgorithmSessionStore((s) => s.speed)
+  const setSpeed = useAlgorithmSessionStore((s) => s.setSpeed)
+  const cardRef = useRef<HTMLDivElement | null>(null)
 
   const leftRun = useMemo(
     () => runCompatibleAlgorithm(leftChoice, localValues),
@@ -360,11 +375,14 @@ export function CrossAlgorithmComparison({
 
   useEffect(() => {
     if (!isPlaying) return
-    const timer = window.setInterval(() => {
-      setStep((previous) => Math.min(previous + 1, maxStep))
-    }, 300)
+    const timer = window.setInterval(
+      () => {
+        setStep((previous) => Math.min(previous + 1, maxStep))
+      },
+      Math.max(40, Math.round(300 / speed)),
+    )
     return () => window.clearInterval(timer)
-  }, [isPlaying, maxStep])
+  }, [isPlaying, maxStep, speed])
 
   const leftState = useMemo(
     () =>
@@ -436,8 +454,19 @@ export function CrossAlgorithmComparison({
   const leftTotals = leftTrace && getWriteCounts(leftTrace.finalState)
   const rightTotals = rightTrace && getWriteCounts(rightTrace.finalState)
 
+  const totalSteps = maxStep + 1
+  const playbackStatus = isPlaying
+    ? "playing"
+    : step >= maxStep && maxStep >= 0
+      ? "completed"
+      : step >= 0
+        ? "paused"
+        : "ready"
+
   return (
     <Card
+      ref={cardRef}
+      tabIndex={-1}
       variant="framed"
       className="rabit-compare"
       aria-labelledby={headingId}
@@ -548,56 +577,35 @@ export function CrossAlgorithmComparison({
           </form>
         )}
 
-        <div className="rabit-compare-playback">
-          <div className="rabit-compare-progress">
-            <span>{localValues.length} values</span>
-            {maxStep >= 0 && (
-              <>
-                <progress
-                  aria-label="Shared playback progress"
-                  value={step + 1}
-                  max={maxStep + 1}
-                />
-                <span>
-                  Step {step + 1} / {maxStep + 1}
-                </span>
-              </>
-            )}
-          </div>
-          <div
-            className="rabit-compare-actions"
-            role="group"
-            aria-label="Shared playback"
-          >
-            <Button size="sm" variant="ghost" onClick={resetPlayback}>
-              Reset
-            </Button>
-            <Button
-              size="sm"
-              variant="primary"
-              disabled={maxStep < 0}
-              leading={<Icon name={isPlaying ? "pause" : "play"} size={16} />}
-              onClick={togglePlayback}
-            >
-              {isPlaying
-                ? "Pause"
-                : step >= maxStep && maxStep >= 0
-                  ? "Replay"
-                  : "Play"}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={step >= maxStep}
-              onClick={() => {
-                setPlaying(false)
-                setStep((current) => Math.min(maxStep, current + 1))
-              }}
-            >
-              Step
-            </Button>
-          </div>
-        </div>
+        <AlgorithmPlaybackToolbar
+          status={playbackStatus}
+          currentStep={step}
+          totalSteps={totalSteps}
+          speed={speed}
+          hasTrace={totalSteps > 0}
+          supportsReverse
+          scopeRef={cardRef}
+          onPlayPause={togglePlayback}
+          onRestart={resetPlayback}
+          onStepBackward={() => {
+            setPlaying(false)
+            setStep((current) => Math.max(-1, current - 1))
+          }}
+          onStepForward={() => {
+            setPlaying(false)
+            setStep((current) => Math.min(maxStep, current + 1))
+          }}
+          onSeek={(nextStep) => {
+            setPlaying(false)
+            setStep(Math.max(-1, Math.min(maxStep, nextStep)))
+          }}
+          onJumpToStart={resetPlayback}
+          onJumpToEnd={() => {
+            setPlaying(false)
+            setStep(maxStep)
+          }}
+          onChangeSpeed={setSpeed}
+        />
 
         <div className="rabit-algo-compare-grid">
           <ComparisonPane

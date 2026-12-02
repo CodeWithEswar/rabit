@@ -1,5 +1,6 @@
 "use client"
 
+import { AlgorithmCardHeader } from "@/components/mdx/algorithms/algorithm-card-header"
 import {
   BUCKET_SORT_PRACTICE_QUESTIONS,
   computeBucketBoundaries,
@@ -23,21 +24,29 @@ import { useState } from "react"
 export function BucketSortChallenge() {
   // Challenge 1 (Section 61): val=63, min=12, max=91 (range=80), k=5 -> 3
   const [mapGuess, setMapGuess] = useState("")
-  const [mapStatus, setMapStatus] = useState<"idle" | "correct" | "incorrect">("idle")
+  const [mapStatus, setMapStatus] = useState<"idle" | "correct" | "incorrect">(
+    "idle",
+  )
 
   // Challenge 2 (Section 62): min=0, max=99 (range=100), k=5 -> Bucket 2 = 40..59
   const [rangeLow, setRangeLow] = useState("")
   const [rangeHigh, setRangeHigh] = useState("")
-  const [rangeStatus, setRangeStatus] = useState<"idle" | "correct" | "incorrect">("idle")
+  const [rangeStatus, setRangeStatus] = useState<
+    "idle" | "correct" | "incorrect"
+  >("idle")
 
   // Challenge 3 (Section 63): [42, 12, 78, 35, 91, 24, 63, 17] -> Bucket 0 = [12, 24, 17]
   const [b0Guess, setB0Guess] = useState("")
-  const [b0Status, setB0Status] = useState<"idle" | "correct" | "incorrect">("idle")
+  const [b0Status, setB0Status] = useState<"idle" | "correct" | "incorrect">(
+    "idle",
+  )
 
   // Challenge 4 (Section 64): Bucket 0 [12, 24, 17] -> next shifted = 24, final = [12, 17, 24]
   const [shiftedGuess, setShiftedGuess] = useState("")
   const [finalLocalGuess, setFinalLocalGuess] = useState("")
-  const [localStatus, setLocalStatus] = useState<"idle" | "correct" | "incorrect">("idle")
+  const [localStatus, setLocalStatus] = useState<
+    "idle" | "correct" | "incorrect"
+  >("idle")
 
   // Challenge 5 (Section 65): Quiz
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({})
@@ -58,16 +67,22 @@ export function BucketSortChallenge() {
       {/* Challenge 1: Bucket Mapping */}
       <Card variant="framed">
         <CardHeader>
-          <Cluster gap={8}>
-            <Badge tone="information">Practice 01 · Bucket Mapping Formula</Badge>
-          </Cluster>
+          <AlgorithmCardHeader
+            title="Practice 01 · Bucket Mapping Formula"
+            helpTitle="Equal-width bucket index calculation"
+            helpDescription="Use floor((value - min) * k / range) to map integers cleanly into 0..k-1 buckets."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
-            <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)" }}>
-              Given Value = <strong>63</strong>, Minimum = <strong>12</strong>, Maximum ={" "}
-              <strong>91</strong>, Buckets = <strong>5</strong>, compute{" "}
-              <code>floor((63 - 12) * 5 / 80)</code>:
+            <Text
+              variant="small"
+              as="p"
+              style={{ margin: 0, color: "var(--text-secondary)" }}
+            >
+              Given Value = <strong>63</strong>, Minimum = <strong>12</strong>,
+              Maximum = <strong>91</strong>, Buckets = <strong>5</strong>,
+              compute <code>floor((63 - 12) * 5 / 80)</code>:
             </Text>
             <Cluster gap={8} style={{ alignItems: "center" }}>
               <Input
@@ -82,7 +97,11 @@ export function BucketSortChallenge() {
                 size="sm"
                 onClick={() => {
                   const expected = getBucketIndex(63, 12, 80, 5)
-                  setMapStatus(Number(mapGuess.trim()) === expected ? "correct" : "incorrect")
+                  setMapStatus(
+                    Number(mapGuess.trim()) === expected
+                      ? "correct"
+                      : "incorrect",
+                  )
                 }}
               >
                 Verify bucket
@@ -105,15 +124,22 @@ export function BucketSortChallenge() {
       {/* Challenge 2: Range Partition Boundaries */}
       <Card variant="framed">
         <CardHeader>
-          <Cluster gap={8}>
-            <Badge tone="information">Practice 02 · Inclusive Bucket Boundaries</Badge>
-          </Cluster>
+          <AlgorithmCardHeader
+            title="Practice 02 · Inclusive Bucket Boundaries"
+            helpTitle="Bucket boundary partitioning"
+            helpDescription="Compute exact inclusive integer lower and upper bounds for each equal-width partition."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
-            <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)" }}>
-              With Minimum = <strong>0</strong>, Maximum = <strong>99</strong> (range = 100), and{" "}
-              <strong>5</strong> equal-width buckets, what are the inclusive bounds of Bucket 2?
+            <Text
+              variant="small"
+              as="p"
+              style={{ margin: 0, color: "var(--text-secondary)" }}
+            >
+              With Minimum = <strong>0</strong>, Maximum = <strong>99</strong>{" "}
+              (range = 100), and <strong>5</strong> equal-width buckets, what
+              are the inclusive bounds of Bucket 2?
             </Text>
             <Cluster gap={8} style={{ alignItems: "center" }}>
               <Input
@@ -161,15 +187,22 @@ export function BucketSortChallenge() {
       {/* Challenge 3: Encounter-Order Distribution */}
       <Card variant="framed">
         <CardHeader>
-          <Cluster gap={8}>
-            <Badge tone="information">Practice 03 · Distribution Encounter Order</Badge>
-          </Cluster>
+          <AlgorithmCardHeader
+            title="Practice 03 · Distribution Encounter Order"
+            helpTitle="Encounter-order stability"
+            helpDescription="Scatter elements into their target buckets left-to-right to preserve initial relative ordering of duplicates."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
-            <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)" }}>
-              Distribute <code>[42, 12, 78, 35, 91, 24, 63, 17]</code> across 5 buckets (B0 covers{" "}
-              <strong>12–27</strong>). Enter B0 in encounter order before sorting:
+            <Text
+              variant="small"
+              as="p"
+              style={{ margin: 0, color: "var(--text-secondary)" }}
+            >
+              Distribute <code>[42, 12, 78, 35, 91, 24, 63, 17]</code> across 5
+              buckets (B0 covers <strong>12–27</strong>). Enter B0 in encounter
+              order before sorting:
             </Text>
             <Cluster gap={8} style={{ alignItems: "center" }}>
               <Input
@@ -211,15 +244,22 @@ export function BucketSortChallenge() {
       {/* Challenge 4: Local Insertion Sort */}
       <Card variant="framed">
         <CardHeader>
-          <Cluster gap={8}>
-            <Badge tone="information">Practice 04 · Local Insertion Sort on Bucket 0 [12, 24, 17]</Badge>
-          </Cluster>
+          <AlgorithmCardHeader
+            title="Practice 04 · Local Insertion Sort on Bucket 0 [12, 24, 17]"
+            helpTitle="Per-bucket local sorting"
+            helpDescription="Each bucket is refined locally using Insertion Sort before concatenating all buckets back in order."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
-            <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)" }}>
-              When inserting key <strong>17</strong> into prefix <code>[12, 24]</code>, which element
-              shifts right and what is B0&apos;s final sorted order?
+            <Text
+              variant="small"
+              as="p"
+              style={{ margin: 0, color: "var(--text-secondary)" }}
+            >
+              When inserting key <strong>17</strong> into prefix{" "}
+              <code>[12, 24]</code>, which element shifts right and what is
+              B0&apos;s final sorted order?
             </Text>
             <Cluster gap={8} style={{ alignItems: "center" }}>
               <Input
@@ -270,12 +310,22 @@ export function BucketSortChallenge() {
       {/* Challenge 5: Conceptual Quiz */}
       <Card variant="framed">
         <CardHeader>
-          <Cluster gap={8} style={{ justifyContent: "space-between", alignItems: "center" }}>
-            <Badge tone="information">Concept Mastery Check</Badge>
-            <Badge tone={quizCorrect === BUCKET_SORT_PRACTICE_QUESTIONS.length ? "success" : "note"}>
-              {quizCorrect}/{BUCKET_SORT_PRACTICE_QUESTIONS.length} verified
-            </Badge>
-          </Cluster>
+          <AlgorithmCardHeader
+            title="Concept Mastery Check"
+            badge={
+              <Badge
+                tone={
+                  quizCorrect === BUCKET_SORT_PRACTICE_QUESTIONS.length
+                    ? "success"
+                    : "note"
+                }
+              >
+                {quizCorrect}/{BUCKET_SORT_PRACTICE_QUESTIONS.length} verified
+              </Badge>
+            }
+            helpTitle="Bucket Sort concepts"
+            helpDescription="Verify asymptotic distribution assumptions, uniform vs skewed bucket load, and stability."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
@@ -305,7 +355,10 @@ export function BucketSortChallenge() {
                             whiteSpace: "normal",
                           }}
                           onClick={() =>
-                            setQuizAnswers((prev) => ({ ...prev, [q.id]: optIdx }))
+                            setQuizAnswers((prev) => ({
+                              ...prev,
+                              [q.id]: optIdx,
+                            }))
                           }
                         >
                           {opt}
@@ -313,7 +366,9 @@ export function BucketSortChallenge() {
                       ))}
                     </Stack>
                     {answered ? (
-                      <InlineMessage variant={isCorrect ? "success" : "warning"}>
+                      <InlineMessage
+                        variant={isCorrect ? "success" : "warning"}
+                      >
                         {isCorrect ? "Correct: " : "Review: "}
                         {q.explanation}
                       </InlineMessage>

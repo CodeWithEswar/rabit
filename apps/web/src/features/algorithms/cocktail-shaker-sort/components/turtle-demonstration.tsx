@@ -1,12 +1,12 @@
 "use client"
 
+import { AlgorithmCardHeader } from "@/components/mdx/algorithms/algorithm-card-header"
 import {
   bubbleSortAlgorithm,
   cocktailShakerSortAlgorithm,
   generateExecutionTrace,
 } from "@rabit/algorithm-engine"
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -26,7 +26,10 @@ import { useMemo, useState } from "react"
 type TurtlePresetKey = "smallest-last" | "reversed" | "sorted" | "guided"
 
 const TURTLE_PRESETS: Readonly<
-  Record<TurtlePresetKey, { label: string; values: readonly number[]; note: string }>
+  Record<
+    TurtlePresetKey,
+    { label: string; values: readonly number[]; note: string }
+  >
 > = {
   "smallest-last": {
     label: "Smallest last [2..8, 1]",
@@ -69,7 +72,9 @@ export function TurtleDemonstrationPanel({
     })
     const bm = bubbleOut.ok ? bubbleOut.trace.finalState.metrics : null
     const cm = cocktailOut.ok ? cocktailOut.trace.finalState.metrics : null
-    const cState = cocktailOut.ok ? cocktailOut.trace.finalState.cocktailState : null
+    const cState = cocktailOut.ok
+      ? cocktailOut.trace.finalState.cocktailState
+      : null
     const minItemId = `el-${config.values.indexOf(Math.min(...config.values))}`
     const turtleRecord = cState?.movementByItemId[minItemId]
     return { bm, cm, cState, turtleRecord }
@@ -78,24 +83,13 @@ export function TurtleDemonstrationPanel({
   return (
     <Card variant="framed">
       <CardHeader>
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "0.55rem",
-            width: "100%",
-          }}
-        >
-          <div>
-            <span className="rabit-algo-kicker">Rabbit &amp; Turtle Behaviour · Actual Trace Counts</span>
-            <h3 style={{ margin: "0.2rem 0 0", fontSize: "1.02rem", fontWeight: 650 }}>
-              Bubble Sort vs Cocktail Shaker Sort on Smallest-Last &amp; Symmetry Datasets
-            </h3>
-          </div>
-          <Badge tone="information">Informal traversal intuition</Badge>
-        </div>
+        <AlgorithmCardHeader
+          title="Bubble Sort vs Cocktail Shaker Sort on Smallest-Last & Symmetry Datasets"
+          as="h3"
+          meta="Rabbit & Turtle Behaviour · Actual Trace Counts"
+          helpTitle="Informal traversal intuition"
+          helpDescription="Large elements ('rabbits') move right rapidly in both algorithms, while small trailing values ('turtles') crawl leftward slowly under unidirectional Bubble Sort but jump in one backward sweep in Cocktail Shaker Sort."
+        />
       </CardHeader>
 
       <CardContent>
@@ -124,15 +118,23 @@ export function TurtleDemonstrationPanel({
             )}
           </Cluster>
 
-          <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)" }}>
-            <strong>Rabbits</strong> (large elements near the front) travel rapidly right in one
-            forward sweep; <strong>turtles</strong> (small elements near the tail) creep only 1 slot
-            leftward per forward Bubble Sort sweep, whereas Cocktail Shaker Sort&apos;s backward
+          <Text
+            variant="small"
+            as="p"
+            style={{ margin: 0, color: "var(--text-secondary)" }}
+          >
+            <strong>Rabbits</strong> (large elements near the front) travel
+            rapidly right in one forward sweep; <strong>turtles</strong> (small
+            elements near the tail) creep only 1 slot leftward per forward
+            Bubble Sort sweep, whereas Cocktail Shaker Sort&apos;s backward
             sweep carries them left in a single pass. {config.note}
           </Text>
 
           <div className="rabit-algo-matrix-scroll">
-            <Table label="Bubble Sort vs Cocktail Shaker Sort trace metrics" className="rabit-algo-matrix-table">
+            <Table
+              label="Bubble Sort vs Cocktail Shaker Sort trace metrics"
+              className="rabit-algo-matrix-table"
+            >
               <TableHeader>
                 <TableRow>
                   <TableCell header>Metric</TableCell>
@@ -143,8 +145,12 @@ export function TurtleDemonstrationPanel({
               <TableBody>
                 <TableRow>
                   <TableCell>Comparisons</TableCell>
-                  <TableCell><strong>{comparison.bm?.comparisons ?? "—"}</strong></TableCell>
-                  <TableCell><strong>{comparison.cm?.comparisons ?? "—"}</strong></TableCell>
+                  <TableCell>
+                    <strong>{comparison.bm?.comparisons ?? "—"}</strong>
+                  </TableCell>
+                  <TableCell>
+                    <strong>{comparison.cm?.comparisons ?? "—"}</strong>
+                  </TableCell>
                 </TableRow>
                 <TableRow>
                   <TableCell>Adjacent swaps</TableCell>
@@ -159,7 +165,9 @@ export function TurtleDemonstrationPanel({
                 <TableRow>
                   <TableCell>Completed passes / sweeps</TableCell>
                   <TableCell>{comparison.bm?.completedPasses ?? "—"}</TableCell>
-                  <TableCell>{comparison.cState?.completedSweeps ?? "—"}</TableCell>
+                  <TableCell>
+                    {comparison.cState?.completedSweeps ?? "—"}
+                  </TableCell>
                 </TableRow>
               </TableBody>
             </Table>
@@ -167,11 +175,16 @@ export function TurtleDemonstrationPanel({
 
           {comparison.turtleRecord && (
             <InsetPanel>
-              <div style={{ fontSize: "0.8rem", color: "var(--text-secondary)" }}>
-                Minimum element <strong>{comparison.turtleRecord.value}</strong> (initial index{" "}
+              <div
+                style={{ fontSize: "0.8rem", color: "var(--text-secondary)" }}
+              >
+                Minimum element <strong>{comparison.turtleRecord.value}</strong>{" "}
+                (initial index{" "}
                 <code>[{comparison.turtleRecord.initialIndex}]</code>): executed{" "}
-                <strong>{comparison.turtleRecord.backwardMoves}</strong> leftward move(s) and{" "}
-                <strong>{comparison.turtleRecord.forwardMoves}</strong> rightward move(s).
+                <strong>{comparison.turtleRecord.backwardMoves}</strong>{" "}
+                leftward move(s) and{" "}
+                <strong>{comparison.turtleRecord.forwardMoves}</strong>{" "}
+                rightward move(s).
               </div>
             </InsetPanel>
           )}

@@ -178,28 +178,49 @@ export function KnowledgeLibrary({
       )}
 
       {plannedTaxonomy.length > 0 && (
-        <details className="docs-taxonomy-roadmap">
-          <summary>
-            <span>
-              Expandable CS Curriculum ({plannedTaxonomy.length} planned
-              subjects)
-            </span>
-            <Badge>In progress</Badge>
-          </summary>
-          <p className="docs-taxonomy-note">
-            Only subjects containing reviewed, published material appear above.
-            The core taxonomy is structured to expand across the following
-            computer science domains as articles complete review:
-          </p>
-          <ul className="docs-taxonomy-planned-grid">
-            {plannedTaxonomy.map((entry) => (
-              <li key={entry.id}>
-                <strong>{entry.title}</strong>
-                <span>{entry.description}</span>
-              </li>
-            ))}
-          </ul>
-        </details>
+        <BevelFrame depth="subtle" className="docs-taxonomy-roadmap-frame">
+          <details className="docs-taxonomy-roadmap">
+            <summary>
+              <span className="docs-taxonomy-art-wrap" aria-hidden="true">
+                <RabitIllustration
+                  name="under-development"
+                  size="sm"
+                  decorative
+                  className="docs-taxonomy-art"
+                />
+              </span>
+              <span className="docs-taxonomy-summary-copy">
+                <span className="docs-taxonomy-title-row">
+                  <strong>Expandable CS Curriculum</strong>
+                  <Badge>In progress</Badge>
+                </span>
+                <span className="docs-taxonomy-subtitle">
+                  {plannedTaxonomy.length} planned{" "}
+                  {plannedTaxonomy.length === 1 ? "subject" : "subjects"} ·
+                  Publishing after editorial review
+                </span>
+              </span>
+              <span className="docs-taxonomy-toggle" aria-hidden="true">
+                <Icon name="chevron" size={16} />
+              </span>
+            </summary>
+            <div className="docs-taxonomy-body">
+              <p className="docs-taxonomy-note">
+                Only subjects containing reviewed, published material appear
+                above. The core taxonomy is structured to expand across the
+                following computer science domains as articles complete review:
+              </p>
+              <ul className="docs-taxonomy-planned-grid">
+                {plannedTaxonomy.map((entry) => (
+                  <li key={entry.id}>
+                    <strong>{entry.title}</strong>
+                    <span>{entry.description}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </details>
+        </BevelFrame>
       )}
     </div>
   )

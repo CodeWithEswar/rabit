@@ -1,12 +1,12 @@
 "use client"
 
+import { AlgorithmCardHeader } from "@/components/mdx/algorithms/algorithm-card-header"
 import {
   computeLinearSearchComplexityEstimate,
   LINEAR_SEARCH_MODES,
   type LinearSearchMode,
 } from "@rabit/algorithm-engine"
 import {
-  Badge,
   Card,
   CardContent,
   CardHeader,
@@ -43,27 +43,25 @@ export function LinearSearchComplexityExplorer({
   return (
     <Card variant="framed" data-testid="linear-search-complexity-explorer">
       <CardHeader>
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "0.5rem",
-            width: "100%",
-          }}
-        >
-          <Badge tone="information">Interactive Complexity Explorer</Badge>
-          <span
-            style={{
-              fontSize: "0.78rem",
-              color: "var(--text-secondary)",
-              fontVariantNumeric: "tabular-nums",
-            }}
-          >
-            n = {est.n} elements
-          </span>
-        </div>
+        <AlgorithmCardHeader
+          title="Interactive Complexity Explorer"
+          meta={`n = ${est.n} elements`}
+          helpTitle="Linear Search complexity explorer"
+          helpDescription="Explore how array size n and search mode affect comparisons and auxiliary memory."
+          helpContent={
+            <div className="rabit-lub-help-body">
+              <span>
+                First-occurrence stops on the first hit (expected{" "}
+                <code>(n + 1) / 2</code>); last-occurrence and all-occurrences
+                scan all <code>n</code> elements.
+              </span>
+              <span>
+                Compare linear scan comparisons directly against O(log n) Binary
+                Search.
+              </span>
+            </div>
+          }
+        />
       </CardHeader>
       <CardContent>
         <Stack gap={16}>
@@ -118,10 +116,17 @@ export function LinearSearchComplexityExplorer({
               <Stack gap={4}>
                 <span className="rabit-algo-kicker">Best case</span>
                 <strong style={{ fontSize: "1.15rem" }}>
-                  {est.bestCaseComparisons} cmp{est.bestCaseComparisons === 1 ? "" : "s"}
+                  {est.bestCaseComparisons} cmp
+                  {est.bestCaseComparisons === 1 ? "" : "s"}
                 </strong>
-                <Text variant="small" as="span" style={{ color: "var(--text-secondary)" }}>
-                  {mode === "first" ? "Target at a[0] (O(1))" : "Full array scan required (Θ(n))"}
+                <Text
+                  variant="small"
+                  as="span"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  {mode === "first"
+                    ? "Target at a[0] (O(1))"
+                    : "Full array scan required (Θ(n))"}
                 </Text>
               </Stack>
             </InsetPanel>
@@ -132,8 +137,14 @@ export function LinearSearchComplexityExplorer({
                 <strong style={{ fontSize: "1.15rem" }}>
                   {Number.isInteger(avgCmp) ? avgCmp : avgCmp.toFixed(1)} cmps
                 </strong>
-                <Text variant="small" as="span" style={{ color: "var(--text-secondary)" }}>
-                  {mode === "first" ? "(n + 1) / 2 uniform expectation" : "Checks every element regardless"}
+                <Text
+                  variant="small"
+                  as="span"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  {mode === "first"
+                    ? "(n + 1) / 2 uniform expectation"
+                    : "Checks every element regardless"}
                 </Text>
               </Stack>
             </InsetPanel>
@@ -144,7 +155,11 @@ export function LinearSearchComplexityExplorer({
                 <strong style={{ fontSize: "1.15rem" }}>
                   {est.worstCaseComparisons} cmps
                 </strong>
-                <Text variant="small" as="span" style={{ color: "var(--text-secondary)" }}>
+                <Text
+                  variant="small"
+                  as="span"
+                  style={{ color: "var(--text-secondary)" }}
+                >
                   Target absent or final position (Θ(n))
                 </Text>
               </Stack>
@@ -154,7 +169,11 @@ export function LinearSearchComplexityExplorer({
               <Stack gap={4}>
                 <span className="rabit-algo-kicker">Auxiliary space</span>
                 <strong style={{ fontSize: "1.15rem" }}>{auxSpace}</strong>
-                <Text variant="small" as="span" style={{ color: "var(--text-secondary)" }}>
+                <Text
+                  variant="small"
+                  as="span"
+                  style={{ color: "var(--text-secondary)" }}
+                >
                   Binary search comparison: ~{binaryCmp} cmps on sorted data
                 </Text>
               </Stack>

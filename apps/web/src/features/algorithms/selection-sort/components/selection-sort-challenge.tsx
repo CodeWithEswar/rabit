@@ -1,5 +1,6 @@
 "use client"
 
+import { AlgorithmCardHeader } from "@/components/mdx/algorithms/algorithm-card-header"
 import {
   applyUniversalEvent,
   generateExecutionTrace,
@@ -67,7 +68,9 @@ export function SelectionSortChallenge() {
 
   const currentChallenge = comparisonSteps[challengeIdx]
 
-  const submitCandidatePrediction = (choice: "update" | "keep" | "swap-now") => {
+  const submitCandidatePrediction = (
+    choice: "update" | "keep" | "swap-now",
+  ) => {
     if (!currentChallenge || selectedChoice !== null) return
     setSelectedChoice(choice)
     const isCorrect =
@@ -99,7 +102,9 @@ export function SelectionSortChallenge() {
     const parsed = passGuess.map((s) => Number(s.trim()))
     const valid =
       parsed.length === pass1Expected.length &&
-      parsed.every((val, i) => Number.isInteger(val) && val === pass1Expected[i])
+      parsed.every(
+        (val, i) => Number.isInteger(val) && val === pass1Expected[i],
+      )
     setPassCheckResult(valid ? "correct" : "incorrect")
   }
 
@@ -114,17 +119,17 @@ export function SelectionSortChallenge() {
       {/* Interactive candidate update prediction */}
       <Card variant="framed">
         <CardHeader>
-          <Stack gap={8}>
-            <Cluster gap={8} style={{ justifyContent: "space-between", alignItems: "center" }}>
-              <Badge tone="information">Practice 01 · Candidate tracking</Badge>
+          <AlgorithmCardHeader
+            title="Predict minIndex resolution"
+            as="h2"
+            badge={
               <Badge tone="note">
                 Score: {predictionStats.correct} / {predictionStats.attempts}
               </Badge>
-            </Cluster>
-            <Text variant="section" as="h2">
-              Predict minIndex resolution
-            </Text>
-          </Stack>
+            }
+            helpTitle="Practice 01 · Candidate tracking"
+            helpDescription="Decide whether the current candidate updates minIndex when compared against the minimum seen so far."
+          />
         </CardHeader>
         <CardContent>
           {currentChallenge && (
@@ -148,7 +153,13 @@ export function SelectionSortChallenge() {
                         fontWeight: isScanned || isMin ? 700 : 500,
                       }}
                     >
-                      <span style={{ fontSize: "0.68rem", color: "var(--text-secondary)", display: "block" }}>
+                      <span
+                        style={{
+                          fontSize: "0.68rem",
+                          color: "var(--text-secondary)",
+                          display: "block",
+                        }}
+                      >
                         [{idx}] {isMin ? "MIN" : isScanned ? "j" : ""}
                       </span>
                       {val}
@@ -158,9 +169,16 @@ export function SelectionSortChallenge() {
               </Cluster>
 
               <Text variant="small" as="p" style={{ margin: 0 }}>
-                Comparing scanned <code>a[{currentChallenge.scannedIndex}] = {currentChallenge.scannedValue}</code>{" "}
+                Comparing scanned{" "}
+                <code>
+                  a[{currentChallenge.scannedIndex}] ={" "}
+                  {currentChallenge.scannedValue}
+                </code>{" "}
                 against current minimum candidate{" "}
-                <code>a[{currentChallenge.minIndex}] = {currentChallenge.minValue}</code>. What happens next?
+                <code>
+                  a[{currentChallenge.minIndex}] = {currentChallenge.minValue}
+                </code>
+                . What happens next?
               </Text>
 
               <Cluster gap={8}>
@@ -182,7 +200,9 @@ export function SelectionSortChallenge() {
                 </Button>
                 <Button
                   size="sm"
-                  variant={selectedChoice === "swap-now" ? "primary" : "outline"}
+                  variant={
+                    selectedChoice === "swap-now" ? "primary" : "outline"
+                  }
                   disabled={selectedChoice !== null}
                   onClick={() => submitCandidatePrediction("swap-now")}
                 >
@@ -206,8 +226,10 @@ export function SelectionSortChallenge() {
                 <InlineMessage
                   role="status"
                   variant={
-                    (selectedChoice === "update" && currentChallenge.shouldUpdate) ||
-                    (selectedChoice === "keep" && !currentChallenge.shouldUpdate)
+                    (selectedChoice === "update" &&
+                      currentChallenge.shouldUpdate) ||
+                    (selectedChoice === "keep" &&
+                      !currentChallenge.shouldUpdate)
                       ? "success"
                       : "warning"
                   }
@@ -227,13 +249,18 @@ export function SelectionSortChallenge() {
       {/* Interactive minimum picker + Pass 1 array prediction */}
       <Card variant="framed">
         <CardHeader>
-          <Badge tone="information">Practice 02 · Minimum selection &amp; Pass 1 state</Badge>
+          <AlgorithmCardHeader
+            title="Practice 02 · Minimum selection & Pass 1 state"
+            helpTitle="Single exchange per pass"
+            helpDescription="Identify the smallest unsorted element's index and predict the exact post-swap array after Pass 1 settles index 0."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
             <Text variant="small" as="p" style={{ margin: 0 }}>
-              For Pass 1 on <code>[64, 25, 12, 22, 11]</code>: first click the index that finishes as final{" "}
-              <code>minIndex</code>, then enter the resulting array after Pass 1 swaps slot <code>0</code> with{" "}
+              For Pass 1 on <code>[64, 25, 12, 22, 11]</code>: first click the
+              index that finishes as final <code>minIndex</code>, then enter the
+              resulting array after Pass 1 swaps slot <code>0</code> with{" "}
               <code>minIndex</code>:
             </Text>
 
@@ -294,11 +321,12 @@ export function SelectionSortChallenge() {
       {/* Quiz questions */}
       <Card variant="framed">
         <CardHeader>
-          <Cluster gap={8} style={{ justifyContent: "space-between", alignItems: "center" }}>
-            <Badge tone="information">
-              Practice 03 · Concept check ({totalQuizCorrect} / {totalQuizAnswered} answered)
-            </Badge>
-          </Cluster>
+          <AlgorithmCardHeader
+            title="Practice 03 · Concept check"
+            meta={`${totalQuizCorrect} / ${totalQuizAnswered} answered`}
+            helpTitle="Selection Sort quiz"
+            helpDescription="Test comparison count invariance Θ(n²), O(n) maximum swaps, and why long-range swaps break stability."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
@@ -332,7 +360,9 @@ export function SelectionSortChallenge() {
                     </div>
                     {chosen !== undefined && (
                       <InlineMessage
-                        variant={chosen === q.correctIndex ? "success" : "warning"}
+                        variant={
+                          chosen === q.correctIndex ? "success" : "warning"
+                        }
                       >
                         {chosen === q.correctIndex ? "Correct: " : "Review: "}
                         {q.explanation}

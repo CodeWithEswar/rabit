@@ -13,6 +13,7 @@ import {
   type NavigationSearchGroup,
 } from "@/components/navigation-search"
 import { RabitAnchorLink } from "@/components/rabit-anchor-link"
+import { useCloseOnMediaMatch } from "@/hooks/use-close-on-media-match"
 import { rabitMotion } from "@/lib/landing/motion"
 import { useRabitReducedMotion } from "@/lib/landing/reduced-motion"
 
@@ -34,6 +35,7 @@ export function LandingNavigation({
   const [active, setActive] = useState("")
   const [open, setOpen] = useState(false)
   const reduced = useRabitReducedMotion()
+  useCloseOnMediaMatch("(min-width: 850.02px)", open, () => setOpen(false))
   useEffect(() => {
     const targets = sections.flatMap(({ hash }) => {
       const element = document.getElementById(hash.slice(1))

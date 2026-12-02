@@ -6,6 +6,8 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client"
 
 export const workspaceKeys = {
   all: ["workspace"] as const,
+  article: (articleKey: string) =>
+    ["workspace", "article", articleKey] as const,
   summary: (range = "12w") => ["workspace", "summary", range] as const,
   notebooks: () => ["workspace", "notebooks"] as const,
   folders: (notebookId?: string) =>

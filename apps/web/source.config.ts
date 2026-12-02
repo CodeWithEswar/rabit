@@ -20,8 +20,15 @@ const trustedOptions = applyMdxPreset({
   rehypePlugins: [[rehypeKatex, { trust: false, maxExpand: 100, maxSize: 20 }]],
 })
 
-export const { docs, meta } = defineDocs({
+export const { docs: docs, meta: meta } = defineDocs({
   dir: "content/docs",
+  docs: {
+    mdxOptions: trustedOptions,
+    schema: pageSchema.extend(articleFrontmatterSchema.shape),
+  },
+})
+export const { docs: aptitudeDocs, meta: aptitudeMeta } = defineDocs({
+  dir: "content/aptitude",
   docs: {
     mdxOptions: trustedOptions,
     schema: pageSchema.extend(articleFrontmatterSchema.shape),

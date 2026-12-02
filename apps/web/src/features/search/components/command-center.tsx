@@ -474,10 +474,16 @@ export function CommandCenter() {
                   <span>
                     {degradedReason === "offline"
                       ? "You appear offline. Showing local commands, themes, and cached navigation."
-                      : "Documentation search is temporarily unavailable. Local commands remain ready."}
+                      : "Docs search is temporarily unavailable. Local commands are available."}
                   </span>
                 </div>
-                <Button size="sm" variant="ghost" onClick={retrySearch}>
+                <Button
+                  className="rabit-cmd-retry"
+                  size="xs"
+                  variant="ghost"
+                  leading={<Icon name="refresh" size={12} />}
+                  onClick={retrySearch}
+                >
                   Retry
                 </Button>
               </div>
@@ -508,13 +514,15 @@ export function CommandCenter() {
                           ? ` · ${pinnedItems.length} pinned`
                           : ""}
                       </span>
-                      <button
-                        type="button"
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        leading={<Icon name="trash" size={12} />}
                         onClick={clearHistory}
                         className="rabit-cmd-clear-history"
                       >
                         Clear recent
-                      </button>
+                      </Button>
                     </div>
                   )}
 

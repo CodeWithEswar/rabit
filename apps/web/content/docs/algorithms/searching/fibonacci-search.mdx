@@ -1,0 +1,302 @@
+---
+id: "cs.algorithms.searching.fibonacci-search"
+title: "Fibonacci Search"
+description: "Addition/subtraction-only divide-and-conquer searching over sorted random-access arrays using asymmetric Fibonacci window partitions, offset tracking, and clamped probes."
+algorithmId: fibonacci-search
+category: searching
+subject: algorithms
+chapter: searching
+order: 6
+difficulty: "intermediate"
+status: "published"
+tags:
+  [
+    "Algorithms",
+    "Searching",
+    "Fibonacci Search",
+    "Golden Ratio",
+    "Offset Pointer",
+    "Division-Free",
+    "Sorted Array",
+  ]
+prerequisites:
+  - "cs.data-structures.arrays.introduction"
+  - "cs.algorithms.complexity.asymptotic-notation"
+  - "cs.algorithms.searching.binary-search"
+  - "cs.algorithms.searching.exponential-search"
+objectives:
+  - "Generate the smallest Fibonacci window triple (F(m-2), F(m-1), F(m)) with F(m) >= n using iterative constant-space updates"
+  - "Track the excluded-prefix sentinel offset = -1 and compute the clamped probe index i = min(offset + F(m-2), n - 1)"
+  - "Apply asymmetric right and left Fibonacci window shifts (single-step vs. double-step reduction) and explain the golden-ratio O(log n) recurrence"
+  - "Evaluate the final candidate check at offset + 1 when F(m-1) == 1 and support first-occurrence resolution over duplicate runs"
+related:
+  - "cs.algorithms.searching.index"
+  - "cs.algorithms.searching.linear-search"
+  - "cs.algorithms.searching.binary-search"
+  - "cs.algorithms.searching.jump-search"
+  - "cs.algorithms.searching.interpolation-search"
+  - "cs.algorithms.searching.exponential-search"
+references:
+  - title: "The Art of Computer Programming, Vol. 3: Sorting and Searching (Section 6.2.1)"
+    author: "Donald E. Knuth"
+    organization: "Addison-Wesley"
+  - title: "Sequential minimax search for a maximum"
+    author: "Jack Kiefer"
+    organization: "Proceedings of the American Mathematical Society (1953)"
+---
+
+<AlgorithmHero algorithmId="fibonacci-search" />
+
+## 1. Mathematical origin & division-free intuition
+
+**Fibonacci Search** is an $O(\log n)$ comparison-based searching algorithm for sorted random-access arrays introduced by **Jack Kiefer (1953)** and popularized by **Donald Knuth** in _TAOCP Vol. 3_.
+
+Unlike **Binary Search**, which splits the search interval into symmetric halves via integer division or bit shifting, or **Interpolation Search**, which relies on multiplication and division, Fibonacci Search partitions the active interval using **consecutive Fibonacci numbers** maintained solely through **addition and subtraction**:
+
+$$F_0 = 0,\quad F_1 = 1,\quad F_k = F_{k-1} + F_{k-2} \quad (k \ge 2)$$
+
+Why does this matter historically and educationally?
+
+- **Zero division, multiplication, or bit-shift operations** in the inner probe loop.
+- **Asymmetric golden-ratio partitioning:** Each step places the probe roughly $\frac{F_{m-2}}{F_m} \approx \frac{1}{\varphi^2} \approx 38.2\%$ into the active window, leaving $\approx 61.8\%$ on the right.
+- **Sequential/cache locality insight:** The shorter left partition ($F_{m-2}$) allows smaller jumps backward when narrowing downward, while the right partition shifts an `offset` pointer forward by one Fibonacci step.
+
+<LearningObjectives
+  objectives={[
+    "Build the minimal Fibonacci window triple (F(m-2), F(m-1), F(m)) >= n in O(log n) iterations and O(1) space",
+    "Maintain excluded-prefix pointer offset = -1 and compute safe clamped probe index i = min(offset + F(m-2), n - 1)",
+    "Distinguish right-partition shift (step down 1 Fibonacci order, offset = i) from left-partition shift (step down 2 orders, offset unchanged)",
+    "Verify the final single-candidate boundary check at offset + 1 when fibM1 == 1 and handle duplicates in first-occurrence mode",
+  ]}
+/>
+
+---
+
+## 2. Iterative Fibonacci window construction
+
+Given array length $n \ge 0$, Stage 1 initializes the smallest sliding triple $(F_{m-2}, F_{m-1}, F_m)$ satisfying $F_m \ge n$:
+
+1. Start with `fibM2 = 0`, `fibM1 = 1`, `fibM = 1`.
+2. While `fibM < n`:
+   - `fibM2 = fibM1`
+   - `fibM1 = fibM`
+   - `fibM = fibM2 + fibM1`
+
+For our canonical 10-element example ($n = 10$), the recurrence advances through:
+
+$$0, 1, 1, 2, 3, 5, 8, 13 \implies \bigl(F_{m-2}, F_{m-1}, F_m\bigr) = (5, 8, 13)$$
+
+> **Crucial detail:** `fibM = 13` is **larger than the array length** ($n = 10$). That conceptual padding beyond index $9$ is expected — clamping `min(offset + fibM2, n - 1)` keeps every array read safely inside `[0, n - 1]`.
+
+Notice also how Rabit's execution engine separates metrics cleanly: updating `fibM = fibM2 + fibM1` counts as **Fibonacci initialization additions**, completely separate from **array reads** and **target comparisons**. For $n = 0$ or $n = 1$, `1 < n` is immediately false, so `0` initialization additions run.
+
+Explore sequence generation, conceptual overshoot, and convergence toward the **Golden Ratio** ($\varphi = \frac{1 + \sqrt{5}}{2} \approx 1.6180339887$):
+
+<FibonacciSequenceExplorer />
+
+---
+
+## 3. Excluded prefix `offset = -1` & clamped probe formula
+
+Instead of tracking `low` and `high` endpoints directly, Fibonacci Search maintains one integer pointer `offset` representing the **last index known to be eliminated on the left**:
+
+- Initially, nothing has been eliminated, so **`offset = -1`**. Every index $\le \text{offset}$ belongs to the **excluded prefix**.
+- Because `offset = -1` lies **just before index `[0]`**, the live visualization renders the `OFFSET` marker in a dedicated slot to the left of index `0` whenever `offset === -1`.
+- Whenever an element at `i` satisfies `array[i] < target`, all indices `0 .. i` are strictly less than `target`, so `offset` jumps directly forward to **`offset = i`**.
+
+At each step while `fibM > 1`:
+
+$$i = \min(\text{offset} + F_{m-2},\; n - 1)$$
+
+Because `fibM` can conceptually extend past $n - 1$ (e.g. $F_m = 13$ when $n = 10$), `offset + F(m-2)` might reach or exceed $n$ after earlier right shifts. Clamping with `Math.min(..., n - 1)` guarantees zero out-of-bounds memory accesses without extra branches.
+
+```mermaid title="Conceptual Fibonacci window and probe clamping"
+flowchart LR
+  EX["Excluded Prefix: indices 0..offset (offset starts at -1)"] --> P["Clamped Probe: i = min(offset + F(m-2), n - 1)"]
+  P --> L["Left Sub-window: (offset+1 .. i-1) ~ size F(m-2) - 1"]
+  P --> R["Right Sub-window: (i+1 .. min(offset + F(m), n-1)) ~ size F(m-1)"]
+```
+
+---
+
+## 4. Asymmetric partitioning: right vs. left reductions
+
+Once `array[i]` is read and compared against `target`, three outcomes are possible:
+
+```mermaid title="Asymmetric right and left Fibonacci partition transitions"
+flowchart TD
+  Probe["Read a[i] where i = min(offset + F(m-2), n - 1)"] --> Cmp{"Compare a[i] vs target"}
+  Cmp -- "a[i] is smaller than target" --> Right["Discard 0..i: offset = i, shift window down 1 step: (F(m-3), F(m-2), F(m-1))"]
+  Cmp -- "a[i] is larger than target" --> Left["Discard i..end: keep offset, shift window down 2 steps: (F(m-4), F(m-3), F(m-2))"]
+  Cmp -- "a[i] == target" --> Match["Any-match returns i immediately; first-occurrence checks or scans leftward"]
+```
+
+Why is the step-down count asymmetric (`1` step vs. `2` steps)?
+
+- **Case 1 (`a[i] < target` — narrow right):**
+  Indices `offset + 1 .. i` ($F_{m-2}$ items) are eliminated, leaving $F_m - F_{m-2} = F_{m-1}$ candidate positions starting at `i + 1`. Therefore:
+  - `fibM = fibM1`
+  - `fibM1 = fibM2`
+  - `fibM2 = fibM - fibM1`
+  - `offset = i`
+- **Case 2 (`a[i] > target` — narrow left):**
+  The probe `i` and everything to its right are eliminated, leaving only the prefix before `i` of size $F_{m-2}$. Therefore the window drops **two Fibonacci orders** directly to $F_{m-2}$:
+  - `fibM = fibM2`
+  - `fibM1 = fibM1 - fibM2` (which equals $F_{m-3}$)
+  - `fibM2 = fibM - fibM1` (which equals $F_{m-4}$)
+  - `offset` stays unchanged!
+
+Test both reductions interactively without leaving the docs:
+
+<FibonacciPartitionExplorer />
+
+---
+
+## 5. Interactive Fibonacci Search lab
+
+Run the live Fibonacci Search visualization on `[10, 20, 30, 40, 50, 60, 70, 80, 90, 100]` for `target = 70`. Notice how probe sequence `[4, 7, 5, 6]` systematically narrows the conceptual window `(5, 8, 13)` -> `(3, 5, 8)` -> `(1, 1, 2)` -> final check at `offset + 1 = 6` (`a[6] = 70`):
+
+<AlgorithmEmbed
+  algorithmId="fibonacci-search"
+  preset="ascending"
+  mode="guided"
+/>
+
+Use the curated step-by-step walkthrough below to inspect each invariant (`offset`, `F(m-2)`, `F(m-1)`, `F(m)`, and clamped `i`):
+
+<AlgorithmStepper
+  algorithmId="fibonacci-search"
+  preset="ascending"
+  walkthroughId="fibonacci-partitioning"
+/>
+
+Experiment with arbitrary `n`, `offset`, and `F(m-2)` values in the probe calculator:
+
+<FibonacciProbeExplorer />
+
+---
+
+## 6. Final candidate edge case (`fibM1 == 1` & `offset + 1`)
+
+When the main loop `while (fibM > 1)` terminates, we have reached `fibM == 1`. At that instant, only **one** element could possibly remain unchecked just past `offset`: index `finalIndex = offset + 1`.
+
+However, `fibM == 1` can be reached along two different paths:
+
+- Either `fibM1 == 1` and `finalIndex < n` (meaning `offset + 1` was never probed during the loop — exactly what happens on `target = 70` in `[10..100]`, where `offset = 5` and `finalIndex = 6` holds `70`!).
+- Or `fibM1 == 0` / `finalIndex >= n`, meaning no unchecked slot remains in bounds.
+
+Therefore, after the `while (fibM > 1)` loop:
+
+```ts
+const finalIndex = offset + 1
+if (fibM1 === 1 && finalIndex < n && array[finalIndex] === target) {
+  return finalIndex
+}
+return -1
+```
+
+Omitting this guard is the #1 implementation bug in textbook translations of Fibonacci Search — it causes valid targets sitting at index `offset + 1` (like `70` at index `6`, or `10` at index `0` in a 1-element array `[10]`) to falsely return `-1`!
+
+---
+
+## 7. Duplicate handling: any match vs. first occurrence
+
+In **Any match** mode, finding `array[i] === target` returns `i` immediately (or returns `finalIndex` on the final candidate check). Because asymmetric partitioning skips indices `0..i` only when `array[i] < target`, an earlier duplicate might still exist strictly inside `(offset, i)`.
+
+In **First occurrence** mode, hitting `array[i] === target` records `bestMatch = i` and scans left across adjacent duplicates (stopping at `index <= 0` or `array[index - 1] !== target`), guaranteeing the **leftmost index** `0 <= p < n` where `array[p] === target`. In a sorted array where any earlier duplicate must be contiguous before `i`, scanning left guarantees canonical `first-occurrence` parity with `Array.prototype.indexOf`.
+
+---
+
+## 8. Time & space complexity breakdown
+
+Because every right shift shrinks window width from $F_m$ to $F_{m-1} \approx \frac{F_m}{\varphi}$ and every left shift shrinks it from $F_m$ to $F_{m-2} \approx \frac{F_m}{\varphi^2}$, the worst-case number of main-loop comparisons is tightly bounded by:
+
+$$\text{Probes}_{\max}(n) \le \log_{\varphi}(n) + 1 \approx 1.4404\,\log_2(n) + 1$$
+
+- **Best case:** $O(1)$ comparisons (`array[min(F(m-2) - 1, n - 1)] === target` on the very first probe; still $O(\log n)$ cheap scalar additions to reach `F(m) >= n`, or $O(1)$ when precomputed).
+- **Average case:** $\Theta(\log n)$ comparisons ($\approx 1.04\,\log_2 n$ vs. $1.00\,\log_2 n$ for Binary Search).
+- **Worst case:** $\Theta(\log n)$ comparisons ($\approx 1.44\,\log_2 n$).
+- **Auxiliary space:** $\Theta(1)$ (only scalar variables `fibM2`, `fibM1`, `fibM`, `offset`, `i`, `finalIndex`).
+
+Compare Binary Search's midpoint halving ($\log_2 n$) against Fibonacci Search's golden-ratio partitioning across array sizes:
+
+<FibonacciSearchComplexityDocsExplorer />
+
+<ComplexityCard algorithmId="fibonacci-search" />
+
+---
+
+## 9. Multi-language implementation reference
+
+All seven language implementations maintain identical iterative triple generation, clamped probe arithmetic, asymmetric window shifts, and the final `fibM1 === 1 && offset + 1 < n` candidate check:
+
+<SourceCodeTabs algorithmId="fibonacci-search" />
+
+---
+
+## 10. Comparison across searching algorithms
+
+Benchmark **Linear**, **Binary**, **Jump**, **Interpolation**, **Exponential**, and **Fibonacci** side by side on live sorted datasets:
+
+<SearchAlgorithmComparison />
+
+<AlgorithmLimitations algorithmId="fibonacci-search" />
+
+---
+
+## 11. Knowledge check
+
+<KnowledgeCheck
+  questions={[
+    {
+      id: "fs-doc-q1",
+      prompt:
+        "For sorted array [10, 20, 30, 40, 50, 60, 70, 80, 90, 100] (n = 10) and target = 70, what Fibonacci triple initializes Stage 1 and what is the first probe index?",
+      options: [
+        "(F(m-2)=5, F(m-1)=8, F(m)=13), first probe i = min(-1 + 5, 9) = 4 (value 50)",
+        "(F(m-2)=3, F(m-1)=5, F(m)=8), first probe i = min(-1 + 3, 9) = 2 (value 30)",
+        "(F(m-2)=5, F(m-1)=8, F(m)=13), first probe i = 5 (value 60)",
+        "(F(m-2)=8, F(m-1)=13, F(m)=21), first probe i = 7 (value 80)",
+      ],
+      correctIndex: 0,
+      explanation:
+        "The smallest Fibonacci number >= 10 is F(7) = 13, giving (5, 8, 13). Starting at offset = -1, probe i = min(-1 + 5, 9) = 4 inspects value 50.",
+    },
+    {
+      id: "fs-doc-q2",
+      prompt:
+        "When array[i] < target vs. array[i] > target, how do the window shift counts differ?",
+      options: [
+        "Right partition (a[i] < target) shifts down 1 step with offset = i; left partition (a[i] > target) shifts down 2 steps with offset unchanged",
+        "Right partition shifts down 2 steps; left partition shifts down 1 step",
+        "Both directions shift down 1 step and set offset = i",
+        "Neither direction changes fibM2; only offset moves",
+      ],
+      correctIndex: 0,
+      explanation:
+        "Eliminating the smaller left sub-window of size F(m-2) leaves F(m-1) elements on the right (1 step down); keeping the left sub-window leaves F(m-2) elements (2 steps down) without changing offset.",
+    },
+    {
+      id: "fs-doc-q3",
+      prompt:
+        "Why does Fibonacci Search check index offset + 1 when the main loop ends with fibM == 1?",
+      options: [
+        "When fibM1 == 1 and offset + 1 < n, one last unprobed boundary slot remains at offset + 1 (such as index 6 for target 70, or index 0 in a 1-element array)",
+        "Because Fibonacci numbers are 1-indexed while JavaScript arrays are 0-indexed",
+        "To re-check array[offset] in case a duplicate occurred",
+        "Only to count an extra read operation for metrics",
+      ],
+      correctIndex: 0,
+      explanation:
+        "Because while (fibM > 1) exits once the window shrinks to F(2) = 1, the single slot just past offset (offset + 1) has not yet been tested whenever fibM1 == 1 and offset + 1 < n.",
+    },
+  ]}
+/>
+
+---
+
+## 12. Open interactive Fibonacci Search Lab
+
+<AlgorithmPlaygroundLink algorithmId="fibonacci-search" />
+
+<RelatedAlgorithms algorithmId="fibonacci-search" />

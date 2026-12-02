@@ -1,5 +1,6 @@
 "use client"
 
+import { AlgorithmCardHeader } from "@/components/mdx/algorithms/algorithm-card-header"
 import {
   HEAP_SORT_PRACTICE_QUESTIONS,
   heapLeftChildIndex,
@@ -29,21 +30,31 @@ export function HeapSortChallenge() {
   const [parentGuess, setParentGuess] = useState("")
   const [leftGuess, setLeftGuess] = useState("")
   const [rightGuess, setRightGuess] = useState("")
-  const [indexStatus, setIndexStatus] = useState<"idle" | "correct" | "incorrect">("idle")
+  const [indexStatus, setIndexStatus] = useState<
+    "idle" | "correct" | "incorrect"
+  >("idle")
 
   // Challenge 2: Heap property check on [90, 70, 40, 15, 30, 55, 10]
-  const [propertyChoice, setPropertyChoice] = useState<"max" | "min" | "both" | "neither" | null>(
-    null,
+  const [propertyChoice, setPropertyChoice] = useState<
+    "max" | "min" | "both" | "neither" | null
+  >(null)
+  const violationReport = verifyHeapProperty(
+    VIOLATION_SAMPLE,
+    VIOLATION_SAMPLE.length,
+    "max",
   )
-  const violationReport = verifyHeapProperty(VIOLATION_SAMPLE, VIOLATION_SAMPLE.length, "max")
 
   // Challenge 3: Sift-down candidate prediction (parent 17, left 9, right 35 -> right 35)
-  const [candidateChoice, setCandidateChoice] = useState<"parent" | "left" | "right" | null>(null)
+  const [candidateChoice, setCandidateChoice] = useState<
+    "parent" | "left" | "right" | null
+  >(null)
 
   // Challenge 4: Root extraction array prediction [81, 35, 68, 9, 17, 42, 23] -> [23, 35, 68, 9, 17, 42, 81]
   const [extractArrayGuess, setExtractArrayGuess] = useState("")
   const [extractHeapSizeGuess, setExtractHeapSizeGuess] = useState("")
-  const [extractStatus, setExtractStatus] = useState<"idle" | "correct" | "incorrect">("idle")
+  const [extractStatus, setExtractStatus] = useState<
+    "idle" | "correct" | "incorrect"
+  >("idle")
 
   // Challenge 5: Quiz questions
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({})
@@ -70,7 +81,8 @@ export function HeapSortChallenge() {
       .map(Number)
     const expected = [23, 35, 68, 9, 17, 42, 81]
     const arrMatches =
-      parsed.length === expected.length && parsed.every((v, idx) => v === expected[idx])
+      parsed.length === expected.length &&
+      parsed.every((v, idx) => v === expected[idx])
     const sizeMatches = Number(extractHeapSizeGuess.trim()) === 6
     setExtractStatus(arrMatches && sizeMatches ? "correct" : "incorrect")
   }
@@ -80,13 +92,18 @@ export function HeapSortChallenge() {
       {/* Practice 01: Index formula prediction */}
       <Card variant="framed">
         <CardHeader>
-          <Badge tone="information">Practice 01 · Binary heap index prediction</Badge>
+          <AlgorithmCardHeader
+            title="Practice 01 · Binary heap index prediction"
+            helpTitle="0-based array heap arithmetic"
+            helpDescription="Parent is floor((i - 1) / 2), left child is 2i + 1, and right child is 2i + 2."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
             <Text variant="small" as="p" style={{ margin: 0 }}>
-              Given selected node index <code>i = 2</code> inside active heap size <code>7</code>,
-              compute its 0-based parent, left child, and right child indices.
+              Given selected node index <code>i = 2</code> inside active heap
+              size <code>7</code>, compute its 0-based parent, left child, and
+              right child indices.
             </Text>
             <Cluster gap={8} style={{ alignItems: "center" }}>
               <Input
@@ -140,12 +157,17 @@ export function HeapSortChallenge() {
       {/* Practice 02: Heap property violation detection */}
       <Card variant="framed">
         <CardHeader>
-          <Badge tone="information">Practice 02 · Heap property inspection</Badge>
+          <AlgorithmCardHeader
+            title="Practice 02 · Heap property inspection"
+            helpTitle="Max-heap & min-heap verification"
+            helpDescription="Every parent node must satisfy priority ordering against both children inside active bounds [0, heapSize)."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
             <Text variant="small" as="p" style={{ margin: 0 }}>
-              Does array <code>[90, 70, 40, 15, 30, 55, 10]</code> represent a valid heap?
+              Does array <code>[90, 70, 40, 15, 30, 55, 10]</code> represent a
+              valid heap?
             </Text>
             <Cluster gap={8}>
               {(
@@ -183,13 +205,18 @@ export function HeapSortChallenge() {
       {/* Practice 03: Sift-down candidate selection */}
       <Card variant="framed">
         <CardHeader>
-          <Badge tone="information">Practice 03 · Sift-down candidate selection (max-heap)</Badge>
+          <AlgorithmCardHeader
+            title="Practice 03 · Sift-down candidate selection (max-heap)"
+            helpTitle="Selecting the swap child"
+            helpDescription="During max-heap restoration, pick the larger of the left and right children before comparing against parent."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
             <Text variant="small" as="p" style={{ margin: 0 }}>
-              During max-heap sift-down with <code>parent = 17</code>, <code>left = 9</code>, and{" "}
-              <code>right = 35</code>, which slot becomes the selected swap candidate?
+              During max-heap sift-down with <code>parent = 17</code>,{" "}
+              <code>left = 9</code>, and <code>right = 35</code>, which slot
+              becomes the selected swap candidate?
             </Text>
             <Cluster gap={8}>
               <Button
@@ -231,14 +258,19 @@ export function HeapSortChallenge() {
       {/* Practice 04: Immediate post-extraction state */}
       <Card variant="framed">
         <CardHeader>
-          <Badge tone="information">Practice 04 · Immediate root extraction state (before restoration)</Badge>
+          <AlgorithmCardHeader
+            title="Practice 04 · Immediate root extraction state (before restoration)"
+            helpTitle="Root swap & boundary shrink"
+            helpDescription="Exchange root a[0] with the last active heap element a[heapSize - 1] and decrement heapSize before sifting."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
             <Text variant="small" as="p" style={{ margin: 0 }}>
-              Given valid max-heap <code>[81, 35, 68, 9, 17, 42, 23]</code>, predict the array and active
-              heap size immediately after swapping root <code>81</code> with the last element{" "}
-              <code>23</code> and shrinking the boundary (before sift-down runs):
+              Given valid max-heap <code>[81, 35, 68, 9, 17, 42, 23]</code>,
+              predict the array and active heap size immediately after swapping
+              root <code>81</code> with the last element <code>23</code> and
+              shrinking the boundary (before sift-down runs):
             </Text>
             <Cluster gap={8} style={{ alignItems: "center" }}>
               <Input
@@ -282,12 +314,23 @@ export function HeapSortChallenge() {
       {/* Practice 05: Comprehension Quiz */}
       <Card variant="framed">
         <CardHeader>
-          <Cluster gap={8} style={{ justifyContent: "space-between", alignItems: "center" }}>
-            <Badge tone="information">Practice 05 · Concept verification quiz</Badge>
-            <Badge tone={quizCorrectCount === HEAP_SORT_PRACTICE_QUESTIONS.length ? "success" : "note"}>
-              {quizCorrectCount} / {HEAP_SORT_PRACTICE_QUESTIONS.length} verified
-            </Badge>
-          </Cluster>
+          <AlgorithmCardHeader
+            title="Practice 05 · Concept verification quiz"
+            badge={
+              <Badge
+                tone={
+                  quizCorrectCount === HEAP_SORT_PRACTICE_QUESTIONS.length
+                    ? "success"
+                    : "note"
+                }
+              >
+                {quizCorrectCount} / {HEAP_SORT_PRACTICE_QUESTIONS.length}{" "}
+                verified
+              </Badge>
+            }
+            helpTitle="Heap Sort concepts"
+            helpDescription="Test bottom-up Floyd build complexity, in-place boundary invariants, and instability."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
@@ -308,15 +351,25 @@ export function HeapSortChallenge() {
                           size="sm"
                           fullWidth
                           variant={chosen === idx ? "primary" : "outline"}
-                          onClick={() => setQuizAnswers((prev) => ({ ...prev, [q.id]: idx }))}
-                          style={{ justifyContent: "flex-start", textAlign: "left", height: "auto", paddingBlock: "0.45rem", whiteSpace: "normal" }}
+                          onClick={() =>
+                            setQuizAnswers((prev) => ({ ...prev, [q.id]: idx }))
+                          }
+                          style={{
+                            justifyContent: "flex-start",
+                            textAlign: "left",
+                            height: "auto",
+                            paddingBlock: "0.45rem",
+                            whiteSpace: "normal",
+                          }}
                         >
                           {opt}
                         </Button>
                       ))}
                     </Stack>
                     {chosen !== undefined && (
-                      <InlineMessage variant={isCorrect ? "success" : "warning"}>
+                      <InlineMessage
+                        variant={isCorrect ? "success" : "warning"}
+                      >
                         {q.explanation}
                       </InlineMessage>
                     )}

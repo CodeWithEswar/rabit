@@ -13,6 +13,10 @@ import { combSortAlgorithm } from "../algorithms/sorting/comb-sort/index"
 import { linearSearchAlgorithm } from "../algorithms/searching/linear-search/index"
 import { binarySearchAlgorithm } from "../algorithms/searching/binary-search/index"
 import { jumpSearchAlgorithm } from "../algorithms/searching/jump-search/index"
+import { interpolationSearchAlgorithm } from "../algorithms/searching/interpolation-search/index"
+import { exponentialSearchAlgorithm } from "../algorithms/searching/exponential-search/index"
+import { fibonacciSearchAlgorithm } from "../algorithms/searching/fibonacci-search/index"
+import { ternarySearchAlgorithm } from "../algorithms/searching/ternary-search/index"
 import { AlgorithmRegistry } from "../registry/algorithm-registry"
 import {
   arrayEngineProbeFixture,
@@ -45,6 +49,10 @@ export function createDefaultAlgorithmRegistry(options: {
   registry.registerProduction(linearSearchAlgorithm)
   registry.registerProduction(binarySearchAlgorithm)
   registry.registerProduction(jumpSearchAlgorithm)
+  registry.registerProduction(interpolationSearchAlgorithm)
+  registry.registerProduction(exponentialSearchAlgorithm)
+  registry.registerProduction(fibonacciSearchAlgorithm)
+  registry.registerProduction(ternarySearchAlgorithm)
   if (options.includeDevFixtures) {
     registry.registerFixture(arrayEngineProbeFixture)
     registry.registerFixture(largeTraceStressFixture)

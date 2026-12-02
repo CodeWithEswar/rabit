@@ -144,7 +144,7 @@ export function ExpandButton({
     <IconButton
       {...props}
       label={label}
-      tooltip={{ label, description: "Open in fullscreen dialog", side: "top" }}
+      tooltip={{ label, description: "Open in fullscreen view", side: "top" }}
     >
       <Icon name="expand" size={16} />
     </IconButton>

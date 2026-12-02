@@ -1,5 +1,6 @@
 "use client"
 
+import { AlgorithmCardHeader } from "@/components/mdx/algorithms/algorithm-card-header"
 import {
   ciuraGaps,
   createSeededRng,
@@ -9,7 +10,6 @@ import {
   shellSort,
 } from "@rabit/algorithm-engine"
 import {
-  Badge,
   Card,
   CardContent,
   CardHeader,
@@ -73,7 +73,9 @@ export function ShellComplexityExplorer({
 }: {
   initialSize?: number
 }) {
-  const [size, setSize] = useState(() => Math.max(8, Math.min(128, initialSize)))
+  const [size, setSize] = useState(() =>
+    Math.max(8, Math.min(128, initialSize)),
+  )
   const [shape, setShape] = useState<ComplexityInputShape>("random")
 
   const metrics = useMemo(() => {
@@ -83,7 +85,11 @@ export function ShellComplexityExplorer({
         ? Array.from({ length: size }, (_, idx) => size - idx)
         : shape === "nearly-sorted"
           ? Array.from({ length: size }, (_, idx) =>
-              idx % 8 === 3 && idx + 1 < size ? idx + 2 : idx % 8 === 4 ? idx : idx + 1,
+              idx % 8 === 3 && idx + 1 < size
+                ? idx + 2
+                : idx % 8 === 4
+                  ? idx
+                  : idx + 1,
             )
           : Array.from({ length: size }, () => Math.floor(rng() * (size * 2)))
 
@@ -114,24 +120,13 @@ export function ShellComplexityExplorer({
   return (
     <Card variant="framed">
       <CardHeader>
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "0.65rem",
-            width: "100%",
-          }}
-        >
-          <div>
-            <span className="rabit-algo-kicker">Asymptotic &amp; Gap Sequence Explorer</span>
-            <h3 style={{ margin: "0.2rem 0 0", fontSize: "1.02rem", fontWeight: 650 }}>
-              Comparing Gap Schedules Across Input Sizes &amp; Distributions
-            </h3>
-          </div>
-          <Badge tone="information">Θ(1) Auxiliary Space · In-Place</Badge>
-        </div>
+        <AlgorithmCardHeader
+          title="Comparing Gap Schedules Across Input Sizes & Distributions"
+          as="h3"
+          meta="Asymptotic & Gap Sequence Explorer"
+          helpTitle="Θ(1) Auxiliary Space · In-Place"
+          helpDescription="Choice of gap sequence governs comparison growth: Shell's N/2 halving risks O(n²), Hibbard/Knuth improve worst-case bounds, and Ciura achieves lowest empirical swaps."
+        />
       </CardHeader>
 
       <CardContent>
@@ -163,8 +158,14 @@ export function ShellComplexityExplorer({
               onValueChange={(next) => setShape(next as ComplexityInputShape)}
               options={[
                 { value: "random", label: "Seeded random keys" },
-                { value: "reversed", label: "Reverse-sorted (worst inversions)" },
-                { value: "nearly-sorted", label: "Nearly sorted (adaptive check)" },
+                {
+                  value: "reversed",
+                  label: "Reverse-sorted (worst inversions)",
+                },
+                {
+                  value: "nearly-sorted",
+                  label: "Nearly sorted (adaptive check)",
+                },
               ]}
             />
           </div>
@@ -198,18 +199,35 @@ export function ShellComplexityExplorer({
             }}
           >
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={metrics} margin={{ top: 8, right: 16, left: 0, bottom: 4 }}>
+              <BarChart
+                data={metrics}
+                margin={{ top: 8, right: 16, left: 0, bottom: 4 }}
+              >
                 <AlgorithmBarGradients idPrefix="shell-cmp" />
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                <XAxis dataKey="strategy" tick={ALGO_CHART_AXIS_TICK} stroke="var(--border-strong)" />
-                <YAxis tick={ALGO_CHART_AXIS_TICK} stroke="var(--border-strong)" />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="var(--border)"
+                  vertical={false}
+                />
+                <XAxis
+                  dataKey="strategy"
+                  tick={ALGO_CHART_AXIS_TICK}
+                  stroke="var(--border-strong)"
+                />
+                <YAxis
+                  tick={ALGO_CHART_AXIS_TICK}
+                  stroke="var(--border-strong)"
+                />
                 <Tooltip
                   cursor={ALGO_CHART_CURSOR}
                   content={
                     <AlgorithmChartTooltip
                       formatTitle={(label, datum) => ({
                         title: String(label ?? ""),
-                        badge: datum?.passes !== undefined ? `${datum.passes} passes` : undefined,
+                        badge:
+                          datum?.passes !== undefined
+                            ? `${datum.passes} passes`
+                            : undefined,
                       })}
                     />
                   }
@@ -233,18 +251,30 @@ export function ShellComplexityExplorer({
 
           <InsetPanel>
             <Stack gap={8}>
-              <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)" }}>
-                <strong>Adaptivity caveat:</strong> Shell Sort is <em>adaptive</em> in the sense
-                that favorable input ordering significantly decreases inner-loop shifts, yet because
-                each gap h &isin; gaps must still scan <code>i = h..n-1</code> to verify{" "}
+              <Text
+                variant="small"
+                as="p"
+                style={{ margin: 0, color: "var(--text-secondary)" }}
+              >
+                <strong>Adaptivity caveat:</strong> Shell Sort is{" "}
+                <em>adaptive</em> in the sense that favorable input ordering
+                significantly decreases inner-loop shifts, yet because each gap
+                h &isin; gaps must still scan <code>i = h..n-1</code> to verify{" "}
                 <em>h-sortedness</em>, sorted inputs perform{" "}
-                <code>&Sigma;(n - h)</code> checks (typically <code>Θ(n log n)</code>) rather than
-                a universal linear <code>Θ(n)</code> guarantee.
+                <code>&Sigma;(n - h)</code> checks (typically{" "}
+                <code>Θ(n log n)</code>) rather than a universal linear{" "}
+                <code>Θ(n)</code> guarantee.
               </Text>
-              <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)" }}>
-                Ciura&apos;s fixed empirical sequence (<code>[..., 132, 57, 23, 10, 4, 1]</code>) is
-                tuned experimentally for small-to-medium inputs (up to <code>n = 128</code>) rather
-                than claimed as universally optimal across all asymptotic regimes.
+              <Text
+                variant="small"
+                as="p"
+                style={{ margin: 0, color: "var(--text-secondary)" }}
+              >
+                Ciura&apos;s fixed empirical sequence (
+                <code>[..., 132, 57, 23, 10, 4, 1]</code>) is tuned
+                experimentally for small-to-medium inputs (up to{" "}
+                <code>n = 128</code>) rather than claimed as universally optimal
+                across all asymptotic regimes.
               </Text>
             </Stack>
           </InsetPanel>

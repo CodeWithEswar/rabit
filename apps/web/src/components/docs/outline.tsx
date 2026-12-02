@@ -1,12 +1,91 @@
 "use client"
 
+import { Tooltip } from "@rabit/ui"
 import type { TOCItemType } from "fumadocs-core/toc"
 import { Icon } from "@rabit/ui/icons"
-import { useEffect, useRef, useState } from "react"
+import {
+  isValidElement,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react"
 import { RabitAnchorLink } from "@/components/rabit-anchor-link"
 import "@/styles/page-outline.css"
 
-export function DocsOutline({ items }: { items: readonly TOCItemType[] }) {
+function extractNodeText(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") {
+    return String(node)
+  }
+  if (Array.isArray(node)) {
+    return node.map(extractNodeText).join("")
+  }
+  if (isValidElement<{ children?: ReactNode }>(node)) {
+    return extractNodeText(node.props.children)
+  }
+  return ""
+}
+
+function OutlineItemLink({
+  item,
+  active,
+  tooltipSide,
+  onNavigate,
+}: {
+  item: TOCItemType
+  active: boolean
+  tooltipSide: "left" | "top"
+  onNavigate: () => void
+}) {
+  const textRef = useRef<HTMLSpanElement>(null)
+  const [truncated, setTruncated] = useState(false)
+  const fullText = extractNodeText(item.title)
+
+  function measureOverflow() {
+    const node = textRef.current
+    if (!node) return
+    const next = node.scrollWidth > node.clientWidth + 1
+    setTruncated((prev) => (prev === next ? prev : next))
+  }
+
+  useEffect(() => {
+    measureOverflow()
+    const node = textRef.current
+    if (!node || typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(measureOverflow)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [item.title])
+
+  return (
+    <Tooltip
+      content={fullText}
+      side={tooltipSide}
+      sideOffset={8}
+      disabled={!truncated || !fullText}
+    >
+      <RabitAnchorLink
+        href={item.url}
+        aria-current={active ? "location" : undefined}
+        onMouseEnter={measureOverflow}
+        onFocus={measureOverflow}
+        onNavigate={onNavigate}
+      >
+        <span ref={textRef} className="ui-truncated-text">
+          {item.title}
+        </span>
+      </RabitAnchorLink>
+    </Tooltip>
+  )
+}
+
+export function DocsOutline({
+  items,
+  dockBelowWorkspaceHeader = false,
+}: {
+  items: readonly TOCItemType[]
+  dockBelowWorkspaceHeader?: boolean
+}) {
   const [active, setActive] = useState(items[0]?.url ?? "")
   const details = useRef<HTMLDetailsElement>(null)
   const summary = useRef<HTMLElement>(null)
@@ -18,9 +97,37 @@ export function DocsOutline({ items }: { items: readonly TOCItemType[] }) {
       return element ? [{ element, url }] : []
     })
     const header = document.querySelector(".docs-header, .rabit-app-toolbar")
-    const outline = details.current?.closest<HTMLElement>(".docs-outline, [data-page-outline]")
+    const outline = details.current?.closest<HTMLElement>(
+      ".docs-outline, [data-page-outline]",
+    )
     const frameNode = outline?.closest<HTMLElement>(".rabit-workspace-frame")
+    const workspaceHeader = dockBelowWorkspaceHeader
+      ? frameNode?.querySelector<HTMLElement>(
+          ":scope > .rabit-workspace-header",
+        )
+      : undefined
+    const outlineInHeader = workspaceHeader?.contains(outline ?? null)
+    const article = outlineInHeader
+      ? frameNode?.querySelector<HTMLElement>(".docs-article")
+      : outline?.parentElement
     let frame = 0
+    let workspaceOffset = 0
+
+    function measureWorkspaceHeader() {
+      if (!workspaceHeader || !article) return
+      const inset =
+        parseFloat(getComputedStyle(workspaceHeader).insetBlockStart) || 0
+      const headerBounds = workspaceHeader.getBoundingClientRect()
+      const headerHeight =
+        outlineInHeader && summary.current
+          ? summary.current.getBoundingClientRect().bottom - headerBounds.top
+          : headerBounds.height
+      workspaceOffset = inset + headerHeight
+      article.style.setProperty(
+        "--docs-workspace-offset",
+        `${workspaceOffset}px`,
+      )
+    }
 
     function isContainerScrolling(el: HTMLElement | null | undefined) {
       if (!el) return false
@@ -36,9 +143,14 @@ export function DocsOutline({ items }: { items: readonly TOCItemType[] }) {
       const first = headings[0]
       if (!first) return
       const scroller = isContainerScrolling(frameNode) ? frameNode : null
-      const viewportTop = scroller?.getBoundingClientRect().top ??
-        header?.getBoundingClientRect().bottom ?? 60
-      const boundary = viewportTop + (summary.current?.offsetHeight ?? 0) + 38
+      const scrollportTop = scroller?.getBoundingClientRect().top
+      const viewportTop = workspaceHeader
+        ? (scrollportTop ?? 0) + workspaceOffset
+        : (scrollportTop ?? header?.getBoundingClientRect().bottom ?? 60)
+      const summaryHeight = outlineInHeader
+        ? 0
+        : (summary.current?.offsetHeight ?? 0)
+      const boundary = viewportTop + summaryHeight + 38
       const last = headings.at(-1)
       const scrollTop = scroller ? scroller.scrollTop : window.scrollY
       const range = scroller
@@ -63,14 +175,22 @@ export function DocsOutline({ items }: { items: readonly TOCItemType[] }) {
     }
     const observer = new IntersectionObserver(schedule)
     headings.forEach(({ element }) => observer.observe(element))
-    const resize = new ResizeObserver(schedule)
+    const resize = new ResizeObserver(() => {
+      measureWorkspaceHeader()
+      schedule()
+    })
     resize.observe(frameNode ?? document.documentElement)
-    if (outline?.parentElement) resize.observe(outline.parentElement)
+    if (article) resize.observe(article)
+    if (workspaceHeader) resize.observe(workspaceHeader)
     frameNode?.addEventListener("scroll", schedule, { passive: true })
     window.addEventListener("scroll", schedule, { passive: true })
     window.addEventListener("hashchange", schedule)
 
-    if (window.location.hash && isContainerScrolling(frameNode)) {
+    measureWorkspaceHeader()
+    if (
+      window.location.hash &&
+      (workspaceHeader || isContainerScrolling(frameNode))
+    ) {
       const target = document.getElementById(
         decodeURIComponent(window.location.hash.slice(1)),
       )
@@ -85,8 +205,10 @@ export function DocsOutline({ items }: { items: readonly TOCItemType[] }) {
       window.removeEventListener("scroll", schedule)
       window.removeEventListener("hashchange", schedule)
       window.cancelAnimationFrame(frame)
+      if (workspaceHeader)
+        article?.style.removeProperty("--docs-workspace-offset")
     }
-  }, [items])
+  }, [items, dockBelowWorkspaceHeader])
 
   useEffect(() => {
     const list = desktopList.current
@@ -106,14 +228,15 @@ export function DocsOutline({ items }: { items: readonly TOCItemType[] }) {
   }, [active])
 
   if (!items.length) return null
-  function list() {
+  function list(tooltipSide: "left" | "top") {
     return (
       <ul>
         {items.map((item) => (
           <li key={item.url} data-depth={item.depth}>
-            <RabitAnchorLink
-              href={item.url}
-              aria-current={active === item.url ? "location" : undefined}
+            <OutlineItemLink
+              item={item}
+              active={active === item.url}
+              tooltipSide={tooltipSide}
               onNavigate={() => {
                 setActive(item.url)
                 if (details.current?.open) {
@@ -121,9 +244,7 @@ export function DocsOutline({ items }: { items: readonly TOCItemType[] }) {
                   summary.current?.focus({ preventScroll: true })
                 }
               }}
-            >
-              {item.title}
-            </RabitAnchorLink>
+            />
           </li>
         ))}
       </ul>
@@ -144,7 +265,7 @@ export function DocsOutline({ items }: { items: readonly TOCItemType[] }) {
           ref={desktopList}
           data-native-scrollbar="compact"
         >
-          {list()}
+          {list("left")}
         </div>
       </nav>
       <details className="docs-outline-compact" ref={details}>
@@ -157,7 +278,7 @@ export function DocsOutline({ items }: { items: readonly TOCItemType[] }) {
           </span>
         </summary>
         <nav aria-label="Page outline" data-native-scrollbar="compact">
-          {list()}
+          {list("top")}
         </nav>
       </details>
     </>

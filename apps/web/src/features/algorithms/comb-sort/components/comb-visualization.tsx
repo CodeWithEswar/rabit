@@ -4,6 +4,7 @@ import type { UniversalVisualizationState } from "@rabit/algorithm-engine"
 import { Badge, Card, CardContent, Stack } from "@rabit/ui"
 import { ArrayBarRenderer } from "../../components/renderers/array-bar-renderer"
 import { ArrayCellRenderer } from "../../components/renderers/array-cell-renderer"
+import { useResolvedVisualizationOptions } from "../../stores/algorithm-session-store"
 import { CombComparisonBridge, CombGapRuler } from "./comparison-bridge"
 import { CombConvergenceInspector } from "./convergence-inspector"
 import { CombGapIndicator } from "./gap-indicator"
@@ -24,11 +25,19 @@ export function CombSortVisualization({
   onChangeShrinkFactor?: (factor: number) => void
   onSeekStep?: (stepIndex: number) => void
 }) {
+  const viewOptions = useResolvedVisualizationOptions("comb-sort")
   const comb = state.combState
   if (!comb) {
     return (
-      <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--text-secondary)" }}>
-        Run Comb Sort to trace dynamic gap reductions, comparison bridges, and gap-1 convergence.
+      <p
+        style={{
+          margin: 0,
+          fontSize: "0.85rem",
+          color: "var(--text-secondary)",
+        }}
+      >
+        Run Comb Sort to trace dynamic gap reductions, comparison bridges, and
+        gap-1 convergence.
       </p>
     )
   }
@@ -42,10 +51,16 @@ export function CombSortVisualization({
         />
       )}
 
-      <section className="rabit-algo-card rabit-sort-stage" aria-label="Comb Sort visualization">
+      <section
+        className="rabit-algo-card rabit-sort-stage"
+        aria-label="Comb Sort visualization"
+      >
         <div className="rabit-sort-stage-heading">
           <h3>{mode === "gaps-only" ? "Gap passes" : "Gap and comparison"}</h3>
-          <span>{comb.completedPasses} {comb.completedPasses === 1 ? "pass" : "passes"} complete</span>
+          <span>
+            {comb.completedPasses}{" "}
+            {comb.completedPasses === 1 ? "pass" : "passes"} complete
+          </span>
         </div>
         <CombGapIndicator combState={comb} />
         <CombGapSequenceTimeline
@@ -54,11 +69,19 @@ export function CombSortVisualization({
           onSeekStep={onSeekStep}
         />
 
-        {mode === "full" && <ArrayBarRenderer state={state} showComparison={false} />}
+        {mode === "full" && (
+          <ArrayBarRenderer
+            state={state}
+            showComparison={false}
+            showIndices={viewOptions.showIndices}
+          />
+        )}
         {mode !== "gaps-only" && (
           <ArrayCellRenderer
             state={state}
             compact
+            showIndices={viewOptions.showIndices}
+            autoScroll={viewOptions.autoScroll}
             renderBeforeTrack={(geometry) => (
               <CombComparisonBridge {...geometry} combState={comb} />
             )}
@@ -76,7 +99,11 @@ export function CombSortVisualization({
   )
 }
 
-export function CombStatusPanel({ state }: { state: UniversalVisualizationState }) {
+export function CombStatusPanel({
+  state,
+}: {
+  state: UniversalVisualizationState
+}) {
   const comb = state.combState
   if (!comb) return null
 
@@ -92,9 +119,20 @@ export function CombStatusPanel({ state }: { state: UniversalVisualizationState 
             gap: "0.6rem",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
-            <span className="rabit-algo-kicker">Comb gap convergence monitor</span>
-            <Badge tone={comb.phase === "completed" ? "success" : "information"}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "0.5rem",
+              flexWrap: "wrap",
+            }}
+          >
+            <span className="rabit-algo-kicker">
+              Comb gap convergence monitor
+            </span>
+            <Badge
+              tone={comb.phase === "completed" ? "success" : "information"}
+            >
               {comb.phase === "completed"
                 ? `Converged at gap 1 (${comb.completedGapOnePasses} gap-1 passes)`
                 : `gap = ${comb.gap} · k = ${comb.shrinkFactor}`}
@@ -124,7 +162,11 @@ export function CombStatusPanel({ state }: { state: UniversalVisualizationState 
   )
 }
 
-export function CombMemoryRenderer({ state }: { state: UniversalVisualizationState }) {
+export function CombMemoryRenderer({
+  state,
+}: {
+  state: UniversalVisualizationState
+}) {
   const comb = state.combState
   if (!comb) return null
 
@@ -134,7 +176,8 @@ export function CombMemoryRenderer({ state }: { state: UniversalVisualizationSta
         <div className="rabit-var-chip">
           <strong>Gap &amp; shrink factor</strong>
           <span>
-            gap = {comb.gap} (prev {comb.previousGap ?? "—"}) · k = {comb.shrinkFactor}
+            gap = {comb.gap} (prev {comb.previousGap ?? "—"}) · k ={" "}
+            {comb.shrinkFactor}
           </span>
         </div>
         <div className="rabit-var-chip">

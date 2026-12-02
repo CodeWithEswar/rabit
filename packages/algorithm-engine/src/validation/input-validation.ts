@@ -1,5 +1,6 @@
 import { z } from "zod"
 import type { InputPresetId } from "../core/contracts"
+import { generateInterpolationDistribution } from "../algorithms/searching/interpolation-search/distributions"
 import { buildValidHeapArray } from "../structures/heap/heap-state"
 import { DEFAULT_EXECUTION_LIMITS } from "./execution-limits"
 
@@ -240,6 +241,46 @@ export const INPUT_PRESET_DEFINITIONS: readonly {
     description: "16-element sorted collection [2..90] with automatic jump size 4 and target 31.",
   },
   {
+    id: "uniform-arithmetic",
+    label: "Uniform arithmetic progression",
+    description: "Evenly spaced progression a[i] = start + i * step solving in 1 interpolation probe.",
+  },
+  {
+    id: "seeded-uniform",
+    label: "Seeded approximately uniform",
+    description: "Seeded near-linear sorted array illustrating 2–3 adaptive probes.",
+  },
+  {
+    id: "skewed-tail",
+    label: "Strongly skewed (O(n) tail)",
+    description: "Extreme trailing outlier [1..9, 1000] degrading interpolation toward linear steps.",
+  },
+  {
+    id: "quadratic-growth",
+    label: "Quadratic growth",
+    description: "Non-linear spacing a[i] = start + scale * i^2.",
+  },
+  {
+    id: "exponential-growth",
+    label: "Exponential growth",
+    description: "Bounded geometric spacing a[i] = start + scale * (2^i - 1).",
+  },
+  {
+    id: "clustered-values",
+    label: "Clustered values",
+    description: "Seeded value clusters separated by wide empty gaps.",
+  },
+  {
+    id: "large-gaps",
+    label: "Large gaps",
+    description: "Widely separated numeric steps testing over/under-estimation jumps.",
+  },
+  {
+    id: "duplicate-heavy",
+    label: "Duplicate-heavy array",
+    description: "Sorted sequence with repeated target runs verifying first-occurrence narrowing.",
+  },
+  {
     id: "target-at-endpoint",
     label: "Target at block endpoint",
     description: "Sorted sequence where target sits directly at a block endpoint to test strict < condition.",
@@ -283,6 +324,21 @@ export const INPUT_PRESET_DEFINITIONS: readonly {
     id: "target-beginning",
     label: "Target at beginning",
     description: "Target placed at index 0 verifying O(1) best-case first-occurrence scan.",
+  },
+  {
+    id: "target-near-beginning",
+    label: "Target near beginning",
+    description: "Sorted progression with target at index 2 illustrating position-sensitive speedup.",
+  },
+  {
+    id: "target-at-bound",
+    label: "Target at expansion bound",
+    description: "Target positioned at power-of-two index 4 so expansion stops exactly on a matching value.",
+  },
+  {
+    id: "target-between-bounds",
+    label: "Target between expansion bounds",
+    description: "Target inside candidate interval [5, 8] between bounds 4 and 8.",
   },
   {
     id: "target-middle",
@@ -780,6 +836,22 @@ export function generatePresetArray(params: {
       return [3, 8, 12, 19, 24, 31, 37, 42, 56, 68]
     case "classic-jump":
       return [2, 5, 8, 12, 19, 24, 31, 37, 42, 48, 53, 59, 64, 72, 81, 90]
+    case "uniform-arithmetic":
+      return generateInterpolationDistribution("uniform-arithmetic", { size: safeLength })
+    case "seeded-uniform":
+      return generateInterpolationDistribution("seeded-uniform", { size: safeLength, seed: params.seed })
+    case "skewed-tail":
+      return generateInterpolationDistribution("skewed-tail", { size: safeLength })
+    case "quadratic-growth":
+      return generateInterpolationDistribution("quadratic-growth", { size: safeLength })
+    case "exponential-growth":
+      return generateInterpolationDistribution("exponential-growth", { size: safeLength })
+    case "clustered-values":
+      return generateInterpolationDistribution("clustered-values", { size: safeLength, seed: params.seed })
+    case "large-gaps":
+      return generateInterpolationDistribution("large-gaps", { size: safeLength })
+    case "duplicate-heavy":
+      return generateInterpolationDistribution("duplicate-heavy", { size: safeLength })
     case "target-at-endpoint":
       return [2, 5, 8, 12, 19, 24, 31, 37, 42, 48, 53, 59, 64, 72, 81, 90]
     case "duplicates-across-blocks":
@@ -800,6 +872,12 @@ export function generatePresetArray(params: {
       return [18, 7, 42, 23, 9, 31, 16]
     case "target-beginning":
       return [23, 18, 7, 42, 9, 31, 16]
+    case "target-near-beginning":
+      return Array.from({ length: safeLength }, (_, i) => (i + 1) * 10)
+    case "target-at-bound":
+      return Array.from({ length: Math.max(5, safeLength) }, (_, i) => (i + 1) * 10)
+    case "target-between-bounds":
+      return Array.from({ length: Math.max(9, safeLength) }, (_, i) => (i + 1) * 10)
     case "target-middle":
       return [14, 9, 31, 23, 8, 42, 5]
     case "target-end":

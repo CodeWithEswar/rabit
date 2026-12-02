@@ -43,6 +43,10 @@ describe("Phase 20.2.02 — Binary Search Engine", () => {
       "linear-search",
       "binary-search",
       "jump-search",
+      "interpolation-search",
+      "exponential-search",
+      "fibonacci-search",
+      "ternary-search",
     ])
     const def = registry.getProduction("binary-search")
     expect(def?.complexity.strategy).toBe("divide-and-conquer")

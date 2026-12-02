@@ -1003,10 +1003,21 @@
   inset: auto 0 0;
   inline-size: 100%;
   max-block-size: 88dvh;
+  overflow: hidden;
   transform: none;
   border-radius: var(--mobile-sheet-radius, 20px)
     var(--mobile-sheet-radius, 20px) 0 0;
   padding-block-end: env(safe-area-inset-bottom, 0px);
+}
+.ui-dialog[data-position="drawer"] > .ui-bevel-frame-inner {
+  display: flex;
+  flex-direction: column;
+  max-block-size: 88dvh;
+}
+.ui-dialog[data-position="drawer"] .ui-dialog-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .ui-dialog[data-position="left"],
 .ui-dialog[data-position="right"] {
@@ -1368,6 +1379,43 @@
 }
 .ui-menu-label {
   padding: 0.3rem 0.5rem;
+  font-weight: var(--weight-medium);
+}
+.ui-menu-checkbox-item {
+  align-items: start;
+  gap: 0.55rem;
+  padding: 0.4rem 0.55rem;
+}
+.ui-menu-checkbox-box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  margin-block-start: 0.1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs, 4px);
+  background: var(--surface);
+  color: var(--primary-foreground);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard);
+}
+.ui-menu-checkbox-item[data-state="checked"] .ui-menu-checkbox-box {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+.ui-menu-checkbox-indicator {
+  display: grid;
+  place-items: center;
+}
+.ui-menu-checkbox-copy {
+  display: grid;
+  gap: 0.08rem;
+  min-inline-size: 0;
+}
+.ui-menu-checkbox-label {
+  color: var(--foreground);
   font-weight: var(--weight-medium);
 }
 .ui-command-dialog {
@@ -1868,7 +1916,10 @@
   border-radius: var(--radius-card);
   background: var(--surface);
   box-shadow: var(--shadow-raised-sm);
+  overflow-x: auto;
+  overflow-y: hidden;
   overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
 }
 .ui-table {
   inline-size: 100%;
@@ -1889,13 +1940,20 @@
   background: var(--table-header, var(--code-header));
   color: var(--foreground);
   font-weight: var(--weight-semibold);
+}
+.ui-table thead th {
   white-space: nowrap;
+}
+.ui-table tbody th {
+  background: var(--table-row-background, var(--surface));
+  white-space: normal;
+  vertical-align: top;
 }
 .ui-table td {
   color: var(--text-body);
   vertical-align: top;
 }
-.ui-table tbody tr:last-child td {
+.ui-table tbody tr:last-child :is(th, td) {
   border-block-end: 0;
 }
 .ui-table[data-striped] tbody tr:nth-child(even) {
@@ -2002,9 +2060,51 @@
   overflow-wrap: anywhere;
 }
 .ui-fullscreen {
-  inline-size: calc(100vw - 1.5rem);
-  min-block-size: min(65dvh, 32rem);
-  max-block-size: calc(100dvh - 1.5rem);
+  --ui-enter-x: 0px;
+  --ui-enter-y: 0px;
+  --ui-enter-scale: 0.99;
+  inset: 0;
+  inline-size: 100vw;
+  max-inline-size: 100vw;
+  block-size: 100dvh;
+  max-block-size: 100dvh;
+  transform: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.ui-fullscreen > .ui-bevel-frame-inner {
+  display: flex;
+  flex: 1;
+  min-block-size: 0;
+  flex-direction: column;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--background);
+  padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);
+}
+.ui-fullscreen > .ui-bevel-frame-inner > .ui-dialog-header {
+  flex: none;
+  align-items: center;
+  min-block-size: var(--shell-toolbar-height, 3.25rem);
+  padding: 0.6rem clamp(0.85rem, 2.5vw, 1.35rem);
+  background: var(--surface-shell, var(--surface));
+  border-block-end: 1px solid var(--border);
+}
+.ui-fullscreen > .ui-bevel-frame-inner > .ui-dialog-header .ui-dialog-title {
+  font-size: 0.95rem;
+}
+.ui-fullscreen > .ui-bevel-frame-inner > .ui-dialog-body {
+  display: flex;
+  flex: 1;
+  min-block-size: 0;
+  flex-direction: column;
+  overflow: auto;
+  padding: clamp(0.75rem, 2vw, 1.25rem);
 }
 .ui-technical-metadata {
   display: flex;
@@ -2338,7 +2438,9 @@
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
 }
 .ui-calendar-day:hover:not(:disabled) {
   background: var(--surface-hover);
@@ -2448,7 +2550,9 @@
   top: 0;
   bottom: 0;
   background: color-mix(in srgb, var(--foreground) 45%, #34d399);
-  transition: left 550ms ease, width 550ms ease;
+  transition:
+    left 550ms ease,
+    width 550ms ease;
 }
 
 .ui-xp-progress-glint {

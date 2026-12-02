@@ -1,5 +1,6 @@
 "use client"
 
+import { AlgorithmCardHeader } from "@/components/mdx/algorithms/algorithm-card-header"
 import {
   HEAP_SORT_DUPLICATE_INPUT,
   HEAP_SORT_GUIDED_INPUT,
@@ -7,7 +8,6 @@ import {
   HEAP_SORT_STABILITY_INPUT,
 } from "@rabit/algorithm-engine"
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -47,14 +47,12 @@ export function HeapSortExplanation({
     <Stack gap={16}>
       <Card variant="framed">
         <CardHeader>
-          <Stack gap={8}>
-            <Cluster gap={8}>
-              <Badge tone="information">Floyd construction &amp; iterative sift-down</Badge>
-            </Cluster>
-            <Text variant="section" as="h2">
-              Heap construction, candidate selection, and sorted-suffix extraction
-            </Text>
-          </Stack>
+          <AlgorithmCardHeader
+            title="Heap construction, candidate selection, and sorted-suffix extraction"
+            as="h2"
+            helpTitle="Floyd construction & iterative sift-down"
+            helpDescription="Build a valid binary heap bottom-up in O(n) time, then repeatedly extract the extreme root and sift down inside [0, heapSize)."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
@@ -63,45 +61,67 @@ export function HeapSortExplanation({
                 <Button
                   size="sm"
                   variant="primary"
-                  onClick={() => onLoadGuidedInput([...HEAP_SORT_GUIDED_INPUT], "max")}
+                  onClick={() =>
+                    onLoadGuidedInput([...HEAP_SORT_GUIDED_INPUT], "max")
+                  }
                 >
                   Guided [42, 17, 68, 9, 35, 81, 23]
                 </Button>
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => onLoadGuidedInput([...HEAP_SORT_METRIC_FIXTURE_INPUT], "max")}
+                  onClick={() =>
+                    onLoadGuidedInput(
+                      [...HEAP_SORT_METRIC_FIXTURE_INPUT],
+                      "max",
+                    )
+                  }
                 >
                   Build demo [4, 10, 3, 5, 1]
                 </Button>
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => onLoadGuidedInput([...HEAP_SORT_GUIDED_INPUT], "min")}
+                  onClick={() =>
+                    onLoadGuidedInput([...HEAP_SORT_GUIDED_INPUT], "min")
+                  }
                 >
                   Min-heap mode (desc)
                 </Button>
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => onLoadGuidedInput([...HEAP_SORT_STABILITY_INPUT], "max")}
+                  onClick={() =>
+                    onLoadGuidedInput([...HEAP_SORT_STABILITY_INPUT], "max")
+                  }
                 >
                   Instability [2, 2, 1]
                 </Button>
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => onLoadGuidedInput([...HEAP_SORT_DUPLICATE_INPUT], "max")}
+                  onClick={() =>
+                    onLoadGuidedInput([...HEAP_SORT_DUPLICATE_INPUT], "max")
+                  }
                 >
                   All-equal [4, 4, 4, 4]
                 </Button>
               </div>
             )}
 
-            <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)", lineHeight: 1.55 }}>
-              Heap Sort combines the guaranteed Θ(n log n) worst-case time bound of Merge Sort with the
-              in-place Θ(1) storage efficiency of Quick Sort’s array memory, trading stability and cache
-              locality for deterministic worst-case protection.
+            <Text
+              variant="small"
+              as="p"
+              style={{
+                margin: 0,
+                color: "var(--text-secondary)",
+                lineHeight: 1.55,
+              }}
+            >
+              Heap Sort combines the guaranteed Θ(n log n) worst-case time bound
+              of Merge Sort with the in-place Θ(1) storage efficiency of Quick
+              Sort’s array memory, trading stability and cache locality for
+              deterministic worst-case protection.
             </Text>
           </Stack>
         </CardContent>
@@ -116,7 +136,15 @@ export function HeapSortExplanation({
               </Text>
             </CardHeader>
             <CardContent>
-              <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)", lineHeight: 1.5 }}>
+              <Text
+                variant="small"
+                as="p"
+                style={{
+                  margin: 0,
+                  color: "var(--text-secondary)",
+                  lineHeight: 1.5,
+                }}
+              >
                 {sec.body}
               </Text>
             </CardContent>
@@ -126,19 +154,19 @@ export function HeapSortExplanation({
 
       <Card variant="framed">
         <CardHeader>
-          <Stack gap={8}>
-            <Cluster gap={8}>
-              <Badge tone="note">Related documentation &amp; next steps</Badge>
-            </Cluster>
-            <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)" }}>
-              Compare Floyd bottom-up construction with Quick Sort partitioning and Merge Sort buffers.
-            </Text>
-          </Stack>
+          <AlgorithmCardHeader
+            title="Related documentation & next steps"
+            meta="Compare Floyd bottom-up construction with Quick Sort partitioning and Merge Sort buffers."
+            helpTitle="Related sorting labs"
+            helpDescription="Compare Heap Sort's guaranteed Θ(n log n) in-place behavior with Quick Sort and Merge Sort."
+          />
         </CardHeader>
         <CardContent>
           <Cluster gap={8}>
             <Button asChild size="sm" variant="outline">
-              <Link href="/docs/algorithms/sorting/fundamentals">Sorting fundamentals</Link>
+              <Link href="/docs/algorithms/sorting/fundamentals">
+                Sorting fundamentals
+              </Link>
             </Button>
             <Button asChild size="sm" variant="outline">
               <Link href="/algorithms/sorting/quick-sort">Quick Sort lab</Link>

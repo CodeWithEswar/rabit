@@ -53,6 +53,26 @@ import {
   syncJumpSearchSharedEvent,
 } from "../structures/search/jump-search-reducer"
 import {
+  cloneInterpolationSearchState,
+  reduceInterpolationSearchEvent,
+  syncInterpolationSearchSharedEvent,
+} from "../structures/search/interpolation-search-reducer"
+import {
+  cloneExponentialSearchState,
+  reduceExponentialSearchEvent,
+  syncExponentialSearchSharedEvent,
+} from "../structures/search/exponential-search-reducer"
+import {
+  cloneFibonacciSearchState,
+  reduceFibonacciSearchEvent,
+  syncFibonacciSearchSharedEvent,
+} from "../structures/search/fibonacci-search-reducer"
+import {
+  cloneTernarySearchState,
+  reduceTernarySearchEvent,
+  syncTernarySearchSharedEvent,
+} from "../structures/search/ternary-search-reducer"
+import {
   cloneHeapState,
   reduceHeapEvent,
 } from "../structures/heap/heap-reducer"
@@ -120,6 +140,10 @@ export function createInitialArrayState(
     searchState: null,
     binarySearchState: null,
     jumpSearchState: null,
+    interpolationSearchState: null,
+    exponentialSearchState: null,
+    fibonacciSearchState: null,
+    ternarySearchState: null,
     currentAuxiliarySlots: 0,
     peakAuxiliarySlots: 0,
     cumulativeAuxiliarySlots: 0,
@@ -234,6 +258,14 @@ export function cloneVisualizationState(
     searchState: cloneSearchState(state.searchState),
     binarySearchState: cloneBinarySearchState(state.binarySearchState),
     jumpSearchState: cloneJumpSearchState(state.jumpSearchState),
+    interpolationSearchState: cloneInterpolationSearchState(
+      state.interpolationSearchState,
+    ),
+    exponentialSearchState: cloneExponentialSearchState(
+      state.exponentialSearchState,
+    ),
+    fibonacciSearchState: cloneFibonacciSearchState(state.fibonacciSearchState),
+    ternarySearchState: cloneTernarySearchState(state.ternarySearchState),
     currentAuxiliarySlots: state.currentAuxiliarySlots,
     peakAuxiliarySlots: state.peakAuxiliarySlots,
     cumulativeAuxiliarySlots: state.cumulativeAuxiliarySlots,
@@ -830,7 +862,15 @@ export function applyUniversalEvent(
                         if (!reduceCombEvent(next, event)) {
                           if (!reduceBinarySearchEvent(next, event)) {
                             if (!reduceJumpSearchEvent(next, event)) {
-                              reduceSearchEvent(next, event)
+                              if (!reduceInterpolationSearchEvent(next, event)) {
+                                if (!reduceExponentialSearchEvent(next, event)) {
+                                  if (!reduceFibonacciSearchEvent(next, event)) {
+                                    if (!reduceTernarySearchEvent(next, event)) {
+                                      reduceSearchEvent(next, event)
+                                    }
+                                  }
+                                }
+                              }
                             }
                           }
                         }
@@ -851,6 +891,10 @@ export function applyUniversalEvent(
   syncCombSharedEvent(next, event)
   syncBinarySearchSharedEvent(next, event)
   syncJumpSearchSharedEvent(next, event)
+  syncInterpolationSearchSharedEvent(next, event)
+  syncExponentialSearchSharedEvent(next, event)
+  syncFibonacciSearchSharedEvent(next, event)
+  syncTernarySearchSharedEvent(next, event)
   syncSearchSharedEvent(next, event)
 
   if (next.phase !== "completed" && event.type === "execution.completed") {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest"
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ApplicationShell } from "@/components/layout/application-shell"
 import {
@@ -173,5 +173,70 @@ describe("Phase 15.1 Framed Application Shell", () => {
     expect(
       screen.getByRole("button", { name: "Collapse sidebar" }),
     ).toBeInTheDocument()
+  })
+
+  it("closes the mobile navigation drawer when expanding to desktop width", () => {
+    const listeners = new Map<string, Set<(e: MediaQueryListEvent) => void>>()
+    const mediaResults = new Map<string, { matches: boolean }>()
+
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      value: vi.fn().mockImplementation((query: string) => {
+        const entry = mediaResults.get(query) ?? { matches: false }
+        mediaResults.set(query, entry)
+        const queryListeners = listeners.get(query) ?? new Set()
+        listeners.set(query, queryListeners)
+        return {
+          get matches() {
+            return entry.matches
+          },
+          media: query,
+          onchange: null,
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          addEventListener: vi.fn(
+            (type: string, cb: (e: MediaQueryListEvent) => void) => {
+              if (type === "change") queryListeners.add(cb)
+            },
+          ),
+          removeEventListener: vi.fn(
+            (type: string, cb: (e: MediaQueryListEvent) => void) => {
+              if (type === "change") queryListeners.delete(cb)
+            },
+          ),
+          dispatchEvent: vi.fn(),
+        }
+      }),
+    })
+
+    render(
+      <ThemeProvider>
+        <CommandCenterProvider>
+          <ApplicationShell workspaceId={workspaceRegistry.knowledge.id} isDocs>
+            <div>Docs body</div>
+          </ApplicationShell>
+        </CommandCenterProvider>
+      </ThemeProvider>,
+    )
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open documentation navigation" }),
+    )
+    expect(
+      screen.getByRole("dialog", { name: "Documentation navigation" }),
+    ).toBeInTheDocument()
+
+    const desktopQuery = "(min-width: 64rem)"
+    const desktopState = mediaResults.get(desktopQuery)!
+    desktopState.matches = true
+    act(() => {
+      for (const cb of listeners.get(desktopQuery) ?? []) {
+        cb({ matches: true, media: desktopQuery } as MediaQueryListEvent)
+      }
+    })
+
+    expect(
+      screen.queryByRole("dialog", { name: "Documentation navigation" }),
+    ).not.toBeInTheDocument()
   })
 })

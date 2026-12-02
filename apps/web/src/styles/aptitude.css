@@ -1,0 +1,1210 @@
+/* Phase 24.0 + 24.2.01 — Rabit Aptitude Learning Engine */
+
+.rabit-apt-root {
+  container: aptitude / inline-size;
+  inline-size: min(100%, 70rem);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+}
+
+.rabit-apt-article-shell {
+  container: aptitude / inline-size;
+  width: 100%;
+  max-width: 57rem;
+  margin-inline: auto;
+  min-width: 0;
+}
+
+.rabit-apt-lesson-shell {
+  max-width: 70rem;
+  --docs-reading-max: var(--studio-reading-width, 51.25rem);
+  --docs-outline-width: var(--studio-toc-width, 14.75rem);
+  --docs-outline-bar: 2.5rem;
+  --docs-column-gap: clamp(1rem, 3cqi, 2rem);
+  --apt-outline-default-top: 46px;
+}
+
+.rabit-apt-lesson-shell .docs-article {
+  --apt-outline-top: var(
+    --docs-workspace-offset,
+    var(--apt-outline-default-top)
+  );
+  --apt-outline-clearance: var(--docs-outline-bar);
+  inline-size: 100%;
+  max-inline-size: 100%;
+  padding: 0.5rem 0 0;
+}
+
+@media (max-width: 63.999rem) {
+  .rabit-apt-lesson-shell {
+    --apt-outline-default-top: calc(
+      var(--header-height, 56px) + env(safe-area-inset-top, 0px) + 47px +
+        var(--docs-outline-bar)
+    );
+  }
+}
+
+.rabit-apt-lesson-shell :is(.docs-article-header, .docs-reading) {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+@container docs-intro (max-width: 33rem) {
+  .rabit-apt-lesson-shell .rabit-docs-locked-inner {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 0.65rem;
+  }
+
+  .rabit-apt-lesson-shell .rabit-docs-locked-cta {
+    grid-column: 1 / -1;
+    justify-self: end;
+    inline-size: auto;
+  }
+
+  .rabit-apt-lesson-shell .rabit-docs-ws-desktop-only {
+    display: none;
+  }
+
+  .rabit-apt-lesson-shell .docs-action-mobile-menu .ui-button {
+    --ui-height: var(--control-sm);
+  }
+}
+
+.rabit-apt-lesson-shell .docs-outline {
+  min-inline-size: 0;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-inner, var(--border));
+  background: var(--surface);
+  padding-inline: 0.75rem;
+}
+
+.rabit-apt-lesson-shell .docs-outline[data-dock] {
+  position: sticky;
+  inset-block-start: var(--apt-outline-top);
+  z-index: calc(var(--layer-header) - 3);
+}
+
+.rabit-apt-lesson-shell
+  .docs-outline[data-dock]
+  ~ .docs-reading
+  :is(h2[id], h3[id], h4[id]) {
+  scroll-margin-block-start: calc(
+    var(--apt-outline-top) + var(--apt-outline-clearance) + 0.75rem
+  );
+}
+
+.rabit-apt-lesson-shell .docs-outline .docs-outline-compact {
+  display: block;
+}
+
+:is(.rabit-apt-lesson-shell, .rabit-apt-header-outline)
+  .docs-outline-compact:not([open])
+  + .docs-utilities {
+  display: none;
+}
+
+.rabit-apt-header-outline {
+  --docs-outline-bar: 2.5rem;
+  padding-inline: var(--workspace-header-gutter, 12px);
+  border-block: 1px solid var(--shell-border-outer, var(--border));
+  background: var(--shell-panel, var(--surface));
+}
+
+.rabit-apt-header-outline .docs-utilities {
+  padding-block-end: 0.5rem;
+}
+
+@container aptitude (min-width: 56rem) {
+  .rabit-apt-lesson-shell .docs-article[data-outline] {
+    --apt-outline-clearance: 0px;
+    grid-template:
+      "intro outline" "reading outline" / minmax(0, var(--docs-reading-max))
+      minmax(0, clamp(11rem, 23cqi, var(--docs-outline-width)));
+  }
+
+  .rabit-apt-lesson-shell .docs-outline {
+    position: sticky;
+    inset-block-start: var(--apt-outline-top);
+    padding: 0.9rem;
+    max-block-size: calc(100dvh - 9rem);
+    overflow-y: auto;
+  }
+
+  .rabit-apt-lesson-shell .docs-outline .docs-outline-desktop {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .rabit-apt-lesson-shell .docs-outline .docs-outline-compact {
+    display: none;
+  }
+
+  .rabit-apt-lesson-shell .docs-outline-compact:not([open]) + .docs-utilities {
+    display: flex;
+  }
+}
+
+@media (max-width: 63.999rem) {
+  .rabit-apt-lesson-shell .docs-article[data-mobile-outline] {
+    grid-template: "intro" "reading" / minmax(0, 1fr);
+  }
+
+  .rabit-apt-lesson-shell .docs-article[data-mobile-outline] > .docs-outline {
+    display: none;
+  }
+
+  .rabit-apt-lesson-shell
+    .docs-article[data-mobile-outline]
+    .docs-reading
+    :is(h2[id], h3[id], h4[id]) {
+    scroll-margin-block-start: calc(var(--apt-outline-top) + 0.75rem);
+  }
+}
+
+.rabit-apt-page-intro h1 {
+  margin: 0;
+  font-size: clamp(1.55rem, 4cqi, 2.35rem);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+
+.rabit-apt-page-intro p {
+  max-inline-size: 64ch;
+  margin: 0.55rem 0 0;
+  color: var(--text-secondary);
+}
+
+.rabit-apt-meta {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.rabit-apt-section-title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.rabit-apt-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.75rem;
+}
+
+.rabit-apt-category-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.rabit-apt-category-card h3 {
+  margin: 0;
+  font-size: 0.975rem;
+}
+
+.rabit-apt-category-card > .ui-button {
+  margin-block-start: auto;
+}
+
+.rabit-apt-overview-continue {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.rabit-apt-lab-picker {
+  flex: 1 1 11rem;
+  max-inline-size: 16rem;
+}
+
+.rabit-apt-lab-picker .ui-select-trigger {
+  inline-size: 100%;
+}
+
+.rabit-apt-calculator-head {
+  display: grid;
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.rabit-apt-calculator .rabit-apt-calculator-head header p {
+  margin: 0.25rem 0 0;
+}
+
+.rabit-apt-calculator-head .rabit-apt-section-title {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 1rem;
+}
+
+.rabit-apt-calculator-settings,
+.rabit-apt-calculator-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.rabit-apt-calculator-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.rabit-apt-calculator-settings > .apt-practice-field {
+  grid-template-rows: 1fr auto;
+}
+
+.rabit-apt-quantity-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(4.5rem, 32%);
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.rabit-apt-calculator .ui-select-trigger[data-control-size="sm"] {
+  --select-height: var(--control-sm);
+  inline-size: 100%;
+  min-inline-size: 0;
+  font-size: var(--type-navigation);
+}
+
+.rabit-apt-quantity-field .ui-input {
+  block-size: var(--control-sm);
+  min-block-size: 0;
+}
+
+@container (min-width: 37rem) {
+  .rabit-apt-calculator-head {
+    grid-template-columns: minmax(0, 1fr) minmax(12rem, 15rem);
+  }
+}
+
+@container (max-width: 13rem) {
+  .rabit-apt-calculator-settings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.rabit-apt-lesson-shell
+  .docs-prose
+  > :is(.rabit-apt-panel, .rabit-apt-frame)
+  + :is(.rabit-apt-panel, .rabit-apt-frame) {
+  margin-block-start: clamp(0.8rem, 2cqi, 1.25rem);
+}
+
+.rabit-apt-study-card {
+  display: grid;
+  gap: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.rabit-apt-study-card :is(p, dl, dd) {
+  margin: 0;
+}
+
+.rabit-apt-study-heading {
+  display: grid;
+  gap: 0.15rem;
+  min-inline-size: 0;
+}
+
+.rabit-apt-study-heading .rabit-apt-meta {
+  line-height: 1.4;
+}
+
+.rabit-apt-example-data {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.35rem 1rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-recessed);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.rabit-apt-example-data dt {
+  font-weight: var(--weight-semibold);
+  color: var(--foreground);
+}
+
+.rabit-apt-example-data dd {
+  color: var(--text-secondary);
+}
+
+.rabit-apt-card-disclosure {
+  min-inline-size: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-recessed);
+}
+
+.rabit-apt-card-disclosure > .ui-disclosure {
+  min-block-size: var(--control-sm);
+  border-radius: inherit;
+  padding: 0.55rem 0.75rem;
+  line-height: 1.35;
+}
+
+.rabit-apt-card-disclosure > .ui-disclosure:hover {
+  background: var(--surface-hover);
+}
+
+.rabit-apt-card-disclosure > .ui-disclosure svg {
+  flex-shrink: 0;
+}
+
+.rabit-apt-card-disclosure > .ui-disclosure-content {
+  padding: 0.6rem 0.75rem 0.75rem;
+}
+
+.rabit-apt-study-card .rabit-apt-example-steps {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding-inline-start: 1rem;
+}
+
+.rabit-apt-example-steps > li + li {
+  margin: 0;
+}
+
+.rabit-apt-example-answer {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--success) 10%, var(--surface));
+}
+
+.rabit-apt-example-answer svg {
+  flex-shrink: 0;
+  color: var(--success);
+  margin-block-start: 0.13rem;
+}
+
+.rabit-apt-practice-cta {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+@container aptitude (max-width: 28rem) {
+  .rabit-apt-practice-cta {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+}
+
+.rabit-apt-formula-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.rabit-apt-formula-search > * {
+  min-inline-size: 0;
+}
+
+.rabit-apt-formula-variables {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.rabit-apt-formula-table td:first-child {
+  min-inline-size: 8rem;
+}
+
+.rabit-apt-formula-table td:last-child .apt-practice-actions {
+  flex-wrap: nowrap;
+}
+
+@container aptitude (max-width: 41rem) {
+  .rabit-apt-formula-table,
+  .rabit-apt-formula-table tbody {
+    display: block;
+  }
+
+  .rabit-apt-formula-table thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .rabit-apt-formula-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.38rem 0.5rem;
+    padding: 0.7rem;
+  }
+
+  .rabit-apt-formula-table tbody tr + tr {
+    border-block-start: 1px solid var(--table-border, var(--border));
+  }
+
+  .rabit-apt-formula-table tbody td {
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .rabit-apt-formula-table td:last-child {
+    grid-area: 1 / 2;
+  }
+
+  .rabit-apt-formula-table td:nth-child(n + 2):not(:last-child) {
+    grid-column: 1 / -1;
+  }
+}
+
+.rabit-apt-wide-embed {
+  width: 100%;
+  max-width: 100%;
+  container-type: inline-size;
+  min-width: 0;
+}
+
+/* Lab Surface & Simulation Canvas */
+.rabit-apt-frame {
+  background: var(--layout, var(--surface-shell));
+  border: 1px solid var(--border-outer, var(--border));
+  border-radius: var(--radius-xl);
+  padding: 4px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+  container-type: inline-size;
+}
+
+.rabit-apt-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: clamp(0.7rem, 2.2cqi, 1.15rem);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rabit-apt-mobile-only {
+  display: none;
+}
+
+.rabit-apt-desktop-only {
+  display: block;
+}
+
+@container (max-width: 39rem) {
+  .rabit-apt-mobile-only {
+    display: block;
+  }
+
+  .rabit-apt-desktop-only {
+    display: none;
+  }
+}
+
+.rabit-apt-article-shell .docs-prose :is(h2, h3, h4, p, li) {
+  overflow-wrap: break-word;
+}
+
+.rabit-apt-article-shell .docs-prose :is(h2, h3, h4) .katex {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  vertical-align: bottom;
+}
+
+.rabit-apt-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  min-width: 0;
+}
+
+.rabit-apt-panel-head > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rabit-apt-controls-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.rabit-apt-controls-grid > * {
+  min-width: 0;
+}
+
+.rabit-apt-metrics,
+.docs-prose .rabit-apt-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  column-gap: 1rem;
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.rabit-apt-metric {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(60%);
+  align-items: baseline;
+  gap: 0.65rem;
+  min-inline-size: 0;
+  padding-block: 0.45rem;
+  border-block-start: 1px solid var(--border-inner, var(--border));
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.rabit-apt-metrics .rabit-apt-metric > dt {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-weight: var(--weight-medium);
+}
+
+.rabit-apt-metrics .rabit-apt-metric > dd {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 0.9rem;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.rabit-apt-canvas {
+  position: relative;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-inner, var(--border));
+  background: var(--viz-canvas-bg, var(--surface-recessed));
+  padding: 0.85rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.rabit-apt-canvas[data-grid="true"] {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--foreground) 12%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 16px 16px;
+}
+
+.rabit-apt-scroll-x {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.rabit-apt-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+}
+
+.rabit-apt-svg--scrollable {
+  min-width: 520px;
+}
+
+.rabit-apt-marker-label {
+  fill: var(--foreground);
+  stroke: var(--surface);
+  stroke-width: 1.5px;
+  paint-order: stroke;
+}
+
+.rabit-apt-math-box {
+  display: block;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-inner, var(--border));
+  background: var(--surface-recessed);
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* Compact Lesson List */
+.rabit-apt-lesson-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.rabit-apt-lesson-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+}
+
+.rabit-apt-lesson-row:last-child {
+  border-bottom: none;
+}
+
+.rabit-apt-lesson-meta {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-width: 0;
+  flex: 1 1 12rem;
+  overflow-wrap: anywhere;
+}
+
+.rabit-apt-curriculum {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rabit-apt-curriculum > li {
+  min-inline-size: 0;
+}
+
+.rabit-apt-lesson-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.65rem;
+  align-items: center;
+  padding: clamp(0.55rem, 1.8cqi, 0.9rem);
+  border: 1px solid var(--border-inner, var(--border));
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--foreground);
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.rabit-apt-lesson-card:hover {
+  background: var(--surface-hover);
+}
+
+.rabit-apt-lesson-card > svg,
+.rabit-apt-lesson-index {
+  color: var(--text-secondary);
+}
+
+.rabit-apt-lesson-index {
+  align-self: start;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.6;
+}
+
+.rabit-apt-lesson-copy {
+  display: grid;
+  gap: 0.2rem;
+  min-inline-size: 0;
+  line-height: 1.4;
+}
+
+@container aptitude (max-width: 28rem) {
+  .rabit-apt-lesson-objective {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+}
+
+.rabit-apt-lesson-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Sidebar Collapsible Curriculum Group */
+.rabit-apt-sidebar-subhead {
+  padding: 0.45rem 0.6rem 0.25rem;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.rabit-apt-topic-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding: 0.42rem 0.6rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rabit-apt-topic-trigger:hover {
+  background: color-mix(in srgb, var(--surface-recessed) 75%, transparent);
+}
+
+.rabit-apt-topic-chevron {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-secondary);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.rabit-apt-topic-trigger[aria-expanded="false"] .rabit-apt-topic-chevron {
+  transform: rotate(-90deg);
+}
+
+.rabit-apt-topic-children {
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+  padding-inline-start: 0.65rem;
+  border-inline-start: 1px solid var(--border);
+  margin-inline-start: 0.55rem;
+}
+
+/* Practice workspace */
+.rabit-apt-practice-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+  min-inline-size: 0;
+}
+
+.apt-practice-setup,
+.apt-practice-question,
+.apt-practice-review,
+.apt-practice-confirm {
+  display: grid;
+  gap: 1rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.apt-practice-heading h1,
+.apt-practice-heading h2 {
+  margin: 0.2rem 0;
+  font-size: clamp(1.45rem, 4cqi, 2.2rem);
+  line-height: 1.14;
+  letter-spacing: -0.03em;
+}
+
+.apt-practice-heading p,
+.apt-practice-setup p,
+.apt-practice-solution p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.apt-practice-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.7rem;
+}
+
+.apt-practice-field {
+  display: grid;
+  gap: 0.35rem;
+  min-inline-size: 0;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+}
+
+.apt-practice-field :is(.ui-select-trigger, input) {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.apt-practice-setup-footer,
+.apt-practice-footer,
+.apt-practice-actions,
+.apt-practice-tools,
+.apt-practice-session-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.apt-practice-setup-footer,
+.apt-practice-footer {
+  justify-content: flex-end;
+  border-block-start: 1px solid var(--border-inner, var(--border));
+  padding-block-start: 0.8rem;
+}
+
+.apt-practice-footer,
+.apt-practice-session-header {
+  justify-content: space-between;
+}
+
+.apt-practice-options {
+  inline-size: min(18rem, calc(100vw - 1.5rem));
+  max-block-size: var(--radix-popover-content-available-height);
+  overflow-y: auto;
+}
+
+.apt-practice-switch,
+.apt-practice-breakdown > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.apt-practice-switch {
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.apt-practice-switch > button {
+  flex-shrink: 0;
+}
+
+.apt-practice-status {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.apt-practice-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--text-secondary);
+  font: 0.82rem var(--font-mono);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.apt-practice-clock[data-urgent] {
+  color: var(--warning-foreground, var(--foreground));
+}
+
+.apt-practice-prompt {
+  display: grid;
+  gap: 0.85rem;
+  min-inline-size: 0;
+}
+
+.apt-practice-prompt h2 {
+  margin: 0;
+  font-size: clamp(1.05rem, 2.6cqi, 1.3rem);
+  line-height: 1.45;
+}
+
+.apt-practice-prompt [role="radiogroup"] {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.apt-practice-prompt [role="radiogroup"] > label {
+  min-inline-size: 0;
+  padding: 0.55rem 0.7rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-recessed);
+}
+
+.apt-practice-prompt [role="radio"] {
+  flex-shrink: 0;
+}
+
+.apt-practice-hints {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  list-style: none;
+  border-radius: var(--radius-md);
+  background: var(--surface-recessed);
+  font-size: 0.88rem;
+}
+
+.apt-practice-hints li + li {
+  margin-block-start: 0.45rem;
+}
+
+.apt-practice-navigator {
+  display: none;
+}
+
+.apt-practice-navigator h2,
+.apt-practice-review h2 {
+  margin: 0 0 0.65rem;
+  font-size: 1rem;
+}
+
+.apt-practice-review h2 {
+  margin: 0;
+}
+
+.rabit-apt-qnav-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(2.15rem, 1fr));
+  gap: 0.4rem;
+}
+
+.rabit-apt-qnav-pill {
+  position: relative;
+  min-inline-size: 0;
+  padding-inline: 0.3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.apt-practice-pin {
+  position: absolute;
+  inset-block-start: 0.1rem;
+  inset-inline-end: 0.1rem;
+}
+
+.apt-practice-scratchpad {
+  inline-size: 100%;
+  min-block-size: 7rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border-inner, var(--border));
+  border-radius: var(--radius-md);
+  background: var(--surface-recessed);
+  color: var(--foreground);
+  font: inherit;
+  resize: vertical;
+}
+
+.apt-practice-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.apt-practice-metrics > div {
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+  padding: 0.55rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-recessed);
+}
+
+.apt-practice-metrics dt,
+.apt-practice-breakdown dt {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+}
+
+.apt-practice-metrics dd,
+.apt-practice-breakdown dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.apt-practice-breakdown {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.apt-practice-solution {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+  padding-inline-start: 1.2rem;
+}
+
+@container aptitude (min-width: 43rem) {
+  .rabit-apt-practice-shell {
+    grid-template-columns: minmax(0, 1fr) minmax(10rem, 13rem);
+  }
+
+  .apt-practice-navigator {
+    display: block;
+  }
+}
+
+@container aptitude (max-width: 26rem) {
+  .apt-practice-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .apt-practice-fields > .apt-practice-field:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .apt-practice-setup-footer > .ui-button {
+    flex: 1 1 8rem;
+    min-inline-size: 0;
+  }
+}
+
+@media (max-width: 639px) {
+  .rabit-apt-touch-btn {
+    min-block-size: 44px;
+  }
+}
+
+/* Recharts Custom Surfaces & Tooltips */
+.rabit-apt-canvas .recharts-wrapper,
+.rabit-apt-canvas .recharts-wrapper:focus,
+.rabit-apt-canvas .recharts-wrapper:focus-visible,
+.rabit-apt-canvas .recharts-surface,
+.rabit-apt-canvas .recharts-surface:focus,
+.rabit-apt-canvas .recharts-surface:focus-visible,
+.rabit-apt-canvas .recharts-tooltip-wrapper,
+.rabit-apt-canvas .recharts-layer:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.rabit-apt-canvas .recharts-cartesian-axis-tick-value {
+  fill: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.rabit-apt-canvas .recharts-tooltip-wrapper {
+  z-index: 20;
+  pointer-events: none;
+}
+
+.rabit-apt-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.85rem;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.rabit-apt-chart-legend-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+}
+
+.rabit-apt-chart-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-recessed);
+  color: var(--foreground);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.rabit-apt-chart-swatch {
+  inline-size: 0.55rem;
+  block-size: 0.55rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.rabit-apt-chart-tooltip {
+  min-width: 11.5rem;
+  max-width: 17.5rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong, var(--border));
+  background: var(--surface-elevated, var(--surface));
+  color: var(--foreground);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
+  font-size: 0.78rem;
+}
+
+.rabit-apt-chart-tooltip-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.4rem;
+  margin-bottom: 0.45rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.rabit-apt-chart-tooltip-x {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.rabit-apt-chart-tooltip-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+}
+
+.rabit-apt-chart-tooltip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.rabit-apt-chart-tooltip-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-secondary);
+}
+
+.rabit-apt-chart-tooltip-val {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+
+.rabit-apt-chart-tooltip-note {
+  margin-top: 0.45rem;
+  padding-top: 0.4rem;
+  border-top: 1px dashed var(--border);
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.rabit-apt-topic-chevron, .rabit-apt-lesson-card) {
+    transition: none;
+  }
+}

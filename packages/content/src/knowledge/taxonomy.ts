@@ -69,6 +69,16 @@ export const csSubjectTaxonomy: readonly TaxonomySubject[] = [
     order: 1,
   },
   {
+    id: "aptitude",
+    slug: "aptitude",
+    title: "Aptitude",
+    description:
+      "Quantitative aptitude, proportional motion models, and analytical problem solving.",
+    domain: "foundations",
+    icon: "brain",
+    order: 25,
+  },
+  {
     id: "authoring",
     slug: "authoring",
     title: "Content authoring",

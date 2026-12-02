@@ -1,5 +1,6 @@
 "use client"
 
+import { AlgorithmCardHeader } from "@/components/mdx/algorithms/algorithm-card-header"
 import {
   BINARY_SEARCH_MODES,
   BINARY_SEARCH_PRESETS,
@@ -29,13 +30,31 @@ export function BinarySearchExplanation({
     <Stack gap={16}>
       <Card variant="framed">
         <CardHeader>
-          <Badge tone="information">Divide &amp; Conquer · Interval Halving</Badge>
+          <AlgorithmCardHeader
+            title="Divide & Conquer · Interval Halving"
+            helpTitle="Interval halving & overflow safety"
+            helpDescription="Binary Search requires a monotonic sorted array and halves the active search bounds after each midpoint check."
+            helpContent={
+              <div className="rabit-lub-help-body">
+                <span>
+                  Inclusive <code>[low, high]</code> handles point matches
+                  cleanly, while half-open <code>[low, high)</code> unifies
+                  lower/upper insertion bounds.
+                </span>
+              </div>
+            }
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
-            <Text as="p" variant="small" style={{ margin: 0, color: "var(--text-secondary)" }}>
-              Binary Search inspects the midpoint of a sorted search range and eliminates at least
-              half of the remaining elements whenever <code>a[mid] !== target</code>.
+            <Text
+              as="p"
+              variant="small"
+              style={{ margin: 0, color: "var(--text-secondary)" }}
+            >
+              Binary Search inspects the midpoint of a sorted search range and
+              eliminates at least half of the remaining elements whenever{" "}
+              <code>a[mid] !== target</code>.
             </Text>
 
             <div
@@ -50,10 +69,15 @@ export function BinarySearchExplanation({
                   <strong style={{ fontSize: "0.84rem" }}>
                     Overflow-safe midpoint arithmetic
                   </strong>
-                  <Text as="p" variant="small" style={{ margin: 0, color: "var(--text-secondary)" }}>
-                    Always write <code>low + Math.floor((high - low) / 2)</code> instead of{" "}
-                    <code>(low + high) / 2</code>. Subtracting first avoids fixed-width 32-bit
-                    integer overflow when <code>low + high</code> exceeds <code>INT_MAX</code>.
+                  <Text
+                    as="p"
+                    variant="small"
+                    style={{ margin: 0, color: "var(--text-secondary)" }}
+                  >
+                    Always write <code>low + Math.floor((high - low) / 2)</code>{" "}
+                    instead of <code>(low + high) / 2</code>. Subtracting first
+                    avoids fixed-width 32-bit integer overflow when{" "}
+                    <code>low + high</code> exceeds <code>INT_MAX</code>.
                   </Text>
                 </Stack>
               </InsetPanel>
@@ -63,11 +87,16 @@ export function BinarySearchExplanation({
                   <strong style={{ fontSize: "0.84rem" }}>
                     Inclusive [low, high] vs Half-open [low, high)
                   </strong>
-                  <Text as="p" variant="small" style={{ margin: 0, color: "var(--text-secondary)" }}>
+                  <Text
+                    as="p"
+                    variant="small"
+                    style={{ margin: 0, color: "var(--text-secondary)" }}
+                  >
                     Standard, First, and Last modes inspect closed bounds{" "}
-                    <code>[0, n - 1]</code> (looping <code>low &lt;= high</code>). Lower Bound and
-                    Upper Bound use half-open <code>[0, n)</code> so insertion index{" "}
-                    <code>n</code> after the final element is naturally representable.
+                    <code>[0, n - 1]</code> (looping <code>low &lt;= high</code>
+                    ). Lower Bound and Upper Bound use half-open{" "}
+                    <code>[0, n)</code> so insertion index <code>n</code> after
+                    the final element is naturally representable.
                   </Text>
                 </Stack>
               </InsetPanel>
@@ -92,11 +121,21 @@ export function BinarySearchExplanation({
                       }}
                     >
                       <strong style={{ fontSize: "0.84rem" }}>{m.label}</strong>
-                      <Badge tone={m.convention === "half-open" ? "information" : "note"}>
-                        {m.convention === "half-open" ? "[low, high)" : "[low, high]"}
+                      <Badge
+                        tone={
+                          m.convention === "half-open" ? "information" : "note"
+                        }
+                      >
+                        {m.convention === "half-open"
+                          ? "[low, high)"
+                          : "[low, high]"}
                       </Badge>
                     </div>
-                    <Text as="p" variant="small" style={{ margin: 0, color: "var(--text-secondary)" }}>
+                    <Text
+                      as="p"
+                      variant="small"
+                      style={{ margin: 0, color: "var(--text-secondary)" }}
+                    >
                       {m.description}
                     </Text>
                   </Stack>
@@ -110,7 +149,11 @@ export function BinarySearchExplanation({
       {onLoadScenario && (
         <Card variant="framed">
           <CardHeader>
-            <Badge tone="note">Sorted Presets · Edge Cases &amp; Boundaries</Badge>
+            <AlgorithmCardHeader
+              title="Sorted Presets · Edge Cases & Boundaries"
+              helpTitle="Sorted scenario presets"
+              helpDescription="Load pre-configured sorted inputs into the interactive trace player to inspect duplicates, absent keys, and boundary indices."
+            />
           </CardHeader>
           <CardContent>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>

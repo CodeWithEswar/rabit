@@ -1,5 +1,6 @@
 "use client"
 
+import { AlgorithmCardHeader } from "@/components/mdx/algorithms/algorithm-card-header"
 import {
   applyUniversalEvent,
   BUBBLE_SORT_GUIDED_INPUT,
@@ -115,17 +116,19 @@ export function BubbleSortChallenge() {
       {currentChallenge && (
         <Card variant="framed">
           <CardHeader>
-            <Stack gap={8}>
-              <Cluster gap={8} style={{ justifyContent: "space-between", alignItems: "center" }}>
-                <Badge tone="information">Next-step prediction challenge</Badge>
+            <AlgorithmCardHeader
+              title="Next-step prediction challenge"
+              as="h3"
+              meta={`Comparison ${challengeIdx + 1} of ${comparisonSteps.length}`}
+              badge={
                 <Badge tone="note">
-                  Accuracy: {predictionStats.correct} / {predictionStats.attempts}
+                  Accuracy: {predictionStats.correct} /{" "}
+                  {predictionStats.attempts}
                 </Badge>
-              </Cluster>
-              <Text variant="subsection" as="h3">
-                Comparison {challengeIdx + 1} of {comparisonSteps.length}
-              </Text>
-            </Stack>
+              }
+              helpTitle="Next-step pair prediction"
+              helpDescription="Decide whether the highlighted adjacent elements will swap on the next step of optimized Bubble Sort."
+            />
           </CardHeader>
           <CardContent>
             <Stack gap={12}>
@@ -161,7 +164,8 @@ export function BubbleSortChallenge() {
                 </strong>{" "}
                 and{" "}
                 <strong>
-                  a[{currentChallenge.rightIndex}] = {currentChallenge.rightValue}
+                  a[{currentChallenge.rightIndex}] ={" "}
+                  {currentChallenge.rightValue}
                 </strong>
                 ?
               </Text>
@@ -199,8 +203,10 @@ export function BubbleSortChallenge() {
                 <InlineMessage
                   role="status"
                   variant={
-                    (selectedChoice === "swap" && currentChallenge.swapRequired) ||
-                    (selectedChoice === "keep" && !currentChallenge.swapRequired)
+                    (selectedChoice === "swap" &&
+                      currentChallenge.swapRequired) ||
+                    (selectedChoice === "keep" &&
+                      !currentChallenge.swapRequired)
                       ? "success"
                       : "danger"
                   }
@@ -218,13 +224,18 @@ export function BubbleSortChallenge() {
       {/* 2. Pass state prediction challenge */}
       <Card variant="framed">
         <CardHeader>
-          <Badge tone="information">Pass output prediction</Badge>
+          <AlgorithmCardHeader
+            title="Pass output prediction"
+            helpTitle="Trace Pass 1 state"
+            helpDescription="Predict the exact array layout after a full left-to-right pass bubbles the largest unsorted value into place."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
             <Text variant="small" as="p" style={{ margin: 0 }}>
-              Starting from <code>[{BUBBLE_SORT_GUIDED_INPUT.join(", ")}]</code>,
-              enter the exact array values after <strong>Pass 1</strong> finishes:
+              Starting from <code>[{BUBBLE_SORT_GUIDED_INPUT.join(", ")}]</code>
+              , enter the exact array values after <strong>Pass 1</strong>{" "}
+              finishes:
             </Text>
             <Cluster gap={8} style={{ alignItems: "center" }}>
               {passGuess.map((val, idx) => (
@@ -263,17 +274,23 @@ export function BubbleSortChallenge() {
       {/* 3. Concept check quiz */}
       <Card variant="framed">
         <CardHeader>
-          <Stack gap={8}>
-            <Cluster gap={8} style={{ justifyContent: "space-between", alignItems: "center" }}>
-              <Badge tone="information">Concept questions</Badge>
-              <Badge tone={quizCorrect === BUBBLE_SORT_PRACTICE_QUESTIONS.length ? "success" : "note"}>
+          <AlgorithmCardHeader
+            title="Concept questions"
+            meta="Practice exploration (does not award artificial client XP)"
+            badge={
+              <Badge
+                tone={
+                  quizCorrect === BUBBLE_SORT_PRACTICE_QUESTIONS.length
+                    ? "success"
+                    : "note"
+                }
+              >
                 Score: {quizCorrect} / {BUBBLE_SORT_PRACTICE_QUESTIONS.length}
               </Badge>
-            </Cluster>
-            <Text variant="small" as="span" style={{ color: "var(--text-secondary)" }}>
-              Practice exploration (does not award artificial client XP)
-            </Text>
-          </Stack>
+            }
+            helpTitle="Bubble Sort concept check"
+            helpDescription="Test core concepts: stability, early-exit optimization, and adjacent swap invariants."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
@@ -307,7 +324,9 @@ export function BubbleSortChallenge() {
                     </div>
                     {chosen !== undefined && (
                       <InlineMessage
-                        variant={chosen === q.correctIndex ? "success" : "danger"}
+                        variant={
+                          chosen === q.correctIndex ? "success" : "danger"
+                        }
                       >
                         {chosen === q.correctIndex ? "Correct — " : "Review: "}
                         {q.explanation}

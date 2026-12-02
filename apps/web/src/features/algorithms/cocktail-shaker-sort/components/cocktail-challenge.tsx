@@ -1,12 +1,12 @@
 "use client"
 
+import { AlgorithmCardHeader } from "@/components/mdx/algorithms/algorithm-card-header"
 import {
   COCKTAIL_SORT_PRACTICE_QUESTIONS,
   cocktailShakerSortAlgorithm,
   generateExecutionTrace,
 } from "@rabit/algorithm-engine"
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -29,17 +29,23 @@ export function CocktailSortChallenge() {
 
   // Challenge 3: Backward comparison indices when i=4 -> [3, 4]
   const [cmpGuess, setCmpGuess] = useState("")
-  const [cmpStatus, setCmpStatus] = useState<"idle" | "correct" | "incorrect">("idle")
+  const [cmpStatus, setCmpStatus] = useState<"idle" | "correct" | "incorrect">(
+    "idle",
+  )
 
   // Challenge 4: Stability ordering on [3A, 1, 3B, 2] -> 1, 2, 3A, 3B
   const [stabGuess, setStabGuess] = useState("")
-  const [stabStatus, setStabStatus] = useState<"idle" | "correct" | "incorrect">("idle")
+  const [stabStatus, setStabStatus] = useState<
+    "idle" | "correct" | "incorrect"
+  >("idle")
 
   // Challenge 5: Reverse-sorted n = 10 -> 45 comparisons, 45 swaps, 90 writes
   const [revCmp, setRevCmp] = useState("")
   const [revSwaps, setRevSwaps] = useState("")
   const [revWrites, setRevWrites] = useState("")
-  const [revStatus, setRevStatus] = useState<"idle" | "correct" | "incorrect">("idle")
+  const [revStatus, setRevStatus] = useState<"idle" | "correct" | "incorrect">(
+    "idle",
+  )
 
   // Conceptual MCQs
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({})
@@ -51,13 +57,22 @@ export function CocktailSortChallenge() {
     <Stack gap={16}>
       <Card variant="framed">
         <CardHeader>
-          <Badge tone="information">Practice 01 · Direction &amp; Boundary Prediction</Badge>
+          <AlgorithmCardHeader
+            title="Practice 01 · Direction & Boundary Prediction"
+            helpTitle="Sweep direction & boundary contraction"
+            helpDescription="Predict the next sweep direction and which inclusive endpoint contracts after a swap-filled pass."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
-            <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)" }}>
-              1) Forward sweep completes with <code>swapped = true</code> while active range still
-              contains multiple items. Which sweep direction executes next?
+            <Text
+              variant="small"
+              as="p"
+              style={{ margin: 0, color: "var(--text-secondary)" }}
+            >
+              1) Forward sweep completes with <code>swapped = true</code> while
+              active range still contains multiple items. Which sweep direction
+              executes next?
             </Text>
             <Cluster gap={8}>
               {["Forward", "Backward", "Early exit"].map((opt) => (
@@ -73,16 +88,23 @@ export function CocktailSortChallenge() {
               ))}
             </Cluster>
             {dirAnswer && (
-              <InlineMessage variant={dirAnswer === "Backward" ? "success" : "warning"}>
+              <InlineMessage
+                variant={dirAnswer === "Backward" ? "success" : "warning"}
+              >
                 {dirAnswer === "Backward"
                   ? "Correct — a swapped forward pass contracts right and reverses to Backward."
                   : "Think again: after contraction left < right triggers a direction reversal to Backward."}
               </InlineMessage>
             )}
 
-            <Text variant="small" as="p" style={{ margin: "0.4rem 0 0", color: "var(--text-secondary)" }}>
-              2) Active bounds start at <code>left = 1, right = 6</code>. Forward sweep finishes with
-              at least one swap. What are the updated boundaries?
+            <Text
+              variant="small"
+              as="p"
+              style={{ margin: "0.4rem 0 0", color: "var(--text-secondary)" }}
+            >
+              2) Active bounds start at <code>left = 1, right = 6</code>.
+              Forward sweep finishes with at least one swap. What are the
+              updated boundaries?
             </Text>
             <Cluster gap={8} style={{ flexWrap: "wrap" }}>
               {[
@@ -103,7 +125,11 @@ export function CocktailSortChallenge() {
               ))}
             </Cluster>
             {boundsAnswer && (
-              <InlineMessage variant={boundsAnswer === "Left = 1, Right = 5" ? "success" : "warning"}>
+              <InlineMessage
+                variant={
+                  boundsAnswer === "Left = 1, Right = 5" ? "success" : "warning"
+                }
+              >
                 {boundsAnswer === "Left = 1, Right = 5"
                   ? "Exact match — forward sweeps settle the maximum at right (6) and decrement right--."
                   : "After a forward sweep, only the right boundary shrinks inward: right becomes 5 while left stays 1."}
@@ -115,13 +141,22 @@ export function CocktailSortChallenge() {
 
       <Card variant="framed">
         <CardHeader>
-          <Badge tone="information">Practice 02 · Backward Comparison Pair &amp; Stability</Badge>
+          <AlgorithmCardHeader
+            title="Practice 02 · Backward Comparison Pair & Stability"
+            helpTitle="Backward sweep & tie-breaking"
+            helpDescription="Trace which adjacent pair is checked on a backward pass and verify why equal values keep their relative order."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
-            <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)" }}>
-              In a <strong>backward sweep</strong> at index <code>i = 4</code>, which two array
-              indices are compared as <code>a[left] &gt; a[right]</code>?
+            <Text
+              variant="small"
+              as="p"
+              style={{ margin: 0, color: "var(--text-secondary)" }}
+            >
+              In a <strong>backward sweep</strong> at index <code>i = 4</code>,
+              which two array indices are compared as{" "}
+              <code>a[left] &gt; a[right]</code>?
             </Text>
             <Cluster gap={8} style={{ alignItems: "center" }}>
               <Input
@@ -150,16 +185,22 @@ export function CocktailSortChallenge() {
               </Button>
             </Cluster>
             {cmpStatus !== "idle" && (
-              <InlineMessage variant={cmpStatus === "correct" ? "success" : "warning"}>
+              <InlineMessage
+                variant={cmpStatus === "correct" ? "success" : "warning"}
+              >
                 {cmpStatus === "correct"
                   ? "Correct! Backward loop checks a[i - 1] > a[i], comparing indices 3 and 4."
                   : "Enter the adjacent predecessor and current index in ascending order (i - 1, i)."}
               </InlineMessage>
             )}
 
-            <Text variant="small" as="p" style={{ margin: "0.4rem 0 0", color: "var(--text-secondary)" }}>
-              For tagged input <code>[3A, 1, 3B, 2]</code>, enter the finalized identity sequence
-              (e.g. <code>1, 2, 3A, 3B</code>):
+            <Text
+              variant="small"
+              as="p"
+              style={{ margin: "0.4rem 0 0", color: "var(--text-secondary)" }}
+            >
+              For tagged input <code>[3A, 1, 3B, 2]</code>, enter the finalized
+              identity sequence (e.g. <code>1, 2, 3A, 3B</code>):
             </Text>
             <Cluster gap={8} style={{ alignItems: "center" }}>
               <Input
@@ -173,12 +214,19 @@ export function CocktailSortChallenge() {
                 type="button"
                 size="sm"
                 onClick={() => {
-                  const traceOut = generateExecutionTrace(cocktailShakerSortAlgorithm, {
-                    values: [3, 1, 3, 2],
-                  })
+                  const traceOut = generateExecutionTrace(
+                    cocktailShakerSortAlgorithm,
+                    {
+                      values: [3, 1, 3, 2],
+                    },
+                  )
                   const expectedTokens = traceOut.ok
                     ? traceOut.trace.finalState.items.map((item) =>
-                        item.value === 3 ? (item.initialIndex === 0 ? "3A" : "3B") : String(item.value),
+                        item.value === 3
+                          ? item.initialIndex === 0
+                            ? "3A"
+                            : "3B"
+                          : String(item.value),
                       )
                     : ["1", "2", "3A", "3B"]
                   const userTokens = stabGuess
@@ -197,7 +245,9 @@ export function CocktailSortChallenge() {
               </Button>
             </Cluster>
             {stabStatus !== "idle" && (
-              <InlineMessage variant={stabStatus === "correct" ? "success" : "warning"}>
+              <InlineMessage
+                variant={stabStatus === "correct" ? "success" : "warning"}
+              >
                 {stabStatus === "correct"
                   ? "Verified against live execution: strict adjacent comparisons preserve 3A before 3B!"
                   : "Check equal-key relative order: strict `>` never swaps 3A past 3B."}
@@ -209,13 +259,22 @@ export function CocktailSortChallenge() {
 
       <Card variant="framed">
         <CardHeader>
-          <Badge tone="information">Practice 03 · Reverse-Sorted Complexity Check (n = 10)</Badge>
+          <AlgorithmCardHeader
+            title="Practice 03 · Reverse-Sorted Complexity Check (n = 10)"
+            helpTitle="Worst-case inversion arithmetic"
+            helpDescription="Every inverted pair requires a swap; compute exact comparisons, swaps, and 2x array writes."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
-            <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)" }}>
-              For a reverse-sorted array of <strong>10 distinct elements</strong>, enter exact
-              comparisons, swaps, and array writes:
+            <Text
+              variant="small"
+              as="p"
+              style={{ margin: 0, color: "var(--text-secondary)" }}
+            >
+              For a reverse-sorted array of{" "}
+              <strong>10 distinct elements</strong>, enter exact comparisons,
+              swaps, and array writes:
             </Text>
             <Cluster gap={8} style={{ flexWrap: "wrap", alignItems: "center" }}>
               <Input
@@ -254,7 +313,9 @@ export function CocktailSortChallenge() {
               </Button>
             </Cluster>
             {revStatus !== "idle" && (
-              <InlineMessage variant={revStatus === "correct" ? "success" : "warning"}>
+              <InlineMessage
+                variant={revStatus === "correct" ? "success" : "warning"}
+              >
                 {revStatus === "correct"
                   ? "Exact match! 10 * 9 / 2 = 45 comparisons = 45 inversions/swaps, and 2 * 45 = 90 writes."
                   : "Compute n(n - 1) / 2 comparisons & swaps, with 2 writes per adjacent swap."}
@@ -266,12 +327,12 @@ export function CocktailSortChallenge() {
 
       <Card variant="framed">
         <CardHeader>
-          <Cluster gap={8} style={{ justifyContent: "space-between", width: "100%" }}>
-            <Badge tone="information">Practice 04 · Bidirectional Concept Quiz</Badge>
-            <span style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
-              Score: <strong>{quizCorrect}/{COCKTAIL_SORT_PRACTICE_QUESTIONS.length}</strong>
-            </span>
-          </Cluster>
+          <AlgorithmCardHeader
+            title="Practice 04 · Bidirectional Concept Quiz"
+            meta={`Score: ${quizCorrect}/${COCKTAIL_SORT_PRACTICE_QUESTIONS.length}`}
+            helpTitle="Cocktail Shaker Sort quiz"
+            helpDescription="Review bidirectional sweeping, turtle mitigation, early termination, and stability guarantees."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={16}>
@@ -282,10 +343,20 @@ export function CocktailSortChallenge() {
               return (
                 <InsetPanel key={q.id}>
                   <Stack gap={8}>
-                    <Text variant="small" as="p" style={{ margin: 0, fontWeight: 600 }}>
+                    <Text
+                      variant="small"
+                      as="p"
+                      style={{ margin: 0, fontWeight: 600 }}
+                    >
                       {q.prompt}
                     </Text>
-                    <div style={{ display: "flex", flexDirection: "column", gap: "0.35rem" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "0.35rem",
+                      }}
+                    >
                       {q.options.map((opt, idx) => (
                         <Button
                           key={opt}
@@ -307,7 +378,9 @@ export function CocktailSortChallenge() {
                       ))}
                     </div>
                     {answered && (
-                      <InlineMessage variant={isCorrect ? "success" : "warning"}>
+                      <InlineMessage
+                        variant={isCorrect ? "success" : "warning"}
+                      >
                         {isCorrect ? "Correct — " : "Review: "}
                         {q.explanation}
                       </InlineMessage>

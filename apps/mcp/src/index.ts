@@ -6,6 +6,7 @@ import {
   McpStructuredLogger,
   registerAccountCapabilities,
   registerAlgorithmCapabilities,
+  registerAptitudeCapabilities,
   registerDocumentationCapabilities,
   registerLearningCapabilities,
   registerThemeCapabilities,
@@ -48,6 +49,7 @@ export function buildRabitMcpRuntime(
   registerWorkspaceCapabilities(registry, supabaseBridge.workspace, docsService)
   registerLearningCapabilities(registry, supabaseBridge.learning)
   registerAlgorithmCapabilities(registry)
+  registerAptitudeCapabilities(registry, supabaseBridge.learning)
 
   const tokenVerifier = config.oauthIssuer
     ? createSupabaseJwtVerifier({

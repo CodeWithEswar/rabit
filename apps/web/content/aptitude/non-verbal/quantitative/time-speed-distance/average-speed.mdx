@@ -1,0 +1,81 @@
+---
+id: aptitude.tsd.average-speed
+title: "Average Speed & Multi-Segment Journeys"
+description: "Prove why average speed equals total distance over total elapsed time, distinguish harmonic mean from arithmetic mean, and account for rest stops."
+subject: aptitude
+order: 4
+difficulty: Intermediate
+status: published
+prerequisites: ["aptitude.tsd.unit-conversion"]
+tags: ["average-speed", "harmonic-mean", "rest-intervals"]
+references:
+  - title: "Physics — Section 2.2: Speed and Velocity"
+    organization: "OpenStax"
+    url: "https://openstax.org/books/physics/pages/2-2-speed-and-velocity"
+---
+
+## 1. Introduction
+
+Why is driving $60\text{ km}$ at $30\text{ km/h}$ and $60\text{ km}$ at $60\text{ km/h}$ an average of $40\text{ km/h}$ rather than $45\text{ km/h}$? Because the slower leg takes **twice as long** ($2\text{ hours}$ vs. $1\text{ hour}$), weighting time heavily toward the slower speed.
+
+<LearningObjectives lessonId="tsd-average-speed" />
+
+## 2. General Definition & Derivations
+
+By definition, **overall average speed** across any journey with $n$ segments (moving or stationary rests) is:
+
+$$
+v_{\text{avg}} = \frac{\sum_{i=1}^n d_i}{\sum_{i=1}^n t_i}
+$$
+
+### Case A — Two Equal-Distance Segments
+
+Assuming equal positive leg distances $d_1 = d_2 = d > 0$:
+
+<FormulaDerivation formulaId="tsd-equal-distance-avg" />
+
+### Case B — Two Equal-Time Segments
+
+Assuming equal positive leg durations $t_1 = t_2 = t > 0$:
+
+<FormulaDerivation formulaId="tsd-equal-time-avg" />
+
+Notice how **stops and waiting intervals** increase the denominator $\sum t_i$ without increasing distance $\sum d_i$, distinguishing **moving average speed** ($\text{Total Distance} / \text{Moving Time}$) from **overall average speed** ($\text{Total Distance} / \text{Total Elapsed Time}$).
+
+<MotionChartsExplorer initialMode="average-comparison" speedKmph={30} />
+
+## 3. Dynamic Journey Segment Explorer
+
+Add travel legs and stationary rest segments below, switch units independently, and inspect how stopped time affects overall elapsed average speed.
+
+<JourneySegmentExplorer />
+
+## 4. Worked Examples
+
+<WorkedExample exampleId="ex-tsd-avg-1" />
+
+<WorkedExample exampleId="ex-tsd-avg-2" />
+
+<WorkedExample exampleId="ex-tsd-avg-3" />
+
+## 5. Shortcut Techniques & Common Mistakes
+
+<ShortcutTechnique techniqueId="tsd-sc-harmonic" />
+
+<ShortcutTechnique techniqueId="tsd-sc-equal-time" />
+
+<CommonMistake mistakeId="tsd-cm-arithmetic-avg" />
+
+<CommonMistake mistakeId="tsd-cm-rest-omitted" />
+
+## 6. Knowledge Check & Practice
+
+<KnowledgeCheck questionId="q-tsd-avg-01" />
+
+<KnowledgeCheck questionId="q-tsd-avg-11" />
+
+<PracticeLink topicId="time-speed-distance" lessonId="tsd-average-speed" />
+
+### Summary
+
+Always fall back to $\frac{\sum d_i}{\sum t_i}$ whenever legs differ in distance, duration, or rest stops. Reserve $\frac{2ab}{a+b}$ strictly for two equal-distance legs with no pauses. Next: [Relative Speed](/aptitude/non-verbal/quantitative/time-speed-distance/relative-speed).

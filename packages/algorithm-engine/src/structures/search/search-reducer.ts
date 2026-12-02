@@ -65,7 +65,16 @@ export function reduceSearchEvent(
   next: UniversalVisualizationState,
   event: ExecutionEvent,
 ): boolean {
-  if (next.binarySearchState || next.jumpSearchState) return false
+  if (
+    next.binarySearchState ||
+    next.jumpSearchState ||
+    next.interpolationSearchState ||
+    next.exponentialSearchState ||
+    next.fibonacciSearchState ||
+    next.ternarySearchState
+  ) {
+    return false
+  }
   switch (event.type) {
     case "search.started": {
       const linearMode = event.payload.mode as LinearSearchMode
@@ -278,11 +287,7 @@ export function reduceSearchEvent(
           : { mode: res.mode, found: res.found, index: res.index }
       search.status = res.found ? "found" : "not-found"
       next.activeIndices =
-        res.mode === "all"
-          ? [...res.indices]
-          : res.found
-            ? [res.index]
-            : []
+        res.mode === "all" ? [...res.indices] : res.found ? [res.index] : []
       next.variables.result = {
         name: "result",
         value: res.mode === "all" ? [...res.indices] : res.index,
@@ -306,7 +311,9 @@ export function syncSearchSharedEvent(
   if (event.type === "execution.completed") {
     next.searchState.currentIndex = null
     next.searchState.currentValue = null
-    next.searchState.status = next.searchState.result?.found ? "found" : "not-found"
+    next.searchState.status = next.searchState.result?.found
+      ? "found"
+      : "not-found"
     if (next.searchState.result?.found) {
       next.completedIndices =
         next.searchState.result.mode === "all"

@@ -69,6 +69,27 @@ export const skillDefinitions: readonly SkillDefinition[] = [
     category: "Engineering",
     articleKeys: ["docs.authoring.syntax.code-and-diagrams"],
   },
+  {
+    key: "quantitative-aptitude",
+    name: "Quantitative Aptitude",
+    description:
+      "Time, speed, distance, unit conversions, relative motion, trains, boats, races, and circular tracks.",
+    category: "Aptitude",
+    articleKeys: [
+      "aptitude.tsd.introduction",
+      "aptitude.tsd.fundamentals",
+      "aptitude.tsd.unit-conversion",
+      "aptitude.tsd.average-speed",
+      "aptitude.tsd.relative-speed",
+      "aptitude.tsd.speed-time-ratios",
+      "aptitude.tsd.meeting-overtaking",
+      "aptitude.tsd.trains",
+      "aptitude.tsd.boats-streams",
+      "aptitude.tsd.races",
+      "aptitude.tsd.circular-tracks",
+      "aptitude.tsd.mixed-journeys",
+    ],
+  },
 ] as const
 
 export interface SkillEvidenceSummary {

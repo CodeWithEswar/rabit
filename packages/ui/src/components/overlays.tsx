@@ -156,7 +156,9 @@ export interface DialogProps extends Omit<
   responsiveSheet?: boolean
   dismissible?: boolean
   hideHeader?: boolean
-  onOpenAutoFocus?: ComponentProps<typeof RadixDialog.Content>["onOpenAutoFocus"]
+  onOpenAutoFocus?: ComponentProps<
+    typeof RadixDialog.Content
+  >["onOpenAutoFocus"]
   onCloseAutoFocus?: ComponentProps<
     typeof RadixDialog.Content
   >["onCloseAutoFocus"]
@@ -273,8 +275,8 @@ export function Drawer(props: DialogProps) {
 export function Sheet({
   side = "right",
   ...props
-}: DialogProps & { side?: "left" | "right" }) {
-  return <Modal {...props} position={side} />
+}: DialogProps & { side?: "left" | "right" | "bottom" }) {
+  return <Modal {...props} position={side === "bottom" ? "drawer" : side} />
 }
 export const DialogClose = RadixDialog.Close
 
@@ -423,6 +425,109 @@ function MenuLabel({ action }: { action: MenuAction }) {
   )
 }
 
+export const DropdownMenuTrigger = Dropdown.Trigger
+
+export function DropdownMenuContent({
+  className,
+  sideOffset = 6,
+  collisionPadding = 12,
+  align = "end",
+  ...props
+}: ComponentProps<typeof Dropdown.Content>) {
+  return (
+    <Dropdown.Portal>
+      <Dropdown.Content
+        {...props}
+        align={align}
+        sideOffset={sideOffset}
+        collisionPadding={collisionPadding}
+        className={cn("ui-floating ui-menu", className)}
+      />
+    </Dropdown.Portal>
+  )
+}
+
+export function DropdownMenuLabel({
+  className,
+  ...props
+}: ComponentProps<typeof Dropdown.Label>) {
+  return (
+    <Dropdown.Label {...props} className={cn("ui-menu-label", className)} />
+  )
+}
+
+export function DropdownMenuSeparator({
+  className,
+  ...props
+}: ComponentProps<typeof Dropdown.Separator>) {
+  return (
+    <Dropdown.Separator
+      {...props}
+      className={cn("ui-menu-separator", className)}
+    />
+  )
+}
+
+export function DropdownMenuItem({
+  className,
+  destructive,
+  ...props
+}: ComponentProps<typeof Dropdown.Item> & { destructive?: boolean }) {
+  return (
+    <Dropdown.Item
+      {...props}
+      data-danger={destructive || undefined}
+      className={cn("ui-menu-item", className)}
+    />
+  )
+}
+
+export function DropdownMenuCheckboxItem({
+  className,
+  children,
+  description,
+  ...props
+}: ComponentProps<typeof Dropdown.CheckboxItem> & { description?: ReactNode }) {
+  return (
+    <Dropdown.CheckboxItem
+      {...props}
+      className={cn("ui-menu-item ui-menu-checkbox-item", className)}
+    >
+      <span className="ui-menu-checkbox-box" aria-hidden="true">
+        <Dropdown.ItemIndicator className="ui-menu-checkbox-indicator">
+          <Icon name="check" size={12} />
+        </Dropdown.ItemIndicator>
+      </span>
+      <span className="ui-menu-checkbox-copy">
+        <span className="ui-menu-checkbox-label">{children}</span>
+        {description && <small>{description}</small>}
+      </span>
+    </Dropdown.CheckboxItem>
+  )
+}
+
+export type DropdownMenuProps = ComponentProps<typeof Dropdown.Root> &
+  (
+    | {
+        trigger: ReactElement
+        header?: ReactNode
+        actions: readonly MenuAction[]
+        align?: "start" | "end" | "center"
+        menuClassName?: string
+        tooltip?: TooltipConfig
+        children?: never
+      }
+    | {
+        children: ReactNode
+        trigger?: never
+        header?: never
+        actions?: never
+        align?: never
+        menuClassName?: never
+        tooltip?: never
+      }
+  )
+
 export function DropdownMenu({
   trigger,
   header,
@@ -432,20 +537,21 @@ export function DropdownMenu({
   tooltip,
   open,
   onOpenChange,
+  children,
   ...props
-}: ComponentProps<typeof Dropdown.Root> & {
-  trigger: ReactElement
-  header?: ReactNode
-  actions: readonly MenuAction[]
-  align?: "start" | "end" | "center"
-  menuClassName?: string
-  tooltip?: TooltipConfig
-}) {
+}: DropdownMenuProps) {
   const { suppressTooltip, handleOpenChange } = useOverlayTooltipState(
     open,
     props.defaultOpen,
     onOpenChange,
   )
+  if (!actions) {
+    return (
+      <Dropdown.Root {...props} open={open} onOpenChange={handleOpenChange}>
+        {children}
+      </Dropdown.Root>
+    )
+  }
   return (
     <Dropdown.Root {...props} open={open} onOpenChange={handleOpenChange}>
       {renderOverlayTrigger(

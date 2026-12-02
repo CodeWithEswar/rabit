@@ -2,6 +2,9 @@ export {
   registerAlgorithmCapabilities,
 } from "./capabilities/algorithms"
 export {
+  registerAptitudeCapabilities,
+} from "./capabilities/aptitude"
+export {
   registerAccountCapabilities,
   type AccountDataAdapter,
   type AccountProfileSummary,

@@ -29,6 +29,23 @@ import {
   JUMP_SEARCH_CLASSIC_TARGET,
   JUMP_SEARCH_INPUT_LIMITS,
   JUMP_SEARCH_SCENARIO_PRESETS,
+  INTERPOLATION_SEARCH_CLASSIC_TARGET,
+  INTERPOLATION_SEARCH_INPUT_LIMITS,
+  INTERPOLATION_SEARCH_SCENARIO_PRESETS,
+  normalizeInterpolationSearchMode,
+  EXPONENTIAL_SEARCH_CLASSIC_TARGET,
+  EXPONENTIAL_SEARCH_INPUT_LIMITS,
+  EXPONENTIAL_SEARCH_SCENARIO_PRESETS,
+  normalizeExponentialSearchMode,
+  FIBONACCI_SEARCH_CLASSIC_TARGET,
+  FIBONACCI_SEARCH_INPUT_LIMITS,
+  FIBONACCI_SEARCH_SCENARIO_PRESETS,
+  normalizeFibonacciSearchMode,
+  TERNARY_SEARCH_CLASSIC_TARGET,
+  TERNARY_SEARCH_INPUT_LIMITS,
+  TERNARY_SEARCH_SCENARIO_PRESETS,
+  normalizeTernarySearchMode,
+  suggestTernarySearchTargetForPreset,
   LINEAR_SEARCH_CLASSIC_TARGET,
   LINEAR_SEARCH_INPUT_LIMITS,
   MERGE_SORT_GUIDED_INPUT,
@@ -65,7 +82,14 @@ import {
   type UniversalVisualizationState,
   type ViewportState,
 } from "@rabit/algorithm-engine"
-import { Button, Drawer, SelectField, Slider, Tabs, TabsList, TabsTrigger } from "@rabit/ui"
+import {
+  Button,
+  Drawer,
+  SelectField,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+} from "@rabit/ui"
 import { Icon } from "@rabit/ui/icons"
 import Link from "next/link"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -89,7 +113,10 @@ import { RadixStatusPanel } from "../radix-sort/components/radix-inspectors"
 import { RadixSortChallenge } from "../radix-sort/components/radix-sort-challenge"
 import { RadixSortExplanation } from "../radix-sort/components/radix-sort-explanation"
 import { HeapComplexityExplorer } from "../heap-sort/components/heap-complexity-explorer"
-import { HeapPropertyInspector, HeapStatusPanel } from "../heap-sort/components/heap-inspectors"
+import {
+  HeapPropertyInspector,
+  HeapStatusPanel,
+} from "../heap-sort/components/heap-inspectors"
 import { HeapSortChallenge } from "../heap-sort/components/heap-sort-challenge"
 import { HeapSortExplanation } from "../heap-sort/components/heap-sort-explanation"
 import { InsertionSortComplexityExplorer } from "../insertion-sort/components/complexity-explorer"
@@ -147,11 +174,30 @@ import { JumpSearchChallenge } from "../jump-search/components/jump-search-chall
 import { JumpSearchComplexityExplorer } from "../jump-search/components/jump-search-complexity-explorer"
 import { JumpSearchExplanation } from "../jump-search/components/jump-search-explanation"
 import { JumpSearchStatusPanel } from "../jump-search/components/jump-search-visualization"
+import { InterpolationSearchChallenge } from "../interpolation-search/components/interpolation-search-challenge"
+import { InterpolationSearchComplexityExplorer } from "../interpolation-search/components/interpolation-search-complexity-explorer"
+import { InterpolationSearchExplanation } from "../interpolation-search/components/interpolation-search-explanation"
+import { InterpolationSearchStatusPanel } from "../interpolation-search/components/interpolation-search-visualization"
+import { InterpolationFormulaExplorer } from "../interpolation-search/components/interpolation-formula-explorer"
+import { ExponentialSearchChallenge } from "../exponential-search/components/exponential-search-challenge"
+import { ExponentialSearchComplexityExplorer } from "../exponential-search/components/exponential-search-complexity-explorer"
+import { ExponentialSearchExplanation } from "../exponential-search/components/exponential-search-explanation"
+import { ExponentialSearchStatusPanel } from "../exponential-search/components/exponential-search-visualization"
+import { FibonacciSearchChallenge } from "../fibonacci-search/components/fibonacci-search-challenge"
+import { FibonacciSearchComplexityExplorer } from "../fibonacci-search/components/fibonacci-search-complexity-explorer"
+import { FibonacciSearchExplanation } from "../fibonacci-search/components/fibonacci-search-explanation"
+import { FibonacciSearchStatusPanel } from "../fibonacci-search/components/fibonacci-search-visualization"
+import { TernarySearchChallenge } from "../ternary-search/components/ternary-search-challenge"
+import { TernarySearchComplexityExplorer } from "../ternary-search/components/ternary-search-complexity-explorer"
+import { TernarySearchExplanation } from "../ternary-search/components/ternary-search-explanation"
+import { TernarySearchStatusPanel } from "../ternary-search/components/ternary-search-visualization"
 import {
   useAlgorithmSessionStore,
+  useVisualizationOption,
   type MobileWorkspaceTab,
   type WorkspaceViewMode,
 } from "../stores/algorithm-session-store"
+import { AlgorithmPlaybackToolbar } from "./algorithm-playback-toolbar"
 import { AlgorithmShell } from "./algorithm-shell"
 import { ExecutionInspector } from "./execution-inspector"
 import { InputConfigPanel } from "./input-config-panel"
@@ -162,11 +208,7 @@ import { SourceCodePanel } from "./source-code-panel"
 import { VisualizationCanvas } from "./visualization-canvas"
 
 type BuilderSectionTab =
-  | "visualization"
-  | "explanation"
-  | "source"
-  | "complexity"
-  | "practice"
+  "visualization" | "explanation" | "source" | "complexity" | "practice"
 
 export function AlgorithmBuilderWorkspace({
   algorithmId,
@@ -183,8 +225,7 @@ export function AlgorithmBuilderWorkspace({
 }) {
   const reducedMotion = useRabitReducedMotion()
   const registry = useMemo(
-    () =>
-      createDefaultAlgorithmRegistry({ includeDevFixtures: allowFixtures }),
+    () => createDefaultAlgorithmRegistry({ includeDevFixtures: allowFixtures }),
     [allowFixtures],
   )
   const definition = useMemo(
@@ -197,14 +238,17 @@ export function AlgorithmBuilderWorkspace({
     preferredRendererByAlgorithm,
     selectedLanguage,
     viewMode,
-    pauseAtCheckpoints,
     hydrateFromStorage,
     setSpeed,
     setPreferredRenderer,
     setSelectedLanguage,
     setViewMode,
-    setPauseAtCheckpoints,
   } = useAlgorithmSessionStore()
+
+  const pauseAtCheckpoints = useVisualizationOption(
+    definition?.id ?? algorithmId,
+    "pauseAtCheckpoints",
+  )
 
   useEffect(() => {
     hydrateFromStorage()
@@ -241,14 +285,30 @@ export function AlgorithmBuilderWorkspace({
       ? BINARY_SEARCH_CLASSIC_TARGET
       : definition?.id === "jump-search"
         ? JUMP_SEARCH_CLASSIC_TARGET
-        : LINEAR_SEARCH_CLASSIC_TARGET,
+        : definition?.id === "interpolation-search"
+          ? INTERPOLATION_SEARCH_CLASSIC_TARGET
+          : definition?.id === "exponential-search"
+            ? EXPONENTIAL_SEARCH_CLASSIC_TARGET
+            : definition?.id === "fibonacci-search"
+              ? FIBONACCI_SEARCH_CLASSIC_TARGET
+              : definition?.id === "ternary-search"
+                ? TERNARY_SEARCH_CLASSIC_TARGET
+                : LINEAR_SEARCH_CLASSIC_TARGET,
   )
   const draftTargetRef = useRef<number>(
     definition?.id === "binary-search"
       ? BINARY_SEARCH_CLASSIC_TARGET
       : definition?.id === "jump-search"
         ? JUMP_SEARCH_CLASSIC_TARGET
-        : LINEAR_SEARCH_CLASSIC_TARGET,
+        : definition?.id === "interpolation-search"
+          ? INTERPOLATION_SEARCH_CLASSIC_TARGET
+          : definition?.id === "exponential-search"
+            ? EXPONENTIAL_SEARCH_CLASSIC_TARGET
+            : definition?.id === "fibonacci-search"
+              ? FIBONACCI_SEARCH_CLASSIC_TARGET
+              : definition?.id === "ternary-search"
+                ? TERNARY_SEARCH_CLASSIC_TARGET
+                : LINEAR_SEARCH_CLASSIC_TARGET,
   )
   const [jumpCustomSize, setJumpCustomSize] = useState<number>(4)
   const jumpCustomSizeRef = useRef<number>(4)
@@ -280,9 +340,7 @@ export function AlgorithmBuilderWorkspace({
       }),
   )
 
-  const [workerClient] = useState(
-    () => new ExecutionWorkerClient({ registry }),
-  )
+  const [workerClient] = useState(() => new ExecutionWorkerClient({ registry }))
 
   const [snapshot, setSnapshot] = useState<
     PlaybackSnapshot<ArrayFixtureInput, UniversalVisualizationState>
@@ -342,7 +400,10 @@ export function AlgorithmBuilderWorkspace({
       let shellGapsPayload: number[] | undefined
       if (definition.id === "shell-sort" && effectiveVariant === "custom") {
         const candidateGaps = customGapsOverride ?? shellCustomGapsRef.current
-        if (candidateGaps && validateGapSequence(candidateGaps, valuesToRun.length).ok) {
+        if (
+          candidateGaps &&
+          validateGapSequence(candidateGaps, valuesToRun.length).ok
+        ) {
           shellGapsPayload = candidateGaps
           shellCustomGapsRef.current = candidateGaps
         } else {
@@ -369,7 +430,9 @@ export function AlgorithmBuilderWorkspace({
       let linearSearchTargetPayload: number | undefined
       if (definition.id === "linear-search") {
         linearSearchTargetPayload =
-          targetOverride ?? draftTargetRef.current ?? LINEAR_SEARCH_CLASSIC_TARGET
+          targetOverride ??
+          draftTargetRef.current ??
+          LINEAR_SEARCH_CLASSIC_TARGET
         draftTargetRef.current = linearSearchTargetPayload
       }
 
@@ -378,7 +441,9 @@ export function AlgorithmBuilderWorkspace({
         implementationOverride ?? binaryImplementationRef.current
       if (definition.id === "binary-search") {
         binarySearchTargetPayload =
-          targetOverride ?? draftTargetRef.current ?? BINARY_SEARCH_CLASSIC_TARGET
+          targetOverride ??
+          draftTargetRef.current ??
+          BINARY_SEARCH_CLASSIC_TARGET
         draftTargetRef.current = binarySearchTargetPayload
         binaryImplementationRef.current = binaryImplPayload
         const bsMode = normalizeBinarySearchMode(effectiveVariant)
@@ -411,39 +476,102 @@ export function AlgorithmBuilderWorkspace({
         }
       }
 
+      let interpolationTargetPayload: number | undefined
+      if (definition.id === "interpolation-search") {
+        interpolationTargetPayload =
+          targetOverride ??
+          draftTargetRef.current ??
+          INTERPOLATION_SEARCH_CLASSIC_TARGET
+        draftTargetRef.current = interpolationTargetPayload
+      }
+
+      let exponentialTargetPayload: number | undefined
+      if (definition.id === "exponential-search") {
+        exponentialTargetPayload =
+          targetOverride ??
+          draftTargetRef.current ??
+          EXPONENTIAL_SEARCH_CLASSIC_TARGET
+        draftTargetRef.current = exponentialTargetPayload
+      }
+
+      let fibonacciTargetPayload: number | undefined
+      if (definition.id === "fibonacci-search") {
+        fibonacciTargetPayload =
+          targetOverride ??
+          draftTargetRef.current ??
+          FIBONACCI_SEARCH_CLASSIC_TARGET
+        draftTargetRef.current = fibonacciTargetPayload
+      }
+
+      let ternaryTargetPayload: number | undefined
+      if (definition.id === "ternary-search") {
+        ternaryTargetPayload =
+          targetOverride ??
+          draftTargetRef.current ??
+          TERNARY_SEARCH_CLASSIC_TARGET
+        draftTargetRef.current = ternaryTargetPayload
+      }
+
       const result = await workerClient.execute({
         algorithmId: definition.id,
         allowFixtures,
         variant: effectiveVariant,
         input:
-          definition.id === "jump-search"
+          definition.id === "ternary-search"
             ? {
                 values: valuesToRun,
-                target: jumpSearchTargetPayload,
-                strategy: jumpStrategyPayload,
-                ...(jumpStrategyPayload === "custom" &&
-                jumpStepPayload !== undefined
-                  ? { customJumpSize: jumpStepPayload }
-                  : {}),
+                target: ternaryTargetPayload,
+                mode: normalizeTernarySearchMode(effectiveVariant),
               }
-            : definition.id === "binary-search"
+            : definition.id === "fibonacci-search"
               ? {
                   values: valuesToRun,
-                  target: binarySearchTargetPayload,
-                  mode: normalizeBinarySearchMode(effectiveVariant),
-                  implementation: binaryImplPayload,
+                  target: fibonacciTargetPayload,
+                  mode: normalizeFibonacciSearchMode(effectiveVariant),
                 }
-              : definition.id === "linear-search"
+              : definition.id === "exponential-search"
                 ? {
                     values: valuesToRun,
-                    target: linearSearchTargetPayload,
-                    mode: normalizeLinearSearchMode(effectiveVariant),
+                    target: exponentialTargetPayload,
+                    mode: normalizeExponentialSearchMode(effectiveVariant),
                   }
-                : shellGapsPayload !== undefined
-                  ? { values: valuesToRun, gaps: shellGapsPayload }
-                  : combShrinkPayload !== undefined
-                    ? { values: valuesToRun, shrinkFactor: combShrinkPayload }
-                    : { values: valuesToRun },
+                : definition.id === "interpolation-search"
+                  ? {
+                      values: valuesToRun,
+                      target: interpolationTargetPayload,
+                      mode: normalizeInterpolationSearchMode(effectiveVariant),
+                    }
+                  : definition.id === "jump-search"
+                    ? {
+                        values: valuesToRun,
+                        target: jumpSearchTargetPayload,
+                        strategy: jumpStrategyPayload,
+                        ...(jumpStrategyPayload === "custom" &&
+                        jumpStepPayload !== undefined
+                          ? { customJumpSize: jumpStepPayload }
+                          : {}),
+                      }
+                    : definition.id === "binary-search"
+                      ? {
+                          values: valuesToRun,
+                          target: binarySearchTargetPayload,
+                          mode: normalizeBinarySearchMode(effectiveVariant),
+                          implementation: binaryImplPayload,
+                        }
+                      : definition.id === "linear-search"
+                        ? {
+                            values: valuesToRun,
+                            target: linearSearchTargetPayload,
+                            mode: normalizeLinearSearchMode(effectiveVariant),
+                          }
+                        : shellGapsPayload !== undefined
+                          ? { values: valuesToRun, gaps: shellGapsPayload }
+                          : combShrinkPayload !== undefined
+                            ? {
+                                values: valuesToRun,
+                                shrinkFactor: combShrinkPayload,
+                              }
+                            : { values: valuesToRun },
         seed: runSeed,
         onProgress: (count) => setGeneratingCount(count),
       })
@@ -483,7 +611,15 @@ export function AlgorithmBuilderWorkspace({
         ? BINARY_SEARCH_CLASSIC_TARGET
         : definition.id === "jump-search"
           ? JUMP_SEARCH_CLASSIC_TARGET
-          : LINEAR_SEARCH_CLASSIC_TARGET
+          : definition.id === "interpolation-search"
+            ? INTERPOLATION_SEARCH_CLASSIC_TARGET
+            : definition.id === "exponential-search"
+              ? EXPONENTIAL_SEARCH_CLASSIC_TARGET
+              : definition.id === "fibonacci-search"
+                ? FIBONACCI_SEARCH_CLASSIC_TARGET
+                : definition.id === "ternary-search"
+                  ? TERNARY_SEARCH_CLASSIC_TARGET
+                  : LINEAR_SEARCH_CLASSIC_TARGET
     const initImpl: BinarySearchImplementation =
       definition.id === "binary-search"
         ? normalizeBinarySearchImplementation(initialVariant)
@@ -506,7 +642,16 @@ export function AlgorithmBuilderWorkspace({
       setBinaryImplementation(initImpl)
       setJumpCustomSize(initJumpStep)
       setExternalDraftVersion((v) => v + 1)
-      void runTrace(nextDefault, initialSeed, initVariant, undefined, undefined, initTarget, initImpl, initJumpStep)
+      void runTrace(
+        nextDefault,
+        initialSeed,
+        initVariant,
+        undefined,
+        undefined,
+        initTarget,
+        initImpl,
+        initJumpStep,
+      )
     }, 0)
     return () => window.clearTimeout(timer)
   }, [defaultValues, definition, initialSeed, initialVariant, runTrace])
@@ -575,7 +720,10 @@ export function AlgorithmBuilderWorkspace({
         } else if (presetId === "target-end") {
           nextTarget = generated[Math.max(0, generated.length - 1)] ?? 9
         } else if (presetId === "target-at-endpoint") {
-          const step = Math.max(1, Math.floor(Math.sqrt(Math.max(1, generated.length))))
+          const step = Math.max(
+            1,
+            Math.floor(Math.sqrt(Math.max(1, generated.length))),
+          )
           nextTarget = generated[Math.min(generated.length - 1, step - 1)] ?? 12
         } else if (presetId === "target-below-min") {
           nextTarget = (generated[0] ?? 1) - 1
@@ -585,6 +733,106 @@ export function AlgorithmBuilderWorkspace({
           nextTarget =
             generated[Math.floor((generated.length * 2) / 3)] ??
             JUMP_SEARCH_CLASSIC_TARGET
+        }
+        draftTargetRef.current = nextTarget
+        setDraftTarget(nextTarget)
+        return
+      }
+      if (definition?.id === "interpolation-search") {
+        const matched = INTERPOLATION_SEARCH_SCENARIO_PRESETS.find(
+          (p) => p.presetId === presetId || p.distribution === presetId,
+        )
+        let nextTarget = matched?.target ?? INTERPOLATION_SEARCH_CLASSIC_TARGET
+        if (presetId === "target-below-min") {
+          nextTarget = (generated[0] ?? 10) - 5
+        } else if (presetId === "target-above-max") {
+          nextTarget = (generated[Math.max(0, generated.length - 1)] ?? 40) + 10
+        } else if (presetId === "target-absent-between") {
+          const midVal = generated[Math.floor(generated.length / 2)] ?? 30
+          nextTarget = midVal + 5
+        } else if (
+          generated.length > 0 &&
+          !matched &&
+          !generated.includes(nextTarget)
+        ) {
+          nextTarget =
+            generated[Math.floor((generated.length * 2) / 3)] ??
+            INTERPOLATION_SEARCH_CLASSIC_TARGET
+        }
+        draftTargetRef.current = nextTarget
+        setDraftTarget(nextTarget)
+        return
+      }
+      if (definition?.id === "fibonacci-search") {
+        const matched = FIBONACCI_SEARCH_SCENARIO_PRESETS.find(
+          (p) => p.presetId === presetId || p.id === presetId,
+        )
+        let nextTarget = matched?.target ?? FIBONACCI_SEARCH_CLASSIC_TARGET
+        if (presetId === "target-beginning") {
+          nextTarget = generated[0] ?? 10
+        } else if (presetId === "target-near-beginning") {
+          nextTarget =
+            generated[Math.min(1, Math.max(0, generated.length - 1))] ?? 20
+        } else if (presetId === "target-below-min") {
+          nextTarget = (generated[0] ?? 10) - 5
+        } else if (presetId === "target-above-max") {
+          nextTarget = (generated[Math.max(0, generated.length - 1)] ?? 60) + 40
+        } else if (
+          generated.length > 0 &&
+          !matched &&
+          !generated.includes(nextTarget)
+        ) {
+          nextTarget =
+            generated[
+              Math.min(
+                generated.length - 1,
+                Math.floor(generated.length * 0.65),
+              )
+            ] ?? FIBONACCI_SEARCH_CLASSIC_TARGET
+        }
+        draftTargetRef.current = nextTarget
+        setDraftTarget(nextTarget)
+        return
+      }
+      if (definition?.id === "ternary-search") {
+        const matched = TERNARY_SEARCH_SCENARIO_PRESETS.find(
+          (p) => p.presetId === presetId || p.id === presetId,
+        )
+        const nextTarget =
+          matched?.target ??
+          suggestTernarySearchTargetForPreset(presetId, generated)
+        draftTargetRef.current = nextTarget
+        setDraftTarget(nextTarget)
+        return
+      }
+      if (definition?.id === "exponential-search") {
+        const matched = EXPONENTIAL_SEARCH_SCENARIO_PRESETS.find(
+          (p) => p.presetId === presetId || p.id === presetId,
+        )
+        let nextTarget = matched?.target ?? EXPONENTIAL_SEARCH_CLASSIC_TARGET
+        if (presetId === "target-beginning") {
+          nextTarget = generated[0] ?? 10
+        } else if (presetId === "target-near-beginning") {
+          nextTarget =
+            generated[Math.min(2, Math.max(0, generated.length - 1))] ?? 30
+        } else if (presetId === "target-at-bound") {
+          nextTarget =
+            generated[Math.min(4, Math.max(0, generated.length - 1))] ?? 50
+        } else if (presetId === "target-between-bounds") {
+          nextTarget =
+            generated[Math.min(5, Math.max(0, generated.length - 1))] ?? 60
+        } else if (presetId === "target-below-min") {
+          nextTarget = (generated[0] ?? 10) - 5
+        } else if (presetId === "target-above-max") {
+          nextTarget = (generated[Math.max(0, generated.length - 1)] ?? 50) + 50
+        } else if (
+          generated.length > 0 &&
+          !matched &&
+          !generated.includes(nextTarget)
+        ) {
+          nextTarget =
+            generated[Math.floor((generated.length * 2) / 3)] ??
+            EXPONENTIAL_SEARCH_CLASSIC_TARGET
         }
         draftTargetRef.current = nextTarget
         setDraftTarget(nextTarget)
@@ -636,7 +884,15 @@ export function AlgorithmBuilderWorkspace({
       draftTargetRef.current = target
       setDraftTarget(target)
       setExternalDraftVersion((v) => v + 1)
-      void runTrace(values, seed, nextMode, undefined, undefined, target, nextImpl)
+      void runTrace(
+        values,
+        seed,
+        nextMode,
+        undefined,
+        undefined,
+        target,
+        nextImpl,
+      )
     },
     [controller, runTrace, seed, selectedVariant, workerClient],
   )
@@ -702,6 +958,82 @@ export function AlgorithmBuilderWorkspace({
     [controller, runTrace, seed, selectedVariant, workerClient],
   )
 
+  const handleLoadInterpolationSearchScenario = useCallback(
+    (
+      values: number[],
+      target: number,
+      mode?: "any-match" | "first-occurrence",
+    ) => {
+      controller.pause()
+      workerClient.cancelActive("Scenario preset loaded.")
+      const nextMode = mode ?? normalizeInterpolationSearchMode(selectedVariant)
+      setSelectedVariant(nextMode)
+      setDraftValues(values)
+      draftTargetRef.current = target
+      setDraftTarget(target)
+      setExternalDraftVersion((v) => v + 1)
+      void runTrace(values, seed, nextMode, undefined, undefined, target)
+    },
+    [controller, runTrace, seed, selectedVariant, workerClient],
+  )
+
+  const handleLoadExponentialSearchScenario = useCallback(
+    (
+      values: number[],
+      target: number,
+      mode?: "any-match" | "first-occurrence",
+    ) => {
+      controller.pause()
+      workerClient.cancelActive("Scenario preset loaded.")
+      const nextMode = mode ?? normalizeExponentialSearchMode(selectedVariant)
+      setSelectedVariant(nextMode)
+      setDraftValues(values)
+      draftTargetRef.current = target
+      setDraftTarget(target)
+      setExternalDraftVersion((v) => v + 1)
+      void runTrace(values, seed, nextMode, undefined, undefined, target)
+    },
+    [controller, runTrace, seed, selectedVariant, workerClient],
+  )
+
+  const handleLoadFibonacciSearchScenario = useCallback(
+    (
+      values: number[],
+      target: number,
+      mode?: "any-match" | "first-occurrence",
+    ) => {
+      controller.pause()
+      workerClient.cancelActive("Scenario preset loaded.")
+      const nextMode = mode ?? normalizeFibonacciSearchMode(selectedVariant)
+      setSelectedVariant(nextMode)
+      setDraftValues(values)
+      draftTargetRef.current = target
+      setDraftTarget(target)
+      setExternalDraftVersion((v) => v + 1)
+      void runTrace(values, seed, nextMode, undefined, undefined, target)
+    },
+    [controller, runTrace, seed, selectedVariant, workerClient],
+  )
+
+  const handleLoadTernarySearchScenario = useCallback(
+    (
+      values: number[],
+      target: number,
+      mode?: "any-match" | "first-occurrence",
+    ) => {
+      controller.pause()
+      workerClient.cancelActive("Scenario preset loaded.")
+      const nextMode = mode ?? normalizeTernarySearchMode(selectedVariant)
+      setSelectedVariant(nextMode)
+      setDraftValues(values)
+      draftTargetRef.current = target
+      setDraftTarget(target)
+      setExternalDraftVersion((v) => v + 1)
+      void runTrace(values, seed, nextMode, undefined, undefined, target)
+    },
+    [controller, runTrace, seed, selectedVariant, workerClient],
+  )
+
   const handleLoadLinearSearchScenario = useCallback(
     (values: number[], target: number, mode?: LinearSearchMode) => {
       controller.pause()
@@ -744,7 +1076,13 @@ export function AlgorithmBuilderWorkspace({
         setGeneratingCount(null)
         return
       }
-      void runTrace(draftValues, seed, nextVariant, nextCustomGaps, parsedShrink)
+      void runTrace(
+        draftValues,
+        seed,
+        nextVariant,
+        nextCustomGaps,
+        parsedShrink,
+      )
     },
     [controller, definition, draftValues, runTrace, seed, workerClient],
   )
@@ -785,61 +1123,6 @@ export function AlgorithmBuilderWorkspace({
     [controller, draftValues, runTrace, seed, selectedVariant, workerClient],
   )
 
-  // Scoped keyboard shortcuts
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null
-      if (
-        target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT" ||
-          target.isContentEditable)
-      ) {
-        return
-      }
-      if (e.metaKey || e.ctrlKey || e.altKey) return
-
-      switch (e.key) {
-        case " ":
-          e.preventDefault()
-          controller.togglePlayPause()
-          break
-        case "ArrowRight":
-          e.preventDefault()
-          controller.stepForward()
-          break
-        case "ArrowLeft":
-          e.preventDefault()
-          controller.stepBackward()
-          break
-        case "Home":
-          e.preventDefault()
-          controller.jumpToStart()
-          break
-        case "End":
-          e.preventDefault()
-          controller.jumpToEnd()
-          break
-        case "r":
-        case "R":
-          e.preventDefault()
-          controller.restart()
-          break
-        case "f":
-        case "F":
-          e.preventDefault()
-          setViewport((v) => ({ ...v, fullscreen: !v.fullscreen }))
-          break
-        case "Escape":
-          setViewport((v) => (v.fullscreen ? { ...v, fullscreen: false } : v))
-          break
-      }
-    }
-    window.addEventListener("keydown", onKeyDown)
-    return () => window.removeEventListener("keydown", onKeyDown)
-  }, [controller])
-
   if (!definition) {
     return (
       <AlgorithmShell
@@ -870,6 +1153,10 @@ export function AlgorithmBuilderWorkspace({
   const isLinearSearch = definition.id === "linear-search"
   const isBinarySearch = definition.id === "binary-search"
   const isJumpSearch = definition.id === "jump-search"
+  const isInterpolationSearch = definition.id === "interpolation-search"
+  const isExponentialSearch = definition.id === "exponential-search"
+  const isFibonacciSearch = definition.id === "fibonacci-search"
+  const isTernarySearch = definition.id === "ternary-search"
   const hasRichWorkspace =
     isBubbleSort ||
     isSelectionSort ||
@@ -885,7 +1172,11 @@ export function AlgorithmBuilderWorkspace({
     isCombSort ||
     isLinearSearch ||
     isBinarySearch ||
-    isJumpSearch
+    isJumpSearch ||
+    isInterpolationSearch ||
+    isExponentialSearch ||
+    isFibonacciSearch ||
+    isTernarySearch
   const savedRenderer = preferredRendererByAlgorithm[definition.id]
   const activeRenderer: RendererFamily =
     savedRenderer && definition.supportedRenderers.includes(savedRenderer)
@@ -896,32 +1187,61 @@ export function AlgorithmBuilderWorkspace({
   const currentState =
     snapshot.state ??
     definition.createInitialState(
-      isJumpSearch
+      isTernarySearch
         ? ({
             values: draftValues,
             target: draftTarget,
-            strategy: normalizeJumpStrategy(selectedVariant),
-            customJumpSize:
-              normalizeJumpStrategy(selectedVariant) === "custom"
-                ? jumpCustomSize
-                : undefined,
+            mode: normalizeTernarySearchMode(selectedVariant),
           } as unknown as ArrayFixtureInput)
-        : isBinarySearch
+        : isFibonacciSearch
           ? ({
               values: draftValues,
               target: draftTarget,
-              mode: normalizeBinarySearchMode(selectedVariant),
-              implementation: binaryImplementation,
+              mode: normalizeFibonacciSearchMode(selectedVariant),
             } as unknown as ArrayFixtureInput)
-          : isLinearSearch
+          : isExponentialSearch
             ? ({
                 values: draftValues,
                 target: draftTarget,
-                mode: normalizeLinearSearchMode(selectedVariant),
+                mode: normalizeExponentialSearchMode(selectedVariant),
               } as unknown as ArrayFixtureInput)
-            : isShellSort && selectedVariant === "custom" && shellCustomGaps
-              ? ({ values: draftValues, gaps: shellCustomGaps } as unknown as ArrayFixtureInput)
-              : { values: draftValues },
+            : isInterpolationSearch
+              ? ({
+                  values: draftValues,
+                  target: draftTarget,
+                  mode: normalizeInterpolationSearchMode(selectedVariant),
+                } as unknown as ArrayFixtureInput)
+              : isJumpSearch
+                ? ({
+                    values: draftValues,
+                    target: draftTarget,
+                    strategy: normalizeJumpStrategy(selectedVariant),
+                    customJumpSize:
+                      normalizeJumpStrategy(selectedVariant) === "custom"
+                        ? jumpCustomSize
+                        : undefined,
+                  } as unknown as ArrayFixtureInput)
+                : isBinarySearch
+                  ? ({
+                      values: draftValues,
+                      target: draftTarget,
+                      mode: normalizeBinarySearchMode(selectedVariant),
+                      implementation: binaryImplementation,
+                    } as unknown as ArrayFixtureInput)
+                  : isLinearSearch
+                    ? ({
+                        values: draftValues,
+                        target: draftTarget,
+                        mode: normalizeLinearSearchMode(selectedVariant),
+                      } as unknown as ArrayFixtureInput)
+                    : isShellSort &&
+                        selectedVariant === "custom" &&
+                        shellCustomGaps
+                      ? ({
+                          values: draftValues,
+                          gaps: shellCustomGaps,
+                        } as unknown as ArrayFixtureInput)
+                      : { values: draftValues },
       seed,
       selectedVariant,
     )
@@ -957,17 +1277,17 @@ export function AlgorithmBuilderWorkspace({
     ? `Sorted [${slotText}] · Target ${currentState.binarySearchState.target} (${currentState.binarySearchState.mode}, ${currentState.binarySearchState.implementation}) · Range [${currentState.binarySearchState.low}, ${currentState.binarySearchState.high}${currentState.binarySearchState.convention === "half-open" ? ")" : "]"} · ${currentState.lastExplanation}`
     : currentState.searchState
       ? `Values [${slotText}] · Target ${currentState.searchState.target} (${currentState.searchState.mode}) · Checked ${currentState.searchState.visitedIndices.length} · ${currentState.lastExplanation}`
-    : currentState.heldKey
-      ? `Slots [${slotText}] · Held key ${currentState.heldKey.value} (hole [${currentState.holeIndex ?? "—"}]) · Sorted prefix ${currentState.sortedPrefixLength} · ${currentState.lastExplanation}`
-    : currentState.partitionState
-      ? `Values [${slotText}] · Partition [${currentState.partitionState.lo}, ${currentState.partitionState.hi}) pivot=${currentState.partitionState.pivotValue} · i=${currentState.partitionState.i}, j=${currentState.partitionState.scanExhausted ? "done" : currentState.partitionState.j ?? "—"} · ${currentState.lastExplanation}`
-      : isQuickSort
-        ? `Values [${slotText}] · Stack depth ${currentState.recursionFrames.length} · Completed partitions ${currentState.metrics.completedPartitions} · ${currentState.lastExplanation}`
-        : currentState.mergeState
-          ? `Values [${slotText}] · Merging [${currentState.mergeState.lo}, ${currentState.mergeState.mid}) + [${currentState.mergeState.mid}, ${currentState.mergeState.hi}) · Stack depth ${currentState.recursionFrames.length} · ${currentState.lastExplanation}`
-          : isMergeSort
-            ? `Values [${slotText}] · Active stack depth ${currentState.recursionFrames.length} · Completed merges ${currentState.metrics.completedMerges} · ${currentState.lastExplanation}`
-            : `Values [${slotText}] · ${currentState.sortedPrefixLength > 0 ? `Sorted prefix length ${currentState.sortedPrefixLength}` : `Sorted suffix starts at index ${currentState.sortedFromIndex}`} · ${currentState.lastExplanation}`
+      : currentState.heldKey
+        ? `Slots [${slotText}] · Held key ${currentState.heldKey.value} (hole [${currentState.holeIndex ?? "—"}]) · Sorted prefix ${currentState.sortedPrefixLength} · ${currentState.lastExplanation}`
+        : currentState.partitionState
+          ? `Values [${slotText}] · Partition [${currentState.partitionState.lo}, ${currentState.partitionState.hi}) pivot=${currentState.partitionState.pivotValue} · i=${currentState.partitionState.i}, j=${currentState.partitionState.scanExhausted ? "done" : (currentState.partitionState.j ?? "—")} · ${currentState.lastExplanation}`
+          : isQuickSort
+            ? `Values [${slotText}] · Stack depth ${currentState.recursionFrames.length} · Completed partitions ${currentState.metrics.completedPartitions} · ${currentState.lastExplanation}`
+            : currentState.mergeState
+              ? `Values [${slotText}] · Merging [${currentState.mergeState.lo}, ${currentState.mergeState.mid}) + [${currentState.mergeState.mid}, ${currentState.mergeState.hi}) · Stack depth ${currentState.recursionFrames.length} · ${currentState.lastExplanation}`
+              : isMergeSort
+                ? `Values [${slotText}] · Active stack depth ${currentState.recursionFrames.length} · Completed merges ${currentState.metrics.completedMerges} · ${currentState.lastExplanation}`
+                : `Values [${slotText}] · ${currentState.sortedPrefixLength > 0 ? `Sorted prefix length ${currentState.sortedPrefixLength}` : `Sorted suffix starts at index ${currentState.sortedFromIndex}`} · ${currentState.lastExplanation}`
 
   const actionsBar = (
     <div className="rabit-algo-header-controls">
@@ -1067,11 +1387,24 @@ export function AlgorithmBuilderWorkspace({
                   {ALGORITHM_CATEGORIES[definition.category].label} /{" "}
                   {definition.name}
                 </span>
-                <Button asChild size="sm" variant="outline" style={{ flexShrink: 0, whiteSpace: "nowrap" }}>
+                <Button
+                  asChild
+                  size="sm"
+                  variant="outline"
+                  style={{ flexShrink: 0, whiteSpace: "nowrap" }}
+                >
                   <Link
-                    href={getAlgorithmPaths(definition.id, definition.category).documentationPath}
+                    href={
+                      getAlgorithmPaths(definition.id, definition.category)
+                        .documentationPath
+                    }
                     aria-label={`${definition.name} docs`}
-                    style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", whiteSpace: "nowrap" }}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "0.35rem",
+                      whiteSpace: "nowrap",
+                    }}
                   >
                     <Icon name="book" size={16} />
                     <span>Docs</span>
@@ -1101,7 +1434,12 @@ export function AlgorithmBuilderWorkspace({
                       : "Beginner"}
                 </span>
                 <span className="rabit-algo-meta-chip">
-                  {isBinarySearch || isJumpSearch
+                  {isBinarySearch ||
+                  isJumpSearch ||
+                  isInterpolationSearch ||
+                  isExponentialSearch ||
+                  isFibonacciSearch ||
+                  isTernarySearch
                     ? "Sorted input required"
                     : isLinearSearch
                       ? "Position-preserving scan"
@@ -1126,7 +1464,11 @@ export function AlgorithmBuilderWorkspace({
                                 ? "In-place · O(1) aux"
                                 : isCombSort
                                   ? "In-place · Θ(1) aux"
-                                  : isJumpSearch
+                                  : isJumpSearch ||
+                                      isInterpolationSearch ||
+                                      isExponentialSearch ||
+                                      isFibonacciSearch ||
+                                      isTernarySearch
                                     ? "In-place · Θ(1) aux"
                                     : isBinarySearch
                                       ? binaryImplementation === "recursive"
@@ -1157,11 +1499,19 @@ export function AlgorithmBuilderWorkspace({
                               ? "Comparison · Shrinking gaps"
                               : isJumpSearch
                                 ? "Block jumps · O(√n)"
-                                : isBinarySearch
-                                  ? "Divide & conquer · Interval halving"
-                                  : isLinearSearch
-                                    ? "Sequential · No sort required"
-                                    : "Comparison-based"}
+                                : isInterpolationSearch
+                                  ? "Value estimation · O(log log n) uniform*"
+                                  : isExponentialSearch
+                                    ? "Doubling expansion + Binary · O(log(p+2))"
+                                    : isFibonacciSearch
+                                      ? "Fibonacci partitioning · Offset + clamping"
+                                      : isTernarySearch
+                                        ? "Three-way partitioning · Dual midpoints"
+                                        : isBinarySearch
+                                          ? "Divide & conquer · Interval halving"
+                                          : isLinearSearch
+                                            ? "Sequential · No sort required"
+                                            : "Comparison-based"}
                 </span>
                 <span className="rabit-algo-meta-chip">
                   {isBubbleSort
@@ -1170,21 +1520,45 @@ export function AlgorithmBuilderWorkspace({
                       : "Adaptive (early exit)"
                     : isJumpSearch
                       ? "First occurrence · Strict < endpoint"
-                      : isBinarySearch
-                        ? normalizeBinarySearchMode(selectedVariant) === "lower-bound" ||
-                          normalizeBinarySearchMode(selectedVariant) === "upper-bound"
-                          ? "Half-open [low, high)"
-                          : "Inclusive [low, high]"
-                        : isLinearSearch
-                          ? selectedVariant === "first"
-                            ? "Early exit on first match"
-                            : "Full array scan"
-                          : definition.complexity.adaptive
-                            ? "Adaptive"
-                            : "Non-adaptive"}
+                      : isInterpolationSearch
+                        ? normalizeInterpolationSearchMode(selectedVariant) ===
+                          "first-occurrence"
+                          ? "First occurrence · Shrinks high = pos - 1"
+                          : "Any match · Linear formula probe"
+                        : isExponentialSearch
+                          ? normalizeExponentialSearchMode(selectedVariant) ===
+                            "first-occurrence"
+                            ? "First occurrence · Bounded leftmost scan"
+                            : "Any match · Early bounded exit"
+                          : isFibonacciSearch
+                            ? normalizeFibonacciSearchMode(selectedVariant) ===
+                              "first-occurrence"
+                              ? "First occurrence · Reduces left with provisional match"
+                              : "Any match · Offset −1 sentinel"
+                            : isTernarySearch
+                              ? normalizeTernarySearchMode(selectedVariant) ===
+                                "first-occurrence"
+                                ? "First occurrence · Retains preceding candidates"
+                                : "Any match · Dual midpoint early exit"
+                              : isBinarySearch
+                                ? normalizeBinarySearchMode(selectedVariant) ===
+                                    "lower-bound" ||
+                                  normalizeBinarySearchMode(selectedVariant) ===
+                                    "upper-bound"
+                                  ? "Half-open [low, high)"
+                                  : "Inclusive [low, high]"
+                                : isLinearSearch
+                                  ? selectedVariant === "first"
+                                    ? "Early exit on first match"
+                                    : "Full array scan"
+                                  : definition.complexity.adaptive
+                                    ? "Adaptive"
+                                    : "Non-adaptive"}
                 </span>
                 {definition.complexity.recursive && (
-                  <span className="rabit-algo-meta-chip">Recursive · Divide & conquer</span>
+                  <span className="rabit-algo-meta-chip">
+                    Recursive · Divide & conquer
+                  </span>
                 )}
                 {definition.complexity.online && (
                   <span className="rabit-algo-meta-chip">Online</span>
@@ -1197,11 +1571,15 @@ export function AlgorithmBuilderWorkspace({
                   onValueChange={(v) => setSectionTab(v as BuilderSectionTab)}
                 >
                   <TabsList>
-                    <TabsTrigger value="visualization">Visualization</TabsTrigger>
+                    <TabsTrigger value="visualization">
+                      Visualization
+                    </TabsTrigger>
                     <TabsTrigger value="explanation">Explanation</TabsTrigger>
                     <TabsTrigger value="source">Source Code</TabsTrigger>
                     <TabsTrigger value="complexity">Complexity</TabsTrigger>
-                    <TabsTrigger value="practice">Practice & Compare</TabsTrigger>
+                    <TabsTrigger value="practice">
+                      Practice & Compare
+                    </TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>
@@ -1218,11 +1596,15 @@ export function AlgorithmBuilderWorkspace({
             <TabsList>
               <TabsTrigger value="visual">Visual</TabsTrigger>
               {isShellSort && <TabsTrigger value="groups">Groups</TabsTrigger>}
-              {isCocktailSort && <TabsTrigger value="sweeps">Sweeps</TabsTrigger>}
+              {isCocktailSort && (
+                <TabsTrigger value="sweeps">Sweeps</TabsTrigger>
+              )}
               {isCombSort && <TabsTrigger value="gaps">Gaps</TabsTrigger>}
               <TabsTrigger value="code">Code</TabsTrigger>
               <TabsTrigger value="inspect">Inspect</TabsTrigger>
-              {hasRichWorkspace && <TabsTrigger value="learn">Learn</TabsTrigger>}
+              {hasRichWorkspace && (
+                <TabsTrigger value="learn">Learn</TabsTrigger>
+              )}
             </TabsList>
           </Tabs>
 
@@ -1515,6 +1897,38 @@ export function AlgorithmBuilderWorkspace({
           </div>
         )}
 
+        {isInterpolationSearch && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <InterpolationSearchExplanation state={currentState} />
+          </div>
+        )}
+
+        {isExponentialSearch && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <ExponentialSearchExplanation state={currentState} />
+          </div>
+        )}
+
+        {isFibonacciSearch && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <FibonacciSearchExplanation
+              onSelectScenario={(values, target, mode) =>
+                handleLoadFibonacciSearchScenario(values, target, mode)
+              }
+            />
+          </div>
+        )}
+
+        {isTernarySearch && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <TernarySearchExplanation
+              onSelectScenario={(values, target, mode) =>
+                handleLoadTernarySearchScenario(values, target, mode)
+              }
+            />
+          </div>
+        )}
+
         {hasRichWorkspace && sectionTab === "source" && (
           <div className="hidden md:block">
             <SourceCodePanel
@@ -1634,6 +2048,36 @@ export function AlgorithmBuilderWorkspace({
         {isJumpSearch && sectionTab === "complexity" && (
           <div className="hidden md:block">
             <JumpSearchComplexityExplorer />
+          </div>
+        )}
+
+        {isInterpolationSearch && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <InterpolationSearchComplexityExplorer />
+          </div>
+        )}
+
+        {isExponentialSearch && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <ExponentialSearchComplexityExplorer
+              initialSize={Math.max(4, draftValues.length || 32)}
+            />
+          </div>
+        )}
+
+        {isFibonacciSearch && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <FibonacciSearchComplexityExplorer
+              initialSize={Math.max(4, draftValues.length || 32)}
+            />
+          </div>
+        )}
+
+        {isTernarySearch && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <TernarySearchComplexityExplorer
+              initialSize={Math.max(4, draftValues.length || 64)}
+            />
           </div>
         )}
 
@@ -2032,7 +2476,12 @@ export function AlgorithmBuilderWorkspace({
             <LowerUpperBoundExplorer
               onLoadScenario={(values, target, mode) => {
                 setSectionTab("visualization")
-                handleLoadBinarySearchScenario(values, target, mode, "iterative")
+                handleLoadBinarySearchScenario(
+                  values,
+                  target,
+                  mode,
+                  "iterative",
+                )
               }}
             />
             <BinarySearchChallenge />
@@ -2052,12 +2501,70 @@ export function AlgorithmBuilderWorkspace({
           </div>
         )}
 
+        {isInterpolationSearch && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <InterpolationFormulaExplorer
+              initialValues={draftValues}
+              initialTarget={draftTarget}
+            />
+            <SearchAlgorithmComparison
+              initialValues={draftValues}
+              initialTarget={draftTarget}
+            />
+            <InterpolationSearchChallenge />
+          </div>
+        )}
+
+        {isExponentialSearch && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <SearchAlgorithmComparison
+              initialValues={draftValues}
+              initialTarget={draftTarget}
+            />
+            <ExponentialSearchChallenge />
+          </div>
+        )}
+
+        {isFibonacciSearch && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <SearchAlgorithmComparison
+              initialValues={draftValues}
+              initialTarget={draftTarget}
+            />
+            <FibonacciSearchChallenge />
+          </div>
+        )}
+
+        {isTernarySearch && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <SearchAlgorithmComparison
+              initialValues={draftValues}
+              initialTarget={draftTarget}
+            />
+            <TernarySearchChallenge />
+          </div>
+        )}
+
         {isCombSort && mobileTab === "gaps" && (
           <div className="flex flex-col gap-4 md:hidden">
             <CombSortVisualization
               state={currentState}
               mode="gaps-only"
-              onChangeShrinkFactor={(factor) => handleCombShrinkFactorChange(factor)}
+              onChangeShrinkFactor={(factor) =>
+                handleCombShrinkFactorChange(factor)
+              }
               onSeekStep={(step) => controller.seek(step)}
             />
           </div>
@@ -2130,7 +2637,12 @@ export function AlgorithmBuilderWorkspace({
             <LowerUpperBoundExplorer
               onLoadScenario={(values, target, mode) => {
                 setMobileTab("visual")
-                handleLoadBinarySearchScenario(values, target, mode, "iterative")
+                handleLoadBinarySearchScenario(
+                  values,
+                  target,
+                  mode,
+                  "iterative",
+                )
               }}
             />
             <BinarySearchComplexityExplorer
@@ -2152,11 +2664,77 @@ export function AlgorithmBuilderWorkspace({
           </div>
         )}
 
+        {isInterpolationSearch && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <InterpolationSearchExplanation state={currentState} />
+            <InterpolationFormulaExplorer
+              initialValues={draftValues}
+              initialTarget={draftTarget}
+            />
+            <SearchAlgorithmComparison
+              initialValues={draftValues}
+              initialTarget={draftTarget}
+            />
+            <InterpolationSearchComplexityExplorer />
+            <InterpolationSearchChallenge />
+          </div>
+        )}
+
+        {isExponentialSearch && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <ExponentialSearchExplanation state={currentState} />
+            <ExponentialSearchComplexityExplorer
+              initialSize={Math.max(4, draftValues.length || 32)}
+            />
+            <SearchAlgorithmComparison
+              initialValues={draftValues}
+              initialTarget={draftTarget}
+            />
+            <ExponentialSearchChallenge />
+          </div>
+        )}
+
+        {isFibonacciSearch && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <FibonacciSearchExplanation
+              onSelectScenario={(values, target, mode) => {
+                setMobileTab("visual")
+                handleLoadFibonacciSearchScenario(values, target, mode)
+              }}
+            />
+            <FibonacciSearchComplexityExplorer
+              initialSize={Math.max(4, draftValues.length || 32)}
+            />
+            <SearchAlgorithmComparison
+              initialValues={draftValues}
+              initialTarget={draftTarget}
+            />
+            <FibonacciSearchChallenge />
+          </div>
+        )}
+
+        {isTernarySearch && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <TernarySearchExplanation
+              onSelectScenario={(values, target, mode) => {
+                setMobileTab("visual")
+                handleLoadTernarySearchScenario(values, target, mode)
+              }}
+            />
+            <TernarySearchComplexityExplorer
+              initialSize={Math.max(4, draftValues.length || 64)}
+            />
+            <SearchAlgorithmComparison
+              initialValues={draftValues}
+              initialTarget={draftTarget}
+            />
+            <TernarySearchChallenge />
+          </div>
+        )}
+
         {/* Mobile "Learn" tab renders explanation, complexity, comparison & challenge cleanly */}
         {isBubbleSort && mobileTab === "learn" && (
-          <div
-            className="flex flex-col gap-4 md:hidden"
-          >
+          <div className="flex flex-col gap-4 md:hidden">
             <BubbleSortExplanation
               onLoadStabilityDemo={() => {
                 const demo = [...BUBBLE_SORT_STABILITY_INPUT]
@@ -2366,27 +2944,58 @@ export function AlgorithmBuilderWorkspace({
                 variantLabel={
                   isJumpSearch
                     ? "Jump strategy"
-                    : isLinearSearch || isBinarySearch
+                    : isLinearSearch ||
+                        isBinarySearch ||
+                        isInterpolationSearch ||
+                        isExponentialSearch ||
+                        isFibonacciSearch ||
+                        isTernarySearch
                       ? "Search mode"
                       : "Algorithm variant"
                 }
                 targetValue={
-                  isLinearSearch || isBinarySearch || isJumpSearch
+                  isLinearSearch ||
+                  isBinarySearch ||
+                  isJumpSearch ||
+                  isInterpolationSearch ||
+                  isExponentialSearch ||
+                  isFibonacciSearch ||
+                  isTernarySearch
                     ? draftTarget
                     : undefined
                 }
                 defaultTargetValue={
-                  isJumpSearch
-                    ? JUMP_SEARCH_CLASSIC_TARGET
-                    : isBinarySearch
-                      ? BINARY_SEARCH_CLASSIC_TARGET
-                      : isLinearSearch
-                        ? LINEAR_SEARCH_CLASSIC_TARGET
-                        : undefined
+                  isTernarySearch
+                    ? TERNARY_SEARCH_CLASSIC_TARGET
+                    : isFibonacciSearch
+                      ? FIBONACCI_SEARCH_CLASSIC_TARGET
+                      : isExponentialSearch
+                        ? EXPONENTIAL_SEARCH_CLASSIC_TARGET
+                        : isInterpolationSearch
+                          ? INTERPOLATION_SEARCH_CLASSIC_TARGET
+                          : isJumpSearch
+                            ? JUMP_SEARCH_CLASSIC_TARGET
+                            : isBinarySearch
+                              ? BINARY_SEARCH_CLASSIC_TARGET
+                              : isLinearSearch
+                                ? LINEAR_SEARCH_CLASSIC_TARGET
+                                : undefined
                 }
-                requireSorted={isBinarySearch || isJumpSearch}
+                requireSorted={
+                  isBinarySearch ||
+                  isJumpSearch ||
+                  isInterpolationSearch ||
+                  isExponentialSearch ||
+                  isFibonacciSearch ||
+                  isTernarySearch
+                }
                 linearSearchHref={
-                  isBinarySearch || isJumpSearch
+                  isBinarySearch ||
+                  isJumpSearch ||
+                  isInterpolationSearch ||
+                  isExponentialSearch ||
+                  isFibonacciSearch ||
+                  isTernarySearch
                     ? "/algorithms/searching/linear-search"
                     : undefined
                 }
@@ -2414,7 +3023,9 @@ export function AlgorithmBuilderWorkspace({
                           id: "sort-asc",
                           label: "Sort input ascending",
                           onSelect: () => {
-                            const sorted = [...draftValues].sort((a, b) => a - b)
+                            const sorted = [...draftValues].sort(
+                              (a, b) => a - b,
+                            )
                             handleLoadBinarySearchScenario(
                               sorted,
                               draftTargetRef.current,
@@ -2455,7 +3066,9 @@ export function AlgorithmBuilderWorkspace({
                             id: "sort-asc",
                             label: "Sort input ascending",
                             onSelect: () => {
-                              const sorted = [...draftValues].sort((a, b) => a - b)
+                              const sorted = [...draftValues].sort(
+                                (a, b) => a - b,
+                              )
                               handleLoadJumpSearchScenario(
                                 sorted,
                                 draftTargetRef.current,
@@ -2485,7 +3098,184 @@ export function AlgorithmBuilderWorkspace({
                               ),
                           },
                         ]
-                      : undefined
+                      : isInterpolationSearch
+                        ? [
+                            {
+                              id: "sort-asc",
+                              label: "Sort input ascending",
+                              onSelect: () => {
+                                const sorted = [...draftValues].sort(
+                                  (a, b) => a - b,
+                                )
+                                handleLoadInterpolationSearchScenario(
+                                  sorted,
+                                  draftTargetRef.current,
+                                )
+                              },
+                            },
+                            {
+                              id: "load-skewed",
+                              label: "Load skewed O(n) tail",
+                              onSelect: () =>
+                                handleLoadInterpolationSearchScenario(
+                                  [1, 2, 3, 4, 5, 6, 7, 8, 9, 1000],
+                                  9,
+                                  "any-match",
+                                ),
+                            },
+                            {
+                              id: "load-equal",
+                              label: "Load equal-boundary [7,7,7,7]",
+                              onSelect: () =>
+                                handleLoadInterpolationSearchScenario(
+                                  [7, 7, 7, 7],
+                                  7,
+                                  "any-match",
+                                ),
+                            },
+                            {
+                              id: "load-duplicates",
+                              label: "Load first-occurrence duplicates",
+                              onSelect: () =>
+                                handleLoadInterpolationSearchScenario(
+                                  [1, 2, 4, 4, 4, 4, 7, 9],
+                                  4,
+                                  "first-occurrence",
+                                ),
+                            },
+                          ]
+                        : isExponentialSearch
+                          ? [
+                              {
+                                id: "sort-asc",
+                                label: "Sort input ascending",
+                                onSelect: () => {
+                                  const sorted = [...draftValues].sort(
+                                    (a, b) => a - b,
+                                  )
+                                  handleLoadExponentialSearchScenario(
+                                    sorted,
+                                    draftTargetRef.current,
+                                  )
+                                },
+                              },
+                              {
+                                id: "load-oob",
+                                label: "Load out-of-bounds expansion",
+                                onSelect: () =>
+                                  handleLoadExponentialSearchScenario(
+                                    [10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+                                    100,
+                                    "any-match",
+                                  ),
+                              },
+                              {
+                                id: "load-duplicates",
+                                label: "Load first-occurrence duplicates",
+                                onSelect: () =>
+                                  handleLoadExponentialSearchScenario(
+                                    [1, 2, 3, 4, 7, 7, 7, 7, 7, 9],
+                                    7,
+                                    "first-occurrence",
+                                  ),
+                              },
+                            ]
+                          : isFibonacciSearch
+                            ? [
+                                {
+                                  id: "sort-asc",
+                                  label: "Sort input ascending",
+                                  onSelect: () => {
+                                    const sorted = [...draftValues].sort(
+                                      (a, b) => a - b,
+                                    )
+                                    handleLoadFibonacciSearchScenario(
+                                      sorted,
+                                      draftTargetRef.current,
+                                    )
+                                  },
+                                },
+                                {
+                                  id: "load-clamped",
+                                  label: "Load clamped probe scenario",
+                                  onSelect: () =>
+                                    handleLoadFibonacciSearchScenario(
+                                      [10, 20, 30, 40, 50, 60],
+                                      100,
+                                      "any-match",
+                                    ),
+                                },
+                                {
+                                  id: "load-final-cand",
+                                  label: "Load final candidate [10,20]",
+                                  onSelect: () =>
+                                    handleLoadFibonacciSearchScenario(
+                                      [10, 20],
+                                      20,
+                                      "any-match",
+                                    ),
+                                },
+                                {
+                                  id: "load-duplicates",
+                                  label: "Load first-occurrence duplicates",
+                                  onSelect: () =>
+                                    handleLoadFibonacciSearchScenario(
+                                      [1, 2, 4, 4, 4, 4, 7, 9],
+                                      4,
+                                      "first-occurrence",
+                                    ),
+                                },
+                              ]
+                            : isTernarySearch
+                              ? [
+                                  {
+                                    id: "sort-asc",
+                                    label: "Sort input ascending",
+                                    onSelect: () => {
+                                      const sorted = [...draftValues].sort(
+                                        (a, b) => a - b,
+                                      )
+                                      handleLoadTernarySearchScenario(
+                                        sorted,
+                                        draftTargetRef.current,
+                                      )
+                                    },
+                                  },
+                                  {
+                                    id: "load-middle",
+                                    label: "Load middle partition (50)",
+                                    onSelect: () =>
+                                      handleLoadTernarySearchScenario(
+                                        [
+                                          10, 20, 30, 40, 50, 60, 70, 80, 90,
+                                          100,
+                                        ],
+                                        50,
+                                        "any-match",
+                                      ),
+                                  },
+                                  {
+                                    id: "load-coincide",
+                                    label: "Load singleton coinciding miss",
+                                    onSelect: () =>
+                                      handleLoadTernarySearchScenario(
+                                        [42],
+                                        50,
+                                        "any-match",
+                                      ),
+                                  },
+                                  {
+                                    id: "load-duplicates",
+                                    label: "Load first-occurrence duplicates",
+                                    onSelect: () =>
+                                      handleLoadTernarySearchScenario(
+                                        [1, 2, 4, 4, 4, 4, 7, 9],
+                                        4,
+                                        "first-occurrence",
+                                      ),
+                                  },
+                                ]
+                              : undefined
                 }
                 supportedPresets={definition.supportedPresets ?? []}
                 minLength={minLength}
@@ -2507,9 +3297,17 @@ export function AlgorithmBuilderWorkspace({
                                 ? BINARY_SEARCH_INPUT_LIMITS.minValue
                                 : isJumpSearch
                                   ? JUMP_SEARCH_INPUT_LIMITS.minValue
-                                  : isCountingSort
-                                    ? -1_000_000
-                                    : -999
+                                  : isInterpolationSearch
+                                    ? INTERPOLATION_SEARCH_INPUT_LIMITS.minValue
+                                    : isExponentialSearch
+                                      ? EXPONENTIAL_SEARCH_INPUT_LIMITS.minValue
+                                      : isFibonacciSearch
+                                        ? FIBONACCI_SEARCH_INPUT_LIMITS.minValue
+                                        : isTernarySearch
+                                          ? TERNARY_SEARCH_INPUT_LIMITS.minValue
+                                          : isCountingSort
+                                            ? -1_000_000
+                                            : -999
                 }
                 maxValue={
                   isRadixSort
@@ -2528,11 +3326,21 @@ export function AlgorithmBuilderWorkspace({
                                 ? BINARY_SEARCH_INPUT_LIMITS.maxValue
                                 : isJumpSearch
                                   ? JUMP_SEARCH_INPUT_LIMITS.maxValue
-                                  : isCountingSort
-                                    ? 1_000_000
-                                    : 999
+                                  : isInterpolationSearch
+                                    ? INTERPOLATION_SEARCH_INPUT_LIMITS.maxValue
+                                    : isExponentialSearch
+                                      ? EXPONENTIAL_SEARCH_INPUT_LIMITS.maxValue
+                                      : isFibonacciSearch
+                                        ? FIBONACCI_SEARCH_INPUT_LIMITS.maxValue
+                                        : isTernarySearch
+                                          ? TERNARY_SEARCH_INPUT_LIMITS.maxValue
+                                          : isCountingSort
+                                            ? 1_000_000
+                                            : 999
                 }
-                maxRange={isCountingSort ? DEFAULT_COUNTING_MAX_RANGE : undefined}
+                maxRange={
+                  isCountingSort ? DEFAULT_COUNTING_MAX_RANGE : undefined
+                }
                 integerOnly={
                   isBubbleSort ||
                   isSelectionSort ||
@@ -2548,7 +3356,11 @@ export function AlgorithmBuilderWorkspace({
                   isCombSort ||
                   isLinearSearch ||
                   isBinarySearch ||
-                  isJumpSearch
+                  isJumpSearch ||
+                  isInterpolationSearch ||
+                  isExponentialSearch ||
+                  isFibonacciSearch ||
+                  isTernarySearch
                 }
                 generating={isGenerating}
                 onChangeVariant={handleVariantChange}
@@ -2576,16 +3388,52 @@ export function AlgorithmBuilderWorkspace({
                             sorted,
                             draftTargetRef.current,
                           )
-                      : undefined
+                      : isInterpolationSearch
+                        ? (sorted) =>
+                            handleLoadInterpolationSearchScenario(
+                              sorted,
+                              draftTargetRef.current,
+                            )
+                        : isExponentialSearch
+                          ? (sorted) =>
+                              handleLoadExponentialSearchScenario(
+                                sorted,
+                                draftTargetRef.current,
+                              )
+                          : isFibonacciSearch
+                            ? (sorted) =>
+                                handleLoadFibonacciSearchScenario(
+                                  sorted,
+                                  draftTargetRef.current,
+                                )
+                            : isTernarySearch
+                              ? (sorted) =>
+                                  handleLoadTernarySearchScenario(
+                                    sorted,
+                                    draftTargetRef.current,
+                                  )
+                              : undefined
                 }
                 onDraftChange={handleDraftChange}
                 onTargetDraftChange={
-                  isLinearSearch || isBinarySearch || isJumpSearch
+                  isLinearSearch ||
+                  isBinarySearch ||
+                  isJumpSearch ||
+                  isInterpolationSearch ||
+                  isExponentialSearch ||
+                  isFibonacciSearch ||
+                  isTernarySearch
                     ? handleTargetDraftChange
                     : undefined
                 }
                 onPresetGenerated={
-                  isLinearSearch || isBinarySearch || isJumpSearch
+                  isLinearSearch ||
+                  isBinarySearch ||
+                  isJumpSearch ||
+                  isInterpolationSearch ||
+                  isExponentialSearch ||
+                  isFibonacciSearch ||
+                  isTernarySearch
                     ? handlePresetGenerated
                     : undefined
                 }
@@ -2627,27 +3475,58 @@ export function AlgorithmBuilderWorkspace({
                 variantLabel={
                   isJumpSearch
                     ? "Jump strategy"
-                    : isLinearSearch || isBinarySearch
+                    : isLinearSearch ||
+                        isBinarySearch ||
+                        isInterpolationSearch ||
+                        isExponentialSearch ||
+                        isFibonacciSearch ||
+                        isTernarySearch
                       ? "Search mode"
                       : "Algorithm variant"
                 }
                 targetValue={
-                  isLinearSearch || isBinarySearch || isJumpSearch
+                  isLinearSearch ||
+                  isBinarySearch ||
+                  isJumpSearch ||
+                  isInterpolationSearch ||
+                  isExponentialSearch ||
+                  isFibonacciSearch ||
+                  isTernarySearch
                     ? draftTarget
                     : undefined
                 }
                 defaultTargetValue={
-                  isJumpSearch
-                    ? JUMP_SEARCH_CLASSIC_TARGET
-                    : isBinarySearch
-                      ? BINARY_SEARCH_CLASSIC_TARGET
-                      : isLinearSearch
-                        ? LINEAR_SEARCH_CLASSIC_TARGET
-                        : undefined
+                  isTernarySearch
+                    ? TERNARY_SEARCH_CLASSIC_TARGET
+                    : isFibonacciSearch
+                      ? FIBONACCI_SEARCH_CLASSIC_TARGET
+                      : isExponentialSearch
+                        ? EXPONENTIAL_SEARCH_CLASSIC_TARGET
+                        : isInterpolationSearch
+                          ? INTERPOLATION_SEARCH_CLASSIC_TARGET
+                          : isJumpSearch
+                            ? JUMP_SEARCH_CLASSIC_TARGET
+                            : isBinarySearch
+                              ? BINARY_SEARCH_CLASSIC_TARGET
+                              : isLinearSearch
+                                ? LINEAR_SEARCH_CLASSIC_TARGET
+                                : undefined
                 }
-                requireSorted={isBinarySearch || isJumpSearch}
+                requireSorted={
+                  isBinarySearch ||
+                  isJumpSearch ||
+                  isInterpolationSearch ||
+                  isExponentialSearch ||
+                  isFibonacciSearch ||
+                  isTernarySearch
+                }
                 linearSearchHref={
-                  isBinarySearch || isJumpSearch
+                  isBinarySearch ||
+                  isJumpSearch ||
+                  isInterpolationSearch ||
+                  isExponentialSearch ||
+                  isFibonacciSearch ||
+                  isTernarySearch
                     ? "/algorithms/searching/linear-search"
                     : undefined
                 }
@@ -2688,9 +3567,17 @@ export function AlgorithmBuilderWorkspace({
                                 ? BINARY_SEARCH_INPUT_LIMITS.minValue
                                 : isJumpSearch
                                   ? JUMP_SEARCH_INPUT_LIMITS.minValue
-                                  : isCountingSort
-                                    ? -1_000_000
-                                    : -999
+                                  : isInterpolationSearch
+                                    ? INTERPOLATION_SEARCH_INPUT_LIMITS.minValue
+                                    : isExponentialSearch
+                                      ? EXPONENTIAL_SEARCH_INPUT_LIMITS.minValue
+                                      : isFibonacciSearch
+                                        ? FIBONACCI_SEARCH_INPUT_LIMITS.minValue
+                                        : isTernarySearch
+                                          ? TERNARY_SEARCH_INPUT_LIMITS.minValue
+                                          : isCountingSort
+                                            ? -1_000_000
+                                            : -999
                 }
                 maxValue={
                   isRadixSort
@@ -2709,11 +3596,21 @@ export function AlgorithmBuilderWorkspace({
                                 ? BINARY_SEARCH_INPUT_LIMITS.maxValue
                                 : isJumpSearch
                                   ? JUMP_SEARCH_INPUT_LIMITS.maxValue
-                                  : isCountingSort
-                                    ? 1_000_000
-                                    : 999
+                                  : isInterpolationSearch
+                                    ? INTERPOLATION_SEARCH_INPUT_LIMITS.maxValue
+                                    : isExponentialSearch
+                                      ? EXPONENTIAL_SEARCH_INPUT_LIMITS.maxValue
+                                      : isFibonacciSearch
+                                        ? FIBONACCI_SEARCH_INPUT_LIMITS.maxValue
+                                        : isTernarySearch
+                                          ? TERNARY_SEARCH_INPUT_LIMITS.maxValue
+                                          : isCountingSort
+                                            ? 1_000_000
+                                            : 999
                 }
-                maxRange={isCountingSort ? DEFAULT_COUNTING_MAX_RANGE : undefined}
+                maxRange={
+                  isCountingSort ? DEFAULT_COUNTING_MAX_RANGE : undefined
+                }
                 integerOnly={
                   isBubbleSort ||
                   isSelectionSort ||
@@ -2729,7 +3626,11 @@ export function AlgorithmBuilderWorkspace({
                   isCombSort ||
                   isLinearSearch ||
                   isBinarySearch ||
-                  isJumpSearch
+                  isJumpSearch ||
+                  isInterpolationSearch ||
+                  isExponentialSearch ||
+                  isFibonacciSearch ||
+                  isTernarySearch
                 }
                 generating={isGenerating}
                 onChangeVariant={handleVariantChange}
@@ -2757,16 +3658,52 @@ export function AlgorithmBuilderWorkspace({
                             sorted,
                             draftTargetRef.current,
                           )
-                      : undefined
+                      : isInterpolationSearch
+                        ? (sorted) =>
+                            handleLoadInterpolationSearchScenario(
+                              sorted,
+                              draftTargetRef.current,
+                            )
+                        : isExponentialSearch
+                          ? (sorted) =>
+                              handleLoadExponentialSearchScenario(
+                                sorted,
+                                draftTargetRef.current,
+                              )
+                          : isFibonacciSearch
+                            ? (sorted) =>
+                                handleLoadFibonacciSearchScenario(
+                                  sorted,
+                                  draftTargetRef.current,
+                                )
+                            : isTernarySearch
+                              ? (sorted) =>
+                                  handleLoadTernarySearchScenario(
+                                    sorted,
+                                    draftTargetRef.current,
+                                  )
+                              : undefined
                 }
                 onDraftChange={handleDraftChange}
                 onTargetDraftChange={
-                  isLinearSearch || isBinarySearch || isJumpSearch
+                  isLinearSearch ||
+                  isBinarySearch ||
+                  isJumpSearch ||
+                  isInterpolationSearch ||
+                  isExponentialSearch ||
+                  isFibonacciSearch ||
+                  isTernarySearch
                     ? handleTargetDraftChange
                     : undefined
                 }
                 onPresetGenerated={
-                  isLinearSearch || isBinarySearch || isJumpSearch
+                  isLinearSearch ||
+                  isBinarySearch ||
+                  isJumpSearch ||
+                  isInterpolationSearch ||
+                  isExponentialSearch ||
+                  isFibonacciSearch ||
+                  isTernarySearch
                     ? handlePresetGenerated
                     : undefined
                 }
@@ -2822,12 +3759,12 @@ export function AlgorithmBuilderWorkspace({
             >
               {/* Visualization Column */}
               <div
-                className={
-                  mobileTab === "visual" ? "block" : "hidden md:block"
-                }
+                className={mobileTab === "visual" ? "block" : "hidden md:block"}
               >
                 <VisualizationCanvas
                   title={definition.name}
+                  algorithmId={definition.id}
+                  includePlaybackOptions
                   rendererLabel={rendererMeta.label}
                   supportsPanZoom={rendererMeta.supportsPanZoom}
                   activeEvent={snapshot.activeEvent}
@@ -2841,77 +3778,40 @@ export function AlgorithmBuilderWorkspace({
                   }
                   textualSummary={textualSummary}
                   fullscreenControls={
-                    <>
-                      <div className="rabit-playback-transport">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={snapshot.totalSteps === 0}
-                          onClick={() => controller.restart()}
-                          aria-label="Restart fullscreen execution"
-                        >
-                          <Icon name="refresh" size={16} />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={
-                            snapshot.totalSteps === 0 ||
-                            snapshot.currentStep < 0
-                          }
-                          onClick={() => controller.stepBackward()}
-                          aria-label="Previous step fullscreen"
-                        >
-                          <Icon name="arrow-left" size={16} />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="primary"
-                          className="rabit-algo-play-btn"
-                          disabled={snapshot.totalSteps === 0}
-                          leading={
-                            <Icon
-                              name={
-                                snapshot.status === "playing" ? "pause" : "play"
-                              }
-                              size={16}
-                            />
-                          }
-                          onClick={() => controller.togglePlayPause()}
-                        >
-                          {snapshot.status === "playing" ? "Pause" : "Play"}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={
-                            snapshot.totalSteps === 0 ||
-                            snapshot.currentStep >= snapshot.totalSteps - 1
-                          }
-                          onClick={() => controller.stepForward()}
-                          aria-label="Next step fullscreen"
-                        >
-                          <Icon name="arrow" size={16} />
-                        </Button>
-                      </div>
-                      <Slider
-                        label="Fullscreen execution timeline"
-                        min={-1}
-                        max={Math.max(0, snapshot.totalSteps - 1)}
-                        step={1}
-                        value={[snapshot.totalSteps > 0 ? snapshot.currentStep : -1]}
-                        disabled={snapshot.totalSteps === 0}
-                        onValueChange={(next) => {
-                          if (next[0] !== undefined) controller.seek(next[0])
-                        }}
-                        className="rabit-timeline-slider"
-                        style={{ flex: "1 1 180px", width: "auto" }}
-                      />
-                    </>
+                    <AlgorithmPlaybackToolbar
+                      status={snapshot.status}
+                      currentStep={snapshot.currentStep}
+                      totalSteps={snapshot.totalSteps}
+                      speed={snapshot.speed}
+                      hasTrace={snapshot.totalSteps > 0}
+                      supportsReverse={
+                        definition.capabilities.supportsReversePlayback
+                      }
+                      fullscreen={viewport.fullscreen}
+                      enableGlobalShortcuts={viewport.fullscreen}
+                      onPlayPause={() => controller.togglePlayPause()}
+                      onRestart={() => controller.restart()}
+                      onStepBackward={() => controller.stepBackward()}
+                      onStepForward={() => controller.stepForward()}
+                      onSeek={(step) => controller.seek(step)}
+                      onJumpToStart={() => controller.jumpToStart()}
+                      onJumpToEnd={() => controller.jumpToEnd()}
+                      onChangeSpeed={(nextSpeed) => setSpeed(nextSpeed)}
+                      onToggleFullscreen={() =>
+                        setViewport((v) => ({
+                          ...v,
+                          fullscreen: !v.fullscreen,
+                        }))
+                      }
+                      onExitFullscreen={() =>
+                        setViewport((v) => ({ ...v, fullscreen: false }))
+                      }
+                    />
                   }
                 >
                   <RendererHost
                     rendererId={activeRenderer}
+                    algorithmId={definition.id}
                     state={currentState}
                     selectedVariant={selectedVariant}
                     customGaps={shellCustomGaps}
@@ -2923,14 +3823,22 @@ export function AlgorithmBuilderWorkspace({
                       isShellSort ? handleApplyShellCustomGaps : undefined
                     }
                     onChangeCombShrinkFactor={
-                      isCombSort ? (factor) => handleCombShrinkFactorChange(factor) : undefined
+                      isCombSort
+                        ? (factor) => handleCombShrinkFactorChange(factor)
+                        : undefined
                     }
                     onSelectVariant={
-                      isRadixSort || isBucketSort ? handleVariantChange : undefined
+                      isRadixSort || isBucketSort
+                        ? handleVariantChange
+                        : undefined
                     }
                     onLoadDataset={
                       isRadixSort || isBucketSort
-                        ? (_presetId: InputPresetId, values: number[], variantId?: string) => {
+                        ? (
+                            _presetId: InputPresetId,
+                            values: number[],
+                            variantId?: string,
+                          ) => {
                             const nextVar = variantId ?? selectedVariant
                             setDraftValues(values)
                             if (variantId) setSelectedVariant(variantId)
@@ -2983,10 +3891,7 @@ export function AlgorithmBuilderWorkspace({
 
             {/* Pass / candidate indicator & completion summary */}
             {isBubbleSort && (
-              <PassIndicator
-                state={currentState}
-                initialValues={draftValues}
-              />
+              <PassIndicator state={currentState} initialValues={draftValues} />
             )}
             {isSelectionSort && (
               <MinimumCandidatePanel
@@ -3028,6 +3933,30 @@ export function AlgorithmBuilderWorkspace({
             {isLinearSearch && <LinearSearchStatusPanel state={currentState} />}
             {isBinarySearch && <BinarySearchStatusPanel state={currentState} />}
             {isJumpSearch && <JumpSearchStatusPanel state={currentState} />}
+            {isInterpolationSearch && (
+              <InterpolationSearchStatusPanel
+                state={currentState}
+                onSeekStep={(step) => controller.seek(step)}
+              />
+            )}
+            {isExponentialSearch && (
+              <ExponentialSearchStatusPanel
+                state={currentState}
+                onSeekStep={(step) => controller.seek(step)}
+              />
+            )}
+            {isFibonacciSearch && (
+              <FibonacciSearchStatusPanel
+                state={currentState}
+                onSeekStep={(step) => controller.seek(step)}
+              />
+            )}
+            {isTernarySearch && (
+              <TernarySearchStatusPanel
+                state={currentState}
+                onSeekStep={(step) => controller.seek(step)}
+              />
+            )}
 
             {/* Universal Playback & Timeline Scrubber */}
             <PlaybackControls
@@ -3039,6 +3968,8 @@ export function AlgorithmBuilderWorkspace({
               supportsReverse={definition.capabilities.supportsReversePlayback}
               checkpoints={snapshot.trace?.checkpoints ?? []}
               events={snapshot.trace?.events ?? []}
+              fullscreen={viewport.fullscreen}
+              enableGlobalShortcuts={!viewport.fullscreen}
               onPlayPause={() => controller.togglePlayPause()}
               onRestart={() => controller.restart()}
               onStepBackward={() => controller.stepBackward()}
@@ -3050,8 +3981,11 @@ export function AlgorithmBuilderWorkspace({
               }}
               onSeek={(step) => controller.seek(step)}
               onChangeSpeed={(nextSpeed) => setSpeed(nextSpeed)}
-              onTogglePauseAtCheckpoints={(enabled) =>
-                setPauseAtCheckpoints(enabled)
+              onToggleFullscreen={() =>
+                setViewport((v) => ({ ...v, fullscreen: !v.fullscreen }))
+              }
+              onExitFullscreen={() =>
+                setViewport((v) => ({ ...v, fullscreen: false }))
               }
             />
 

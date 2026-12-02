@@ -1,0 +1,254 @@
+---
+id: "cs.algorithms.searching.interpolation-search"
+title: "Interpolation Search"
+description: "Distribution-aware searching over sorted numeric arrays using linear value-based probe estimation, equal-boundary division protection, and O(log log n) expected uniform behavior."
+algorithmId: interpolation-search
+category: searching
+subject: algorithms
+chapter: searching
+order: 4
+difficulty: "intermediate"
+status: "published"
+tags: ["Algorithms", "Searching", "Interpolation Search", "Value Estimation", "Uniform Distribution", "Sorted Array"]
+prerequisites:
+  - "cs.data-structures.arrays.introduction"
+  - "cs.algorithms.complexity.asymptotic-notation"
+  - "cs.algorithms.searching.linear-search"
+  - "cs.algorithms.searching.binary-search"
+  - "cs.algorithms.searching.jump-search"
+objectives:
+  - "Derive and evaluate the linear interpolation probe formula low + floor(((target - a[low]) * (high - low)) / (a[high] - a[low]))"
+  - "Validate target range bounds and protect against division by zero when a[low] === a[high]"
+  - "Compare O(log log n) expected any-match behavior under uniform distributions with Theta(n) worst-case degradation on skewed tails"
+  - "Contrast any-match early exit with first-occurrence duplicate contraction"
+related:
+  - "cs.algorithms.searching.index"
+  - "cs.algorithms.searching.linear-search"
+  - "cs.algorithms.searching.binary-search"
+  - "cs.algorithms.searching.jump-search"
+references:
+  - title: "Interpolation Search — A Log Log N Search"
+    author: "Yehoshua Perl, Alon Itai, and Haim Avni"
+    organization: "Communications of the ACM (1978)"
+  - title: "A Fast Searching Algorithm for Ordered Lists (Interpolation Search)"
+    author: "W. W. Peterson"
+    organization: "Proceedings of the ACM (1957)"
+  - title: "The Art of Computer Programming, Vol. 3 — Sorting and Searching (Section 6.2.1)"
+    author: "Donald E. Knuth"
+    organization: "Addison-Wesley"
+---
+
+<AlgorithmHero algorithmId="interpolation-search" />
+
+## 1. Core intuition & dictionary-search analogy
+
+Suppose you look up **"Smith"** in a large printed telephone directory. You do not open the book cleanly down the center (**Binary Search**) and hope **"Smith"** happens to sit on the middle page. Because **S** sits near the end of the alphabet, you flip near the last quarter of the directory right away, using the target key's **numeric or lexicographic proportion** relative to the first and last visible keys.
+
+Interpolation Search brings that same adaptive proportional insight to **sorted numeric random-access arrays**. Instead of selecting a fixed index midpoint `(low + high) / 2`, it estimates the probe index using the target value's position between `array[low]` and `array[high]`.
+
+<LearningObjectives
+  objectives={[
+    "Apply linear value estimation to predict probe positions inside sorted numeric arrays",
+    "Verify target-range checks and equal-boundary zero-denominator protection before dividing",
+    "Recognize why skewed distributions break linearity and degrade runtime toward Theta(n)",
+    "Track boundary reads separately from candidate position probes when comparing search algorithms"
+  ]}
+/>
+
+---
+
+## 2. Sorted numeric preconditions & Binary vs. Interpolation Search
+
+Interpolation Search requires **two stronger assumptions** than sequential Linear Search:
+
+1. **Non-decreasing numeric order:** Every element satisfies $a[i - 1] \le a[i]$, enabling both range-bound checks ($a[\text{low}] \le \text{target} \le a[\text{high}]$) and safe elimination of impossible subintervals.
+2. **Numeric difference arithmetic:** Subtraction $a[\text{high}] - a[\text{low}]$ and $(\text{target} - a[\text{low}])$ must be well-defined and safely representable.
+
+While **Binary Search** inspects `mid = low + floor((high - low) / 2)` completely ignoring element magnitudes, **Interpolation Search** inspects `pos` proportionally to `(target - a[low]) / (a[high] - a[low])`. On evenly spaced keys this jumps directly to the answer in one probe; on heavily skewed keys, Binary Search guarantees $\Theta(\log n)$ worst-case probes whereas Interpolation Search can degrade to $\Theta(n)$.
+
+---
+
+## 3. Mathematical formula & geometric derivation
+
+Consider the straight secant line connecting the two active boundary points $(low, a[low])$ and $(high, a[high])$ in index–value space. Assuming values vary approximately linearly across $[low, high]$, the proportional value ratio matches the proportional index ratio:
+
+$$
+\frac{p - \text{low}}{\text{high} - \text{low}} = \frac{\text{target} - a[\text{low}]}{a[\text{high}] - a[\text{low}]}
+$$
+
+Solving for continuous position $p$ and applying integer floor truncation yields the integer probe index:
+
+$$
+\text{pos} = \text{low} + \left\lfloor \frac{(\text{target} - a[\text{low}])(\text{high} - \text{low})}{a[\text{high}] - a[\text{low}]} \right\rfloor
+$$
+
+<InterpolationFormulaExplorer />
+
+Notice that multiplying $(\text{target} - a[\text{low}]) \times (\text{high} - \text{low})$ before integer division preserves accuracy without premature truncation, while requiring nonzero denominator $a[\text{high}] - a[\text{low}] > 0$ and wide integer arithmetic (`BigInt` in TypeScript/JavaScript or `int64_t` / `long` in C, C++, Java) so intermediate products cannot overflow.
+
+---
+
+## 4. Target-range validation & equal-boundary protection
+
+Before evaluating the fraction, every iteration executes three mandatory guards in exact order:
+
+1. Read both boundary elements $a[\text{low}]$ and $a[\text{high}]$.
+2. If $\text{target} < a[\text{low}]$ or $\text{target} > a[\text{high}]$, terminate immediately (no unexamined matching value can exist inside $[\text{low}, \text{high}]$).
+3. Test $a[\text{low}] === a[\text{high}]$. Because the range checks already passed, $a[\text{low}] \le \text{target} \le a[\text{high}]$ holds, forcing $\text{target} === a[\text{low}]$ across every slot in $[\text{low}, \text{high}]$. Returning `low` guarantees exact correctness without dividing by zero (`0 / 0`).
+
+> Both boundary values are equal. Interpolation is unnecessary because the remaining interval contains one distinct value.
+
+```mermaid title="Interpolation Search execution & division-by-zero protection flow"
+flowchart TD
+  Start["Initialize low = 0, high = n - 1, result = -1"] --> Loop{"low <= high?"}
+  Loop -- "false" --> Ret["Return result"]
+  Loop -- "true" --> ReadBounds["Read a[low] and a[high]"]
+  ReadBounds --> Range{"target < a[low] or target > a[high]?"}
+  Range -- "true" --> Ret
+  Range -- "false" --> Eq{"a[low] == a[high]?"}
+  Eq -- "true" --> EqRet["Return low (0 divisions)"]
+  Eq -- "false" --> Est["Compute pos = low + floor(num / den)"]
+  Est --> Probe{"Compare a[pos] vs target"}
+  Probe -- "equal & any-match" --> Match["Return pos"]
+  Probe -- "equal & first-occurrence" --> Rec["result = pos; high = pos - 1"]
+  Probe -- "a[pos] < target" --> UpLow["low = pos + 1"]
+  Probe -- "a[pos] > target" --> UpHigh["high = pos - 1"]
+  Rec --> Loop
+  UpLow --> Loop
+  UpHigh --> Loop
+```
+
+---
+
+## 5. Interactive Interpolation Search trace & guided walkthrough
+
+Execute the live visualizer below on `[10, 20, 30, 40, 50, 60, 70, 80, 90, 100]` for `target = 70`. Observe the secant line intersecting `target = 70` cleanly at index `6` on probe `1`.
+
+<AlgorithmEmbed
+  algorithmId="interpolation-search"
+  preset="uniform-arithmetic"
+  mode="guided"
+/>
+
+<AlgorithmStepper
+  algorithmId="interpolation-search"
+  preset="uniform-arithmetic"
+  walkthroughId="value-estimation"
+/>
+
+---
+
+## 6. Uniform vs. nonuniform distributions & duplicate modes
+
+- **Uniform arithmetic progressions ($a[i] = \text{start} + i \cdot \text{step}$):** Every present target lies directly on the secant line, so the first calculation predicts the exact target index in $\Theta(1)$ time (1 iteration, 2 boundary reads, 1 probe read = 3 total reads).
+- **Probabilistic uniform distributions:** When keys behave as order statistics drawn independently from a uniform interval, expected probe count drops to $O(\log \log n)$.
+- **Strongly skewed tails (`[1, 2, 3, 4, 5, 6, 7, 8, 9, 1000]`, target `9`):** An extreme maximum `1000` inflates the denominator (`999`), pulling every estimated position straight to `low` and shrinking `low` by only one slot per iteration — taking 9 iterations ($\Theta(n)$).
+- **Duplicate handling (`any-match` vs. `first-occurrence`):** In `any-match` mode, finding `a[pos] === target` returns immediately. In `first-occurrence` mode, the algorithm records `result = pos` and tightens `high = pos - 1` to guarantee the smallest matching index (so even uniform arrays can execute extra iterations after an initial match).
+
+<DistributionExplorer algorithmId="interpolation-search" />
+
+---
+
+## 7. Correctness, termination, and loop invariants
+
+- **Correctness invariant:** Whenever `[low, high]` shrinks, sorted order ensures all indices `<= pos` (when `a[pos] < target`) or `>= pos` (when `a[pos] > target`) cannot hold `target`. In `first-occurrence` mode, `result` retains the leftmost match discovered so far while restricting future probes strictly left (`high = pos - 1`).
+- **Strict termination:** Because $\text{target} \in [a[\text{low}], a[\text{high}]]$ and $a[\text{high}] - a[\text{low}] > 0$, integer floor arithmetic guarantees $\text{low} \le \text{pos} \le \text{high}$ (in fact, since `target <= a[high]`, if `target === a[high]`, `pos = high`, otherwise `pos < high` when uniform). Updating `low = pos + 1` or `high = pos - 1` (never `low = pos` or `high = pos`!) strictly reduces `high - low` on every continuing iteration, making infinite loops impossible.
+
+---
+
+## 8. Verified 7-language reference implementations
+
+<SourceCodeTabs algorithmId="interpolation-search" />
+
+---
+
+## 9. Asymptotic complexity & metric transparency
+
+<ComplexityCard algorithmId="interpolation-search" />
+
+**Important metric & preprocessing distinctions:**
+- **Probes vs. total reads:** Binary Search inspects 1 array cell (`a[mid]`) per iteration. Each Interpolation Search iteration reads **both** boundaries (`a[low]`, `a[high]`) before reading `a[pos]` (3 total reads when division runs). Compare algorithms transparently using both candidate probes and total reads!
+- **Preprocessing costs:** Validating sortedness ahead of queries costs $O(n)$ comparisons; sorting unsorted input costs $\Omega(n \log n)$. Sublinear search complexity assumes pre-sorted numeric input.
+
+---
+
+## 10. Comparing Linear, Binary, Jump, and Interpolation Search
+
+<SearchAlgorithmComparison />
+
+---
+
+## 11. Common mistakes & edge cases
+
+1. **Dividing by zero on equal boundaries:** Skipping `if (lowValue === highValue)` crashes or yields `NaN` when all active elements equal `target` (`[7, 7, 7, 7]`).
+2. **Omitting target-range checks:** Plugging a `target < a[low]` or `target > a[high]` directly into the interpolation formula produces negative indices or out-of-bounds indices `&gt; high`!
+3. **Updating `low = pos` instead of `low = pos + 1`:** Can stall forever on duplicate mismatches or floored estimates repeating `pos === low`.
+4. **32-bit numerator overflow:** `(target - a[low]) * (high - low)` can overflow `int` in C, C++, or Java unless cast to `int64_t` / `long`.
+5. **Forgetting floor truncation or missing `empty-array` guards.**
+
+<AlgorithmLimitations algorithmId="interpolation-search" />
+
+---
+
+## 12. Knowledge check
+
+<KnowledgeCheck
+  questions={[
+    {
+      id: "is-doc-q1",
+      prompt: "Which distribution assumption enables Interpolation Search's O(log log n) expected any-match performance?",
+      options: [
+        "Keys are reasonably uniformly distributed so values grow approximately linearly with index",
+        "The array is unsorted with distinct elements",
+        "All keys grow exponentially by powers of two",
+        "Only three comparisons per iteration are allowed regardless of n"
+      ],
+      correctIndex: 0,
+      explanation: "Sublogarithmic O(log log n) behavior depends on an approximately uniform value distribution. Strongly skewed tails or exponential jumps break linear estimation and degrade performance toward Theta(n)."
+    },
+    {
+      id: "is-doc-q2",
+      prompt: "For [10, 20, 30, 40, 50, 60, 70, 80, 90, 100] with low = 0, high = 9, and target = 70, what are numerator, denominator, and estimated position?",
+      options: [
+        "Numerator = 540, Denominator = 90, Position = 6",
+        "Numerator = 630, Denominator = 90, Position = 7",
+        "Numerator = 60, Denominator = 100, Position = 0",
+        "Numerator = 540, Denominator = 100, Position = 5"
+      ],
+      correctIndex: 0,
+      explanation: "Numerator = (70 - 10) * (9 - 0) = 540, denominator = 100 - 10 = 90, and position = 0 + floor(540 / 90) = 6."
+    },
+    {
+      id: "is-doc-q3",
+      prompt: "When array = [7, 7, 7, 7] and target = 7, how does Interpolation Search avoid dividing by zero?",
+      options: [
+        "Target-range checks pass, then a[low] === a[high] returns index low directly with 0 divisions.",
+        "It adds +1 to denominator whenever denominator equals 0.",
+        "It jumps back to Binary Search midpoint 1.",
+        "It returns -1 to avoid division."
+      ],
+      correctIndex: 0,
+      explanation: "After confirming target >= a[low] and target <= a[high], equal boundaries imply every remaining slot equals target, so returning low is exact without dividing."
+    },
+    {
+      id: "is-doc-q4",
+      prompt: "In first-occurrence mode on [1, 2, 4, 4, 4, 4, 7, 9] with target = 4, what happens when pos = 3 matches 4?",
+      options: [
+        "Record bestMatch = 3 and update high = pos - 1 (2) to search left for earlier duplicates.",
+        "Return 3 immediately since 4 matches.",
+        "Update low = pos + 1 to find the rightmost 4.",
+        "Update high = pos to re-check index 3."
+      ],
+      correctIndex: 0,
+      explanation: "Recording result = 3 preserves the match if no earlier 4 exists, while setting high = pos - 1 guarantees returning index 2 if an earlier duplicate is present."
+    }
+  ]}
+/>
+
+---
+
+## 13. Open interactive Interpolation Search Lab
+
+<AlgorithmPlaygroundLink algorithmId="interpolation-search" />
+
+<RelatedAlgorithms algorithmId="interpolation-search" />

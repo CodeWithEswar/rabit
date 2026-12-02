@@ -13,10 +13,7 @@ import {
   TableRow,
   Text,
 } from "@rabit/ui"
-import {
-  buildAlgorithmInputForDoc,
-  resolveValidatedAlgorithm,
-} from "./helpers"
+import { buildAlgorithmInputForDoc, resolveValidatedAlgorithm } from "./helpers"
 
 export function ExecutionTraceTable({
   algorithmId,
@@ -110,14 +107,21 @@ export function ExecutionTraceTable({
           <strong style={{ fontSize: "0.96rem" }}>
             {def.name} — Key Trace Checkpoints
           </strong>
-          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+          <Text
+            variant="caption"
+            as="span"
+            style={{ color: "var(--text-secondary)" }}
+          >
             {rows.length} milestone steps
           </Text>
         </div>
       </CardHeader>
       <CardContent>
         <div className="rabit-algo-matrix-scroll">
-          <Table label={`${def.name} execution trace table`} className="rabit-algo-matrix-table">
+          <Table
+            label={`${def.name} execution trace table`}
+            className="rabit-algo-matrix-table rabit-algo-trace-table"
+          >
             <TableHeader>
               <TableRow>
                 <TableCell header>Step</TableCell>
@@ -138,7 +142,9 @@ export function ExecutionTraceTable({
                   </TableCell>
                   <TableCell>{row.summary}</TableCell>
                   <TableCell>
-                    <code style={{ fontSize: "0.74rem" }}>{row.arraySnapshot}</code>
+                    <code style={{ fontSize: "0.74rem" }}>
+                      {row.arraySnapshot}
+                    </code>
                   </TableCell>
                   <TableCell>
                     {row.comparisons} / {row.writes}
@@ -148,8 +154,13 @@ export function ExecutionTraceTable({
             </TableBody>
           </Table>
         </div>
-        <Text variant="caption" as="p" style={{ margin: "0.55rem 0 0", color: "var(--text-secondary)" }}>
-          Generated directly from canonical <code>{def.id}</code> execution events.
+        <Text
+          variant="caption"
+          as="p"
+          style={{ margin: "0.55rem 0 0", color: "var(--text-secondary)" }}
+        >
+          Generated directly from canonical <code>{def.id}</code> execution
+          events.
         </Text>
       </CardContent>
     </Card>

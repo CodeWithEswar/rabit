@@ -1,14 +1,13 @@
 "use client"
 
 import {
-  PLAYBACK_SPEEDS,
   type ExecutionCheckpoint,
   type ExecutionEvent,
   type ExecutionStatus,
   type PlaybackSpeed,
 } from "@rabit/algorithm-engine"
-import { Button, Checkbox, IconButton, SelectField, Slider } from "@rabit/ui"
-import { Icon } from "@rabit/ui/icons"
+import { Button } from "@rabit/ui"
+import { AlgorithmPlaybackToolbar } from "./algorithm-playback-toolbar"
 
 const MAJOR_MARKER_TYPES = new Set([
   "execution.early_exit",
@@ -28,7 +27,8 @@ const MAJOR_MARKER_TYPES = new Set([
 ])
 
 function getMarkerPriority(type: string): number {
-  if (type === "execution.early_exit" || type === "execution.completed") return 3
+  if (type === "execution.early_exit" || type === "execution.completed")
+    return 3
   if (
     type === "pass.completed" ||
     type === "merge.completed" ||
@@ -146,7 +146,9 @@ function selectTimelineMarkers(
         Math.min(100, (evt.stepIndex / Math.max(1, totalSteps - 1)) * 100),
       ),
       priority: getMarkerPriority(evt.type),
-      tier: MAJOR_MARKER_TYPES.has(evt.type) ? ("major" as const) : ("minor" as const),
+      tier: MAJOR_MARKER_TYPES.has(evt.type)
+        ? ("major" as const)
+        : ("minor" as const),
     }))
 
   const prioritized = [...candidates].sort(
@@ -173,10 +175,11 @@ export function PlaybackControls({
   currentStep,
   totalSteps,
   speed,
-  pauseAtCheckpoints,
   supportsReverse,
   checkpoints,
   events = [],
+  fullscreen = false,
+  enableGlobalShortcuts = false,
   onPlayPause,
   onRestart,
   onStepBackward,
@@ -186,16 +189,19 @@ export function PlaybackControls({
   onJumpCheckpoint,
   onSeek,
   onChangeSpeed,
-  onTogglePauseAtCheckpoints,
+  onToggleFullscreen,
+  onExitFullscreen,
 }: {
   status: ExecutionStatus
   currentStep: number
   totalSteps: number
   speed: PlaybackSpeed
-  pauseAtCheckpoints: boolean
+  pauseAtCheckpoints?: boolean
   supportsReverse: boolean
   checkpoints: readonly ExecutionCheckpoint[]
   events?: readonly ExecutionEvent[]
+  fullscreen?: boolean
+  enableGlobalShortcuts?: boolean
   onPlayPause: () => void
   onRestart: () => void
   onStepBackward: () => void
@@ -205,16 +211,14 @@ export function PlaybackControls({
   onJumpCheckpoint: (direction: "prev" | "next") => void
   onSeek: (step: number) => void
   onChangeSpeed: (speed: PlaybackSpeed) => void
-  onTogglePauseAtCheckpoints: (enabled: boolean) => void
+  onTogglePauseAtCheckpoints?: (enabled: boolean) => void
+  onToggleFullscreen?: () => void
+  onExitFullscreen?: () => void
 }) {
   const hasTrace = totalSteps > 0
-  const isPlaying = status === "playing"
   const displayedStep = Math.max(0, currentStep + 1)
-  const maxIndex = Math.max(0, totalSteps - 1)
   const progressPct =
-    totalSteps > 0
-      ? Math.round((displayedStep / totalSteps) * 100)
-      : 0
+    totalSteps > 0 ? Math.round((displayedStep / totalSteps) * 100) : 0
 
   const findStepByTypes = (
     types: readonly string[],
@@ -242,8 +246,14 @@ export function PlaybackControls({
     : ["element.compare"]
   const prevCompareStep = findStepByTypes(compareTargetTypes, "prev")
   const nextCompareStep = findStepByTypes(compareTargetTypes, "next")
-  const prevPassStep = findStepByTypes(["pass.completed", "pass.started"], "prev")
-  const nextPassStep = findStepByTypes(["pass.completed", "pass.started"], "next")
+  const prevPassStep = findStepByTypes(
+    ["pass.completed", "pass.started"],
+    "prev",
+  )
+  const nextPassStep = findStepByTypes(
+    ["pass.completed", "pass.started"],
+    "next",
+  )
   const hasCandidateEvents = events.some((e) => e.type === "candidate.updated")
   const prevCandidateStep = hasCandidateEvents
     ? findStepByTypes(["candidate.updated", "selection.completed"], "prev")
@@ -339,7 +349,9 @@ export function PlaybackControls({
     : undefined
   const heapBuiltStep = heapBuiltEvent ? heapBuiltEvent.stepIndex : null
   const hasCountingEvents = events.some(
-    (e) => e.type === "counting.range_scan_started" || e.type === "counting.frequency_incremented",
+    (e) =>
+      e.type === "counting.range_scan_started" ||
+      e.type === "counting.frequency_incremented",
   )
   const nextFreqStep = hasCountingEvents
     ? findStepByTypes(["counting.frequency_incremented"], "next")
@@ -347,14 +359,18 @@ export function PlaybackControls({
   const freqCompleteEvent = hasCountingEvents
     ? events.find((e) => e.type === "counting.prefix_started")
     : undefined
-  const freqCompleteStep = freqCompleteEvent ? freqCompleteEvent.stepIndex : null
+  const freqCompleteStep = freqCompleteEvent
+    ? freqCompleteEvent.stepIndex
+    : null
   const nextPrefixStep = hasCountingEvents
     ? findStepByTypes(["counting.prefix_updated"], "next")
     : null
   const prefixCompleteEvent = hasCountingEvents
     ? events.find((e) => e.type === "counting.prefix_completed")
     : undefined
-  const prefixCompleteStep = prefixCompleteEvent ? prefixCompleteEvent.stepIndex : null
+  const prefixCompleteStep = prefixCompleteEvent
+    ? prefixCompleteEvent.stepIndex
+    : null
   const prevPlaceStep = hasCountingEvents
     ? findStepByTypes(["counting.element_placed"], "prev")
     : null
@@ -362,7 +378,8 @@ export function PlaybackControls({
     ? findStepByTypes(["counting.element_placed"], "next")
     : null
   const hasRadixEvents = events.some(
-    (e) => e.type === "radix.digit_extracted" || e.type === "radix.pass_started",
+    (e) =>
+      e.type === "radix.digit_extracted" || e.type === "radix.pass_started",
   )
   const prevRadixPassStep = hasRadixEvents
     ? findStepByTypes(["radix.pass_completed", "radix.pass_started"], "prev")
@@ -435,138 +452,104 @@ export function PlaybackControls({
     : null
 
   // Deduplicated, non-overlapping semantic timeline markers across the scrubber track
-  const semanticMarkers = hasTrace ? selectTimelineMarkers(events, totalSteps) : []
+  const semanticMarkers = hasTrace
+    ? selectTimelineMarkers(events, totalSteps)
+    : []
 
   return (
     <div className="rabit-algo-frame">
       <div className="rabit-algo-surface rabit-playback-bar">
-        {/* Scrubber timeline */}
-        <div className="rabit-timeline-wrap">
-          <div className="rabit-algo-header-bar">
-            <span
-              className="rabit-algo-kicker"
-              style={{ fontVariantNumeric: "tabular-nums" }}
-            >
-              Step {displayedStep} / {totalSteps} ({progressPct}%)
-            </span>
-            <span className="rabit-algo-kicker" data-testid="algo-status-badge">
-              {status}
-            </span>
-          </div>
-
-          <div className="rabit-timeline-track-shell">
-            <Slider
-              label="Execution timeline"
-              aria-valuetext={`Step ${displayedStep} of ${totalSteps}`}
-              min={-1}
-              max={hasTrace ? Math.max(0, maxIndex) : 0}
-              step={1}
-              value={[hasTrace ? currentStep : -1]}
-              disabled={!hasTrace}
-              onValueChange={(next) => {
-                if (next[0] !== undefined) onSeek(next[0])
-              }}
-              className="rabit-timeline-slider"
-            />
-          </div>
-
-          {hasTrace && (semanticMarkers.length > 0 || checkpoints.length > 1) && (
-            <div className="rabit-timeline-markers" aria-label="Semantic timeline markers">
-              {semanticMarkers.map(({ event: marker, pct, tier }) => {
-                const kind =
-                  marker.type === "execution.early_exit"
-                    ? "exit"
-                    : marker.type === "pass.completed" || marker.type === "execution.completed"
-                      ? "pass"
-                      : "event"
-                const passed = marker.stepIndex <= currentStep
-                const active = marker.stepIndex === currentStep
-                return (
-                  <button
-                    key={marker.id}
-                    type="button"
-                    aria-label={`Jump to ${marker.explanation.summary}`}
-                    title={marker.explanation.summary}
-                    onClick={() => onSeek(marker.stepIndex)}
-                    className="rabit-timeline-dot"
-                    data-tier={tier}
-                    data-kind={kind}
-                    data-passed={passed ? "true" : undefined}
-                    data-active={active ? "true" : undefined}
-                    style={{ left: `${pct}%` }}
-                  />
-                )
-              })}
-            </div>
-          )}
+        <div className="rabit-algo-header-bar">
+          <span
+            className="rabit-algo-kicker"
+            style={{ fontVariantNumeric: "tabular-nums" }}
+          >
+            Step {displayedStep} / {totalSteps} ({progressPct}%)
+          </span>
+          <span className="rabit-algo-kicker" data-testid="algo-status-badge">
+            {status}
+          </span>
         </div>
 
-        {/* Transport & speed controls */}
-        <div className="rabit-playback-controls">
-          <div className="rabit-playback-transport">
-            <IconButton
-              label="Restart execution"
-              tooltip={{ label: "Restart", shortcut: "R" }}
-              disabled={!hasTrace}
-              className="rabit-algo-playback-btn"
-              onClick={onRestart}
-            >
-              <Icon name="refresh" size={16} />
-            </IconButton>
-            <Button
-              variant="outline"
-              disabled={!hasTrace || currentStep < 0}
-              className="rabit-algo-playback-btn"
-              onClick={onJumpToStart}
-              aria-label="Jump to start"
-            >
-              |◁
-            </Button>
-            {supportsReverse && (
-              <IconButton
-                label="Previous step"
-                tooltip={{ label: "Previous step", shortcut: "ArrowLeft" }}
-                disabled={!hasTrace || currentStep < 0}
-                className="rabit-algo-playback-btn"
-                onClick={onStepBackward}
+        <AlgorithmPlaybackToolbar
+          status={status}
+          currentStep={currentStep}
+          totalSteps={totalSteps}
+          speed={speed}
+          hasTrace={hasTrace}
+          supportsReverse={supportsReverse}
+          fullscreen={fullscreen}
+          enableGlobalShortcuts={enableGlobalShortcuts}
+          onPlayPause={onPlayPause}
+          onRestart={onRestart}
+          onStepBackward={onStepBackward}
+          onStepForward={onStepForward}
+          onSeek={onSeek}
+          onJumpToStart={onJumpToStart}
+          onJumpToEnd={onJumpToEnd}
+          onChangeSpeed={onChangeSpeed}
+          onToggleFullscreen={onToggleFullscreen}
+          onExitFullscreen={onExitFullscreen}
+          timelineOverlay={
+            hasTrace &&
+            (semanticMarkers.length > 0 || checkpoints.length > 1) ? (
+              <div
+                className="rabit-timeline-markers"
+                aria-label="Semantic timeline markers"
               >
-                <Icon name="arrow-left" size={16} />
-              </IconButton>
-            )}
+                {semanticMarkers.map(({ event: marker, pct, tier }) => {
+                  const kind =
+                    marker.type === "execution.early_exit"
+                      ? "exit"
+                      : marker.type === "pass.completed" ||
+                          marker.type === "execution.completed"
+                        ? "pass"
+                        : "event"
+                  const passed = marker.stepIndex <= currentStep
+                  const active = marker.stepIndex === currentStep
+                  return (
+                    <button
+                      key={marker.id}
+                      type="button"
+                      aria-label={`Jump to ${marker.explanation.summary}`}
+                      title={marker.explanation.summary}
+                      onClick={() => onSeek(marker.stepIndex)}
+                      className="rabit-timeline-dot"
+                      data-tier={tier}
+                      data-kind={kind}
+                      data-passed={passed ? "true" : undefined}
+                      data-active={active ? "true" : undefined}
+                      style={{ left: `${pct}%` }}
+                    />
+                  )
+                })}
+              </div>
+            ) : undefined
+          }
+        />
 
-            <Button
-              variant="primary"
-              disabled={!hasTrace}
-              className="rabit-algo-playback-btn rabit-algo-play-btn"
-              leading={<Icon name={isPlaying ? "pause" : "play"} size={16} />}
-              onClick={onPlayPause}
-              aria-label={isPlaying ? "Pause playback" : "Play execution"}
-            >
-              {isPlaying ? "Pause" : "Play"}
-            </Button>
-
-            <IconButton
-              label="Next step"
-              tooltip={{ label: "Next step", shortcut: "ArrowRight" }}
-              disabled={!hasTrace || currentStep >= totalSteps - 1}
-              className="rabit-algo-playback-btn"
-              onClick={onStepForward}
-            >
-              <Icon name="arrow" size={16} />
-            </IconButton>
-            <Button
-              variant="outline"
-              disabled={!hasTrace || currentStep >= totalSteps - 1}
-              className="rabit-algo-playback-btn"
-              onClick={onJumpToEnd}
-              aria-label="Jump to end"
-            >
-              ▷|
-            </Button>
-          </div>
-
+        {/* Boundary & semantic milestone jumps */}
+        <div className="rabit-playback-controls">
           <div className="rabit-playback-secondary">
             <div className="rabit-playback-jumps">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={!hasTrace || currentStep < 0}
+                onClick={onJumpToStart}
+                aria-label="Jump to start"
+              >
+                |◁ Start
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={!hasTrace || currentStep >= totalSteps - 1}
+                onClick={onJumpToEnd}
+                aria-label="Jump to end"
+              >
+                End ▷|
+              </Button>
               {events.some(
                 (e) =>
                   e.type === "element.compare" ||
@@ -783,7 +766,8 @@ export function PlaybackControls({
                         variant="outline"
                         disabled={prevPartitionStep === null}
                         onClick={() =>
-                          prevPartitionStep !== null && onSeek(prevPartitionStep)
+                          prevPartitionStep !== null &&
+                          onSeek(prevPartitionStep)
                         }
                       >
                         Prev partition
@@ -793,7 +777,8 @@ export function PlaybackControls({
                         variant="outline"
                         disabled={nextPartitionStep === null}
                         onClick={() =>
-                          nextPartitionStep !== null && onSeek(nextPartitionStep)
+                          nextPartitionStep !== null &&
+                          onSeek(nextPartitionStep)
                         }
                       >
                         Next partition
@@ -845,7 +830,8 @@ export function PlaybackControls({
                     variant="outline"
                     disabled={nextHeapCompareStep === null}
                     onClick={() =>
-                      nextHeapCompareStep !== null && onSeek(nextHeapCompareStep)
+                      nextHeapCompareStep !== null &&
+                      onSeek(nextHeapCompareStep)
                     }
                   >
                     Next cmp
@@ -885,7 +871,8 @@ export function PlaybackControls({
                     variant="outline"
                     disabled={prevHeapExtractStep === null}
                     onClick={() =>
-                      prevHeapExtractStep !== null && onSeek(prevHeapExtractStep)
+                      prevHeapExtractStep !== null &&
+                      onSeek(prevHeapExtractStep)
                     }
                   >
                     Prev extraction
@@ -895,7 +882,8 @@ export function PlaybackControls({
                     variant="outline"
                     disabled={nextHeapExtractStep === null}
                     onClick={() =>
-                      nextHeapExtractStep !== null && onSeek(nextHeapExtractStep)
+                      nextHeapExtractStep !== null &&
+                      onSeek(nextHeapExtractStep)
                     }
                   >
                     Next extraction
@@ -1085,9 +1073,7 @@ export function PlaybackControls({
                     size="sm"
                     variant="outline"
                     disabled={prevGapStep === null}
-                    onClick={() =>
-                      prevGapStep !== null && onSeek(prevGapStep)
-                    }
+                    onClick={() => prevGapStep !== null && onSeek(prevGapStep)}
                   >
                     Prev gap
                   </Button>
@@ -1095,9 +1081,7 @@ export function PlaybackControls({
                     size="sm"
                     variant="outline"
                     disabled={nextGapStep === null}
-                    onClick={() =>
-                      nextGapStep !== null && onSeek(nextGapStep)
-                    }
+                    onClick={() => nextGapStep !== null && onSeek(nextGapStep)}
                   >
                     Next gap
                   </Button>
@@ -1186,7 +1170,8 @@ export function PlaybackControls({
                     variant="outline"
                     disabled={nextCombReductionStep === null}
                     onClick={() =>
-                      nextCombReductionStep !== null && onSeek(nextCombReductionStep)
+                      nextCombReductionStep !== null &&
+                      onSeek(nextCombReductionStep)
                     }
                   >
                     Next gap reduction
@@ -1225,42 +1210,6 @@ export function PlaybackControls({
                     </Button>
                   </>
                 )}
-            </div>
-
-            <div className="rabit-playback-options">
-              <label
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "0.4rem",
-                  fontSize: "0.78rem",
-                  color: "var(--text-secondary)",
-                  cursor: "pointer",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                <Checkbox
-                  checked={pauseAtCheckpoints}
-                  onCheckedChange={(checked) =>
-                    onTogglePauseAtCheckpoints(checked === true)
-                  }
-                />
-                Pause on checkpoints
-              </label>
-
-              <SelectField
-                size="sm"
-                label="Playback speed"
-                value={String(speed)}
-                valueLabel={`${speed}×`}
-                onValueChange={(value) =>
-                  onChangeSpeed(Number(value) as PlaybackSpeed)
-                }
-                options={PLAYBACK_SPEEDS.map((s) => ({
-                  value: String(s),
-                  label: `${s}×`,
-                }))}
-              />
             </div>
           </div>
         </div>

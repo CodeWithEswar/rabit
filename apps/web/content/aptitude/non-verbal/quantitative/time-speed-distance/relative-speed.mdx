@@ -1,0 +1,73 @@
+---
+id: aptitude.tsd.relative-speed
+title: "Relative Speed & Signed Collinear Motion"
+description: "Model collinear motion using signed velocities vA - vB, distinguish approaching from separating systems, and simulate two-vehicle dynamics."
+subject: aptitude
+order: 5
+difficulty: Intermediate
+status: published
+prerequisites: ["aptitude.tsd.average-speed"]
+tags: ["relative-speed", "signed-velocity", "collinear-motion"]
+references:
+  - title: "Physics — Section 2.2: Speed and Velocity"
+    organization: "OpenStax"
+    url: "https://openstax.org/books/physics/pages/2-2-speed-and-velocity"
+  - title: "Elementary Algebra 2e — Section 3.5: Solve Uniform Motion Applications"
+    organization: "OpenStax"
+    url: "https://openstax.org/books/elementary-algebra-2e/pages/3-5-solve-uniform-motion-applications"
+---
+
+## 1. Introduction
+
+Relative speed collapses a **two-body problem** into the motion of a single coordinate gap $\Delta x(t) = x_B(t) - x_A(t)$. Using **signed velocities** keeps every formula unified and exposes impossible scenarios immediately.
+
+<LearningObjectives lessonId="tsd-relative-speed" />
+
+## 2. Signed Velocity Derivation
+
+Fix a positive coordinate axis pointing east. Let $v_A$ and $v_B$ be signed velocities ($> 0$ east, $< 0$ west):
+
+$$
+v_{\text{rel}} = v_A - v_B, \qquad |v_{\text{rel}}| = |v_A - v_B|
+$$
+
+- **Opposite directions**: $v_A = +|v_A|$ and $v_B = -|v_B| \implies |v_{\text{rel}}| = |v_A| + |v_B|$.
+- **Same direction**: $v_A = +|v_A|$ and $v_B = +|v_B| \implies |v_{\text{rel}}| = ||v_A| - |v_B||$.
+
+Crucially, **relative speed alone does not determine whether objects meet**: if two opposite cars are back-to-back moving away, their relative speed is still $|v_A| + |v_B|$, yet their separation increases indefinitely.
+
+<FormulaDerivation formulaId="tsd-relative-velocity" />
+
+## 3. Interactive Relative Motion Laboratory
+
+Experiment with approaching, diverging, pursuit, equal-speed, and delayed-departure scenarios. Observe how the engine reports `"No future meeting"` whenever positions and signs diverge.
+
+<RelativeSpeedExplorer initialScenario="toward" />
+
+<MotionChartsExplorer initialMode="position-time" speedKmph={50} speedBKmph={40} durationHours={2.5} separationKm={180} />
+
+## 4. Worked Examples
+
+<WorkedExample exampleId="ex-tsd-rel-1" />
+
+<WorkedExample exampleId="ex-tsd-rel-2" />
+
+<WorkedExample exampleId="ex-tsd-rel-3" />
+
+## 5. Shortcut Technique & Edge Cases
+
+<ShortcutTechnique techniqueId="tsd-sc-rel-dir" />
+
+- **Equal signed velocities ($v_A = v_B$)**: Relative speed is $0$. Separation stays fixed forever; if nonzero initially, they never meet.
+
+## 6. Knowledge Check & Practice
+
+<KnowledgeCheck questionId="q-tsd-rel-01" />
+
+<KnowledgeCheck questionId="q-tsd-rel-06" />
+
+<PracticeLink topicId="time-speed-distance" lessonId="tsd-relative-speed" />
+
+### Summary
+
+Assign signed directions on a single axis, inspect initial positions ($x_{B0} - x_{A0}$), and check sign compatibility before claiming an approach or overtake. Next: [Speed and Time Ratios](/aptitude/non-verbal/quantitative/time-speed-distance/speed-time-ratios).

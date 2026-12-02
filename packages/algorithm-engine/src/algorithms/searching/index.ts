@@ -1,3 +1,7 @@
 export * from "./linear-search/index"
 export * from "./binary-search/index"
 export * from "./jump-search/index"
+export * from "./interpolation-search/index"
+export * from "./exponential-search/index"
+export * from "./fibonacci-search/index"
+export * from "./ternary-search/index"

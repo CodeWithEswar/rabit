@@ -5,6 +5,7 @@ import { Icon } from "@rabit/ui/icons"
 import Link from "next/link"
 import { useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { type NavigationSearchGroup } from "@/components/navigation-search"
+import { useCloseOnMediaMatch } from "@/hooks/use-close-on-media-match"
 import {
   resolveWorkspaceForPath,
   useWorkspaceLayoutState,
@@ -36,6 +37,7 @@ export function ApplicationShell({
   workspaceTitle,
   workspaceBreadcrumb,
   workspaceActions,
+  workspaceHeaderDock,
   showWorkspaceHeader = false,
   secondaryPanel,
   secondaryPanelTitle,
@@ -66,6 +68,7 @@ export function ApplicationShell({
   workspaceTitle?: string
   workspaceBreadcrumb?: readonly { label: string; href?: string }[]
   workspaceActions?: ReactNode
+  workspaceHeaderDock?: ReactNode
   showWorkspaceHeader?: boolean
   secondaryPanel?: ReactNode
   secondaryPanelTitle?: string
@@ -101,6 +104,13 @@ export function ApplicationShell({
     secondaryPanel && layout.secondaryPanelOpen && !focusMode,
   )
   const drawerOpen = drawerOpenAt !== null && drawerOpenAt === pathname
+  useCloseOnMediaMatch("(min-width: 64rem)", drawerOpen, () =>
+    setDrawerOpenAt(null),
+  )
+  const accessibleDrawerTitle =
+    mobileDrawerTitle ??
+    (isDocs ? "Documentation navigation" : "Workspace navigation")
+  const visibleDrawerTitle = mobileDrawerTitle ?? (isDocs ? "Docs" : "Menu")
 
   return (
     <WorkspaceShellProvider workspaceId={resolvedWorkspace.id}>
@@ -140,8 +150,12 @@ export function ApplicationShell({
         <Sheet
           side="left"
           title={
-            mobileDrawerTitle ??
-            (isDocs ? "Documentation navigation" : "Workspace navigation")
+            <>
+              <span aria-hidden="true">{visibleDrawerTitle}</span>
+              {visibleDrawerTitle !== accessibleDrawerTitle && (
+                <span className="ui-sr-only">{accessibleDrawerTitle}</span>
+              )}
+            </>
           }
           className="rabit-navigation-sheet rabit-workspace-drawer"
           open={drawerOpen}
@@ -187,7 +201,8 @@ export function ApplicationShell({
             >
               {(showWorkspaceHeader ||
                 workspaceBreadcrumb?.length ||
-                workspaceActions) && (
+                workspaceActions ||
+                workspaceHeaderDock) && (
                 <div className="rabit-workspace-header">
                   <div className="rabit-workspace-header-left">
                     <Icon name={resolvedWorkspace.icon} size={16} />
@@ -223,6 +238,11 @@ export function ApplicationShell({
                   {workspaceActions && (
                     <div className="rabit-workspace-header-actions">
                       {workspaceActions}
+                    </div>
+                  )}
+                  {workspaceHeaderDock && (
+                    <div className="rabit-workspace-header-dock">
+                      {workspaceHeaderDock}
                     </div>
                   )}
                 </div>

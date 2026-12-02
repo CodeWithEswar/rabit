@@ -1,8 +1,17 @@
 "use client"
 
+import { AlgorithmPlaybackToolbar } from "@/features/algorithms/components/algorithm-playback-toolbar"
 import { ArrayBarRenderer } from "@/features/algorithms/components/renderers/array-bar-renderer"
 import { RendererHost } from "@/features/algorithms/components/renderers/renderer-host"
 import { SourceCodePanel } from "@/features/algorithms/components/source-code-panel"
+import {
+  VisualizationCanvasToolbarProvider,
+  VisualizationViewOptions,
+} from "@/features/algorithms/components/visualization-view-options"
+import {
+  useAlgorithmSessionStore,
+  useResolvedVisualizationOptions,
+} from "@/features/algorithms/stores/algorithm-session-store"
 import {
   applyUniversalEvent,
   generateExecutionTrace,
@@ -10,6 +19,7 @@ import {
   type AlgorithmEmbedMode,
   type ArrayFixtureInput,
   type PlaybackSnapshot,
+  type PlaybackSpeed,
   type SupportedLanguage,
   type UniversalVisualizationState,
 } from "@rabit/algorithm-engine"
@@ -21,10 +31,12 @@ import {
   InsetPanel,
   Stack,
   Text,
+  Tooltip,
 } from "@rabit/ui"
 import { Icon } from "@rabit/ui/icons"
 import Link from "next/link"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { AlgorithmComparison } from "./algorithm-comparison"
 import {
   buildAlgorithmInputForDoc,
@@ -54,7 +66,10 @@ export function AlgorithmEmbed({
     () => resolveDocPaths(def, { preset, variant }),
     [def, preset, variant],
   )
-  const input = useMemo(() => buildAlgorithmInputForDoc(def, preset), [def, preset])
+  const input = useMemo(
+    () => buildAlgorithmInputForDoc(def, preset),
+    [def, preset],
+  )
   const effectiveVariant = variant ?? def.defaultVariant
 
   const [controller] = useState(
@@ -69,6 +84,23 @@ export function AlgorithmEmbed({
   >(() => controller.getSnapshot())
   const [traceLoaded, setTraceLoaded] = useState(false)
   const [language, setLanguage] = useState<SupportedLanguage>("pseudocode")
+  const [fullscreen, setFullscreen] = useState(false)
+  const embedRef = useRef<HTMLDivElement | null>(null)
+  const speed = useAlgorithmSessionStore((s) => s.speed)
+  const setSpeed = useAlgorithmSessionStore((s) => s.setSpeed)
+
+  useEffect(() => {
+    controller.setSpeed(speed)
+  }, [controller, speed])
+
+  useEffect(() => {
+    if (!fullscreen || typeof document === "undefined") return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+    return () => {
+      document.body.style.overflow = prev
+    }
+  }, [fullscreen])
 
   useEffect(() => {
     const unsub = controller.subscribe((next) => setSnapshot(next))
@@ -126,18 +158,41 @@ export function AlgorithmEmbed({
     controller.restart()
   }
 
+  const handleChangeSpeed = (nextSpeed: PlaybackSpeed) => {
+    controller.setSpeed(nextSpeed)
+    setSpeed(nextSpeed)
+  }
+
+  const viewOptions = useResolvedVisualizationOptions(def.id)
+
   if (mode === "comparison") {
-    const group = [def.id, ...(compareWith ?? ["insertion-sort", "merge-sort"])]
-      .filter((id, idx, arr) => arr.indexOf(id) === idx)
-    return <AlgorithmComparison algorithms={group} preset={preset === "classic" ? "nearly-sorted" : preset} />
+    const group = [
+      def.id,
+      ...(compareWith ?? ["insertion-sort", "merge-sort"]),
+    ].filter((id, idx, arr) => arr.indexOf(id) === idx)
+    return (
+      <AlgorithmComparison
+        algorithms={group}
+        preset={preset === "classic" ? "nearly-sorted" : preset}
+      />
+    )
   }
 
   const activeState = snapshot.state ?? initialPreviewState
-  const isPlaying = snapshot.status === "playing"
   const displayedStep = Math.max(0, snapshot.currentStep + 1)
 
-  return (
-    <Card variant="framed" style={{ marginBlock: "1rem" }} aria-label={`${def.name} interactive embed`}>
+  const embedBody = (
+    <Card
+      ref={embedRef}
+      tabIndex={-1}
+      variant="framed"
+      style={
+        fullscreen
+          ? { height: "100%", margin: 0, overflow: "auto" }
+          : { marginBlock: "1rem" }
+      }
+      aria-label={`${def.name} interactive embed`}
+    >
       <CardHeader>
         <div
           style={{
@@ -149,37 +204,47 @@ export function AlgorithmEmbed({
             width: "100%",
           }}
         >
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem", minWidth: 0 }}>
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "0.2rem",
+              minWidth: 0,
+            }}
+          >
             <strong style={{ fontSize: "0.98rem" }}>
               {def.name} — Live Interactive Trace
             </strong>
             <Text
               variant="caption"
               as="span"
-              style={{ color: "var(--text-secondary)", fontVariantNumeric: "tabular-nums" }}
+              style={{
+                color: "var(--text-secondary)",
+                fontVariantNumeric: "tabular-nums",
+              }}
             >
               {traceLoaded
                 ? `Step ${displayedStep} / ${snapshot.totalSteps}`
                 : "Lazy session ready"}
             </Text>
           </div>
-          <div className="rabit-docs-cta-single">
-            <Button asChild size="sm" variant="outline">
-              <Link
-                href={paths.visualizationPath}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "0.4rem",
-                  whiteSpace: "nowrap",
-                  textDecoration: "none",
-                }}
+          <div className="rabit-algo-embed-actions">
+            <VisualizationViewOptions algorithmId={def.id} />
+            <Tooltip label="Open Algorithm Lab" side="bottom">
+              <Button
+                asChild
+                size="icon"
+                variant="outline"
+                className="rabit-embed-lab-link"
               >
-                <Icon name="play" size={16} />
-                <span>Open Algorithm Lab</span>
-              </Link>
-            </Button>
+                <Link
+                  href={paths.visualizationPath}
+                  aria-label="Open Algorithm Lab"
+                >
+                  <Icon name="play" size={16} />
+                </Link>
+              </Button>
+            </Tooltip>
           </div>
         </div>
       </CardHeader>
@@ -187,71 +252,84 @@ export function AlgorithmEmbed({
       <CardContent>
         <Stack gap={12}>
           <InsetPanel>
-            <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)" }}>
+            <Text
+              variant="small"
+              as="p"
+              style={{ margin: 0, color: "var(--text-secondary)" }}
+            >
               {activeState.lastExplanation ||
                 `Click Play or Next step to generate and inspect canonical ${def.name} execution steps.`}
             </Text>
           </InsetPanel>
 
-          <div
-            style={{
-              padding: "0.75rem",
-              borderRadius: 10,
-              border: "1px solid var(--border)",
-              background: "var(--viz-canvas-bg, var(--surface))",
-              overflowX: "auto",
-            }}
-          >
-            {mode === "full" && traceLoaded ? (
-              <RendererHost
-                rendererId={def.rendererId}
-                state={activeState}
-                selectedVariant={effectiveVariant}
-                onSeekStep={(step) => {
-                  if (ensureLoaded()) controller.seek(step)
-                }}
-              />
-            ) : def.category === "searching" ? (
-              <RendererHost
-                rendererId={def.rendererId}
-                state={activeState}
-                selectedVariant={effectiveVariant}
-                onSeekStep={(step) => {
-                  if (ensureLoaded()) controller.seek(step)
-                }}
-              />
-            ) : (
-              <ArrayBarRenderer state={activeState} />
-            )}
-          </div>
+          <VisualizationCanvasToolbarProvider value>
+            <div
+              style={{
+                padding: "0.75rem",
+                borderRadius: 10,
+                border: "1px solid var(--border)",
+                background: "var(--viz-canvas-bg, var(--surface))",
+                overflowX: "auto",
+              }}
+            >
+              {mode === "full" && traceLoaded ? (
+                <RendererHost
+                  rendererId={def.rendererId}
+                  algorithmId={def.id}
+                  state={activeState}
+                  selectedVariant={effectiveVariant}
+                  onSeekStep={(step) => {
+                    if (ensureLoaded()) controller.seek(step)
+                  }}
+                />
+              ) : def.category === "searching" ? (
+                <RendererHost
+                  rendererId={def.rendererId}
+                  algorithmId={def.id}
+                  state={activeState}
+                  selectedVariant={effectiveVariant}
+                  onSeekStep={(step) => {
+                    if (ensureLoaded()) controller.seek(step)
+                  }}
+                />
+              ) : (
+                <ArrayBarRenderer
+                  state={activeState}
+                  showIndices={viewOptions.showIndices}
+                  showComparison={viewOptions.showComparison}
+                />
+              )}
+            </div>
+          </VisualizationCanvasToolbarProvider>
 
-          <div className="rabit-docs-action-grid">
-            <Button type="button" size="sm" variant="primary" onClick={handleTogglePlay}>
-              <Icon name={isPlaying ? "stop" : "play"} size={16} />
-              <span>{isPlaying ? "Pause" : "Play"}</span>
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={!traceLoaded || snapshot.currentStep < 0}
-              onClick={handleStepBackward}
-            >
-              Previous
-            </Button>
-            <Button type="button" size="sm" variant="outline" onClick={handleStepForward}>
-              Next step
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              disabled={!traceLoaded}
-              onClick={handleRestart}
-            >
-              Restart
-            </Button>
-          </div>
+          <AlgorithmPlaybackToolbar
+            status={traceLoaded ? snapshot.status : "ready"}
+            currentStep={snapshot.currentStep}
+            totalSteps={snapshot.totalSteps}
+            speed={snapshot.speed}
+            hasTrace={traceLoaded}
+            canLazyStart
+            supportsReverse={def.capabilities.supportsReversePlayback}
+            fullscreen={fullscreen}
+            scopeRef={embedRef}
+            enableGlobalShortcuts={fullscreen}
+            onPlayPause={handleTogglePlay}
+            onRestart={handleRestart}
+            onStepBackward={handleStepBackward}
+            onStepForward={handleStepForward}
+            onSeek={(step) => {
+              if (ensureLoaded()) controller.seek(step)
+            }}
+            onJumpToStart={() => {
+              if (ensureLoaded()) controller.jumpToStart()
+            }}
+            onJumpToEnd={() => {
+              if (ensureLoaded()) controller.jumpToEnd()
+            }}
+            onChangeSpeed={handleChangeSpeed}
+            onToggleFullscreen={() => setFullscreen((v) => !v)}
+            onExitFullscreen={() => setFullscreen(false)}
+          />
 
           <OperationCounter
             metrics={activeState.metrics}
@@ -272,4 +350,20 @@ export function AlgorithmEmbed({
       </CardContent>
     </Card>
   )
+
+  if (fullscreen && typeof document !== "undefined") {
+    return createPortal(
+      <div
+        className="ui-fullscreen"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${def.name} fullscreen embed`}
+      >
+        {embedBody}
+      </div>,
+      document.body,
+    )
+  }
+
+  return embedBody
 }

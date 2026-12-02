@@ -10,14 +10,24 @@ export function makeRangeIndices(from: number, toInclusive: number): number[] {
   return out
 }
 
+export interface BoundedBinarySearchOptions {
+  low?: number
+  high?: number
+  trackExponentialChildMetrics?: boolean
+  trackUniqueVisited?: Set<number>
+}
+
 export function* runStandardIterativeBinarySearch(
   values: readonly number[],
   target: number,
   context: ExecutionContextInterface<ExecutionEvent>,
+  options?: BoundedBinarySearchOptions,
 ): Generator<ExecutionEvent, { index: number; comparisons: number; probes: number }, void> {
   const n = values.length
-  let low = 0
-  let high = n - 1
+  let low = options?.low ?? 0
+  let high = options?.high ?? n - 1
+  const trackChild = Boolean(options?.trackExponentialChildMetrics)
+  const visitedSet = options?.trackUniqueVisited
   let comparisons = 0
   let probes = 0
 
@@ -31,7 +41,7 @@ export function* runStandardIterativeBinarySearch(
     },
   })
 
-  if (n === 0) {
+  if (n === 0 || low > high) {
     yield context.record({
       type: "search.range_exhausted",
       locationKey: "return_not_found",
@@ -48,6 +58,8 @@ export function* runStandardIterativeBinarySearch(
     const mid = low + Math.floor((high - low) / 2)
     const value = values[mid]!
     probes += 1
+    const isUnique = visitedSet ? !visitedSet.has(mid) : false
+    if (visitedSet) visitedSet.add(mid)
 
     yield context.record({
       type: "search.midpoint_calculated",
@@ -56,6 +68,7 @@ export function* runStandardIterativeBinarySearch(
         probes: 1,
         midpointCalculations: 1,
         iterations: 1,
+        ...(trackChild ? { binaryProbes: 1, binaryIterations: 1 } : {}),
       },
       payload: {
         low,
@@ -75,7 +88,10 @@ export function* runStandardIterativeBinarySearch(
     yield context.record({
       type: "element.read",
       locationKey: "read_mid",
-      metricDeltas: { reads: 1 },
+      metricDeltas: {
+        reads: 1,
+        ...(trackChild && isUnique ? { uniqueInspectedIndices: 1 } : {}),
+      },
       payload: { index: mid, value },
     })
 
@@ -84,7 +100,11 @@ export function* runStandardIterativeBinarySearch(
       yield context.record({
         type: "element.compare",
         locationKey: "check_equal",
-        metricDeltas: { comparisons: 1, equalityComparisons: 1 },
+        metricDeltas: {
+          comparisons: 1,
+          equalityComparisons: 1,
+          ...(trackChild ? { binaryComparisons: 1 } : {}),
+        },
         payload: {
           leftIndex: mid,
           rightIndex: mid,
@@ -125,7 +145,11 @@ export function* runStandardIterativeBinarySearch(
     yield context.record({
       type: "element.compare",
       locationKey: "check_equal",
-      metricDeltas: { comparisons: 1, equalityComparisons: 1 },
+      metricDeltas: {
+        comparisons: 1,
+        equalityComparisons: 1,
+        ...(trackChild ? { binaryComparisons: 1 } : {}),
+      },
       payload: {
         leftIndex: mid,
         rightIndex: mid,
@@ -140,7 +164,11 @@ export function* runStandardIterativeBinarySearch(
       yield context.record({
         type: "element.compare",
         locationKey: "check_less",
-        metricDeltas: { comparisons: 1, orderingComparisons: 1 },
+        metricDeltas: {
+          comparisons: 1,
+          orderingComparisons: 1,
+          ...(trackChild ? { binaryComparisons: 1 } : {}),
+        },
         payload: {
           leftIndex: mid,
           rightIndex: mid,
@@ -197,7 +225,11 @@ export function* runStandardIterativeBinarySearch(
       yield context.record({
         type: "element.compare",
         locationKey: "check_less",
-        metricDeltas: { comparisons: 1, orderingComparisons: 1 },
+        metricDeltas: {
+          comparisons: 1,
+          orderingComparisons: 1,
+          ...(trackChild ? { binaryComparisons: 1 } : {}),
+        },
         payload: {
           leftIndex: mid,
           rightIndex: mid,

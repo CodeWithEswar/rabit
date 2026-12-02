@@ -15,6 +15,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
     "@rabit/algorithm-engine": "workspace:*",
+    "@rabit/aptitude-engine": "workspace:*",
     "@rabit/auth": "workspace:*",
     "@rabit/database": "workspace:*",
     "@rabit/foundation": "workspace:*",

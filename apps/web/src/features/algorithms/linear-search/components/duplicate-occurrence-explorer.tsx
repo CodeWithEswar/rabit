@@ -1,5 +1,6 @@
 "use client"
 
+import { AlgorithmCardHeader } from "@/components/mdx/algorithms/algorithm-card-header"
 import {
   applyUniversalEvent,
   generateExecutionTrace,
@@ -15,7 +16,9 @@ import {
   Card,
   CardContent,
   CardHeader,
-  Input,
+  FormField,
+  NumberInput,
+  SelectField,
   Stack,
   Table,
   TableBody,
@@ -24,7 +27,15 @@ import {
   TableRow,
   Text,
 } from "@rabit/ui"
-import { useState } from "react"
+import { useId, useState } from "react"
+
+const TARGET_PRESETS = [
+  { value: "5", label: "5 · Duplicate (3×)" },
+  { value: "12", label: "12 · First element [0]" },
+  { value: "21", label: "21 · Single middle [4]" },
+  { value: "9", label: "9 · Last element [6]" },
+  { value: "99", label: "99 · Absent (-1)" },
+] as const
 
 function evaluateModeTrace(
   values: readonly number[],
@@ -77,6 +88,20 @@ export function DuplicateOccurrenceExplorer({
   ) => void
 }) {
   const [target, setTarget] = useState(LINEAR_SEARCH_DUPLICATE_TARGET)
+  const [draftTarget, setDraftTarget] = useState(
+    String(LINEAR_SEARCH_DUPLICATE_TARGET),
+  )
+  const presetFieldId = useId()
+  const targetFieldId = useId()
+
+  const activePreset = TARGET_PRESETS.find(
+    (preset) => Number(preset.value) === target,
+  )
+
+  const selectTargetValue = (next: number) => {
+    setTarget(next)
+    setDraftTarget(String(next))
+  }
 
   const rows = LINEAR_SEARCH_MODES.map((m) => ({
     mode: m.id,
@@ -87,41 +112,107 @@ export function DuplicateOccurrenceExplorer({
   return (
     <Card variant="framed" data-testid="duplicate-occurrence-explorer">
       <CardHeader>
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "0.6rem",
-            width: "100%",
-          }}
-        >
-          <Badge tone="information">Duplicate Occurrences · Live Comparison</Badge>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
-            <span style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
-              Target:
-            </span>
-            <Input
-              type="number"
-              aria-label="Duplicate explorer target value"
-              value={String(target)}
-              onChange={(e) => {
-                const n = Number(e.target.value)
-                if (Number.isInteger(n)) setTarget(n)
-              }}
-              style={{ width: "78px" }}
-            />
-          </div>
-        </div>
+        <AlgorithmCardHeader
+          title="Duplicate Occurrences"
+          helpTitle="Live occurrence mode comparison"
+          helpDescription="Compare First Occurrence, Last Occurrence, and All Occurrences on the same array with duplicate values."
+          helpLabel="Explain duplicate occurrence comparison"
+          helpContent={
+            <div className="rabit-lub-help-body">
+              <span>
+                <strong>First Occurrence</strong> stops immediately at the
+                earliest match; <strong>Last</strong> and <strong>All</strong>{" "}
+                scan every element to completion.
+              </span>
+              <span>
+                Click any element tile below to inspect its indices and
+                comparison count across all three modes.
+              </span>
+            </div>
+          }
+        />
       </CardHeader>
       <CardContent>
         <Stack gap={12}>
-          <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)" }}>
-            Input array:{" "}
-            <code>[{LINEAR_SEARCH_DUPLICATE_VALUES.join(", ")}]</code> — comparing how{" "}
-            <strong>First</strong>, <strong>Last</strong>, and <strong>All</strong> handle
-            duplicate keys under actual TypeScript execution.
+          <div className="rabit-dup-controls">
+            <FormField id={presetFieldId} label="Target preset">
+              {({ id }) => (
+                <SelectField
+                  id={id}
+                  label="Target preset"
+                  value={activePreset?.value ?? "custom"}
+                  valueLabel={activePreset?.label ?? `Custom (${target})`}
+                  onValueChange={(val) => {
+                    const parsed = Number(val)
+                    if (Number.isInteger(parsed)) selectTargetValue(parsed)
+                  }}
+                  options={[
+                    ...TARGET_PRESETS,
+                    ...(!activePreset
+                      ? [
+                          {
+                            value: "custom",
+                            label: `Custom (${target})`,
+                            disabled: true,
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
+              )}
+            </FormField>
+
+            <FormField id={targetFieldId} label="Target value">
+              {(fieldProps) => (
+                <NumberInput
+                  {...fieldProps}
+                  aria-label="Duplicate explorer target value"
+                  value={draftTarget}
+                  onChange={(e) => {
+                    const raw = e.target.value
+                    setDraftTarget(raw)
+                    if (raw.trim() === "" || raw.trim() === "-") return
+                    const n = Number(raw)
+                    if (Number.isInteger(n)) setTarget(n)
+                  }}
+                  onBlur={() => setDraftTarget(String(target))}
+                />
+              )}
+            </FormField>
+          </div>
+
+          <div
+            className="rabit-dup-array"
+            role="group"
+            aria-label="Select target from input array"
+          >
+            {LINEAR_SEARCH_DUPLICATE_VALUES.map((val, idx) => {
+              const isMatch = val === target
+              return (
+                <button
+                  key={`dup-cell-${idx}`}
+                  type="button"
+                  className="rabit-dup-cell"
+                  aria-label={`Select value ${val} at index ${idx}`}
+                  data-match={isMatch || undefined}
+                  aria-pressed={isMatch}
+                  onClick={() => selectTargetValue(val)}
+                >
+                  <span className="rabit-dup-cell-index">[{idx}]</span>
+                  <strong className="rabit-dup-cell-value">{val}</strong>
+                </button>
+              )
+            })}
+          </div>
+
+          <Text
+            variant="small"
+            as="p"
+            style={{ margin: 0, color: "var(--text-secondary)" }}
+          >
+            Comparing how <strong>First</strong>, <strong>Last</strong>, and{" "}
+            <strong>All</strong> resolve <code>target = {target}</code> under
+            live TypeScript execution.
           </Text>
 
           <Table label="Linear Search duplicate occurrence comparison">

@@ -1,0 +1,66 @@
+---
+id: aptitude.tsd.mixed-journeys
+title: "Mixed Journey Problems & Algebraic Synthesis"
+description: "Combine multi-speed segments, scheduled stops, delayed starts, train passes, and algebraic equations systematically when no single shortcut fits."
+subject: aptitude
+order: 12
+difficulty: Advanced
+status: published
+prerequisites: ["aptitude.tsd.circular-tracks"]
+tags: ["mixed-journeys", "synthesis", "algebra"]
+references:
+  - title: "Elementary Algebra 2e — Section 3.5: Solve Uniform Motion Applications"
+    organization: "OpenStax"
+    url: "https://openstax.org/books/elementary-algebra-2e/pages/3-5-solve-uniform-motion-applications"
+---
+
+## 1. Introduction
+
+Real-world examination problems rarely announce which shortcut applies. A single prompt may mix a highway stretch, an unloading stop, a speed change, and an algebraic constraint on total time. Mastering **structured timeline decomposition** handles every case reliably.
+
+<LearningObjectives lessonId="tsd-mixed-journeys" />
+
+## 2. Structured Timeline Decomposition
+
+Whenever a journey combines varying speeds, stops, or relative passes:
+
+1. **List every interval explicitly** as either travel ($d_i, v_i, t_i$) or stationary wait ($d = 0, t_{\text{wait}}$).
+2. **Enforce dimensional homogeneity**: convert every distance to $\text{km}$ (or $\text{m}$) and every time to $\text{h}$ (or $\text{s}$) immediately.
+3. **Separate moving time from total elapsed time**:
+   $$
+   t_{\text{elapsed}} = t_{\text{moving}} + t_{\text{stopped}}, \qquad v_{\text{overall}} = \frac{\sum d_i}{t_{\text{elapsed}}}
+   $$
+4. **Solve unknowns algebraically**: if total distance $D$ and total time $T$ span two speed zones $v_1$ and $v_2$, let $t_2$ be time in zone 2 and write $v_1(T - t_2) + v_2 t_2 = D$.
+
+<FormulaCard formulaId="tsd-average-speed" />
+
+## 3. Multi-Stage Journey Builder & Comparison
+
+Combine travel legs and rest pauses interactively to compare overall average speed against moving average speed.
+
+<JourneySegmentExplorer />
+
+## 4. Worked Examples
+
+<WorkedExample exampleId="ex-tsd-mix-1" />
+
+<WorkedExample exampleId="ex-tsd-mix-2" />
+
+<WorkedExample exampleId="ex-tsd-mix-3" />
+
+## 5. Synthesis Review & Final Topic Assessment
+
+- Do not force two-leg equal-distance formula $\frac{2ab}{a+b}$ onto 3+ asymmetric legs or stopped journeys.
+- Check every train + moving-person prompt for whether they move in the same direction ($v_{\text{train}} - v_{\text{person}}$) or opposite directions ($v_{\text{train}} + v_{\text{person}}$).
+
+## 6. Knowledge Check & Topic Practice
+
+<KnowledgeCheck questionId="q-tsd-mix-01" />
+
+<KnowledgeCheck questionId="q-tsd-mix-02" />
+
+<PracticeLink topicId="time-speed-distance" lessonId="all" />
+
+### Summary & References
+
+Across all 12 lessons, uniform motion simplifies cleanly to dimensionally coherent equations, signed relative coordinates, and geometric clearance bounds. Continue to [Formula Reference](/aptitude/non-verbal/quantitative/time-speed-distance/formulas) or test your mastery in [Full Topic Practice](/aptitude/non-verbal/quantitative/time-speed-distance/practice).

@@ -4,6 +4,7 @@ import type { UniversalVisualizationState } from "@rabit/algorithm-engine"
 import { Badge, Card, CardContent, Stack } from "@rabit/ui"
 import { ArrayBarRenderer } from "../../components/renderers/array-bar-renderer"
 import { ArrayCellRenderer } from "../../components/renderers/array-cell-renderer"
+import { useResolvedVisualizationOptions } from "../../stores/algorithm-session-store"
 import { BidirectionalTraversalLane } from "./bidirectional-traversal"
 import { DirectionIndicator } from "./direction-indicator"
 import { DualBoundaryOverlay } from "./dual-boundary-overlay"
@@ -21,18 +22,29 @@ export function CocktailSortVisualization({
   mode?: CocktailCanvasMode
   onSeekStep?: (stepIndex: number) => void
 }) {
+  const viewOptions = useResolvedVisualizationOptions("cocktail-shaker-sort")
   const cocktail = state.cocktailState
   if (!cocktail) {
     return (
-      <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--text-secondary)" }}>
-        Run Cocktail Shaker Sort to trace alternating forward and backward sweeps across shrinking bounds.
+      <p
+        style={{
+          margin: 0,
+          fontSize: "0.85rem",
+          color: "var(--text-secondary)",
+        }}
+      >
+        Run Cocktail Shaker Sort to trace alternating forward and backward
+        sweeps across shrinking bounds.
       </p>
     )
   }
 
   return (
     <div className="rabit-sort-pipeline">
-      <section className="rabit-algo-card rabit-sort-stage" aria-label="Cocktail Shaker Sort visualization">
+      <section
+        className="rabit-algo-card rabit-sort-stage"
+        aria-label="Cocktail Shaker Sort visualization"
+      >
         <div className="rabit-sort-stage-heading">
           <h3>Sweep direction and bounds</h3>
         </div>
@@ -45,12 +57,21 @@ export function CocktailSortVisualization({
 
         {mode !== "matrix" && mode !== "sweeps-only" && (
           <>
-            <ArrayBarRenderer state={state} showComparison={false} />
+            <ArrayBarRenderer
+              state={state}
+              showComparison={false}
+              showIndices={viewOptions.showIndices}
+            />
             <ArrayCellRenderer
               state={state}
               compact
+              showIndices={viewOptions.showIndices}
+              autoScroll={viewOptions.autoScroll}
               renderAfterTrack={(geometry) => (
-                <BidirectionalTraversalLane {...geometry} cocktailState={cocktail} />
+                <BidirectionalTraversalLane
+                  {...geometry}
+                  cocktailState={cocktail}
+                />
               )}
             />
           </>
@@ -93,7 +114,14 @@ export function CocktailStatusPanel({
             gap: "0.6rem",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "0.5rem",
+              flexWrap: "wrap",
+            }}
+          >
             <span className="rabit-algo-kicker">Bidirectional status</span>
             <Badge
               tone={
@@ -148,7 +176,10 @@ export function CocktailMemoryRenderer({
           <strong>Inclusive bounds [left, right]</strong>
           <span>
             [{cocktail.left}, {cocktail.right}] (len{" "}
-            {cocktail.phase === "completed" ? 0 : Math.max(0, cocktail.right - cocktail.left + 1)})
+            {cocktail.phase === "completed"
+              ? 0
+              : Math.max(0, cocktail.right - cocktail.left + 1)}
+            )
           </span>
         </div>
         <div className="rabit-var-chip">
@@ -160,7 +191,8 @@ export function CocktailMemoryRenderer({
         <div className="rabit-var-chip">
           <strong>Settled prefix / suffix</strong>
           <span>
-            [0..{cocktail.left - 1}] / [{cocktail.right + 1}..{state.items.length - 1}]
+            [0..{cocktail.left - 1}] / [{cocktail.right + 1}..
+            {state.items.length - 1}]
           </span>
         </div>
         <div className="rabit-var-chip">

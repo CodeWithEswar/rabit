@@ -1,11 +1,11 @@
 "use client"
 
+import { AlgorithmCardHeader } from "@/components/mdx/algorithms/algorithm-card-header"
 import {
   SELECTION_SORT_GUIDED_INPUT,
   SELECTION_SORT_INSTABILITY_INPUT,
 } from "@rabit/algorithm-engine"
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -79,7 +79,11 @@ export function SelectionSortExplanation({
     <Stack gap={16}>
       <Card variant="framed">
         <CardHeader>
-          <Badge tone="information">Interactive demonstrations</Badge>
+          <AlgorithmCardHeader
+            title="Interactive demonstrations"
+            helpTitle="Guided Selection Sort scenarios"
+            helpDescription="Load a canonical trace or tagged duplicate sample into the visualizer to observe minIndex scans and instability swaps."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
@@ -89,17 +93,23 @@ export function SelectionSortExplanation({
                 variant="primary"
                 onClick={onLoadGuidedWalkthrough}
               >
-                Load guided walkthrough [{SELECTION_SORT_GUIDED_INPUT.join(", ")}]
+                Load guided walkthrough [
+                {SELECTION_SORT_GUIDED_INPUT.join(", ")}]
               </Button>
               <Button
                 size="sm"
                 variant="outline"
                 onClick={onLoadInstabilityDemo}
               >
-                Load instability demo [{SELECTION_SORT_INSTABILITY_INPUT.join(", ")}]
+                Load instability demo [
+                {SELECTION_SORT_INSTABILITY_INPUT.join(", ")}]
               </Button>
             </div>
-            <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)" }}>
+            <Text
+              variant="small"
+              as="p"
+              style={{ margin: 0, color: "var(--text-secondary)" }}
+            >
               Duplicate identity tags (<code>#0</code>, <code>#1</code>) appear
               on duplicate values so you can watch how the long-distance swap
               reverses <code>2 #0</code> past <code>2 #1</code>.
@@ -120,7 +130,11 @@ export function SelectionSortExplanation({
               <Text
                 variant="small"
                 as="p"
-                style={{ margin: 0, lineHeight: 1.55, color: "var(--text-secondary)" }}
+                style={{
+                  margin: 0,
+                  lineHeight: 1.55,
+                  color: "var(--text-secondary)",
+                }}
               >
                 {sec.body}
               </Text>
@@ -131,18 +145,28 @@ export function SelectionSortExplanation({
 
       <Card variant="framed">
         <CardHeader>
-          <Badge tone="note">Related documentation</Badge>
+          <AlgorithmCardHeader
+            title="Related documentation"
+            helpTitle="Recommended background reading"
+            helpDescription="Explore sorting fundamentals, array indexing, and asymptotic growth articles in the Knowledge Library."
+          />
         </CardHeader>
         <CardContent>
           <Cluster gap={8}>
             <Button asChild size="sm" variant="outline">
-              <Link href="/docs/algorithms/sorting/fundamentals">Sorting fundamentals</Link>
+              <Link href="/docs/algorithms/sorting/fundamentals">
+                Sorting fundamentals
+              </Link>
             </Button>
             <Button asChild size="sm" variant="outline">
-              <Link href="/docs/data-structures/arrays/introduction">Arrays &amp; indexing</Link>
+              <Link href="/docs/data-structures/arrays/introduction">
+                Arrays &amp; indexing
+              </Link>
             </Button>
             <Button asChild size="sm" variant="outline">
-              <Link href="/docs/algorithms/complexity/asymptotic-notation">Asymptotic notation</Link>
+              <Link href="/docs/algorithms/complexity/asymptotic-notation">
+                Asymptotic notation
+              </Link>
             </Button>
           </Cluster>
         </CardContent>

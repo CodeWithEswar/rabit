@@ -22,6 +22,10 @@ import {
 import { LinearSearchVisualization } from "../../linear-search/components/linear-search-visualization"
 import { BinarySearchVisualization } from "../../binary-search/components/binary-search-visualization"
 import { JumpSearchVisualization } from "../../jump-search/components/jump-search-visualization"
+import { InterpolationSearchVisualization } from "../../interpolation-search/components/interpolation-search-visualization"
+import { ExponentialSearchVisualization } from "../../exponential-search/components/exponential-search-visualization"
+import { FibonacciSearchVisualization } from "../../fibonacci-search/components/fibonacci-search-visualization"
+import { TernarySearchVisualization } from "../../ternary-search/components/ternary-search-visualization"
 import { BucketMemoryRenderer } from "../../bucket-sort/components/bucket-inspectors"
 import { BucketPipelineCanvas } from "../../bucket-sort/components/bucket-pipeline-canvas"
 import { CountingMemoryRenderer } from "../../counting-sort/components/counting-inspectors"
@@ -35,6 +39,7 @@ import { MergeWorkspaceRenderer } from "../../merge-sort/components/merge-worksp
 import { CallStackRenderer } from "../../merge-sort/components/recursion-stack"
 import { RecursionTreeRenderer } from "../../merge-sort/components/recursion-tree"
 import { PartitionRegionsRenderer } from "../../quick-sort/components/partition-canvas"
+import { useResolvedVisualizationOptions } from "../../stores/algorithm-session-store"
 import { ArrayBarRenderer } from "./array-bar-renderer"
 import { ArrayCellRenderer } from "./array-cell-renderer"
 import { CandidateHistoryRenderer } from "./candidate-history-renderer"
@@ -42,6 +47,7 @@ import { PassMatrixRenderer } from "./pass-matrix-renderer"
 
 export function RendererHost({
   rendererId,
+  algorithmId,
   state,
   selectedVariant,
   customGaps,
@@ -53,12 +59,16 @@ export function RendererHost({
   onLoadDataset,
 }: {
   rendererId: RendererFamily
+  algorithmId?: string
   state: UniversalVisualizationState
   selectedVariant?: string
   customGaps?: readonly number[]
   onSeekStep?: (stepIndex: number) => void
   onSelectVariant?: (variantId: string) => void
-  onSelectShellStrategy?: (strategy: GapSequenceStrategy, gaps?: number[]) => void
+  onSelectShellStrategy?: (
+    strategy: GapSequenceStrategy,
+    gaps?: number[],
+  ) => void
   onApplyCustomGaps?: (gaps: number[]) => void
   onChangeCombShrinkFactor?: (factor: number) => void
   onLoadDataset?: (
@@ -67,6 +77,40 @@ export function RendererHost({
     variantId?: string,
   ) => void
 }) {
+  const effectiveAlgorithmId =
+    algorithmId ??
+    (state.ternarySearchState
+      ? "ternary-search"
+      : state.fibonacciSearchState
+        ? "fibonacci-search"
+        : state.exponentialSearchState
+          ? "exponential-search"
+          : state.interpolationSearchState
+            ? "interpolation-search"
+            : state.jumpSearchState
+              ? "jump-search"
+              : state.binarySearchState
+                ? "binary-search"
+                : state.searchState
+                  ? "linear-search"
+                  : state.shellState
+                    ? "shell-sort"
+                    : state.cocktailState
+                      ? "cocktail-shaker-sort"
+                      : state.combState
+                        ? "comb-sort"
+                        : state.bucketState
+                          ? "bucket-sort"
+                          : state.radixState
+                            ? "radix-sort"
+                            : state.countingState
+                              ? "counting-sort"
+                              : state.heapState
+                                ? "heap-sort"
+                                : "bubble-sort")
+
+  const viewOptions = useResolvedVisualizationOptions(effectiveAlgorithmId)
+
   switch (rendererId) {
     case "shell-pipeline":
       return (
@@ -105,13 +149,29 @@ export function RendererHost({
         />
       )
     case "cocktail-pipeline":
-      return <CocktailSortVisualization state={state} mode="full" onSeekStep={onSeekStep} />
+      return (
+        <CocktailSortVisualization
+          state={state}
+          mode="full"
+          onSeekStep={onSeekStep}
+        />
+      )
     case "bidirectional-traversal":
       return (
-        <CocktailSortVisualization state={state} mode="traversal" onSeekStep={onSeekStep} />
+        <CocktailSortVisualization
+          state={state}
+          mode="traversal"
+          onSeekStep={onSeekStep}
+        />
       )
     case "sweep-matrix":
-      return <CocktailSortVisualization state={state} mode="matrix" onSeekStep={onSeekStep} />
+      return (
+        <CocktailSortVisualization
+          state={state}
+          mode="matrix"
+          onSeekStep={onSeekStep}
+        />
+      )
     case "comb-pipeline":
       return (
         <CombSortVisualization
@@ -271,7 +331,31 @@ export function RendererHost({
     case "pass-matrix":
       return <PassMatrixRenderer state={state} onSeekStep={onSeekStep} />
     case "array-cells":
-      return state.jumpSearchState ? (
+      return state.ternarySearchState ? (
+        <TernarySearchVisualization
+          state={state}
+          rendererMode="cells"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.fibonacciSearchState ? (
+        <FibonacciSearchVisualization
+          state={state}
+          rendererMode="cells"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.exponentialSearchState ? (
+        <ExponentialSearchVisualization
+          state={state}
+          rendererMode="cells"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.interpolationSearchState ? (
+        <InterpolationSearchVisualization
+          state={state}
+          rendererMode="cells"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.jumpSearchState ? (
         <JumpSearchVisualization
           state={state}
           rendererMode="cells"
@@ -290,7 +374,44 @@ export function RendererHost({
           onSeekStep={onSeekStep}
         />
       ) : (
-        <ArrayCellRenderer state={state} />
+        <ArrayCellRenderer
+          state={state}
+          showIndices={viewOptions.showIndices}
+          showComparison={viewOptions.showComparison}
+          autoScroll={viewOptions.autoScroll}
+        />
+      )
+    case "ternary-search-pipeline":
+      return (
+        <TernarySearchVisualization
+          state={state}
+          rendererMode="cells"
+          onSeekStep={onSeekStep}
+        />
+      )
+    case "fibonacci-search-pipeline":
+      return (
+        <FibonacciSearchVisualization
+          state={state}
+          rendererMode="cells"
+          onSeekStep={onSeekStep}
+        />
+      )
+    case "exponential-search-pipeline":
+      return (
+        <ExponentialSearchVisualization
+          state={state}
+          rendererMode="cells"
+          onSeekStep={onSeekStep}
+        />
+      )
+    case "interpolation-search-pipeline":
+      return (
+        <InterpolationSearchVisualization
+          state={state}
+          rendererMode="cells"
+          onSeekStep={onSeekStep}
+        />
       )
     case "jump-search-pipeline":
       return (
@@ -318,7 +439,31 @@ export function RendererHost({
       )
     case "array-bars":
     default:
-      return state.jumpSearchState ? (
+      return state.ternarySearchState ? (
+        <TernarySearchVisualization
+          state={state}
+          rendererMode="bars"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.fibonacciSearchState ? (
+        <FibonacciSearchVisualization
+          state={state}
+          rendererMode="bars"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.exponentialSearchState ? (
+        <ExponentialSearchVisualization
+          state={state}
+          rendererMode="bars"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.interpolationSearchState ? (
+        <InterpolationSearchVisualization
+          state={state}
+          rendererMode="bars"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.jumpSearchState ? (
         <JumpSearchVisualization
           state={state}
           rendererMode="bars"
@@ -337,7 +482,11 @@ export function RendererHost({
           onSeekStep={onSeekStep}
         />
       ) : (
-        <ArrayBarRenderer state={state} />
+        <ArrayBarRenderer
+          state={state}
+          showIndices={viewOptions.showIndices}
+          showComparison={viewOptions.showComparison}
+        />
       )
   }
 }

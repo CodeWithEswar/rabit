@@ -1,0 +1,81 @@
+---
+id: aptitude.tsd.circular-tracks
+title: "Circular Tracks & Modular Motion"
+description: "Track periodic coordinates with positiveModulo, solve offset-start meetings, and separate first meeting anywhere from simultaneous start-line return via LCM."
+subject: aptitude
+order: 11
+difficulty: Advanced
+status: published
+prerequisites: ["aptitude.tsd.races"]
+tags: ["circular-tracks", "modulo", "lcm"]
+references:
+  - title: "Elementary Algebra 2e — Section 3.5: Solve Uniform Motion Applications"
+    organization: "OpenStax"
+    url: "https://openstax.org/books/elementary-algebra-2e/pages/3-5-solve-uniform-motion-applications"
+---
+
+## 1. Introduction
+
+On a closed loop of circumference $C$, position repeats periodically every full lap. Instead of unbounded coordinates, position obeys modular arithmetic:
+
+$$
+x(t) = \operatorname{positiveModulo}(x_0 + v \cdot t,\; C) \in [0,\; C)
+$$
+
+<LearningObjectives lessonId="tsd-circular-tracks" />
+
+## 2. Meeting Anywhere vs. Returning to the Start Line
+
+### First Meeting Anywhere (Identical Start)
+
+When both runners start at $x_0 = 0$ with signed tangential velocities $v_A$ and $v_B$ ($v_A \ne v_B$):
+
+<FormulaDerivation formulaId="tsd-circular-meeting" />
+
+### First Meeting with Staggered Starting Offsets
+
+If $x_{A0} \ne x_{B0}$, the first positive meeting closes the **modular arc separation** $\Delta_{\text{mod}}$ along the closing direction, NOT necessarily the full circumference $C$:
+
+$$
+t_{\text{first}} = \frac{\Delta_{\text{mod}}}{|v_A - v_B|}
+$$
+
+### Simultaneous Return to the Starting Line
+
+Meeting anywhere does **not** require arriving at position $0$. Two runners who start at $0$ simultaneously return together to the starting point strictly at the **Least Common Multiple of their individual lap times**:
+
+$$
+t_{\text{start}} = \operatorname{LCM}\!\left(\frac{C}{|v_A|},\; \frac{C}{|v_B|}\right)
+$$
+
+## 3. SVG Circular Track Simulator
+
+Observe both runners wrapping smoothly around $0\text{ m} \to C\text{ m}$ and check the lap & angular degree table alongside first-meeting vs. start-return metrics.
+
+<CircularTrackSimulator defaultDirection="same" />
+
+## 4. Worked Examples
+
+<WorkedExample exampleId="ex-tsd-circ-1" />
+
+<WorkedExample exampleId="ex-tsd-circ-2" />
+
+<WorkedExample exampleId="ex-tsd-circ-3" />
+
+## 5. Shortcut Technique & Edge Cases
+
+<ShortcutTechnique techniqueId="tsd-sc-circ-lcm" />
+
+- **Number of distinct meeting points**: With reduced integer speed ratio $p : q$, two runners meet at $|p - q|$ distinct points (same direction) or $p + q$ distinct points (opposite directions) per full start-line cycle.
+
+## 6. Knowledge Check & Practice
+
+<KnowledgeCheck questionId="q-tsd-circ-01" />
+
+<KnowledgeCheck questionId="q-tsd-circ-05" />
+
+<PracticeLink topicId="time-speed-distance" lessonId="tsd-circular-tracks" />
+
+### Summary
+
+Separate **first meeting anywhere** (relative modular separation / relative speed) from **first simultaneous return at the start line** ($\operatorname{LCM}$ of individual rational lap periods). Next: [Mixed Journey Problems](/aptitude/non-verbal/quantitative/time-speed-distance/mixed-journeys).

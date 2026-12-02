@@ -1,0 +1,101 @@
+---
+id: aptitude.tsd.introduction
+title: "Introduction to Time, Speed & Distance"
+description: "Understand how motion, constant speed, distance, and elapsed time interact through mathematical derivations and interactive experiments."
+subject: aptitude
+order: 1
+difficulty: Beginner
+status: published
+tags: ["aptitude", "time-speed-distance", "uniform-motion"]
+references:
+  - title: "Elementary Algebra 2e — Section 3.5: Solve Uniform Motion Applications"
+    organization: "OpenStax"
+    url: "https://openstax.org/books/elementary-algebra-2e/pages/3-5-solve-uniform-motion-applications"
+  - title: "Physics — Section 2.2: Speed and Velocity"
+    organization: "OpenStax"
+    url: "https://openstax.org/books/physics/pages/2-2-speed-and-velocity"
+---
+
+## 1. Introduction
+
+**Time, Speed, and Distance** forms the mathematical backbone of motion aptitude problems. Whether analyzing commuter schedules, railway crossings, river navigation, sprints, or cyclic tracks, every problem reduces to tracking **how position changes across time** with dimensional precision.
+
+<LearningObjectives lessonId="tsd-introduction" />
+
+## 2. Prerequisites & Definitions
+
+Before solving rate problems, ensure fluency with arithmetic fractions, linear equations in one variable, and positive proportions.
+
+:::definitions
+Speed ($v$)
+: Total path length travelled per unit of elapsed time ($v \ge 0$ for scalar speed).
+
+Distance ($d$)
+: Scalar cumulative path length along a trajectory; never decreases when an object reverses direction.
+
+Displacement ($\Delta x$)
+: Signed change in position ($x_{\text{final}} - x_{\text{initial}}$) relative to an origin; can be zero after a round trip even when $d > 0$.
+
+Velocity
+: Signed or directional rate of change of position ($\vec{v}$). Opposite headings along a straight road carry opposite signs ($+v_1$ and $-v_2$).
+:::
+
+## 3. Core Relationship & Derivation
+
+When an object moves continuously without reversing or accelerating, covering equal increments of distance during every equal increment of time, its speed $v$ is constant:
+
+$$
+v = \frac{d}{t} \qquad (t > 0)
+$$
+
+Multiplying both sides by positive elapsed time $t$ isolates total distance covered:
+
+$$
+d = v \times t
+$$
+
+Dividing both sides by strictly positive speed $v$ isolates travel duration $t$:
+
+$$
+t = \frac{d}{v} \qquad (v > 0)
+$$
+
+### Assumptions
+
+1. Time elapsed must be strictly positive ($t > 0$) to define $v = d/t$.
+2. Units on $v$ and $t$ must match in their time dimension (e.g., $\text{km/h} \times \text{h} = \text{km}$).
+3. Scalar average speed across multiple intervals must divide total cumulative path distance by total elapsed duration.
+
+<FormulaCard formulaId="tsd-speed" />
+
+## 4. Interactive Motion Exploration
+
+Adjust speed and elapsed duration below and run playback to observe distance growing linearly with time, then experiment directly with unknown-quantity solving in the calculator.
+
+<MotionVisualization scenarioId="constant-speed" defaultSpeedKmph={60} defaultDurationHours={2} />
+
+<FormulaExplorer formulaId="tsd-distance" />
+
+## 5. Worked Examples (Beginner → Advanced)
+
+<WorkedExample exampleId="ex-tsd-intro-1" />
+
+<WorkedExample exampleId="ex-tsd-intro-2" />
+
+<WorkedExample exampleId="ex-tsd-intro-3" />
+
+## 6. Common Mistakes & Edge Cases
+
+- **Zero speed over positive distance**: Requires infinite time ($v = 0 \implies d = 0$); the equation $t = d/0$ has no solution.
+- **Zero elapsed duration**: Only compatible with zero displacement; average speed at an instant cannot be computed using $d/0$.
+- **Displacement vs. distance**: On a round trip $60\text{ km}$ out and $60\text{ km}$ back, displacement is $0\text{ km}$ whereas distance is $120\text{ km}$.
+
+## 7. Knowledge Check & Next Steps
+
+<KnowledgeCheck questionId="q-tsd-fund-01" />
+
+<PracticeLink topicId="time-speed-distance" lessonId="tsd-introduction" />
+
+### Summary & Related Lessons
+
+Every uniform-motion model links distance, rate, and duration through compatible base dimensions. Continue cleanly into [Fundamentals](/aptitude/non-verbal/quantitative/time-speed-distance/fundamentals) and [Unit Conversion](/aptitude/non-verbal/quantitative/time-speed-distance/unit-conversion).

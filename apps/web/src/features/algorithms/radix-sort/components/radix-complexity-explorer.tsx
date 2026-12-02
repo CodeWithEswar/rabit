@@ -1,5 +1,6 @@
 "use client"
 
+import { AlgorithmCardHeader } from "@/components/mdx/algorithms/algorithm-card-header"
 import {
   computeTheoreticalRadixSortMetrics,
   RADIX_VS_COMPARISON_ROWS,
@@ -93,18 +94,22 @@ export function RadixComplexityExplorer() {
       {/* Asymptotic Formulas */}
       <Card variant="framed">
         <CardHeader>
-          <Stack gap={8}>
-            <Cluster gap={8}>
-              <Badge tone="information">Parametric Time &amp; Space Complexity</Badge>
-              <Badge tone="note">Base {selectedBase}</Badge>
-            </Cluster>
-          </Stack>
+          <AlgorithmCardHeader
+            title="Parametric Time & Space Complexity"
+            badge={<Badge tone="note">Base {selectedBase}</Badge>}
+            helpTitle="LSD Radix Sort asymptotic formula"
+            helpDescription="Total cost scales with digit pass count d = ceil(log_b(max + 1)) and work O(n + b) per stable counting pass."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
             <ResponsiveGrid minimum={260} gap={12}>
               <InsetPanel>
-                <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-tertiary)" }}>
+                <Text
+                  variant="small"
+                  as="p"
+                  style={{ margin: 0, color: "var(--text-tertiary)" }}
+                >
                   Time complexity (no element comparisons during passes)
                 </Text>
                 <div
@@ -113,7 +118,11 @@ export function RadixComplexityExplorer() {
                 />
               </InsetPanel>
               <InsetPanel>
-                <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-tertiary)" }}>
+                <Text
+                  variant="small"
+                  as="p"
+                  style={{ margin: 0, color: "var(--text-tertiary)" }}
+                >
                   Auxiliary memory footprint (working + output + count)
                 </Text>
                 <div
@@ -185,10 +194,22 @@ export function RadixComplexityExplorer() {
 
             {/* Live Readout vs Dense Counting Sort */}
             <ResponsiveGrid minimum={175} gap={12}>
-              <StatCard label="Digit passes (d)" value={`${activeMetrics.passes} passes`} />
-              <StatCard label="Digit extractions (2nd)" value={`${activeMetrics.digitExtractions} ops`} />
-              <StatCard label="Radix aux slots (2n + b)" value={`${activeMetrics.auxiliaryStorageUnits} slots`} />
-              <StatCard label="Dense Counting slots (n + k)" value={`${countingRangeSlots.toLocaleString()} slots`} />
+              <StatCard
+                label="Digit passes (d)"
+                value={`${activeMetrics.passes} passes`}
+              />
+              <StatCard
+                label="Digit extractions (2nd)"
+                value={`${activeMetrics.digitExtractions} ops`}
+              />
+              <StatCard
+                label="Radix aux slots (2n + b)"
+                value={`${activeMetrics.auxiliaryStorageUnits} slots`}
+              />
+              <StatCard
+                label="Dense Counting slots (n + k)"
+                value={`${countingRangeSlots.toLocaleString()} slots`}
+              />
             </ResponsiveGrid>
           </Stack>
         </CardContent>
@@ -198,7 +219,10 @@ export function RadixComplexityExplorer() {
       <Card variant="framed">
         <CardHeader>
           <Cluster gap={8}>
-            <Badge tone="note">Base Trade-Off: Passes (d) vs Bucket Cost Across Bases 2, 4, 8, 10, 16</Badge>
+            <Badge tone="note">
+              Base Trade-Off: Passes (d) vs Bucket Cost Across Bases 2, 4, 8,
+              10, 16
+            </Badge>
           </Cluster>
         </CardHeader>
         <CardContent>
@@ -209,7 +233,12 @@ export function RadixComplexityExplorer() {
                 margin={{ top: 10, right: 14, left: -6, bottom: 4 }}
               >
                 <AlgorithmBarGradients idPrefix="radix-base" />
-                <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" strokeOpacity={0.55} />
+                <CartesianGrid
+                  vertical={false}
+                  stroke="var(--border)"
+                  strokeDasharray="3 3"
+                  strokeOpacity={0.55}
+                />
                 <XAxis
                   dataKey="baseLabel"
                   axisLine={false}
@@ -259,7 +288,9 @@ export function RadixComplexityExplorer() {
       <Card variant="framed">
         <CardHeader>
           <Cluster gap={8}>
-            <Badge tone="note">Radix Sort vs comparison &amp; counting sorts</Badge>
+            <Badge tone="note">
+              Radix Sort vs comparison &amp; counting sorts
+            </Badge>
           </Cluster>
         </CardHeader>
         <CardContent>

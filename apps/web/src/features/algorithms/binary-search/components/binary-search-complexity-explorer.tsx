@@ -1,5 +1,6 @@
 "use client"
 
+import { AlgorithmCardHeader } from "@/components/mdx/algorithms/algorithm-card-header"
 import {
   BINARY_SEARCH_MODES,
   binarySearchAlgorithm,
@@ -9,7 +10,6 @@ import {
   type BinarySearchMode,
 } from "@rabit/algorithm-engine"
 import {
-  Badge,
   Card,
   CardContent,
   CardHeader,
@@ -34,7 +34,10 @@ export function BinarySearchComplexityExplorer({
 
   const measuredRun = useMemo(() => {
     const sampleSize = Math.min(128, size)
-    const sortedValues = Array.from({ length: sampleSize }, (_, i) => (i + 1) * 3)
+    const sortedValues = Array.from(
+      { length: sampleSize },
+      (_, i) => (i + 1) * 3,
+    )
     const target = sortedValues[Math.floor((sampleSize * 3) / 4)] ?? 0
     const effectiveImpl: BinarySearchImplementation =
       mode === "standard" ? impl : "iterative"
@@ -59,27 +62,20 @@ export function BinarySearchComplexityExplorer({
   return (
     <Card variant="framed" data-testid="binary-search-complexity-explorer">
       <CardHeader>
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "0.5rem",
-            width: "100%",
-          }}
-        >
-          <Badge tone="information">Logarithmic Complexity Explorer</Badge>
-          <span
-            style={{
-              fontSize: "0.78rem",
-              color: "var(--text-secondary)",
-              fontVariantNumeric: "tabular-nums",
-            }}
-          >
-            n = {metrics.n.toLocaleString()} sorted elements
-          </span>
-        </div>
+        <AlgorithmCardHeader
+          title="Logarithmic Complexity Explorer"
+          meta={`n = ${metrics.n.toLocaleString()} sorted elements`}
+          helpTitle="Why Binary Search scales logarithmically"
+          helpDescription="Each comparison eliminates roughly half the remaining interval, keeping worst-case probes within floor(log2 n) + 1."
+          helpContent={
+            <div className="rabit-lub-help-body">
+              <span>
+                Compare iterative O(1) auxiliary space against recursive
+                call-stack depth <code>O(log n)</code>.
+              </span>
+            </div>
+          }
+        />
       </CardHeader>
       <CardContent>
         <Stack gap={16}>
@@ -154,24 +150,38 @@ export function BinarySearchComplexityExplorer({
           >
             <InsetPanel>
               <Stack gap={4}>
-                <span className="rabit-algo-kicker">Binary Search max probes</span>
+                <span className="rabit-algo-kicker">
+                  Binary Search max probes
+                </span>
                 <strong style={{ fontSize: "1.15rem" }}>
                   {metrics.maxProbes} probe{metrics.maxProbes === 1 ? "" : "s"}
                 </strong>
-                <Text variant="small" as="span" style={{ color: "var(--text-secondary)" }}>
-                  floor(log2({metrics.n})) + 1{mode === "all" ? " (×2 boundaries)" : ""}
+                <Text
+                  variant="small"
+                  as="span"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  floor(log2({metrics.n})) + 1
+                  {mode === "all" ? " (×2 boundaries)" : ""}
                 </Text>
               </Stack>
             </InsetPanel>
 
             <InsetPanel>
               <Stack gap={4}>
-                <span className="rabit-algo-kicker">Linear Search worst case</span>
+                <span className="rabit-algo-kicker">
+                  Linear Search worst case
+                </span>
                 <strong style={{ fontSize: "1.15rem" }}>
                   {metrics.linearWorstProbes.toLocaleString()} probes
                 </strong>
-                <Text variant="small" as="span" style={{ color: "var(--text-secondary)" }}>
-                  {metrics.probeReductionPercent.toFixed(1)}% fewer probes ({metrics.speedupFactor.toFixed(1)}×)
+                <Text
+                  variant="small"
+                  as="span"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  {metrics.probeReductionPercent.toFixed(1)}% fewer probes (
+                  {metrics.speedupFactor.toFixed(1)}×)
                 </Text>
               </Stack>
             </InsetPanel>
@@ -179,8 +189,14 @@ export function BinarySearchComplexityExplorer({
             <InsetPanel>
               <Stack gap={4}>
                 <span className="rabit-algo-kicker">Auxiliary space</span>
-                <strong style={{ fontSize: "1.15rem" }}>{metrics.auxiliarySpace}</strong>
-                <Text variant="small" as="span" style={{ color: "var(--text-secondary)" }}>
+                <strong style={{ fontSize: "1.15rem" }}>
+                  {metrics.auxiliarySpace}
+                </strong>
+                <Text
+                  variant="small"
+                  as="span"
+                  style={{ color: "var(--text-secondary)" }}
+                >
                   Excludes optional O(n) sorting preprocessing
                 </Text>
               </Stack>
@@ -195,7 +211,11 @@ export function BinarySearchComplexityExplorer({
                   <strong style={{ fontSize: "1.15rem" }}>
                     {measuredRun.probes} probes · {measuredRun.comparisons} cmp
                   </strong>
-                  <Text variant="small" as="span" style={{ color: "var(--text-secondary)" }}>
+                  <Text
+                    variant="small"
+                    as="span"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
                     {impl === "recursive" && mode === "standard"
                       ? `Peak call depth: ${measuredRun.peakDepth}`
                       : "Executed via @rabit/algorithm-engine"}

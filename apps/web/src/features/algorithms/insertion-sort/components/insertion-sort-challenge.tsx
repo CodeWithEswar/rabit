@@ -1,5 +1,6 @@
 "use client"
 
+import { AlgorithmCardHeader } from "@/components/mdx/algorithms/algorithm-card-header"
 import {
   applyUniversalEvent,
   generateExecutionTrace,
@@ -37,12 +38,7 @@ const SLOT_PUZZLES: readonly InsertionSlotPuzzle[] = [
   {
     id: "slot-mid",
     label: "Middle insertion",
-    prefix: [
-      { value: 11 },
-      { value: 25 },
-      { value: 34 },
-      { value: 64 },
-    ],
+    prefix: [{ value: 11 }, { value: 25 }, { value: 34 }, { value: 64 }],
     keyValue: 22,
     correctSlot: 1,
     explanation:
@@ -66,11 +62,7 @@ const SLOT_PUZZLES: readonly InsertionSlotPuzzle[] = [
   {
     id: "slot-zero",
     label: "Smallest element (beginning)",
-    prefix: [
-      { value: 14 },
-      { value: 28 },
-      { value: 39 },
-    ],
+    prefix: [{ value: 14 }, { value: 28 }, { value: 39 }],
     keyValue: 5,
     correctSlot: 0,
     explanation:
@@ -114,7 +106,9 @@ export function InsertionSortChallenge() {
 
   // 1) Shift vs Insert prediction challenge
   const [shiftIdx, setShiftIdx] = useState(0)
-  const [shiftChoice, setShiftChoice] = useState<"shift" | "insert" | "swap" | null>(null)
+  const [shiftChoice, setShiftChoice] = useState<
+    "shift" | "insert" | "swap" | null
+  >(null)
   const [shiftStats, setShiftStats] = useState({ attempts: 0, correct: 0 })
   const currentStepChallenge = comparisonChallenges[shiftIdx]
 
@@ -141,8 +135,17 @@ export function InsertionSortChallenge() {
   const expectedPass2Shifts = pass2Row?.shiftsInPass ?? 1
   const expectedPass2Array = pass2Row?.values ?? [2, 4, 5, 6, 1, 3]
   const [shiftCountGuess, setShiftCountGuess] = useState("")
-  const [pass2Guess, setPass2Guess] = useState<string[]>(["2", "5", "4", "6", "1", "3"])
-  const [pass2Result, setPass2Result] = useState<"idle" | "correct" | "incorrect">("idle")
+  const [pass2Guess, setPass2Guess] = useState<string[]>([
+    "2",
+    "5",
+    "4",
+    "6",
+    "1",
+    "3",
+  ])
+  const [pass2Result, setPass2Result] = useState<
+    "idle" | "correct" | "incorrect"
+  >("idle")
 
   const handleCheckPass2 = () => {
     const parsedShifts = Number(shiftCountGuess.trim())
@@ -151,7 +154,9 @@ export function InsertionSortChallenge() {
       Number.isInteger(parsedShifts) &&
       parsedShifts === expectedPass2Shifts &&
       parsedArr.length === expectedPass2Array.length &&
-      parsedArr.every((v, i) => Number.isInteger(v) && v === expectedPass2Array[i])
+      parsedArr.every(
+        (v, i) => Number.isInteger(v) && v === expectedPass2Array[i],
+      )
     setPass2Result(ok ? "correct" : "incorrect")
   }
 
@@ -167,17 +172,17 @@ export function InsertionSortChallenge() {
       {/* Practice 01: Shift vs Insert prediction */}
       <Card variant="framed">
         <CardHeader>
-          <Stack gap={8}>
-            <Cluster gap={8} style={{ justifyContent: "space-between", alignItems: "center" }}>
-              <Badge tone="information">Practice 01 · Shift decision</Badge>
+          <AlgorithmCardHeader
+            title="Predict shift vs insertion step"
+            as="h2"
+            badge={
               <Badge tone="note">
                 Score: {shiftStats.correct} / {shiftStats.attempts}
               </Badge>
-            </Cluster>
-            <Text variant="section" as="h2">
-              Predict shift vs insertion step
-            </Text>
-          </Stack>
+            }
+            helpTitle="Practice 01 · Shift decision"
+            helpDescription="Decide whether the compared prefix item a[j] is strictly greater than key (requiring a rightward shift) or <= key (ending the scan so key drops in)."
+          />
         </CardHeader>
         <CardContent>
           {currentStepChallenge && (
@@ -200,20 +205,32 @@ export function InsertionSortChallenge() {
                         fontWeight: isPred ? 700 : 500,
                       }}
                     >
-                      <span style={{ fontSize: "0.66rem", color: "var(--text-secondary)", display: "block" }}>
+                      <span
+                        style={{
+                          fontSize: "0.66rem",
+                          color: "var(--text-secondary)",
+                          display: "block",
+                        }}
+                      >
                         [{idx}] {!slot ? "HOLE" : isPred ? "j" : ""}
                       </span>
                       {slot ? slot.value : "—"}
                     </div>
                   )
                 })}
-                <Badge tone="note">Held key: {currentStepChallenge.keyValue}</Badge>
+                <Badge tone="note">
+                  Held key: {currentStepChallenge.keyValue}
+                </Badge>
               </Cluster>
 
               <Text variant="small" as="p" style={{ margin: 0 }}>
-                Held key <code>{currentStepChallenge.keyValue}</code> vs predecessor{" "}
-                <code>a[{currentStepChallenge.predIndex}] = {currentStepChallenge.predValue}</code>.
-                What should happen next?
+                Held key <code>{currentStepChallenge.keyValue}</code> vs
+                predecessor{" "}
+                <code>
+                  a[{currentStepChallenge.predIndex}] ={" "}
+                  {currentStepChallenge.predValue}
+                </code>
+                . What should happen next?
               </Text>
 
               <Cluster gap={8}>
@@ -259,8 +276,10 @@ export function InsertionSortChallenge() {
                 <InlineMessage
                   role="status"
                   variant={
-                    (shiftChoice === "shift" && currentStepChallenge.shouldShift) ||
-                    (shiftChoice === "insert" && !currentStepChallenge.shouldShift)
+                    (shiftChoice === "shift" &&
+                      currentStepChallenge.shouldShift) ||
+                    (shiftChoice === "insert" &&
+                      !currentStepChallenge.shouldShift)
                       ? "success"
                       : "warning"
                   }
@@ -280,28 +299,28 @@ export function InsertionSortChallenge() {
       {/* Practice 02: Insertion position finder (keyboard accessible) */}
       <Card variant="framed">
         <CardHeader>
-          <Stack gap={8}>
-            <div className="rabit-algo-header-bar">
-              <Badge tone="information">Practice 02 · Insertion-position discovery</Badge>
-              <Cluster gap={8}>
-                {SLOT_PUZZLES.map((p, idx) => (
-                  <Button
-                    key={p.id}
-                    size="sm"
-                    variant={puzzleIdx === idx ? "primary" : "outline"}
-                    onClick={() => {
-                      setPuzzleIdx(idx)
-                      setSlotPick(null)
-                    }}
-                  >
-                    Case {idx + 1}
-                  </Button>
-                ))}
-              </Cluster>
-            </div>
-            <Text variant="section" as="h2">
-              {currentPuzzle.label}
-            </Text>
+          <Stack gap={8} style={{ width: "100%" }}>
+            <AlgorithmCardHeader
+              title={currentPuzzle.label}
+              as="h2"
+              helpTitle="Practice 02 · Insertion-position discovery"
+              helpDescription="Find the exact stable insertion slot where all prefix items to the left are <= key and shifted elements move right."
+            />
+            <Cluster gap={8}>
+              {SLOT_PUZZLES.map((p, idx) => (
+                <Button
+                  key={p.id}
+                  size="sm"
+                  variant={puzzleIdx === idx ? "primary" : "outline"}
+                  onClick={() => {
+                    setPuzzleIdx(idx)
+                    setSlotPick(null)
+                  }}
+                >
+                  Case {idx + 1}
+                </Button>
+              ))}
+            </Cluster>
           </Stack>
         </CardHeader>
         <CardContent>
@@ -309,30 +328,46 @@ export function InsertionSortChallenge() {
             <Text variant="small" as="p" style={{ margin: 0 }}>
               Sorted prefix{" "}
               <code>
-                [{currentPuzzle.prefix.map((x) => `${x.value}${x.tag ?? ""}`).join(", ")}]
+                [
+                {currentPuzzle.prefix
+                  .map((x) => `${x.value}${x.tag ?? ""}`)
+                  .join(", ")}
+                ]
               </code>
-              , held key <code>{currentPuzzle.keyValue}{currentPuzzle.keyTag ?? ""}</code>. Select the final stable insertion index:
+              , held key{" "}
+              <code>
+                {currentPuzzle.keyValue}
+                {currentPuzzle.keyTag ?? ""}
+              </code>
+              . Select the final stable insertion index:
             </Text>
 
             <Cluster gap={8}>
-              {Array.from({ length: currentPuzzle.prefix.length + 1 }, (_, slotIdx) => (
-                <Button
-                  key={slotIdx}
-                  size="sm"
-                  variant={slotPick === slotIdx ? "primary" : "outline"}
-                  onClick={() => setSlotPick(slotIdx)}
-                >
-                  Slot [{slotIdx}]
-                </Button>
-              ))}
+              {Array.from(
+                { length: currentPuzzle.prefix.length + 1 },
+                (_, slotIdx) => (
+                  <Button
+                    key={slotIdx}
+                    size="sm"
+                    variant={slotPick === slotIdx ? "primary" : "outline"}
+                    onClick={() => setSlotPick(slotIdx)}
+                  >
+                    Slot [{slotIdx}]
+                  </Button>
+                ),
+              )}
             </Cluster>
 
             {slotPick !== null && (
               <InlineMessage
                 role="status"
-                variant={slotPick === currentPuzzle.correctSlot ? "success" : "warning"}
+                variant={
+                  slotPick === currentPuzzle.correctSlot ? "success" : "warning"
+                }
               >
-                {slotPick === currentPuzzle.correctSlot ? "Correct! " : `Expected slot [${currentPuzzle.correctSlot}]. `}
+                {slotPick === currentPuzzle.correctSlot
+                  ? "Correct! "
+                  : `Expected slot [${currentPuzzle.correctSlot}]. `}
                 {currentPuzzle.explanation}
               </InlineMessage>
             )}
@@ -343,13 +378,19 @@ export function InsertionSortChallenge() {
       {/* Practice 03: Shift count & Pass 2 prediction */}
       <Card variant="framed">
         <CardHeader>
-          <Badge tone="information">Practice 03 · Shift count &amp; Pass 2 state prediction</Badge>
+          <AlgorithmCardHeader
+            title="Practice 03 · Shift count & Pass 2 state prediction"
+            helpTitle="Trace Pass 2 shifts"
+            helpDescription="Count every element strictly greater than key = 4 to its left, shift them right one slot, and insert 4 into the vacated gap."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
             <Text variant="small" as="p" style={{ margin: 0 }}>
-              After Pass 1 on <code>[5, 2, 4, 6, 1, 3]</code>, the array is <code>[2, 5, 4, 6, 1, 3]</code>.
-              Now Pass 2 extracts <code>key = a[2] = 4</code>. How many elements shift right, and what is the resulting array?
+              After Pass 1 on <code>[5, 2, 4, 6, 1, 3]</code>, the array is{" "}
+              <code>[2, 5, 4, 6, 1, 3]</code>. Now Pass 2 extracts{" "}
+              <code>key = a[2] = 4</code>. How many elements shift right, and
+              what is the resulting array?
             </Text>
 
             <Cluster gap={8} style={{ alignItems: "center" }}>
@@ -375,7 +416,9 @@ export function InsertionSortChallenge() {
                   value={cell}
                   onChange={(e) => {
                     setPass2Result("idle")
-                    setPass2Guess((prev) => prev.map((v, i) => (i === idx ? e.target.value : v)))
+                    setPass2Guess((prev) =>
+                      prev.map((v, i) => (i === idx ? e.target.value : v)),
+                    )
                   }}
                   style={{ width: "56px", textAlign: "center" }}
                 />
@@ -402,17 +445,18 @@ export function InsertionSortChallenge() {
       {/* Practice 04: Complexity & stability knowledge check */}
       <Card variant="framed">
         <CardHeader>
-          <Stack gap={8}>
-            <Cluster gap={8} style={{ justifyContent: "space-between", alignItems: "center" }}>
-              <Badge tone="information">Practice 04 · Complexity assessment</Badge>
+          <AlgorithmCardHeader
+            title={`Insertion Sort check (${quizCorrectCount}/${INSERTION_SORT_PRACTICE_QUESTIONS.length})`}
+            as="h2"
+            badge={
               <Badge tone="note">
-                Answered: {quizAnsweredCount} / {INSERTION_SORT_PRACTICE_QUESTIONS.length}
+                Answered: {quizAnsweredCount} /{" "}
+                {INSERTION_SORT_PRACTICE_QUESTIONS.length}
               </Badge>
-            </Cluster>
-            <Text variant="section" as="h2">
-              Insertion Sort check ({quizCorrectCount}/{INSERTION_SORT_PRACTICE_QUESTIONS.length})
-            </Text>
-          </Stack>
+            }
+            helpTitle="Practice 04 · Complexity assessment"
+            helpDescription="Check adaptivity on nearly-sorted inputs Θ(n + d), quadratic worst-case shifting Θ(n²), and stability."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
@@ -442,8 +486,19 @@ export function InsertionSortChallenge() {
                                 : "outline"
                               : "outline"
                           }
-                          style={{ justifyContent: "flex-start", height: "auto", paddingBlock: "0.45rem", textAlign: "left", whiteSpace: "normal" }}
-                          onClick={() => setQuizAnswers((prev) => ({ ...prev, [q.id]: optIdx }))}
+                          style={{
+                            justifyContent: "flex-start",
+                            height: "auto",
+                            paddingBlock: "0.45rem",
+                            textAlign: "left",
+                            whiteSpace: "normal",
+                          }}
+                          onClick={() =>
+                            setQuizAnswers((prev) => ({
+                              ...prev,
+                              [q.id]: optIdx,
+                            }))
+                          }
                         >
                           {opt}
                         </Button>
@@ -452,7 +507,9 @@ export function InsertionSortChallenge() {
                     {chosen !== undefined && (
                       <InlineMessage
                         role="status"
-                        variant={chosen === q.correctIndex ? "success" : "warning"}
+                        variant={
+                          chosen === q.correctIndex ? "success" : "warning"
+                        }
                       >
                         {chosen === q.correctIndex ? "Correct — " : "Review — "}
                         {q.explanation}

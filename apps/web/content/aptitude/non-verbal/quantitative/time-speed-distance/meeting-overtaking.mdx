@@ -1,0 +1,76 @@
+---
+id: aptitude.tsd.meeting-overtaking
+title: "Meeting, Overtaking & Delayed Departures"
+description: "Solve intersecting position functions xA(t) = xB(t), reject negative or diverging solutions, and model staggered departure schedules piecewise."
+subject: aptitude
+order: 7
+difficulty: Intermediate
+status: published
+prerequisites: ["aptitude.tsd.speed-time-ratios"]
+tags: ["meeting-points", "overtaking", "delayed-start"]
+references:
+  - title: "Elementary Algebra 2e — Section 3.5: Solve Uniform Motion Applications"
+    organization: "OpenStax"
+    url: "https://openstax.org/books/elementary-algebra-2e/pages/3-5-solve-uniform-motion-applications"
+---
+
+## 1. Introduction
+
+Both head-on meetings and same-direction overtakes share one foundational geometric condition: **two travelers occupy the exact same coordinate $x(t)$ at the exact same clock instant $t \ge 0$**.
+
+<LearningObjectives lessonId="tsd-meeting-overtaking" />
+
+## 2. Unified Position Model & Delayed Departures
+
+For simultaneous departure at $t = 0$:
+
+$$
+x_A(t) = x_{A0} + v_A t, \qquad x_B(t) = x_{B0} + v_B t
+$$
+
+Setting $x_A(t) = x_B(t)$ yields:
+
+<FormulaCard formulaId="tsd-meeting-time" />
+
+### Delayed Start Piecewise Model
+
+If Traveler $B$ stays at rest until $t = t_{\text{delay}} > 0$ while Traveler $A$ starts moving at $t = 0$:
+
+1. For $0 \le t < t_{\text{delay}}$: only $A$ moves, creating a lead $d_{\text{lead}} = |x_{A0} + v_A t_{\text{delay}} - x_{B0}|$.
+2. For $t \ge t_{\text{delay}}$: relative closing begins from the updated positions, yielding catch-up time after $B$ departs:
+   $$
+   t_{\text{catch}} = \frac{d_{\text{lead}}}{v_B - v_A} \qquad (v_B > v_A)
+   $$
+
+## 3. Interactive Simulator (Simultaneous vs. Delayed Pursuit)
+
+Switch between **Same-direction pursuit** and **Delayed start catch-up** below to inspect how the delayed runner waits before closing the head start.
+
+<RelativeSpeedExplorer initialScenario="delayed-start" />
+
+## 4. Worked Examples
+
+<WorkedExample exampleId="ex-tsd-meet-1" />
+
+<WorkedExample exampleId="ex-tsd-meet-2" />
+
+<WorkedExample exampleId="ex-tsd-meet-3" />
+
+## 5. Common Mistake & Edge Cases
+
+<CommonMistake mistakeId="tsd-cm-delayed-start" />
+
+- **Reject negative time solutions ($t < 0$)**: Negative $t$ mathematically indicates an intersection in the past before departure—no future meeting happens.
+- **Equal velocities ($v_A = v_B$)**: Division by zero in $\frac{x_{B0}-x_{A0}}{v_A-v_B}$ reflects parallel lines that never cross (unless coincident).
+
+## 6. Knowledge Check & Practice
+
+<KnowledgeCheck questionId="q-tsd-meet-01" />
+
+<KnowledgeCheck questionId="q-tsd-meet-03" />
+
+<PracticeLink topicId="time-speed-distance" lessonId="tsd-meeting-overtaking" />
+
+### Summary
+
+Always write explicit $x(t)$ equations cleanly—advancing any earlier departure across its solo head-start interval first—and verify $t \ge 0$. Next: [Problems on Trains](/aptitude/non-verbal/quantitative/time-speed-distance/trains).

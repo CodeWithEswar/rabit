@@ -1,16 +1,14 @@
 "use client"
 
 import type { UniversalVisualizationState } from "@rabit/algorithm-engine"
-import {
-  Badge,
-  Button,
-  Checkbox,
-  InsetPanel,
-  Stack,
-  Text,
-} from "@rabit/ui"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { Button, InsetPanel, Stack, Text } from "@rabit/ui"
+import { useEffect, useMemo, useRef } from "react"
 import { ArrayBarRenderer } from "../../components/renderers/array-bar-renderer"
+import {
+  useInsideVisualizationCanvasToolbar,
+  VisualizationViewOptions,
+} from "../../components/visualization-view-options"
+import { useResolvedVisualizationOptions } from "../../stores/algorithm-session-store"
 
 interface JumpSearchVisualizationProps {
   state: UniversalVisualizationState
@@ -19,23 +17,20 @@ interface JumpSearchVisualizationProps {
   onSelectMode?: (strategy: "automatic" | "custom") => void
 }
 
-function phaseLabel(phase: string): {
-  label: string
-  tone: "information" | "success" | "warning" | "note"
-} {
+function getPhaseLabel(phase: string): string {
   switch (phase) {
     case "jumping":
-      return { label: "Phase 1 · Block jumping", tone: "information" }
+      return "Phase 1 · Block jumping"
     case "scanning":
-      return { label: "Phase 2 · Sequential scan", tone: "warning" }
+      return "Phase 2 · Sequential scan"
     case "found":
-      return { label: "Match confirmed", tone: "success" }
+      return "Match confirmed"
     case "not-found":
-      return { label: "Target absent (-1)", tone: "note" }
+      return "Target absent (-1)"
     case "completed":
-      return { label: "Execution complete", tone: "note" }
+      return "Execution complete"
     default:
-      return { label: "Ready", tone: "note" }
+      return "Ready"
   }
 }
 
@@ -44,11 +39,14 @@ export function JumpSearchVisualization({
   rendererMode = "cells",
   onSeekStep,
 }: JumpSearchVisualizationProps) {
-  const [showBoundaries, setShowBoundaries] = useState(true)
-  const [showJumpPaths, setShowJumpPaths] = useState(true)
-  const [showEliminated, setShowEliminated] = useState(true)
-  const [showIndices, setShowIndices] = useState(true)
-  const [autoScrollActive, setAutoScrollActive] = useState(false)
+  const insideCanvasToolbar = useInsideVisualizationCanvasToolbar()
+  const {
+    showBlocks,
+    showJumpPaths,
+    showEliminated,
+    showIndices,
+    autoScroll: autoScrollActive,
+  } = useResolvedVisualizationOptions("jump-search")
 
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const cellRefs = useRef<Record<number, HTMLDivElement | null>>({})
@@ -102,7 +100,6 @@ export function JumpSearchVisualization({
     )
   }
 
-  const badgeInfo = phaseLabel(js.phase)
   const eliminatedSet = new Set(js.eliminatedIndices)
   const endpointProbeSet = new Set(js.endpointProbedIndices)
   const scanProbeSet = new Set(js.scanProbedIndices)
@@ -113,104 +110,48 @@ export function JumpSearchVisualization({
   const arcWidth = Math.max(100, n * 100)
 
   if (rendererMode === "bars") {
-    return <ArrayBarRenderer state={state} />
+    return (
+      <Stack gap={8} data-testid="jump-search-visualization">
+        {!insideCanvasToolbar && (
+          <div className="rabit-search-toolbar-row">
+            <div className="rabit-search-toolbar-summary">
+              <span>Target: <strong>{js.target}</strong></span>
+              <span>Step: <strong>{js.jumpSize ?? "n/a"}</strong></span>
+            </div>
+            <VisualizationViewOptions algorithmId="jump-search" />
+          </div>
+        )}
+        <ArrayBarRenderer state={state} showIndices={showIndices} />
+      </Stack>
+    )
   }
 
   return (
     <Stack gap={12} data-testid="jump-search-visualization">
-      {/* Header & Display Controls */}
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "0.55rem",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            gap: "0.45rem",
-          }}
-        >
-          <Badge tone={badgeInfo.tone}>{badgeInfo.label}</Badge>
-          <Badge tone="note">
-            {js.strategy === "custom" ? "Custom jump" : "Automatic (floor √n)"}
-          </Badge>
-          <span
-            style={{
-              fontSize: "0.8rem",
-              color: "var(--text-secondary)",
-              fontFamily: "var(--font-mono)",
-            }}
-          >
-            Target: <strong>{js.target}</strong> · Step:{" "}
-            <strong>{js.jumpSize ?? "n/a"}</strong>
-          </span>
+      {/* Header & View Options */}
+      <div className="rabit-search-toolbar-row">
+        <div className="rabit-search-toolbar-summary">
+          <strong>{getPhaseLabel(js.phase)}</strong>
+          <span>{js.strategy === "custom" ? "Custom jump" : "Automatic (floor √n)"}</span>
+          <span>Target: <strong>{js.target}</strong></span>
+          <span>Step: <strong>{js.jumpSize ?? "n/a"}</strong></span>
         </div>
 
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            gap: "0.65rem",
-            fontSize: "0.75rem",
-            color: "var(--text-secondary)",
-          }}
-        >
-          <label style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem", cursor: "pointer" }}>
-            <Checkbox
-              checked={showBoundaries}
-              onCheckedChange={(c) => setShowBoundaries(c === true)}
-              aria-label="Show block boundaries"
-            />
-            <span>Show blocks</span>
-          </label>
-          <label style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem", cursor: "pointer" }}>
-            <Checkbox
-              checked={showJumpPaths}
-              onCheckedChange={(c) => setShowJumpPaths(c === true)}
-              aria-label="Show jump paths"
-            />
-            <span>Show jump paths</span>
-          </label>
-          <label style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem", cursor: "pointer" }}>
-            <Checkbox
-              checked={showEliminated}
-              onCheckedChange={(c) => setShowEliminated(c === true)}
-              aria-label="Show eliminated blocks"
-            />
-            <span>Show eliminated</span>
-          </label>
-          <label style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem", cursor: "pointer" }}>
-            <Checkbox
-              checked={showIndices}
-              onCheckedChange={(c) => setShowIndices(c === true)}
-              aria-label="Show indices"
-            />
-            <span>Show indices</span>
-          </label>
-          <label style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem", cursor: "pointer" }}>
-            <Checkbox
-              checked={autoScrollActive}
-              onCheckedChange={(c) => setAutoScrollActive(c === true)}
-              aria-label="Auto-scroll active endpoint"
-            />
-            <span>Auto-scroll</span>
-          </label>
-        </div>
+        {!insideCanvasToolbar && (
+          <VisualizationViewOptions algorithmId="jump-search" />
+        )}
       </div>
 
       {/* Unified Coordinate Block + Jump Arc + Stationary Array Canvas */}
       <InsetPanel>
         {n === 0 ? (
-          <div style={{ padding: "0.75rem", textAlign: "center" }} data-testid="js-empty-banner">
+          <div
+            style={{ padding: "0.75rem", textAlign: "center" }}
+            data-testid="js-empty-banner"
+          >
             <Text variant="small">
-              Empty sorted array ([]): returns -1 without calculating block boundaries.
+              Empty sorted array ([]): returns -1 without calculating block
+              boundaries.
             </Text>
           </div>
         ) : (
@@ -261,36 +202,38 @@ export function JumpSearchVisualization({
                     </defs>
 
                     {/* Past endpoint-to-endpoint hops */}
-                    {js.endpointProbedIndices.slice(1).map((toIdx, hopOffset) => {
-                      const fromIdx = js.endpointProbedIndices[hopOffset]!
-                      const x1 = fromIdx * 100 + 50
-                      const x2 = toIdx * 100 + 50
-                      const midX = (x1 + x2) / 2
-                      const isCurrentArc =
-                        js.jumpArc?.fromIndex === fromIdx &&
-                        js.jumpArc?.toIndex === toIdx
-                      return (
-                        <path
-                          key={`hop-${fromIdx}-${toIdx}`}
-                          d={`M ${x1} 50 Q ${midX} 6 ${x2} 50`}
-                          fill="none"
-                          stroke={
-                            isCurrentArc
-                              ? "var(--viz-state-pivot, #8b5cf6)"
-                              : "var(--text-muted, #71717a)"
-                          }
-                          strokeWidth={isCurrentArc ? 2.5 : 1.75}
-                          strokeDasharray={isCurrentArc ? undefined : "5 4"}
-                          opacity={isCurrentArc ? 1 : 0.65}
-                          vectorEffect="non-scaling-stroke"
-                          markerEnd={
-                            isCurrentArc
-                              ? "url(#rabit-js-arrow-active)"
-                              : "url(#rabit-js-arrow-past)"
-                          }
-                        />
-                      )
-                    })}
+                    {js.endpointProbedIndices
+                      .slice(1)
+                      .map((toIdx, hopOffset) => {
+                        const fromIdx = js.endpointProbedIndices[hopOffset]!
+                        const x1 = fromIdx * 100 + 50
+                        const x2 = toIdx * 100 + 50
+                        const midX = (x1 + x2) / 2
+                        const isCurrentArc =
+                          js.jumpArc?.fromIndex === fromIdx &&
+                          js.jumpArc?.toIndex === toIdx
+                        return (
+                          <path
+                            key={`hop-${fromIdx}-${toIdx}`}
+                            d={`M ${x1} 50 Q ${midX} 6 ${x2} 50`}
+                            fill="none"
+                            stroke={
+                              isCurrentArc
+                                ? "var(--viz-state-pivot, #8b5cf6)"
+                                : "var(--text-muted, #71717a)"
+                            }
+                            strokeWidth={isCurrentArc ? 2.5 : 1.75}
+                            strokeDasharray={isCurrentArc ? undefined : "5 4"}
+                            opacity={isCurrentArc ? 1 : 0.65}
+                            vectorEffect="non-scaling-stroke"
+                            markerEnd={
+                              isCurrentArc
+                                ? "url(#rabit-js-arrow-active)"
+                                : "url(#rabit-js-arrow-past)"
+                            }
+                          />
+                        )
+                      })}
 
                     {/* Entry indicator above Block 0 endpoint */}
                     {js.endpointProbedIndices[0] !== undefined && (
@@ -306,24 +249,29 @@ export function JumpSearchVisualization({
               )}
 
               {/* Layer 2: Half-Open Block Partitions [start, end) */}
-              {showBoundaries &&
+              {showBlocks &&
                 blocksToRender.map((blk) => {
-                  const status =
-                    js.eliminatedBlocks.includes(blk.index)
-                      ? "eliminated"
-                      : js.candidateBlock?.start === blk.start
-                        ? js.phase === "found" || js.phase === "completed"
-                          ? "scanned"
-                          : "candidate"
-                        : js.currentBlockIndex === blk.index
-                          ? "active"
-                          : "unvisited"
+                  const status = js.eliminatedBlocks.includes(blk.index)
+                    ? "eliminated"
+                    : js.candidateBlock?.start === blk.start
+                      ? js.phase === "found" || js.phase === "completed"
+                        ? "scanned"
+                        : "candidate"
+                      : js.currentBlockIndex === blk.index
+                        ? "active"
+                        : "unvisited"
                   const dimmed = status === "eliminated" && showEliminated
                   return (
                     <div
                       key={`blk-${blk.index}`}
                       className="rabit-js-block-header"
-                      data-status={dimmed ? "eliminated" : status === "eliminated" ? "unvisited" : status}
+                      data-status={
+                        dimmed
+                          ? "eliminated"
+                          : status === "eliminated"
+                            ? "unvisited"
+                            : status
+                      }
                       data-testid={`js-block-${blk.index}`}
                       style={{
                         gridColumn: `${blk.start + 1} / ${blk.end + 1}`,
@@ -346,10 +294,10 @@ export function JumpSearchVisualization({
 
               {/* Layer 3: Stationary Array Elements + Active Pointers */}
               {state.items.map((item, idx) => {
-                const isMatch =
-                  js.result?.found && js.result.index === idx
+                const isMatch = js.result?.found && js.result.index === idx
                 const isScan = js.scanIndex === idx && !isMatch
-                const isEndpoint = js.endpointIndex === idx && !isMatch && !isScan
+                const isEndpoint =
+                  js.endpointIndex === idx && !isMatch && !isScan
                 const inCandidate =
                   candidateStart !== null &&
                   candidateEnd !== null &&
@@ -437,7 +385,9 @@ export function JumpSearchVisualization({
             >
               Jump-size calculation
             </span>
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem" }}>
+            <div
+              style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem" }}
+            >
               <div>Array length = {n}</div>
               {js.strategy === "automatic" ? (
                 <div>
@@ -467,8 +417,12 @@ export function JumpSearchVisualization({
             >
               Endpoint inspector
             </span>
-            {js.blockStart !== null && js.blockEnd !== null && js.endpointIndex !== null ? (
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem" }}>
+            {js.blockStart !== null &&
+            js.blockEnd !== null &&
+            js.endpointIndex !== null ? (
+              <div
+                style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem" }}
+              >
                 <div>
                   Block: [{js.blockStart}, {js.blockEnd}) · end-1 ={" "}
                   {js.endpointIndex}
@@ -487,7 +441,10 @@ export function JumpSearchVisualization({
                 </div>
               </div>
             ) : (
-              <Text variant="caption" style={{ color: "var(--text-secondary)" }}>
+              <Text
+                variant="caption"
+                style={{ color: "var(--text-secondary)" }}
+              >
                 Waiting for block selection.
               </Text>
             )}
@@ -508,11 +465,15 @@ export function JumpSearchVisualization({
               Scan &amp; result inspector
             </span>
             {js.result ? (
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem" }}>
+              <div
+                style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem" }}
+              >
                 <div>
                   Result:{" "}
                   <strong>
-                    {js.result.found ? `Found at [${js.result.index}]` : "Not found (-1)"}
+                    {js.result.found
+                      ? `Found at [${js.result.index}]`
+                      : "Not found (-1)"}
                   </strong>
                 </div>
                 <div>
@@ -527,9 +488,12 @@ export function JumpSearchVisualization({
                 </div>
               </div>
             ) : js.candidateBlock ? (
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem" }}>
+              <div
+                style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem" }}
+              >
                 <div>
-                  Candidate: [{js.candidateBlock.start}, {js.candidateBlock.end})
+                  Candidate: [{js.candidateBlock.start}, {js.candidateBlock.end}
+                  )
                 </div>
                 <div>
                   Scan index:{" "}
@@ -544,7 +508,10 @@ export function JumpSearchVisualization({
                 </div>
               </div>
             ) : (
-              <Text variant="caption" style={{ color: "var(--text-secondary)" }}>
+              <Text
+                variant="caption"
+                style={{ color: "var(--text-secondary)" }}
+              >
                 Sequential scan starts once candidate block is detected.
               </Text>
             )}
@@ -576,7 +543,9 @@ export function JumpSearchVisualization({
               >
                 Probe &amp; scan history
               </span>
-              <span style={{ fontSize: "0.72rem", color: "var(--text-secondary)" }}>
+              <span
+                style={{ fontSize: "0.72rem", color: "var(--text-secondary)" }}
+              >
                 Click any entry to seek trace
               </span>
             </div>
@@ -617,34 +586,82 @@ export function JumpSearchStatusPanel({
       }}
     >
       <InsetPanel>
-        <div style={{ fontSize: "0.68rem", color: "var(--text-secondary)", textTransform: "uppercase" }}>
+        <div
+          style={{
+            fontSize: "0.68rem",
+            color: "var(--text-secondary)",
+            textTransform: "uppercase",
+          }}
+        >
           Block probes
         </div>
-        <div style={{ fontSize: "1.15rem", fontWeight: 700, fontFamily: "var(--font-mono)" }}>
+        <div
+          style={{
+            fontSize: "1.15rem",
+            fontWeight: 700,
+            fontFamily: "var(--font-mono)",
+          }}
+        >
           {state.metrics.endpointProbes}
         </div>
       </InsetPanel>
       <InsetPanel>
-        <div style={{ fontSize: "0.68rem", color: "var(--text-secondary)", textTransform: "uppercase" }}>
+        <div
+          style={{
+            fontSize: "0.68rem",
+            color: "var(--text-secondary)",
+            textTransform: "uppercase",
+          }}
+        >
           Scan probes
         </div>
-        <div style={{ fontSize: "1.15rem", fontWeight: 700, fontFamily: "var(--font-mono)" }}>
+        <div
+          style={{
+            fontSize: "1.15rem",
+            fontWeight: 700,
+            fontFamily: "var(--font-mono)",
+          }}
+        >
           {state.metrics.scanProbes}
         </div>
       </InsetPanel>
       <InsetPanel>
-        <div style={{ fontSize: "0.68rem", color: "var(--text-secondary)", textTransform: "uppercase" }}>
+        <div
+          style={{
+            fontSize: "0.68rem",
+            color: "var(--text-secondary)",
+            textTransform: "uppercase",
+          }}
+        >
           Jump size
         </div>
-        <div style={{ fontSize: "1.15rem", fontWeight: 700, fontFamily: "var(--font-mono)" }}>
+        <div
+          style={{
+            fontSize: "1.15rem",
+            fontWeight: 700,
+            fontFamily: "var(--font-mono)",
+          }}
+        >
           {js.jumpSize ?? "n/a"}
         </div>
       </InsetPanel>
       <InsetPanel>
-        <div style={{ fontSize: "0.68rem", color: "var(--text-secondary)", textTransform: "uppercase" }}>
+        <div
+          style={{
+            fontSize: "0.68rem",
+            color: "var(--text-secondary)",
+            textTransform: "uppercase",
+          }}
+        >
           Comparisons
         </div>
-        <div style={{ fontSize: "1.15rem", fontWeight: 700, fontFamily: "var(--font-mono)" }}>
+        <div
+          style={{
+            fontSize: "1.15rem",
+            fontWeight: 700,
+            fontFamily: "var(--font-mono)",
+          }}
+        >
           {state.metrics.comparisons}
         </div>
       </InsetPanel>

@@ -1,0 +1,290 @@
+---
+id: "cs.algorithms.searching.ternary-search"
+title: "Ternary Search"
+description: "Exact-value iterative divide-and-conquer searching over ascending sorted arrays using dual midpoints M1 and M2 and three-way interval partitioning in Theta(log n) time."
+algorithmId: ternary-search
+category: searching
+subject: algorithms
+chapter: searching
+order: 7
+difficulty: "intermediate"
+status: "published"
+tags:
+  [
+    "Algorithms",
+    "Searching",
+    "Ternary Search",
+    "Three-Way Partitioning",
+    "Dual Midpoint",
+    "Sorted Array",
+  ]
+prerequisites:
+  - "cs.data-structures.arrays.introduction"
+  - "cs.algorithms.complexity.asymptotic-notation"
+  - "cs.algorithms.searching.binary-search"
+  - "cs.algorithms.searching.fibonacci-search"
+objectives:
+  - "Calculate inclusive dual midpoints third = floor((high - low) / 3), M1 = low + third, and M2 = high - third without bitwise shifts"
+  - "Partition nonmatching intervals cleanly into Left [low, mid1 - 1], Middle [mid1 + 1, mid2 - 1], and Right [mid2 + 1, high]"
+  - "Handle coinciding midpoints (mid1 == mid2) without duplicate reads and handle duplicate runs in first-occurrence mode without linear scanning"
+  - "Compare Binary Search vs. Ternary Search across actual iterations, reads, and value comparisons"
+related:
+  - "cs.algorithms.searching.index"
+  - "cs.algorithms.searching.binary-search"
+  - "cs.algorithms.searching.fibonacci-search"
+  - "cs.algorithms.searching.exponential-search"
+  - "cs.algorithms.searching.interpolation-search"
+  - "cs.algorithms.searching.jump-search"
+  - "cs.algorithms.searching.linear-search"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Divide-and-Conquer & Recurrences"
+    author: "Thomas H. Cormen, Charles E. Leiserson, Ronald L. Rivest, and Clifford Stein"
+    organization: "MIT Press"
+  - title: "The Art of Computer Programming, Vol. 3: Sorting and Searching"
+    author: "Donald E. Knuth"
+    organization: "Addison-Wesley"
+---
+
+<AlgorithmHero algorithmId="ternary-search" />
+
+## 1. Exact-value Ternary Search vs. unimodal optimization
+
+**Ternary Search** in this module implements **exact-value divide-and-conquer search over a non-decreasing sorted random-access array** `[0, n - 1]`:
+
+- Given sorted array `array` and integer `target`, return an index matching `target` (in `any-match` mode), or strictly the leftmost index matching `target` (in `first-occurrence` mode), or `-1` when absent.
+- **Important distinction:** Another well-known algorithm shares the name _Ternary Search_ for finding the minimum or maximum of a continuous or discrete **unimodal** function. That extremum-finding algorithm assumes a single peak/valley rather than monotonic sorted order and will be implemented separately in a future module.
+
+<LearningObjectives
+  objectives={[
+    "Compute safe inclusive third stride third = floor((high - low) / 3), M1 = low + third, and M2 = high - third",
+    "Partition candidate intervals cleanly into Left, Middle, and Right sub-intervals excluding both inspected midpoints",
+    "Handle singleton/small intervals (mid1 === mid2) without duplicate array reads",
+    "Explain why Theta(log_3 n) = Theta(log n) iterations do not make Ternary Search universally faster than Binary Search",
+  ]}
+/>
+
+---
+
+## 2. Sorted precondition & dual midpoint formulas
+
+Exact-value Ternary Search requires **monotonic non-decreasing ordering** (`array[i] <= array[i + 1]`). Validating sorted order across an untrusted array takes $O(n)$ comparisons in preprocessing and is tracked strictly outside search-phase metrics.
+
+Inside each iteration over inclusive bounds `[low, high]`:
+
+$$
+\text{third} = \left\lfloor \frac{\text{high} - \text{low}}{3} \right\rfloor, \qquad
+M_1 = \text{low} + \text{third}, \qquad
+M_2 = \text{high} - \text{third}
+$$
+
+For example, when `low = 0` and `high = 9`:
+
+- $\text{third} = \lfloor 9 / 3 \rfloor = 3$
+- $M_1 = 0 + 3 = 3$ (`array[3] = 40`)
+- $M_2 = 9 - 3 = 6$ (`array[6] = 70`)
+
+Note on integer arithmetic: Rabit uses `Math.floor((high - low) / 3)` rather than overflow-prone `(low + high)` tricks or bitwise shifts, ensuring exact integer behavior across the full safe range `[−999999, 999999]`.
+
+---
+
+## 3. Three-way partition definitions & boundary updates
+
+Once both equality checks (`array[M1] === target` and distinct `array[M2] === target`) fail, positions `M1` and `M2` are permanently excluded and the remaining candidates split into three disjoint inclusive intervals:
+
+- **Left partition:** $[\text{low},\; M_1 - 1]$ when $\text{target} < \text{array}[M_1]$ -> update **`high = M1 - 1`**.
+- **Right partition:** $[M_2 + 1,\; \text{high}]$ when $\text{target} > \text{array}[M_2]$ -> update **`low = M2 + 1`**.
+- **Middle partition:** $[M_1 + 1,\; M_2 - 1]$ when $\text{array}[M_1] < \text{target} < \text{array}[M_2]$ -> update **both** **`low = M1 + 1`** and **`high = M2 - 1`**.
+
+Notice three crucial correctness details:
+
+1. **No phantom elements:** Whenever `start > end` (e.g., `high - low = 1` produces `mid1 = low`, `mid2 = high`, leaving an empty middle `[low + 1, high - 1]`), that sub-interval has **0** elements.
+2. **Non-identical partition sizes:** For `[0, 9]`, Left `[0, 2]` has **3** positions, Middle `[4, 5]` has **2** positions, and Right `[7, 9]` has **3** positions — rounding naturally creates unequal sub-intervals.
+3. **Coinciding midpoints (`M1 === M2`):** When `high - low <= 1` and `low === high`, `M1 === M2`. Read `array[M1]` once, check `=== target`, and if it misses, terminate (`break`) immediately instead of reading `M2` a second time.
+
+```mermaid title="Exact-value iterative Ternary Search control flow"
+flowchart TD
+  Start["Initialize low = 0, high = n - 1, result = -1"] --> Loop{"low <= high?"}
+  Loop -- "No" --> Ret["Return result"]
+  Loop -- "Yes" --> Mid["third = floor((high - low)/3); M1 = low + third; M2 = high - third"]
+  Mid --> Eq1{"a[M1] == target?"}
+  Eq1 -- "Yes" --> Hit1["Record M1; return if any-match else high = M1 - 1"]
+  Eq1 -- "No" --> Coin{"M1 == M2?"}
+  Coin -- "Yes" --> Ret
+  Coin -- "No" --> Eq2{"a[M2] == target?"}
+  Eq2 -- "Yes" --> Hit2["Record M2; return if any-match else high = M2 - 1"]
+  Eq2 -- "No" --> CmpL{"target smaller than a[M1]?"}
+  CmpL -- "Yes" --> GoL["Left: high = M1 - 1"]
+  CmpL -- "No" --> CmpR{"target greater than a[M2]?"}
+  CmpR -- "Yes" --> GoR["Right: low = M2 + 1"]
+  CmpR -- "No" --> GoM["Middle: low = M1 + 1, high = M2 - 1"]
+```
+
+---
+
+## 4. Interactive midpoint and partition explorer
+
+Explore inclusive midpoint rounding and coinciding interval endpoints interactively:
+
+<TernaryMidpointExplorer />
+
+Now test hypothetical Left, Middle, and Right partition decisions (mathematical exploration — not executed target comparisons):
+
+<TernaryPartitionExplorer />
+
+---
+
+## 5. Interactive Ternary Search lab & guided walkthrough
+
+Run the canonical trace on `[10, 20, 30, 40, 50, 60, 70, 80, 90, 100]` for `target = 80`:
+
+- **Iteration 1 (`[0, 9]`):** `third = 3`, `M1 = 3` (`40`), `M2 = 6` (`70`). Since `80 > 70`, the Right partition `[7, 9]` survives and `[0..6]` are eliminated.
+- **Iteration 2 (`[7, 9]`):** `third = 0`, `M1 = 7` (`80`), `M2 = 9`. Reading `a[7]` matches `80 === 80` and returns **`7`** immediately without reading `M2`!
+- **Exact metrics:** `Iterations: 2`, `Element reads: 3`, `Equality comparisons: 3`, `Ordering comparisons: 2`, `Total comparisons: 5`, `Right selections: 1`.
+
+<AlgorithmEmbed algorithmId="ternary-search" preset="ascending" mode="guided" />
+
+<AlgorithmStepper
+  algorithmId="ternary-search"
+  preset="ascending"
+  walkthroughId="ternary-partitioning"
+/>
+
+---
+
+## 6. Any-match vs. first-occurrence duplicate handling
+
+When duplicate elements appear (`[1, 2, 4, 4, 4, 4, 7, 9]`, target `4`):
+
+- **Any-match mode:** Returns the index of whichever midpoint hits `target` first (`M1` or `M2`).
+- **First-occurrence mode:** Records a match at `M1` or `M2` as provisional (`result = matchedIndex`), then shrinks `high = matchedIndex - 1` cleanly without any linear scanning. Notice a critical nuance when `M2` matches in `first-occurrence` mode: earlier duplicates might lie in the original **Left** OR **Middle** region, so retaining `[low, M2 - 1]` leaves roughly $\frac{2}{3}$ of candidates intact — still shrinking exponentially ($T(n) \le T(2n/3 + O(1)) + \Theta(1) = \Theta(\log n)$).
+
+---
+
+## 7. Search invariants, correctness & termination proofs
+
+Throughout every iteration over `[low, high]`:
+
+1. **Containment invariant:** Whenever a better valid match exists, its index satisfies $\text{low} \le p \le \text{high}$.
+2. **Monotonic ordering:** `low <= M1 <= M2 <= high` holds whenever `low <= high`, preventing out-of-bounds reads.
+3. **Strict shrinkage:** Every non-terminating transition eliminates at least the probed midpoint(s), so `high - low + 1` decreases strictly on every step.
+4. **Termination:** Because the candidate interval starts finite ($n$ elements) and shrinks strictly while coinciding misses exit immediately, the loop always terminates cleanly in finite logarithmic iterations.
+
+---
+
+## 8. Mathematical recurrence & Binary Search trade-off
+
+For ordinary nonmatching `any-match` iterations:
+
+$$
+T(n) = T\!\left(\frac{n}{3} + O(1)\right) + \Theta(1) \implies T(n) = \Theta(\log_3 n) = \Theta(\log n)
+$$
+
+Changing the logarithm base only scales by a constant factor ($\log_3 n = \frac{\log_2 n}{\log_2 3} \approx 0.631\,\log_2 n$). Why doesn't Ternary Search beat Binary Search asymptotically or in practical comparisons?
+
+- **Binary Search** cuts candidates in half per iteration and performs **at most 2 value comparisons** per nonmatching loop (`mid === target`, then `<` or `>`). Worst-case comparisons $\approx 2 \log_2 n$.
+- **Ternary Search** cuts candidates by a factor of 3 per iteration, **but** performs **up to 4 value comparisons** per nonmatching loop (`a[M1] === target`, `a[M2] === target`, `target < a[M1]`, `target > a[M2]`). Worst-case comparisons $\approx 4 \log_3 n \approx 2.52 \log_2 n > 2 \log_2 n$!
+
+Compare actual executed operation counts side-by-side right here:
+
+<TernarySearchComplexityDocsExplorer />
+
+| Property                                     | Binary Search    | Ternary Search          |
+| -------------------------------------------- | ---------------- | ----------------------- |
+| Midpoint pointers                            | 1                | 2 (`M1`, `M2`)          |
+| Candidate partitions                         | 2                | 3 (Left, Middle, Right) |
+| Best case                                    | $\Theta(1)$      | $\Theta(1)$             |
+| Worst case                                   | $\Theta(\log n)$ | $\Theta(\log n)$        |
+| Iterative auxiliary space                    | $\Theta(1)$      | $\Theta(1)$             |
+| Sorted input                                 | Required         | Required                |
+| Max value comparisons per ordinary iteration | 2                | 4                       |
+
+<ComplexityCard algorithmId="ternary-search" />
+
+---
+
+## 9. Multi-language reference implementations
+
+All seven language implementations maintain identical inclusive bounds, integer third calculation without bitwise shifts, single-read coinciding-midpoint guards, and logarithmic `first-occurrence` continuation:
+
+<SourceCodeTabs algorithmId="ternary-search" />
+
+---
+
+## 10. Searching algorithm comparison
+
+Compare **Linear**, **Binary**, **Jump**, **Interpolation**, **Exponential**, **Fibonacci**, and **Ternary Search** live on identical sorted input:
+
+<SearchAlgorithmComparison />
+
+<AlgorithmLimitations algorithmId="ternary-search" />
+
+---
+
+## 11. Knowledge check
+
+<KnowledgeCheck
+  questions={[
+    {
+      id: "ts-doc-q1",
+      prompt: "For inclusive bounds low = 0 and high = 9, what are M1 and M2?",
+      options: [
+        "M1 = 3 and M2 = 6 (third = floor(9 / 3) = 3)",
+        "M1 = 2 and M2 = 7",
+        "M1 = 4 and M2 = 5",
+        "M1 = 3 and M2 = 7",
+      ],
+      correctIndex: 0,
+      explanation:
+        "third = floor((9 - 0) / 3) = 3, giving M1 = 0 + 3 = 3 and M2 = 9 - 3 = 6.",
+    },
+    {
+      id: "ts-doc-q2",
+      prompt:
+        "When target is strictly between a[M1] and a[M2] (Middle partition), which bounds update?",
+      options: [
+        "low = M1 + 1 and high = M2 - 1 (both midpoints are excluded)",
+        "low = M1 and high = M2",
+        "Only high = M2 - 1",
+        "Only low = M1 + 1",
+      ],
+      correctIndex: 0,
+      explanation:
+        "Because M1 and M2 were already proven unequal to target, the retained middle interval strictly excludes both: [M1 + 1, M2 - 1].",
+    },
+    {
+      id: "ts-doc-q3",
+      prompt:
+        "In first-occurrence mode, if a[M2] == target, what interval stays active?",
+      options: [
+        "[low, M2 - 1] (covering both Left and Middle regions before M2)",
+        "Only Middle [M1 + 1, M2 - 1]",
+        "Only Left [low, M1 - 1]",
+        "Return M2 immediately",
+      ],
+      correctIndex: 0,
+      explanation:
+        "An earlier duplicate could appear anywhere before M2 (across Left or Middle), so high narrows to M2 - 1 (~2n/3 worst-case retention, still O(log n)).",
+    },
+    {
+      id: "ts-doc-q4",
+      prompt: "Is Ternary Search faster in comparisons than Binary Search?",
+      options: [
+        "No — fewer iterations (~log_3 n) are offset by up to 4 comparisons per iteration vs 2 in Binary Search (~2.52 log_2 n vs 2 log_2 n).",
+        "Yes — dividing by 3 always halves total comparisons.",
+        "Yes — because it avoids sorting preconditions.",
+        "Only when arrays are unsorted.",
+      ],
+      correctIndex: 0,
+      explanation:
+        "Both are Theta(log n), and Binary Search uses fewer worst-case element comparisons per step in standard scalar implementations.",
+    },
+  ]}
+/>
+
+---
+
+## 12. Open interactive Ternary Search Lab
+
+<AlgorithmPlaygroundLink algorithmId="ternary-search" />
+
+<RelatedAlgorithms algorithmId="ternary-search" />

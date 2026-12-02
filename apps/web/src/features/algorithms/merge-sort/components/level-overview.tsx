@@ -1,6 +1,7 @@
 "use client"
 
 import type { UniversalVisualizationState } from "@rabit/algorithm-engine"
+import { resolveUniqueItemKeys } from "../../components/renderers/render-keys"
 
 /**
  * Groups completed recursive merges by recursion depth for an educational
@@ -22,15 +23,29 @@ export function LevelOverviewRenderer({
 
   // Deepest merges (smallest subranges) upward to root merge (depth 0)
   const depths = Array.from(levelsMap.keys()).sort((a, b) => b - a)
+  const itemKeys = resolveUniqueItemKeys(state.items)
 
   return (
     <div
-      style={{ width: "100%", display: "flex", flexDirection: "column", gap: "0.7rem" }}
+      style={{
+        width: "100%",
+        display: "flex",
+        flexDirection: "column",
+        gap: "0.7rem",
+      }}
       role="region"
       aria-label="Merge Sort level-by-level overview"
     >
-      <p style={{ margin: 0, fontSize: "0.78rem", color: "var(--text-secondary)" }}>
-        Structural grouping of completed merge subranges by depth. Note: top-down Merge Sort executes depth-first; select any merged run to seek to its completion checkpoint.
+      <p
+        style={{
+          margin: 0,
+          fontSize: "0.78rem",
+          color: "var(--text-secondary)",
+        }}
+      >
+        Structural grouping of completed merge subranges by depth. Note:
+        top-down Merge Sort executes depth-first; select any merged run to seek
+        to its completion checkpoint.
       </p>
 
       <div
@@ -48,7 +63,7 @@ export function LevelOverviewRenderer({
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
           {state.items.map((item, idx) => (
             <span
-              key={item.id}
+              key={itemKeys[idx] ?? item.id}
               style={{
                 padding: "0.2rem 0.45rem",
                 borderRadius: "6px",
@@ -65,8 +80,15 @@ export function LevelOverviewRenderer({
       </div>
 
       {depths.length === 0 ? (
-        <p style={{ margin: 0, fontSize: "0.8rem", color: "var(--text-secondary)" }}>
-          Advance playback past the first merge completion to populate recursion levels.
+        <p
+          style={{
+            margin: 0,
+            fontSize: "0.8rem",
+            color: "var(--text-secondary)",
+          }}
+        >
+          Advance playback past the first merge completion to populate recursion
+          levels.
         </p>
       ) : (
         depths.map((depth) => {
@@ -98,7 +120,8 @@ export function LevelOverviewRenderer({
                       padding: "0.28rem 0.55rem",
                       borderRadius: "7px",
                       border: "1px solid var(--viz-state-done)",
-                      background: "color-mix(in srgb, var(--viz-state-done) 10%, var(--surface-elevated))",
+                      background:
+                        "color-mix(in srgb, var(--viz-state-done) 10%, var(--surface-elevated))",
                       fontSize: "0.76rem",
                       fontFamily: "var(--font-mono)",
                       cursor: onSeekStep ? "pointer" : "default",

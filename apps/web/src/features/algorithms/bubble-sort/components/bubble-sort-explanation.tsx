@@ -1,11 +1,11 @@
 "use client"
 
+import { AlgorithmCardHeader } from "@/components/mdx/algorithms/algorithm-card-header"
 import {
   BUBBLE_SORT_GUIDED_INPUT,
   BUBBLE_SORT_STABILITY_INPUT,
 } from "@rabit/algorithm-engine"
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -71,7 +71,11 @@ export function BubbleSortExplanation({
     <Stack gap={16}>
       <Card variant="framed">
         <CardHeader>
-          <Badge tone="information">Interactive demonstrations</Badge>
+          <AlgorithmCardHeader
+            title="Interactive demonstrations"
+            helpTitle="Guided Bubble Sort scenarios"
+            helpDescription="Load a canonical trace or duplicate-key stability sample directly into the interactive visualizer."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
@@ -81,20 +85,21 @@ export function BubbleSortExplanation({
                 variant="primary"
                 onClick={onLoadGuidedWalkthrough}
               >
-                Load guided walkthrough ([{BUBBLE_SORT_GUIDED_INPUT.join(", ")}])
+                Load guided walkthrough ([{BUBBLE_SORT_GUIDED_INPUT.join(", ")}
+                ])
               </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={onLoadStabilityDemo}
-              >
+              <Button size="sm" variant="outline" onClick={onLoadStabilityDemo}>
                 Load stability demo ([{BUBBLE_SORT_STABILITY_INPUT.join(", ")}])
               </Button>
             </div>
-            <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)" }}>
-              Loading either demonstration runs the canonical TypeScript engine on
-              the real input so you can step through stable duplicate IDs (#0..#3)
-              and pass checkpoints directly.
+            <Text
+              variant="small"
+              as="p"
+              style={{ margin: 0, color: "var(--text-secondary)" }}
+            >
+              Loading either demonstration runs the canonical TypeScript engine
+              on the real input so you can step through stable duplicate IDs
+              (#0..#3) and pass checkpoints directly.
             </Text>
           </Stack>
         </CardContent>
@@ -112,7 +117,11 @@ export function BubbleSortExplanation({
               <Text
                 variant="small"
                 as="p"
-                style={{ margin: 0, color: "var(--text-secondary)", lineHeight: 1.55 }}
+                style={{
+                  margin: 0,
+                  color: "var(--text-secondary)",
+                  lineHeight: 1.55,
+                }}
               >
                 {sec.body}
               </Text>
@@ -123,7 +132,11 @@ export function BubbleSortExplanation({
 
       <Card variant="framed">
         <CardHeader>
-          <Badge tone="note">Related CS documentation</Badge>
+          <AlgorithmCardHeader
+            title="Related CS documentation"
+            helpTitle="Recommended background reading"
+            helpDescription="Jump to deeper documentation articles covering sorting fundamentals, arrays, and asymptotic notation."
+          />
         </CardHeader>
         <CardContent>
           <Cluster gap={8}>

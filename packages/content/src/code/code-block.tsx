@@ -361,6 +361,7 @@ export function CodeBlock({
             size="sm"
             variant="ghost"
             aria-expanded={open}
+            trailing={<Icon name="chevron" size={16} />}
             onClick={() => setExpanded(!open)}
           >
             {open ? "Show less" : "Show all " + lines.length + " lines"}

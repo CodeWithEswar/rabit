@@ -8,15 +8,19 @@ import {
   Card,
   CardContent,
   CardHeader,
-  Checkbox,
+  HelpTooltip,
   InsetPanel,
   Stack,
   Text,
 } from "@rabit/ui"
-import { useState } from "react"
 import { ArrayBarRenderer } from "../../components/renderers/array-bar-renderer"
 import { ArrayCellRenderer } from "../../components/renderers/array-cell-renderer"
+import {
+  useInsideVisualizationCanvasToolbar,
+  VisualizationViewOptions,
+} from "../../components/visualization-view-options"
 import { CallStackRenderer } from "../../merge-sort/components/recursion-stack"
+import { useResolvedVisualizationOptions } from "../../stores/algorithm-session-store"
 
 export function BinarySearchVisualization({
   state,
@@ -27,14 +31,22 @@ export function BinarySearchVisualization({
   rendererMode?: "cells" | "bars"
   onSeekStep?: (stepIndex: number) => void
 }) {
-  const [showIndices, setShowIndices] = useState(true)
-  const [showEliminated, setShowEliminated] = useState(true)
+  const insideCanvasToolbar = useInsideVisualizationCanvasToolbar()
+  const { showIndices, showEliminated, autoScroll } =
+    useResolvedVisualizationOptions("binary-search")
 
   const bs = state.binarySearchState
   if (!bs) {
     return (
-      <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--text-secondary)" }}>
-        Run Binary Search to trace range elimination, midpoint calculation, and pointer updates.
+      <p
+        style={{
+          margin: 0,
+          fontSize: "0.85rem",
+          color: "var(--text-secondary)",
+        }}
+      >
+        Run Binary Search to trace range elimination, midpoint calculation, and
+        pointer updates.
       </p>
     )
   }
@@ -84,93 +96,90 @@ export function BinarySearchVisualization({
     bs.history.length > 0 ? bs.history[bs.history.length - 1] : undefined
 
   return (
-    <div className="rabit-sort-pipeline" data-testid="binary-search-visualization">
-      <section className="rabit-algo-card rabit-sort-stage" aria-label="Binary Search visualization">
-        <div className="rabit-sort-stage-heading">
-          <h3>
-            {modeMeta.label} ·{" "}
-            {bs.implementation === "recursive" ? "Recursive" : "Iterative"}
-          </h3>
-          <span>
-            Target: <strong style={{ fontVariantNumeric: "tabular-nums" }}>{bs.target}</strong> ·{" "}
-            Range <code>{rangeString}</code> ({bs.convention})
-          </span>
-        </div>
-
-        {/* Accessible legend + view checkboxes */}
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "0.65rem",
-          }}
-        >
-          <div className="rabit-search-legend" aria-label="Binary Search element state legend">
-            <span className="rabit-search-legend-item">
-              <span className="rabit-search-swatch" data-kind="current" aria-hidden="true" />
-              <span>Midpoint (mid)</span>
-            </span>
-            <span className="rabit-search-legend-item">
-              <span className="rabit-search-swatch" data-kind="match" aria-hidden="true" />
-              <span>Match / Candidate</span>
-            </span>
-            <span className="rabit-search-legend-item">
-              <span className="rabit-search-swatch" data-kind="rejected" aria-hidden="true" />
-              <span>Eliminated (elim)</span>
+    <div
+      className="rabit-sort-pipeline"
+      data-testid="binary-search-visualization"
+    >
+      <section
+        className="rabit-algo-card rabit-sort-stage"
+        aria-label="Binary Search visualization"
+      >
+        <div className="rabit-bs-stage-head">
+          <div className="rabit-bs-stage-title">
+            <h3>
+              {modeMeta.label} ·{" "}
+              {bs.implementation === "recursive" ? "Recursive" : "Iterative"}
+            </h3>
+            <span className="rabit-bs-stage-meta">
+              Target:{" "}
+              <strong style={{ fontVariantNumeric: "tabular-nums" }}>
+                {bs.target}
+              </strong>{" "}
+              · Range <code>{rangeString}</code> ({bs.convention})
             </span>
           </div>
-
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              alignItems: "center",
-              gap: "0.75rem",
-              fontSize: "0.75rem",
-            }}
-          >
-            <label
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.35rem",
-                cursor: "pointer",
-              }}
+          <div className="rabit-bs-stage-actions">
+            {!insideCanvasToolbar && (
+              <VisualizationViewOptions algorithmId="binary-search" />
+            )}
+            <HelpTooltip
+              title="Binary Search legend & details"
+              description="How the midpoint probe, active search bounds, and discarded slots are shown."
+              label="Show Binary Search legend and details"
+              side="bottom"
+              align="end"
+              className="rabit-bs-help-btn"
             >
-              <Checkbox
-                checked={showIndices}
-                onCheckedChange={(checked) => setShowIndices(checked === true)}
-                aria-label="Show indices"
-              />
-              <span>Show indices</span>
-            </label>
-            <label
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.35rem",
-                cursor: "pointer",
-              }}
-            >
-              <Checkbox
-                checked={showEliminated}
-                onCheckedChange={(checked) => setShowEliminated(checked === true)}
-                aria-label="Show eliminated elements"
-              />
-              <span>Show eliminated</span>
-            </label>
+              <div
+                className="rabit-bs-help-legend"
+                aria-label="Binary Search element state legend"
+              >
+                <div className="rabit-bs-help-row">
+                  <span
+                    className="rabit-search-swatch"
+                    data-kind="current"
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <strong>Midpoint (mid)</strong>
+                    <span>Current element compared against target</span>
+                  </div>
+                </div>
+                <div className="rabit-bs-help-row">
+                  <span
+                    className="rabit-search-swatch"
+                    data-kind="match"
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <strong>Match / Candidate</strong>
+                    <span>Target found or active candidate boundary</span>
+                  </div>
+                </div>
+                <div className="rabit-bs-help-row">
+                  <span
+                    className="rabit-search-swatch"
+                    data-kind="rejected"
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <strong>Eliminated (elim)</strong>
+                    <span>Discarded outside range {rangeString}</span>
+                  </div>
+                </div>
+              </div>
+            </HelpTooltip>
           </div>
         </div>
 
         {rendererMode === "bars" ? (
-          <ArrayBarRenderer state={state} />
+          <ArrayBarRenderer state={state} showIndices={showIndices} />
         ) : (
           <ArrayCellRenderer
             state={state}
             showIndices={showIndices}
             showEliminated={showEliminated}
+            autoScroll={autoScroll}
             renderAfterTrack={() => (
               <div
                 style={{
@@ -195,7 +204,10 @@ export function BinarySearchVisualization({
                   </Badge>
                 )}
                 {bs.insertionIndex !== null && (
-                  <span className="rabit-insertion-marker" data-testid="bs-insertion-marker">
+                  <span
+                    className="rabit-insertion-marker"
+                    data-testid="bs-insertion-marker"
+                  >
                     ↓ Insertion index: [{bs.insertionIndex}]
                     {bs.insertionIndex === totalCount
                       ? " (after last element)"
@@ -223,8 +235,14 @@ export function BinarySearchVisualization({
               }}
             >
               <span className="rabit-algo-kicker">Search-space reduction</span>
-              <span style={{ fontVariantNumeric: "tabular-nums", color: "var(--text-secondary)" }}>
-                Remaining <strong>{bs.remainingCount}</strong> / {bs.initialCount} · Eliminated{" "}
+              <span
+                style={{
+                  fontVariantNumeric: "tabular-nums",
+                  color: "var(--text-secondary)",
+                }}
+              >
+                Remaining <strong>{bs.remainingCount}</strong> /{" "}
+                {bs.initialCount} · Eliminated{" "}
                 <strong>{bs.eliminatedCount}</strong> ({reductionPct}%)
               </span>
             </div>
@@ -250,7 +268,9 @@ export function BinarySearchVisualization({
                   flexWrap: "wrap",
                 }}
               >
-                <span className="rabit-algo-kicker">Midpoint calculation inspector</span>
+                <span className="rabit-algo-kicker">
+                  Midpoint calculation inspector
+                </span>
                 {bs.mid !== null && (
                   <Badge tone="information">mid = {bs.mid}</Badge>
                 )}
@@ -272,7 +292,11 @@ export function BinarySearchVisualization({
                       ? "Empty array (n = 0) -> no midpoint calculation required"
                       : `Initial bounds: ${rangeString} -> ready to probe target ${bs.target}`}
               </Text>
-              <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)" }}>
+              <Text
+                variant="small"
+                as="p"
+                style={{ margin: 0, color: "var(--text-secondary)" }}
+              >
                 {state.lastExplanation}
               </Text>
             </Stack>
@@ -302,11 +326,15 @@ export function BinarySearchVisualization({
                 }}
               >
                 <div>
-                  <span style={{ color: "var(--text-secondary)" }}>Probes: </span>
+                  <span style={{ color: "var(--text-secondary)" }}>
+                    Probes:{" "}
+                  </span>
                   <strong>{state.metrics.probes}</strong>
                 </div>
                 <div>
-                  <span style={{ color: "var(--text-secondary)" }}>Value cmps: </span>
+                  <span style={{ color: "var(--text-secondary)" }}>
+                    Value cmps:{" "}
+                  </span>
                   <strong>{state.metrics.comparisons}</strong>
                 </div>
                 <div>
@@ -322,7 +350,9 @@ export function BinarySearchVisualization({
                   </strong>
                 </div>
                 <div>
-                  <span style={{ color: "var(--text-secondary)" }}>Return: </span>
+                  <span style={{ color: "var(--text-secondary)" }}>
+                    Return:{" "}
+                  </span>
                   <strong>
                     {result && "insertionIndex" in result
                       ? result.insertionIndex
@@ -355,8 +385,11 @@ export function BinarySearchVisualization({
               <span className="rabit-algo-kicker">
                 Recursive call stack (single-branch)
               </span>
-              <span style={{ fontSize: "0.74rem", color: "var(--text-secondary)" }}>
-                Calls: {state.metrics.recursiveCalls} · Peak depth: {state.metrics.maxRecursionDepth}
+              <span
+                style={{ fontSize: "0.74rem", color: "var(--text-secondary)" }}
+              >
+                Calls: {state.metrics.recursiveCalls} · Peak depth:{" "}
+                {state.metrics.maxRecursionDepth}
               </span>
             </div>
           </CardHeader>
@@ -379,8 +412,12 @@ export function BinarySearchVisualization({
                 width: "100%",
               }}
             >
-              <span className="rabit-algo-kicker">Range elimination history</span>
-              <span style={{ fontSize: "0.74rem", color: "var(--text-secondary)" }}>
+              <span className="rabit-algo-kicker">
+                Range elimination history
+              </span>
+              <span
+                style={{ fontSize: "0.74rem", color: "var(--text-secondary)" }}
+              >
                 Click any probe iteration to seek trace
               </span>
             </div>
@@ -399,8 +436,8 @@ export function BinarySearchVisualization({
                     variant={entry.decision === "match" ? "primary" : "outline"}
                     onClick={() => onSeekStep?.(entry.stepIndex)}
                   >
-                    #{entry.iteration} {bracket} mid={entry.mid} ({entry.value}) ·{" "}
-                    {entry.decision}
+                    #{entry.iteration} {bracket} mid={entry.mid} ({entry.value})
+                    · {entry.decision}
                   </Button>
                 )
               })}
@@ -438,20 +475,33 @@ export function BinarySearchStatusPanel({
             fontSize: "0.8rem",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", flexWrap: "wrap" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "0.45rem",
+              flexWrap: "wrap",
+            }}
+          >
             <Badge tone="information">
               {modeMeta.shortLabel} ({bs.implementation})
             </Badge>
             <span style={{ color: "var(--text-secondary)" }}>
-              range = <code>{rangeStr}</code> · target = <strong>{bs.target}</strong> ·{" "}
-              probes = <strong>{state.metrics.probes}</strong> · eliminated ={" "}
+              range = <code>{rangeStr}</code> · target ={" "}
+              <strong>{bs.target}</strong> · probes ={" "}
+              <strong>{state.metrics.probes}</strong> · eliminated ={" "}
               <strong>{bs.eliminatedCount}</strong>
             </span>
           </div>
           {bs.mode === "all" && (
-            <div style={{ fontVariantNumeric: "tabular-nums", color: "var(--text-secondary)" }}>
-              Phase 1 (first): <strong>{bs.firstPhaseResult ?? "…"}</strong> · Phase 2 (last):{" "}
-              <strong>{bs.lastPhaseResult ?? "…"}</strong>
+            <div
+              style={{
+                fontVariantNumeric: "tabular-nums",
+                color: "var(--text-secondary)",
+              }}
+            >
+              Phase 1 (first): <strong>{bs.firstPhaseResult ?? "…"}</strong> ·
+              Phase 2 (last): <strong>{bs.lastPhaseResult ?? "…"}</strong>
             </div>
           )}
         </div>

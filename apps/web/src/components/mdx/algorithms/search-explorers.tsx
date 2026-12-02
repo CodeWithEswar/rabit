@@ -1,11 +1,29 @@
 "use client"
 
+import { AlgorithmCardHeader } from "@/components/mdx/algorithms/algorithm-card-header"
 import { BinarySearchComplexityExplorer } from "@/features/algorithms/binary-search/components/binary-search-complexity-explorer"
 import { LowerUpperBoundExplorer } from "@/features/algorithms/binary-search/components/lower-upper-bound-explorer"
 import { SearchAlgorithmComparison } from "@/features/algorithms/binary-search/components/search-algorithm-comparison"
 import { DuplicateOccurrenceExplorer } from "@/features/algorithms/linear-search/components/duplicate-occurrence-explorer"
 import { LinearSearchComplexityExplorer } from "@/features/algorithms/linear-search/components/linear-search-complexity-explorer"
 import { JumpSearchComplexityExplorer } from "@/features/algorithms/jump-search/components/jump-search-complexity-explorer"
+import { InterpolationSearchComplexityExplorer } from "@/features/algorithms/interpolation-search/components/interpolation-search-complexity-explorer"
+import { InterpolationFormulaExplorer } from "@/features/algorithms/interpolation-search/components/interpolation-formula-explorer"
+import {
+  CandidateRangeExplorer as ExponentialCandidateRangeExplorer,
+  ExponentialSearchComplexityExplorer,
+} from "@/features/algorithms/exponential-search/components/exponential-search-complexity-explorer"
+import {
+  FibonacciPartitionExplorer,
+  FibonacciProbeExplorer,
+  FibonacciSearchComplexityExplorer,
+  FibonacciSequenceExplorer,
+} from "@/features/algorithms/fibonacci-search/components/fibonacci-search-complexity-explorer"
+import {
+  TernaryMidpointExplorer,
+  TernaryPartitionExplorer,
+  TernarySearchComplexityExplorer,
+} from "@/features/algorithms/ternary-search/components/ternary-search-complexity-explorer"
 import {
   generateExecutionTrace,
   LINEAR_SEARCH_CLASSIC_VALUES,
@@ -19,6 +37,7 @@ import {
   CardContent,
   CardHeader,
   InsetPanel,
+  SelectField,
   Stack,
   Text,
 } from "@rabit/ui"
@@ -66,33 +85,27 @@ export function SearchPositionExplorer() {
   return (
     <Card variant="framed" style={{ marginBlock: "1rem" }}>
       <CardHeader>
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "0.5rem",
-            width: "100%",
-          }}
-        >
-          <strong style={{ fontSize: "0.96rem" }}>
-            Best vs Average vs Worst Position Explorer
-          </strong>
-          <Badge tone={found ? "success" : "warning"}>
-            {found
-              ? `Found at [${resultIndex}] · ${comparisons} cmp`
-              : `Not found (-1) · ${comparisons} cmp`}
-          </Badge>
-        </div>
+        <AlgorithmCardHeader
+          title="Best vs Average vs Worst Position Explorer"
+          badge={
+            <Badge tone={found ? "success" : "warning"}>
+              {found
+                ? `Found at [${resultIndex}] · ${comparisons} cmp`
+                : `Not found (-1) · ${comparisons} cmp`}
+            </Badge>
+          }
+          helpTitle="Best, average, and worst search positions"
+          helpDescription="Inspect how target placement changes comparison count in a sequential scan: 1 at index [0], ~n/2 mid-array, and n checks at the tail or when absent."
+        />
       </CardHeader>
       <CardContent>
         <Stack gap={12}>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+          <div className="rabit-search-pos-desktop">
             {POSITION_CASES.map((item) => (
               <Button
                 key={item.id}
                 size="sm"
+                fullWidth
                 variant={item.id === selectedId ? "primary" : "outline"}
                 onClick={() => setSelectedId(item.id)}
               >
@@ -101,17 +114,30 @@ export function SearchPositionExplorer() {
             ))}
           </div>
 
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+          <div className="rabit-search-pos-mobile">
+            <SelectField
+              label="Target position case"
+              value={selectedId}
+              valueLabel={active.label}
+              onValueChange={(value) =>
+                setSelectedId(value as (typeof POSITION_CASES)[number]["id"])
+              }
+              options={POSITION_CASES.map((item) => ({
+                value: item.id,
+                label: item.label,
+              }))}
+            />
+          </div>
+
+          <div className="rabit-search-pos-array">
             {LINEAR_SEARCH_CLASSIC_VALUES.map((val, idx) => {
-              const visited = found
-                ? idx <= resultIndex
-                : true
+              const visited = found ? idx <= resultIndex : true
               const matched = found && resultIndex === idx
               return (
                 <div
                   key={`pos-${idx}`}
                   style={{
-                    minWidth: "52px",
+                    minWidth: 0,
                     padding: "0.4rem 0.55rem",
                     borderRadius: "8px",
                     border: matched
@@ -128,11 +154,23 @@ export function SearchPositionExplorer() {
                     fontVariantNumeric: "tabular-nums",
                   }}
                 >
-                  <div style={{ fontSize: "0.66rem", color: "var(--text-secondary)" }}>
+                  <div
+                    style={{
+                      fontSize: "0.66rem",
+                      color: "var(--text-secondary)",
+                    }}
+                  >
                     [{idx}]
                   </div>
-                  <div style={{ fontWeight: 700, fontSize: "0.92rem" }}>{val}</div>
-                  <div style={{ fontSize: "0.62rem", color: "var(--text-secondary)" }}>
+                  <div style={{ fontWeight: 700, fontSize: "0.92rem" }}>
+                    {val}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "0.62rem",
+                      color: "var(--text-secondary)",
+                    }}
+                  >
                     {matched ? "match" : visited ? "miss" : "skipped"}
                   </div>
                 </div>
@@ -141,9 +179,13 @@ export function SearchPositionExplorer() {
           </div>
 
           <InsetPanel>
-            <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)" }}>
-              Searching <code>[{LINEAR_SEARCH_CLASSIC_VALUES.join(", ")}]</code> for{" "}
-              <code>target = {active.target}</code> performs{" "}
+            <Text
+              variant="small"
+              as="p"
+              style={{ margin: 0, color: "var(--text-secondary)" }}
+            >
+              Searching <code>[{LINEAR_SEARCH_CLASSIC_VALUES.join(", ")}]</code>{" "}
+              for <code>target = {active.target}</code> performs{" "}
               <strong>{comparisons}</strong>{" "}
               {comparisons === 1 ? "comparison" : "comparisons"} and returns{" "}
               <code>{resultIndex}</code>.
@@ -177,4 +219,40 @@ export function LinearVsBinaryDocsComparison() {
 
 export function JumpSearchComplexityDocsExplorer() {
   return <JumpSearchComplexityExplorer />
+}
+
+export function DistributionExplorer() {
+  return <InterpolationSearchComplexityExplorer />
+}
+
+export function InterpolationFormulaDocsExplorer() {
+  return <InterpolationFormulaExplorer />
+}
+
+export function InterpolationSearchComplexityDocsExplorer() {
+  return <InterpolationSearchComplexityExplorer />
+}
+
+export function ExpansionSequenceExplorer() {
+  return <ExponentialSearchComplexityExplorer initialSize={32} />
+}
+
+export function CandidateRangeExplorer() {
+  return <ExponentialCandidateRangeExplorer />
+}
+
+export {
+  FibonacciPartitionExplorer,
+  FibonacciProbeExplorer,
+  FibonacciSequenceExplorer,
+}
+
+export function FibonacciSearchComplexityDocsExplorer() {
+  return <FibonacciSearchComplexityExplorer initialSize={32} />
+}
+
+export { TernaryMidpointExplorer, TernaryPartitionExplorer }
+
+export function TernarySearchComplexityDocsExplorer() {
+  return <TernarySearchComplexityExplorer initialSize={64} />
 }

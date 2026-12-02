@@ -17,7 +17,8 @@ import { MarkdownRenderer } from "@rabit/content/markdown"
 import { mdxComponents } from "@rabit/content/mdx"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import path from "node:path"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { DocsOutline } from "@/components/docs/outline"
 import { validateDiagram } from "../../../packages/content/src/mermaid/security"
 
 afterEach(cleanup)
@@ -311,5 +312,78 @@ describe("Phase 15 Knowledge Engine", () => {
     ).not.toBeInTheDocument()
     expect(screen.getByText("Safe paragraph.")).toBeInTheDocument()
     expect((window as unknown as { __xss?: boolean }).__xss).toBeUndefined()
+  })
+
+  it("clamps long DocsOutline headings on one line and shows full text in tooltip when truncated", async () => {
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe = vi.fn()
+        disconnect = vi.fn()
+        unobserve = vi.fn()
+      },
+    )
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe = vi.fn()
+        disconnect = vi.fn()
+        unobserve = vi.fn()
+      },
+    )
+
+    try {
+      const longTitle = "Hierarchical structure invariants"
+      const shortTitle = "Overview"
+
+      render(
+        <DocsOutline
+          items={[
+            { title: longTitle, url: "#hierarchical", depth: 2 },
+            { title: shortTitle, url: "#overview", depth: 2 },
+          ]}
+        />,
+      )
+
+      const desktopNav = screen.getByRole("navigation", {
+        name: "On this page",
+      })
+      const longLink = desktopNav.querySelector('a[href="#hierarchical"]')!
+      const longSpan = longLink.querySelector(".ui-truncated-text")!
+      const shortLink = desktopNav.querySelector('a[href="#overview"]')!
+      const shortSpan = shortLink.querySelector(".ui-truncated-text")!
+
+      Object.defineProperty(longSpan, "scrollWidth", {
+        value: 260,
+        configurable: true,
+      })
+      Object.defineProperty(longSpan, "clientWidth", {
+        value: 140,
+        configurable: true,
+      })
+      Object.defineProperty(shortSpan, "scrollWidth", {
+        value: 80,
+        configurable: true,
+      })
+      Object.defineProperty(shortSpan, "clientWidth", {
+        value: 140,
+        configurable: true,
+      })
+
+      fireEvent.mouseEnter(longLink)
+      fireEvent.focus(longLink)
+      expect(
+        await screen.findByRole("tooltip", { name: longTitle }),
+      ).toBeInTheDocument()
+
+      fireEvent.blur(longLink)
+      fireEvent.mouseEnter(shortLink)
+      fireEvent.focus(shortLink)
+      expect(
+        screen.queryByRole("tooltip", { name: shortTitle }),
+      ).not.toBeInTheDocument()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

@@ -41,6 +41,7 @@
     "@modelcontextprotocol/sdk": "1.32.2",
     "@orama/core": "1.2.19",
     "@rabit/algorithm-engine": "workspace:*",
+    "@rabit/aptitude-engine": "workspace:*",
     "@rabit/auth": "workspace:*",
     "@rabit/avatar": "workspace:*",
     "@rabit/content": "workspace:*",

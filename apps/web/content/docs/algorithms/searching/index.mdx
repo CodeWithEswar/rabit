@@ -18,6 +18,10 @@ related:
   - "cs.algorithms.searching.linear-search"
   - "cs.algorithms.searching.binary-search"
   - "cs.algorithms.searching.jump-search"
+  - "cs.algorithms.searching.interpolation-search"
+  - "cs.algorithms.searching.exponential-search"
+  - "cs.algorithms.searching.fibonacci-search"
+  - "cs.algorithms.searching.ternary-search"
 references:
   - title: "Introduction to Algorithms (4th ed.) — Section 2.1: Linear Search"
     author: "Cormen, Leiserson, Rivest, and Stein"
@@ -35,7 +39,7 @@ Searching locates whether a query value `target` exists inside a collection of $
   objectives={[
     "Understand precondition vs. query-speed trade-offs (unsorted vs. sorted inputs)",
     "Compare early-exit search against full-scan match collection",
-    "Reason about single-query latency versus amortized multi-query preprocessing"
+    "Reason about single-query latency versus amortized multi-query preprocessing",
   ]}
 />
 
@@ -57,3 +61,7 @@ flowchart TD
 - **[Linear Search](/docs/algorithms/searching/linear-search)** — Live sequential traversal lab with configurable array inputs, target queries, First / Last / All occurrence modes, loop-invariant proofs, and synchronized source code. [Open interactive visualizer](/algorithms/searching/linear-search).
 - **[Binary Search](/docs/algorithms/searching/binary-search)** — Divide-and-conquer range-halving lab supporting Standard (iterative & recursive call stack), First, Last, All occurrence, Lower Bound, and Upper Bound searches with midpoint inspectors and sorted-input validation. [Open interactive visualizer](/algorithms/searching/binary-search).
 - **[Jump Search](/docs/algorithms/searching/jump-search)** — Block-based search partitioning sorted random-access arrays into $\lfloor\sqrt{n}\rfloor$-width intervals with animated SVG endpoint hops, candidate block detection, and sequential left-to-right scanning. [Open interactive visualizer](/algorithms/searching/jump-search).
+- **[Interpolation Search](/docs/algorithms/searching/interpolation-search)** — Distribution-aware searching using adaptive linear position estimation $\text{low} + \lfloor\frac{(\text{target} - a[\text{low}])(\text{high} - \text{low})}{a[\text{high}] - a[\text{low}]}\rfloor$, live secant distribution graphing, equal-boundary division-by-zero protection, and uniform vs. skewed performance exploration. [Open interactive visualizer](/algorithms/searching/interpolation-search).
+- **[Exponential Search](/docs/algorithms/searching/exponential-search)** — Two-stage sorted array lookup uniting doubling range discovery ($1 \to 2 \to 4 \to 8 \to \dots$) with bounded Binary Search for $O(\log(p + 2))$ position-sensitive complexity. [Open interactive visualizer](/algorithms/searching/exponential-search).
+- **[Fibonacci Search](/docs/algorithms/searching/fibonacci-search)** — Fibonacci-partitioning search using iterative covering numbers $F(m) \ge n$, excluded prefix offset tracking ($\text{offset} = -1$), clamped probes $\min(\text{offset} + F(m-2), n - 1)$, asymmetric reductions, and $\Theta(\log n)$ bounds without division. [Open interactive visualizer](/algorithms/searching/fibonacci-search).
+- **[Ternary Search](/docs/algorithms/searching/ternary-search)** — Exact-value divide-and-conquer search calculating dual midpoints $M_1 = \text{low} + \lfloor(\text{high} - \text{low})/3\rfloor$ and $M_2 = \text{high} - \lfloor(\text{high} - \text{low})/3\rfloor$ for three-way candidate partitioning in $\Theta(\log n)$ time. [Open interactive visualizer](/algorithms/searching/ternary-search).

@@ -1,5 +1,6 @@
 "use client"
 
+import { AlgorithmCardHeader } from "@/components/mdx/algorithms/algorithm-card-header"
 import {
   generateExecutionTrace,
   LINEAR_SEARCH_DUPLICATE_VALUES,
@@ -8,7 +9,6 @@ import {
   linearSearchLast,
 } from "@rabit/algorithm-engine"
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -24,13 +24,19 @@ import { useState } from "react"
 
 export function LinearSearchChallenge() {
   const [absentGuess, setAbsentGuess] = useState("")
-  const [absentStatus, setAbsentStatus] = useState<"idle" | "correct" | "incorrect">("idle")
+  const [absentStatus, setAbsentStatus] = useState<
+    "idle" | "correct" | "incorrect"
+  >("idle")
 
   const [lastMatchGuess, setLastMatchGuess] = useState("")
-  const [lastMatchStatus, setLastMatchStatus] = useState<"idle" | "correct" | "incorrect">("idle")
+  const [lastMatchStatus, setLastMatchStatus] = useState<
+    "idle" | "correct" | "incorrect"
+  >("idle")
 
   const [firstCmpGuess, setFirstCmpGuess] = useState("")
-  const [firstCmpStatus, setFirstCmpStatus] = useState<"idle" | "correct" | "incorrect">("idle")
+  const [firstCmpStatus, setFirstCmpStatus] = useState<
+    "idle" | "correct" | "incorrect"
+  >("idle")
 
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({})
   const quizCorrect = LINEAR_SEARCH_PRACTICE_QUESTIONS.filter(
@@ -41,13 +47,22 @@ export function LinearSearchChallenge() {
     <Stack gap={16} data-testid="linear-search-challenge">
       <Card variant="framed">
         <CardHeader>
-          <Badge tone="information">Practice 01 · Execution Verification</Badge>
+          <AlgorithmCardHeader
+            title="Practice 01 · Execution Verification"
+            helpTitle="Trace calculation practice"
+            helpDescription="Verify comparison counts, duplicate-key index contracts, and early-termination behavior by hand before checking against the trace."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
-            <Text variant="small" as="p" style={{ margin: 0, color: "var(--text-secondary)" }}>
-              1) How many element comparisons does Linear Search perform when searching an array of{" "}
-              <code>25</code> integers for an absent target?
+            <Text
+              variant="small"
+              as="p"
+              style={{ margin: 0, color: "var(--text-secondary)" }}
+            >
+              1) How many element comparisons does Linear Search perform when
+              searching an array of <code>25</code> integers for an absent
+              target?
             </Text>
             <Cluster gap={8} style={{ alignItems: "center" }}>
               <Input
@@ -70,7 +85,9 @@ export function LinearSearchChallenge() {
               </Button>
             </Cluster>
             {absentStatus !== "idle" && (
-              <InlineMessage variant={absentStatus === "correct" ? "success" : "warning"}>
+              <InlineMessage
+                variant={absentStatus === "correct" ? "success" : "warning"}
+              >
                 {absentStatus === "correct"
                   ? "Exact match — when the target is absent, every element [0..24] must be verified (n = 25 comparisons)."
                   : "Hint: Without sorting order guarantees, an absent key cannot be ruled out early."}
@@ -82,7 +99,8 @@ export function LinearSearchChallenge() {
               as="p"
               style={{ margin: "0.4rem 0 0", color: "var(--text-secondary)" }}
             >
-              2) Given <code>[{LINEAR_SEARCH_DUPLICATE_VALUES.join(", ")}]</code> and{" "}
+              2) Given{" "}
+              <code>[{LINEAR_SEARCH_DUPLICATE_VALUES.join(", ")}]</code> and{" "}
               <code>target = 5</code>, what 0-based index does{" "}
               <strong>Last Occurrence</strong> return?
             </Text>
@@ -113,7 +131,9 @@ export function LinearSearchChallenge() {
               </Button>
             </Cluster>
             {lastMatchStatus !== "idle" && (
-              <InlineMessage variant={lastMatchStatus === "correct" ? "success" : "warning"}>
+              <InlineMessage
+                variant={lastMatchStatus === "correct" ? "success" : "warning"}
+              >
                 {lastMatchStatus === "correct"
                   ? "Correct — latestMatchIndex updates at 1, then 3, then finally index 5."
                   : "Check the rightmost position where value 5 appears."}
@@ -125,8 +145,9 @@ export function LinearSearchChallenge() {
               as="p"
               style={{ margin: "0.4rem 0 0", color: "var(--text-secondary)" }}
             >
-              3) On the same array and <code>target = 5</code>, how many comparisons does{" "}
-              <strong>First Occurrence</strong> need before exiting early?
+              3) On the same array and <code>target = 5</code>, how many
+              comparisons does <strong>First Occurrence</strong> need before
+              exiting early?
             </Text>
             <Cluster gap={8} style={{ alignItems: "center" }}>
               <Input
@@ -140,11 +161,14 @@ export function LinearSearchChallenge() {
                 type="button"
                 size="sm"
                 onClick={() => {
-                  const outcome = generateExecutionTrace(linearSearchAlgorithm, {
-                    values: [...LINEAR_SEARCH_DUPLICATE_VALUES],
-                    target: 5,
-                    mode: "first",
-                  })
+                  const outcome = generateExecutionTrace(
+                    linearSearchAlgorithm,
+                    {
+                      values: [...LINEAR_SEARCH_DUPLICATE_VALUES],
+                      target: 5,
+                      mode: "first",
+                    },
+                  )
                   const expected = outcome.ok
                     ? (outcome.trace.finalMetrics.comparisons ?? 2)
                     : 2
@@ -159,7 +183,9 @@ export function LinearSearchChallenge() {
               </Button>
             </Cluster>
             {firstCmpStatus !== "idle" && (
-              <InlineMessage variant={firstCmpStatus === "correct" ? "success" : "warning"}>
+              <InlineMessage
+                variant={firstCmpStatus === "correct" ? "success" : "warning"}
+              >
                 {firstCmpStatus === "correct"
                   ? "Correct — index 0 (12 != 5) and index 1 (5 == 5) total 2 comparisons before returning."
                   : "Count index 0 and index 1 before early termination."}
@@ -171,21 +197,12 @@ export function LinearSearchChallenge() {
 
       <Card variant="framed">
         <CardHeader>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              width: "100%",
-              gap: "0.5rem",
-              flexWrap: "wrap",
-            }}
-          >
-            <Badge tone="information">Practice 02 · Concept Quiz</Badge>
-            <span style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
-              Score: {quizCorrect} / {LINEAR_SEARCH_PRACTICE_QUESTIONS.length}
-            </span>
-          </div>
+          <AlgorithmCardHeader
+            title="Practice 02 · Concept Quiz"
+            meta={`Score: ${quizCorrect} / ${LINEAR_SEARCH_PRACTICE_QUESTIONS.length}`}
+            helpTitle="Linear Search concept quiz"
+            helpDescription="Test conceptual understanding of unsorted precondition rules, worst-case bounds, and mode contracts."
+          />
         </CardHeader>
         <CardContent>
           <Stack gap={12}>
@@ -196,10 +213,20 @@ export function LinearSearchChallenge() {
               return (
                 <InsetPanel key={q.id}>
                   <Stack gap={8}>
-                    <Text variant="small" as="p" style={{ margin: 0, fontWeight: 600 }}>
+                    <Text
+                      variant="small"
+                      as="p"
+                      style={{ margin: 0, fontWeight: 600 }}
+                    >
                       {q.prompt}
                     </Text>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: "0.45rem",
+                      }}
+                    >
                       {q.choices.map((opt, idx) => (
                         <Button
                           key={opt}
@@ -215,7 +242,9 @@ export function LinearSearchChallenge() {
                     </div>
                     {answered && (
                       <InlineMessage variant={correct ? "success" : "warning"}>
-                        {correct ? `Correct — ${q.explanation}` : `Not quite — ${q.explanation}`}
+                        {correct
+                          ? `Correct — ${q.explanation}`
+                          : `Not quite — ${q.explanation}`}
                       </InlineMessage>
                     )}
                   </Stack>

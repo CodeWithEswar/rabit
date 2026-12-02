@@ -2,6 +2,7 @@ import {
   computeSubjectProgressSummaries,
   learningProgressUpdateSchema,
 } from "@rabit/workspace"
+import { after } from "next/server"
 import { processLearningActivityEvent } from "@/features/learning/services/progression.server"
 import {
   parseJsonBody,
@@ -52,25 +53,27 @@ export async function PUT(request: Request) {
   const parsed = await parseJsonBody(request, learningProgressUpdateSchema)
   if (!parsed.ok) return parsed.response
 
-  const articles = resolveArticleMetaMap()
-  const meta = articles[parsed.data.articleKey]
-  const subjectKey = parsed.data.subjectKey ?? meta?.subjectKey ?? null
+  const { articleKey, status } = parsed.data
+  const subjectKey =
+    parsed.data.subjectKey ?? resolveArticleMetaMap()[articleKey]?.subjectKey ?? null
   const now = new Date().toISOString()
 
   const supabase = await createSupabaseServerClient()
-  const { data: existing } = await supabase
+  const { data: existing, error: readError } = await supabase
     .from("learning_progress")
-    .select("*")
+    .select("status, started_at, completed_at")
     .eq("user_id", auth.userId)
-    .eq("article_key", parsed.data.articleKey)
+    .eq("article_key", articleKey)
     .maybeSingle()
 
+  if (readError) return postgresErrorResponse(readError)
+
   const nextStartedAt =
-    parsed.data.status === "not_started"
+    status === "not_started"
       ? null
       : (existing?.started_at ?? now)
   const nextCompletedAt =
-    parsed.data.status === "completed"
+    status === "completed"
       ? (existing?.completed_at ?? now)
       : null
 
@@ -79,9 +82,9 @@ export async function PUT(request: Request) {
     .upsert(
       {
         user_id: auth.userId,
-        article_key: parsed.data.articleKey,
+        article_key: articleKey,
         subject_key: subjectKey,
-        status: parsed.data.status,
+        status,
         started_at: nextStartedAt,
         completed_at: nextCompletedAt,
         last_reviewed_at: now,
@@ -93,30 +96,27 @@ export async function PUT(request: Request) {
 
   if (error || !data) return postgresErrorResponse(error)
 
-  let rewards: Awaited<ReturnType<typeof processLearningActivityEvent>> = []
-
-  if (
-    parsed.data.status === "in_progress" &&
-    existing?.status !== "in_progress"
-  ) {
-    await emitWorkspaceDomainEvent(auth.userId, "article.started", {
-      articleKey: parsed.data.articleKey,
-      subjectKey,
-    })
-  } else if (
-    parsed.data.status === "completed" &&
-    existing?.status !== "completed"
-  ) {
-    await emitWorkspaceDomainEvent(auth.userId, "article.completed", {
-      articleKey: parsed.data.articleKey,
-      subjectKey,
-    })
-    rewards = await processLearningActivityEvent(auth.userId, {
-      type: "article.completed",
-      articleKey: parsed.data.articleKey,
-      title: meta?.title,
+  if (status === "in_progress" && existing?.status !== status) {
+    after(() =>
+      emitWorkspaceDomainEvent(auth.userId, "article.started", {
+        articleKey,
+        subjectKey,
+      }),
+    )
+  } else if (status === "completed" && existing?.status !== status) {
+    after(async () => {
+      await Promise.all([
+        emitWorkspaceDomainEvent(auth.userId, "article.completed", {
+          articleKey,
+          subjectKey,
+        }),
+        processLearningActivityEvent(auth.userId, {
+          type: "article.completed",
+          articleKey,
+        }),
+      ])
     })
   }
 
-  return noStoreJson({ progress: mapProgressRow(data), rewards })
+  return noStoreJson({ progress: mapProgressRow(data) })
 }

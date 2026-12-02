@@ -1,6 +1,14 @@
 import "server-only"
 
 import {
+  aptitudeCategories,
+  listPublishedAptitudeTopics,
+  listPublishedLessonsForTopic,
+  TSD_TOPIC_BASE_PATH,
+  tsdFormulas,
+  tsdWorkedExamples,
+} from "@rabit/aptitude-engine"
+import {
   buildDocsManifestFromDirectory,
   CapabilityRegistry,
   createDiscoveryThemeAdapter,
@@ -9,6 +17,7 @@ import {
   getServerInformation,
   mcpClientCatalog,
   registerAccountCapabilities,
+  registerAptitudeCapabilities,
   registerDocumentationCapabilities,
   registerThemeCapabilities,
   registerWorkspaceCapabilities,
@@ -30,6 +39,7 @@ interface CachedServerSearchIndex {
   docsManifest: DocsManifest
   docsService: DocumentationService
   designItems: SearchItem[]
+  aptitudeItems: SearchItem[]
   mcpItems: SearchItem[]
   loadedAt: number
   headingCount: number
@@ -78,6 +88,7 @@ function getServerSearchIndex(): CachedServerSearchIndex {
     createDiscoveryWorkspaceAdapter(),
     docsService,
   )
+  registerAptitudeCapabilities(registry)
   const serverInfo = getServerInformation(registry, "/mcp")
 
   const designItems: SearchItem[] = []
@@ -249,10 +260,109 @@ function getServerSearchIndex(): CachedServerSearchIndex {
     })
   }
 
+  const aptitudeItems: SearchItem[] = [
+    ...aptitudeCategories.map((cat) => ({
+      id: `apt-cat:${cat.id}`,
+      kind: "doc" as const,
+      domain: "docs" as const,
+      title: `Aptitude · ${cat.title}`,
+      subtitle: "Aptitude Learning Engine Category",
+      description: cat.description,
+      href: `/aptitude/${cat.slug}`,
+      breadcrumb: `Aptitude / ${cat.title}`,
+      category: "Aptitude",
+      icon: "brain" as const,
+      score: 0,
+      sourceWeight: 12,
+      keywords: ["aptitude", cat.title, cat.slug, "quantitative"],
+      preview: { summary: cat.description, tags: ["Aptitude", cat.title] },
+    })),
+    ...listPublishedAptitudeTopics().map((topic) => ({
+      id: `apt-topic:${topic.id}`,
+      kind: "doc" as const,
+      domain: "docs" as const,
+      title: topic.title,
+      subtitle: "Quantitative Aptitude · 12 Interactive Lessons",
+      description: topic.description,
+      href: topic.href,
+      breadcrumb: `Aptitude / Non-Verbal / Quantitative / ${topic.title}`,
+      category: "Aptitude",
+      icon: "brain" as const,
+      score: 0,
+      sourceWeight: 18,
+      aliases: ["Time and Distance", "Time Speed Distance", "TSD", "Speed Distance Time"],
+      keywords: ["time", "speed", "distance", "tsd", "quantitative", "aptitude"],
+      preview: { summary: topic.description, tags: ["Quantitative Aptitude", "TSD"] },
+    })),
+    ...listPublishedLessonsForTopic("time-speed-distance").map((lesson) => ({
+      id: `apt-lesson:${lesson.id}`,
+      kind: "doc" as const,
+      domain: "docs" as const,
+      title: lesson.title,
+      subtitle: `Aptitude Lesson ${lesson.order} · Time, Speed & Distance`,
+      description: lesson.objectives.join(" · "),
+      href: lesson.href,
+      breadcrumb: `Aptitude / TSD / ${lesson.title}`,
+      category: "Aptitude Lessons",
+      icon: "book" as const,
+      score: 0,
+      sourceWeight: 14,
+      aliases: [
+        "Time and Distance",
+        "TSD",
+        "kmph to mps",
+        "km/h to m/s",
+        "Average Speed",
+        "Relative Speed",
+        "Train Problems",
+        "Boat and Stream",
+        "Upstream",
+        "Downstream",
+        "Circular Race",
+        "Speed Time Ratio",
+      ],
+      keywords: [lesson.title, "aptitude", "tsd", lesson.difficulty, ...lesson.objectives],
+      preview: { summary: lesson.objectives[0] ?? lesson.title, tags: ["Aptitude", lesson.difficulty] },
+    })),
+    ...tsdFormulas.map((formula) => ({
+      id: `apt-formula:${formula.id}`,
+      kind: "doc" as const,
+      domain: "docs" as const,
+      title: `${formula.title} Formula`,
+      subtitle: formula.conditionSummary,
+      description: formula.assumptions.join(" "),
+      href: `${TSD_TOPIC_BASE_PATH}/formulas#${formula.id}`,
+      breadcrumb: `Aptitude / Formulas / ${formula.title}`,
+      category: "Aptitude Formulas",
+      icon: "code" as const,
+      score: 0,
+      sourceWeight: 13,
+      keywords: [formula.title, formula.conditionSummary, "formula", "tsd"],
+      preview: { summary: `${formula.title}: ${formula.conditionSummary}`, tags: ["Formula", formula.difficulty] },
+    })),
+    ...tsdWorkedExamples.map((ex) => ({
+      id: `apt-example:${ex.id}`,
+      kind: "doc" as const,
+      domain: "docs" as const,
+      title: `Worked Example: ${ex.title}`,
+      subtitle: `${ex.difficulty} · Time, Speed & Distance`,
+      description: ex.statement,
+      href: `${TSD_TOPIC_BASE_PATH}/${ex.lessonId.replace(/^tsd-/, "").replace("introduction", "")}#worked-examples`.replace(/\/+#/, "#"),
+      breadcrumb: `Aptitude / Examples / ${ex.title}`,
+      category: "Worked Examples",
+      icon: "book" as const,
+      score: 0,
+      sourceWeight: 10,
+      keywords: [ex.title, "worked example", "tsd", ex.difficulty],
+      preview: { summary: ex.statement, tags: ["Worked Example", ex.difficulty] },
+    })),
+  ]
+
   cachedIndex = {
     docsManifest,
     docsService,
     designItems,
+    aptitudeItems,
     mcpItems,
     loadedAt: now,
     headingCount,
@@ -344,7 +454,15 @@ export function executeServerSearch(params: {
       }
     }
 
-    // Include design system pages in Docs & All modes when not subject-filtered to docs
+    // Include design system and aptitude curriculum pages cleanly
+    if (!params.subject || params.subject === "aptitude") {
+      for (const item of index.aptitudeItems) {
+        const s = scoreSearchItem(item, parsed)
+        if (s > 0 || parsed.isEmpty) {
+          results.push({ ...item, score: parsed.isEmpty ? 15 : s + 10 })
+        }
+      }
+    }
     if (!params.subject) {
       for (const item of index.designItems) {
         const s = scoreSearchItem(item, parsed)

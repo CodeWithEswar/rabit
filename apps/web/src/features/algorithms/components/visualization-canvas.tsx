@@ -13,8 +13,15 @@ import {
 } from "react"
 import { createPortal } from "react-dom"
 
+import {
+  VisualizationCanvasToolbarProvider,
+  VisualizationViewOptions,
+} from "./visualization-view-options"
+
 export function VisualizationCanvas({
   title,
+  algorithmId,
+  includePlaybackOptions = true,
   rendererLabel,
   supportsPanZoom = true,
   activeEvent,
@@ -29,6 +36,8 @@ export function VisualizationCanvas({
   children,
 }: {
   title: string
+  algorithmId?: string
+  includePlaybackOptions?: boolean
   rendererLabel: string
   supportsPanZoom?: boolean
   activeEvent?: ExecutionEvent
@@ -139,6 +148,13 @@ export function VisualizationCanvas({
         </div>
 
         <div className="rabit-viz-toolbar-actions">
+          {algorithmId && (
+            <VisualizationViewOptions
+              algorithmId={algorithmId}
+              includePlaybackOptions={includePlaybackOptions}
+            />
+          )}
+
           <IconButton
             label={
               showTextAlternative
@@ -173,10 +189,7 @@ export function VisualizationCanvas({
               >
                 <Icon name="search" size={16} />
               </IconButton>
-              <span
-                aria-label="Current zoom"
-                className="rabit-viz-zoom-value"
-              >
+              <span aria-label="Current zoom" className="rabit-viz-zoom-value">
                 {Math.round(viewport.zoom * 100)}%
               </span>
               <IconButton
@@ -209,6 +222,7 @@ export function VisualizationCanvas({
               size="sm"
               variant="outline"
               aria-label="Exit visualization fullscreen"
+              className="rabit-viz-fullscreen-action"
               leading={<Icon name="close" size={16} />}
               onClick={(e) => {
                 e.currentTarget.blur()
@@ -220,6 +234,7 @@ export function VisualizationCanvas({
           ) : (
             <IconButton
               label="Enter visualization fullscreen"
+              className="rabit-viz-fullscreen-action"
               tooltip={{
                 label: "Fullscreen",
                 shortcut: "F",
@@ -263,7 +278,9 @@ export function VisualizationCanvas({
               <p style={{ margin: 0, fontSize: "0.85rem" }}>{textualSummary}</p>
             </div>
           ) : (
-            children
+            <VisualizationCanvasToolbarProvider value={Boolean(algorithmId)}>
+              {children}
+            </VisualizationCanvasToolbarProvider>
           )}
         </div>
       </div>
@@ -278,7 +295,9 @@ export function VisualizationCanvas({
           </span>
         </div>
         {activeEvent?.explanation.detail && (
-          <span style={{ opacity: 0.78 }}>{activeEvent.explanation.detail}</span>
+          <span style={{ opacity: 0.78 }}>
+            {activeEvent.explanation.detail}
+          </span>
         )}
       </div>
 

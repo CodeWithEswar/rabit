@@ -49,6 +49,16 @@ export const workspaceRegistry: Readonly<Record<WorkspaceId, WorkspaceConfig>> =
       contentVariant: "wide",
       sidebarMode: "contextual",
     },
+    aptitude: {
+      id: "aptitude",
+      title: "Aptitude",
+      subtitle: "Quantitative, verbal & reasoning",
+      icon: "brain",
+      href: "/aptitude",
+      navigationGroup: "workspace",
+      contentVariant: "wide",
+      sidebarMode: "contextual",
+    },
     mcp: {
       id: "mcp",
       title: "MCP Console",
@@ -107,6 +117,7 @@ export const workspaceSwitcherOptions: readonly WorkspaceConfig[] = [
   workspaceRegistry.knowledge,
   workspaceRegistry.workspace,
   workspaceRegistry.algorithms,
+  workspaceRegistry.aptitude,
   workspaceRegistry.mcp,
   workspaceRegistry.studio,
   workspaceRegistry["design-system"],
@@ -148,6 +159,13 @@ export const globalNavigationGroups: readonly WorkspaceNavGroup[] = [
         href: "/algorithms",
         icon: "analytics",
         description: "Algorithm catalog & execution engine",
+      },
+      {
+        id: "nav-aptitude",
+        label: "Aptitude",
+        href: "/aptitude",
+        icon: "brain",
+        description: "Quantitative formulas, motion labs & structured practice",
       },
       {
         id: "nav-search",
@@ -223,6 +241,7 @@ export function resolveWorkspaceForPath(pathname: string): WorkspaceConfig {
   ) {
     return workspaceRegistry.algorithms
   }
+  if (pathname.startsWith("/aptitude")) return workspaceRegistry.aptitude
   if (pathname.startsWith("/workspace")) return workspaceRegistry.workspace
   if (pathname.startsWith("/docs")) return workspaceRegistry.knowledge
   if (pathname.startsWith("/settings/mcp")) return workspaceRegistry.mcp

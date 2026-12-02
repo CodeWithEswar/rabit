@@ -33,16 +33,26 @@ afterEach(cleanup)
 
 describe("Phase 20.2.02 — Binary Search Web, Docs, Search & UI Integration", () => {
   it("registers binary-search in searching category with canonical routes and mode-specific source", () => {
-    const registry = createDefaultAlgorithmRegistry({ includeDevFixtures: false })
-    expect(registry.listProductionByCategory("searching").map((a) => a.id)).toEqual([
+    const registry = createDefaultAlgorithmRegistry({
+      includeDevFixtures: false,
+    })
+    expect(
+      registry.listProductionByCategory("searching").map((a) => a.id),
+    ).toEqual([
       "linear-search",
       "binary-search",
       "jump-search",
+      "interpolation-search",
+      "exponential-search",
+      "fibonacci-search",
+      "ternary-search",
     ])
 
     const paths = getAlgorithmPaths("binary-search", "searching")
     expect(paths.visualizationPath).toBe("/algorithms/searching/binary-search")
-    expect(paths.documentationPath).toBe("/docs/algorithms/searching/binary-search")
+    expect(paths.documentationPath).toBe(
+      "/docs/algorithms/searching/binary-search",
+    )
 
     expect(
       getBinarySearchSourceCode("standard", "recursive")[1]?.source.includes(
@@ -63,7 +73,11 @@ describe("Phase 20.2.02 — Binary Search Web, Docs, Search & UI Integration", (
       hasThemeDraft: false,
       hasPreviewPane: false,
       isDesktop: true,
-      library: { saved: [], defaultPresetId: "paper", customThemes: [] } as unknown as ThemeLibrary,
+      library: {
+        saved: [],
+        defaultPresetId: "paper",
+        customThemes: [],
+      } as unknown as ThemeLibrary,
       setPreference: () => {},
       applyTheme: () => {},
       requestConfirmation: () => {},
@@ -84,7 +98,10 @@ describe("Phase 20.2.02 — Binary Search Web, Docs, Search & UI Integration", (
       "cmd:nav:binary-search-upper-bound",
       "cmd:nav:compare-linear-binary",
     ]) {
-      expect(items.some((item) => item.id === id), id).toBe(true)
+      expect(
+        items.some((item) => item.id === id),
+        id,
+      ).toBe(true)
     }
   })
 
@@ -103,9 +120,32 @@ describe("Phase 20.2.02 — Binary Search Web, Docs, Search & UI Integration", (
       state = applyUniversalEvent(state, evt)
     }
     render(<BinarySearchVisualization state={state} />)
-    expect(screen.getByTestId("binary-search-visualization")).toBeInTheDocument()
+    expect(
+      screen.getByTestId("binary-search-visualization"),
+    ).toBeInTheDocument()
     expect(screen.getByText(/Found at \[6\]/)).toBeInTheDocument()
     expect(screen.getByTestId("binary-search-call-stack")).toBeInTheDocument()
+
+    expect(screen.queryByRole("checkbox")).toBeNull()
+    fireEvent.keyDown(screen.getByRole("button", { name: "View options" }), {
+      key: "Enter",
+    })
+    expect(
+      screen.getByRole("menuitemcheckbox", { name: /Show indices/ }),
+    ).toHaveAttribute("aria-checked", "true")
+    expect(
+      screen.getByRole("menuitemcheckbox", { name: /Show eliminated/ }),
+    ).toHaveAttribute("aria-checked", "true")
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" })
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Show Binary Search legend and details",
+      }),
+    )
+    expect(screen.getByText("Midpoint (mid)")).toBeInTheDocument()
+    expect(screen.getByText("Match / Candidate")).toBeInTheDocument()
+    expect(screen.getByText("Eliminated (elim)")).toBeInTheDocument()
 
     // Upper-bound past end -> exclusive high sentinel and insertion index n
     const ubRes = generateExecutionTrace(binarySearchAlgorithm, {
@@ -129,15 +169,33 @@ describe("Phase 20.2.02 — Binary Search Web, Docs, Search & UI Integration", (
 
   it("renders Complexity Explorer, Lower/Upper Bound Explorer, Linear Comparison & Challenge", () => {
     render(<BinarySearchComplexityExplorer initialSize={1024} />)
-    expect(screen.getByTestId("binary-search-complexity-explorer")).toBeInTheDocument()
+    expect(
+      screen.getByTestId("binary-search-complexity-explorer"),
+    ).toBeInTheDocument()
     expect(screen.getByText("11 probes")).toBeInTheDocument()
 
     render(<LowerUpperBoundDocsExplorer />)
     expect(screen.getByTestId("lower-upper-bound-explorer")).toBeInTheDocument()
+    expect(screen.queryByText("Half-open [LB, UB)")).toBeNull()
+    fireEvent.click(
+      screen.getByRole("button", { name: "Explain lower and upper bounds" }),
+    )
+    expect(
+      screen.getByText("Half-open [LB, UB) insertion bounds"),
+    ).toBeInTheDocument()
     expect(screen.getByText("4 − 1 = 3")).toBeInTheDocument()
+    expect(
+      screen.getByRole("combobox", { name: "Target preset" }),
+    ).toBeInTheDocument()
+    fireEvent.click(
+      screen.getByRole("button", { name: "Select value 9 at index 5" }),
+    )
+    expect(screen.getByText("6 − 5 = 1")).toBeInTheDocument()
 
     render(<SearchAlgorithmComparison />)
-    expect(screen.getByTestId("search-algorithm-comparison")).toBeInTheDocument()
+    expect(
+      screen.getByTestId("search-algorithm-comparison"),
+    ).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText("Comparison sorted array"), {
       target: { value: "8, 3, 12" },
     })
@@ -150,12 +208,23 @@ describe("Phase 20.2.02 — Binary Search Web, Docs, Search & UI Integration", (
       target: { value: "11" },
     })
     fireEvent.click(screen.getByRole("button", { name: "Verify bound" }))
-    expect(screen.getByText(/floor\(log2\(1024\)\) \+ 1 = 10 \+ 1 = 11/)).toBeInTheDocument()
+    expect(
+      screen.getByText(/floor\(log2\(1024\)\) \+ 1 = 10 \+ 1 = 11/),
+    ).toBeInTheDocument()
 
-    render(<AlgorithmStepper algorithmId="binary-search" walkthroughId="interval-halving" />)
-    expect(screen.getByText(/Binary Search — Guided Semantic Walkthrough/)).toBeInTheDocument()
+    render(
+      <AlgorithmStepper
+        algorithmId="binary-search"
+        walkthroughId="interval-halving"
+      />,
+    )
+    expect(
+      screen.getByText(/Binary Search — Guided Semantic Walkthrough/),
+    ).toBeInTheDocument()
 
     render(<AlgorithmEmbed algorithmId="binary-search" mode="compact" />)
-    expect(screen.getByText(/Binary Search — Live Interactive Trace/)).toBeInTheDocument()
+    expect(
+      screen.getByText(/Binary Search — Live Interactive Trace/),
+    ).toBeInTheDocument()
   })
 })

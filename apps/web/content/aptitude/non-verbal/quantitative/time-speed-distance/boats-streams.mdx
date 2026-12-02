@@ -1,0 +1,71 @@
+---
+id: aptitude.tsd.boats-streams
+title: "Boats and Streams & River Velocity"
+description: "Superpose still-water propulsion u and uniform stream speed c into downstream (u+c) and upstream (u-c) speeds, and test upstream viability."
+subject: aptitude
+order: 9
+difficulty: Intermediate
+status: published
+prerequisites: ["aptitude.tsd.trains"]
+tags: ["boats-streams", "upstream", "downstream"]
+references:
+  - title: "Elementary Algebra 2e — Section 3.5: Solve Uniform Motion Applications"
+    organization: "OpenStax"
+    url: "https://openstax.org/books/elementary-algebra-2e/pages/3-5-solve-uniform-motion-applications"
+---
+
+## 1. Introduction
+
+Water acts as a **moving medium**. Just as walking on an airport moving walkway shifts ground speed, a uniform river stream at speed $c$ adds to a boat's still-water propulsion $u$ when heading downstream and opposes it upstream.
+
+<LearningObjectives lessonId="tsd-boats-streams" />
+
+## 2. Ground-Speed Equations & Viability Bounds
+
+Let $u \ge 0$ be boat speed relative to still water and $c \ge 0$ be stream current speed:
+
+$$
+v_{\text{downstream}} = D = u + c, \qquad v_{\text{upstream}} = U = u - c
+$$
+
+Adding and subtracting recovers $u$ and $c$ uniquely from observed ground speeds:
+
+<FormulaDerivation formulaId="tsd-boat-stream" />
+
+### Upstream Progress Bound
+
+- If $u > c$: upstream progress succeeds at net ground speed $u - c > 0$.
+- If $u = c$: upstream ground velocity is $0$ (boat holds fixed stationary bank position).
+- If $u < c$: net velocity carries the boat **backward downstream**—reaching an upstream dock is impossible.
+
+## 3. SVG River & Velocity Simulator
+
+Toggle between **Downstream** and **Upstream** below, and test setting stream speed $c \ge u$ to observe honest impossibility detection.
+
+<BoatStreamSimulator defaultDirection="downstream" />
+
+## 4. Worked Examples
+
+<WorkedExample exampleId="ex-tsd-boat-1" />
+
+<WorkedExample exampleId="ex-tsd-boat-2" />
+
+<WorkedExample exampleId="ex-tsd-boat-3" />
+
+## 5. Shortcut Technique & Common Mistake
+
+<ShortcutTechnique techniqueId="tsd-sc-boat-recover" />
+
+<CommonMistake mistakeId="tsd-cm-upstream-impossible" />
+
+## 6. Knowledge Check & Practice
+
+<KnowledgeCheck questionId="q-tsd-boat-01" />
+
+<KnowledgeCheck questionId="q-tsd-boat-02" />
+
+<PracticeLink topicId="time-speed-distance" lessonId="tsd-boats-streams" />
+
+### Summary
+
+Separate boat speed relative to water ($u$) from river flow ($c$), verify $u > c$ before solving upstream times, and remember round-trip average speed is $\frac{u^2 - c^2}{u} < u$. Next: [Races](/aptitude/non-verbal/quantitative/time-speed-distance/races).

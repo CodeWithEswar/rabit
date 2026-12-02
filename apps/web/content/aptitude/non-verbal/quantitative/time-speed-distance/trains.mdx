@@ -1,0 +1,65 @@
+---
+id: aptitude.tsd.trains
+title: "Problems on Trains & Clearance Geometry"
+description: "Distinguish point obstacles from platforms and bridges, verify rear-clearance completion, and solve two-train opposite and overtaking problems."
+subject: aptitude
+order: 8
+difficulty: Intermediate
+status: published
+prerequisites: ["aptitude.tsd.meeting-overtaking"]
+tags: ["trains", "platform-crossing", "rear-clearance"]
+references:
+  - title: "Elementary Algebra 2e — Section 3.5: Solve Uniform Motion Applications"
+    organization: "OpenStax"
+    url: "https://openstax.org/books/elementary-algebra-2e/pages/3-5-solve-uniform-motion-applications"
+---
+
+## 1. Introduction
+
+Unlike point vehicles, trains span hundreds of metres. **Crossing begins when the engine nose touches entry, and finishes strictly when the rear guard car exits.**
+
+<LearningObjectives lessonId="tsd-trains" />
+
+## 2. Geometric Clearance Proofs
+
+1. **Stationary point (pole, signal mast, standing observer)**: Width $= 0\text{ m}$. The train nose advances by the train's own length $L_{\text{train}}$, so:
+   $$
+   t = \frac{L_{\text{train}}}{v}
+   $$
+2. **Extended obstacle (platform, bridge, tunnel of length $P$)**: When the engine reaches the far end of the platform, the entire train body still occupies the platform! The nose must advance an extra $L_{\text{train}}$ for rear clearance:
+
+<FormulaDerivation formulaId="tsd-train-platform" />
+
+3. **Two trains ($L_A, L_B$)** starting from first contact with zero gap: required relative travel is $L_A + L_B$ at relative speed $v_A + v_B$ (opposite) or $|v_A - v_B|$ (same direction). If an initial separation gap $g > 0$ exists prior to contact, total relative travel becomes $g + L_A + L_B$.
+
+## 3. SVG Train Crossing Simulator
+
+Watch how the green nose reaches the exit edge well before completion—the status pill switches to **Rear cleared** strictly when the rear marker clears the platform end!
+
+<TrainCrossingSimulator preset="platform" />
+
+## 4. Worked Examples
+
+<WorkedExample exampleId="tsd-train-001" />
+
+<WorkedExample exampleId="ex-tsd-train-2" />
+
+<WorkedExample exampleId="ex-tsd-train-3" />
+
+## 5. Shortcut Technique & Common Mistake
+
+<ShortcutTechnique techniqueId="tsd-sc-train-sum" />
+
+<CommonMistake mistakeId="tsd-cm-point-vs-platform" />
+
+## 6. Knowledge Check & Practice
+
+<KnowledgeCheck questionId="q-tsd-train-01" />
+
+<KnowledgeCheck questionId="q-tsd-train-03" />
+
+<PracticeLink topicId="time-speed-distance" lessonId="tsd-trains" />
+
+### Summary
+
+Convert train speeds into $\text{m/s}$ cleanly using $\frac{5}{18}$, sum all physical lengths required for rear clearance, and add any initial pre-contact separation. Next: [Boats and Streams](/aptitude/non-verbal/quantitative/time-speed-distance/boats-streams).

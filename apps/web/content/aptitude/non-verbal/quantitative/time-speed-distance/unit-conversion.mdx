@@ -1,0 +1,76 @@
+---
+id: aptitude.tsd.unit-conversion
+title: "Unit Conversion & Dimensional Coherence"
+description: "Derive exact 5/18 and 18/5 multipliers between km/h and m/s, convert international miles, and format mixed durations accurately."
+subject: aptitude
+order: 3
+difficulty: Beginner
+status: published
+prerequisites: ["aptitude.tsd.fundamentals"]
+tags: ["unit-conversion", "dimensional-analysis", "5-18"]
+references:
+  - title: "Physics — Section 1.2: Physical Quantities and Units"
+    organization: "OpenStax"
+    url: "https://openstax.org/books/physics/pages/1-2-physical-quantities-and-units"
+---
+
+## 1. Introduction
+
+More aptitude errors arise from **incompatible units** (multiplying $\text{km/h}$ by seconds or adding minutes to hours without scaling) than from incorrect algebra. Converting cleanly before computing preserves exact rational results.
+
+<LearningObjectives lessonId="tsd-unit-conversion" />
+
+## 2. Exact Conversion Derivations
+
+Because $1\text{ km} = 1000\text{ m}$ and $1\text{ hour} = 3600\text{ s}$:
+
+$$
+1\text{ km/h} = \frac{1000\text{ m}}{3600\text{ s}} = \frac{10}{36}\text{ m/s} = \frac{5}{18}\text{ m/s}
+$$
+
+Inverting the ratio converts $\text{m/s}$ back to $\text{km/h}$:
+
+$$
+1\text{ m/s} = \frac{3600}{1000}\text{ km/h} = \frac{18}{5}\text{ km/h}
+$$
+
+For imperial comparisons, Rabit uses the exact international definition $1\text{ mile} = 1609.344\text{ m}$. Mixed durations such as $2\text{ hours } 30\text{ minutes}$ convert via $2 \times 3600 + 30 \times 60 = 9000\text{ s} = 2.5\text{ h}$.
+
+<FormulaCard formulaId="tsd-kmph-to-mps" />
+
+<FormulaCard formulaId="tsd-mps-to-kmph" />
+
+## 3. Interactive Live Unit Converter
+
+Choose dimension (**Speed**, **Distance**, or **Time**), enter any integer, decimal, or fraction such as `72` or `3/2`, and swap source/target units live.
+
+<UnitConverter dimension="speed" />
+
+## 4. Worked Examples
+
+<WorkedExample exampleId="ex-tsd-unit-1" />
+
+<WorkedExample exampleId="ex-tsd-unit-2" />
+
+<WorkedExample exampleId="ex-tsd-unit-3" />
+
+## 5. Shortcut Technique & Counterexamples
+
+<ShortcutTechnique techniqueId="tsd-sc-unit" />
+
+### Edge Cases
+
+- Never combine quantities with incompatible dimensions (distance $+$ speed is undefined).
+- Keep repeating decimals such as $\frac{100}{3}\text{ m/s}$ as exact fractions during intermediate steps; round only the displayed final output with approximate notation ($\approx$).
+
+## 6. Knowledge Check & Practice
+
+<KnowledgeCheck questionId="q-tsd-unit-01" />
+
+<KnowledgeCheck questionId="q-tsd-unit-03" />
+
+<PracticeLink topicId="time-speed-distance" lessonId="tsd-unit-conversion" />
+
+### Summary
+
+Convert to a shared dimensional basis first ($\text{m}$ and $\text{s}$, or $\text{km}$ and $\text{h}$), using exact rational multipliers $\frac{5}{18}$ and $\frac{18}{5}$ between $\text{km/h}$ and $\text{m/s}$. Next: [Average Speed](/aptitude/non-verbal/quantitative/time-speed-distance/average-speed).
