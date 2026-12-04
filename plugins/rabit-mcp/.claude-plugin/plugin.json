@@ -1,11 +1,13 @@
 {
   "name": "rabit-mcp",
   "displayName": "Rabit MCP",
-  "version": "1.0.0",
-  "description": "Search Rabit documentation, read lessons, and explore computer science concepts.",
+  "version": "1.1.0",
+  "description": "Find Rabit lessons and learn algorithms through worked examples grounded in the docs.",
   "author": {
     "name": "Rabit"
   },
   "homepage": "https://rabit-mcp.vercel.app",
-  "repository": "https://github.com/CodeWithEswar/rabit"
+  "repository": "https://github.com/CodeWithEswar/rabit",
+  "icon": "./assets/icon.png",
+  "documentationUrl": "https://rabit1.vercel.app/settings/mcp/setup"
 }

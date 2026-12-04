@@ -9,7 +9,7 @@
       "name": "rabit-mcp",
       "displayName": "Rabit MCP",
       "source": "./plugins/rabit-mcp",
-      "description": "Search Rabit documentation, read lessons, and explore computer science concepts."
+      "description": "Find Rabit lessons and learn algorithms through worked examples grounded in the docs."
     }
   ]
 }

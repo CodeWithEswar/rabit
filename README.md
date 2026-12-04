@@ -4,6 +4,40 @@ Learn. Build. Evolve.
 
 Rabit is a computer science documentation and learning platform. The homepage tells a four-chapter, scroll-driven particle story. Published guides live at `/docs`.
 
+## Add Rabit MCP to Claude
+
+<img src="plugins/rabit-mcp/assets/icon.png" alt="Rabit rabbit app icon" width="56" height="56" />
+
+Rabit MCP connects Claude to published Rabit articles. Public documentation search works without a Rabit account.
+
+### Claude on the web and Claude Desktop
+
+1. Open **Customize → Plugins**, select **Add**, then choose **Add marketplace**.
+2. Choose **Add from a repository** and paste the [Rabit GitHub repository URL](https://github.com/CodeWithEswar/rabit). Click **Sync**.
+3. Find **Rabit MCP** in the marketplace and select **Add**. In a new chat, ask Claude to use Rabit MCP to find the Binary Search article and share its link.
+
+### Claude Code
+
+Run this command inside Claude Code to add the marketplace and install Rabit MCP.
+
+```text
+/plugin install rabit-mcp --marketplace CodeWithEswar/rabit
+```
+
+Or run these commands from a terminal.
+
+```sh
+claude plugin marketplace add CodeWithEswar/rabit
+claude plugin install rabit-mcp@rabit
+```
+
+### Included skills
+
+| Skill | Use it to |
+| --- | --- |
+| `/rabit-mcp:find-rabit-docs` | Find relevant Rabit articles and get links with short descriptions. |
+| `/rabit-mcp:learn-rabit-algorithm` | Walk through an algorithm with an example, complexity, and edge cases. |
+
 ## Local development
 
 Use Node.js 24.15 or newer on the 24.x line and pnpm 12.23.0. Run these commands from the repository root with Corepack available.
