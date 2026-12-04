@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "node",
-  "buildCommand": "pnpm run generate:docs"
+  "buildCommand": "pnpm run generate:docs && pnpm exec tsup --config tsup.vercel.config.ts",
+  "outputDirectory": "dist/vercel"
 }
