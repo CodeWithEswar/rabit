@@ -139,21 +139,20 @@ export default async function TimeSpeedDistanceRoutePage({
         title="Time, Speed & Distance — Practice"
         breadcrumb={[...TOPIC_BREADCRUMBS, { label: "Practice" }]}
         mobileBackHref={TSD_TOPIC_BASE_PATH}
+        fullWidth
       >
-        <div className="rabit-apt-article-shell">
-          <AptitudePracticeWorkspace
-            key={query.lesson}
-            topicTitle={TOPIC_TITLE}
-            lessonOptions={PRACTICE_LESSONS}
-            initialLessonId={query.lesson}
-            endpoint="/api/aptitude/practice"
-            historyKey="rabit.aptitude.practice-history.v1"
-            guidedFields={[
-              { id: "total-dist", label: "Total distance" },
-              { id: "total-hours", label: "Total hours" },
-            ]}
-          />
-        </div>
+        <AptitudePracticeWorkspace
+          key={query.lesson}
+          topicTitle={TOPIC_TITLE}
+          lessonOptions={PRACTICE_LESSONS}
+          initialLessonId={query.lesson}
+          endpoint="/api/aptitude/practice"
+          historyKey="rabit.aptitude.practice-history.v1"
+          guidedFields={[
+            { id: "total-dist", label: "Total distance" },
+            { id: "total-hours", label: "Total hours" },
+          ]}
+        />
       </AptitudeShell>
     )
   }

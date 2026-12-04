@@ -15,6 +15,20 @@ import {
   FIBONACCI_SEARCH_SCENARIO_PRESETS,
   TERNARY_SEARCH_CLASSIC_TARGET,
   TERNARY_SEARCH_SCENARIO_PRESETS,
+  HASH_SEARCH_CLASSIC_TARGET,
+  HASH_SEARCH_SCENARIO_PRESETS,
+  ARRAY_TRAVERSAL_SCENARIO_PRESETS,
+  ARRAY_TRAVERSAL_INPUT_LIMITS,
+  getArrayTraversalPreset,
+  ARRAY_INSERTION_CLASSIC_CAPACITY,
+  ARRAY_INSERTION_CLASSIC_INDEX,
+  ARRAY_INSERTION_CLASSIC_VALUE,
+  ARRAY_INSERTION_SCENARIO_PRESETS,
+  getArrayInsertionPreset,
+  ARRAY_DELETION_CLASSIC_CAPACITY,
+  ARRAY_DELETION_CLASSIC_INDEX,
+  ARRAY_DELETION_SCENARIO_PRESETS,
+  getArrayDeletionPreset,
   LINEAR_SEARCH_CLASSIC_TARGET,
   validateAlgorithmEmbedProps,
   type AlgorithmEmbedMode,
@@ -95,6 +109,38 @@ export function resolvePresetValues(
     )
     if (ternPreset) {
       return [...ternPreset.values]
+    }
+  }
+  if (def.id === "hash-based-search") {
+    const hashPreset = HASH_SEARCH_SCENARIO_PRESETS.find(
+      (item) => item.id === preset,
+    )
+    if (hashPreset) {
+      return [...hashPreset.values]
+    }
+  }
+  if (def.id === "array-traversal") {
+    const travPreset =
+      getArrayTraversalPreset(preset as InputPresetId) ??
+      ARRAY_TRAVERSAL_SCENARIO_PRESETS.find((item) => item.id === preset)
+    if (travPreset) {
+      return [...travPreset.values]
+    }
+  }
+  if (def.id === "array-insertion") {
+    const insPreset =
+      getArrayInsertionPreset(preset as InputPresetId) ??
+      ARRAY_INSERTION_SCENARIO_PRESETS.find((item) => item.id === preset)
+    if (insPreset) {
+      return [...insPreset.values]
+    }
+  }
+  if (def.id === "array-deletion") {
+    const delPreset =
+      getArrayDeletionPreset(preset as InputPresetId) ??
+      ARRAY_DELETION_SCENARIO_PRESETS.find((item) => item.id === preset)
+    if (delPreset) {
+      return [...delPreset.values]
     }
   }
   if (!def.supportedPresets?.includes(preset as InputPresetId)) {
@@ -228,6 +274,65 @@ export function buildAlgorithmInputForDoc(
       mode: ternPreset?.mode ?? "any-match",
     }
   }
+  if (def.id === "hash-based-search") {
+    const hashPreset = preset
+      ? HASH_SEARCH_SCENARIO_PRESETS.find((item) => item.id === preset)
+      : undefined
+    return {
+      ...base,
+      values: resolvePresetValues(def, preset),
+      target: hashPreset?.target ?? HASH_SEARCH_CLASSIC_TARGET,
+      mode: hashPreset?.strategy ?? "separate-chaining",
+      ...(hashPreset?.capacity !== undefined
+        ? { capacity: hashPreset.capacity }
+        : {}),
+    }
+  }
+  if (def.id === "array-traversal") {
+    const travPreset = preset
+      ? (getArrayTraversalPreset(preset as InputPresetId) ??
+        ARRAY_TRAVERSAL_SCENARIO_PRESETS.find((item) => item.id === preset))
+      : undefined
+    return {
+      ...base,
+      values: resolvePresetValues(def, preset),
+      direction: travPreset?.direction ?? "forward",
+      stride: travPreset?.stride ?? 1,
+      operation: travPreset?.operation ?? "sum",
+      target: travPreset?.target ?? ARRAY_TRAVERSAL_INPUT_LIMITS.defaultTarget,
+    }
+  }
+  if (def.id === "array-insertion") {
+    const insPreset = preset
+      ? (getArrayInsertionPreset(preset as InputPresetId) ??
+        ARRAY_INSERTION_SCENARIO_PRESETS.find((item) => item.id === preset))
+      : undefined
+    return {
+      ...base,
+      values: resolvePresetValues(def, preset),
+      capacity: insPreset?.capacity ?? ARRAY_INSERTION_CLASSIC_CAPACITY,
+      insertionIndex: insPreset?.insertionIndex ?? ARRAY_INSERTION_CLASSIC_INDEX,
+      insertionValue: insPreset?.insertionValue ?? ARRAY_INSERTION_CLASSIC_VALUE,
+      storageMode: insPreset?.storageMode ?? "fixed",
+    }
+  }
+  if (def.id === "array-deletion") {
+    const delPreset = preset
+      ? (getArrayDeletionPreset(preset as InputPresetId) ??
+        ARRAY_DELETION_SCENARIO_PRESETS.find((item) => item.id === preset))
+      : undefined
+    return {
+      ...base,
+      values: resolvePresetValues(def, preset),
+      capacity: delPreset?.capacity ?? ARRAY_DELETION_CLASSIC_CAPACITY,
+      storageMode: delPreset?.storageMode ?? "fixed",
+      shrinkPolicy: delPreset?.shrinkPolicy ?? "disabled",
+      operation: delPreset?.operation ?? {
+        kind: "index",
+        index: ARRAY_DELETION_CLASSIC_INDEX,
+      },
+    }
+  }
   return {
     ...base,
     values: resolvePresetValues(def, preset),
@@ -305,6 +410,14 @@ export const SORTING_RELATED_MAP: Readonly<Record<string, readonly string[]>> =
       "interpolation-search",
       "jump-search",
     ],
+    "hash-based-search": [
+      "linear-search",
+      "binary-search",
+      "interpolation-search",
+    ],
+    "array-traversal": ["array-insertion", "array-deletion", "linear-search"],
+    "array-insertion": ["array-deletion", "array-traversal"],
+    "array-deletion": ["array-insertion", "array-traversal", "linear-search"],
   }
 
 export const ALGORITHM_LIMITATIONS_MAP: Readonly<
@@ -395,6 +508,26 @@ export const ALGORITHM_LIMITATIONS_MAP: Readonly<
     "Implements exact-value iterative Ternary Search over ascending sorted arrays — distinct from Ternary Search for finding extrema of unimodal functions.",
     "Nonmatching iterations may perform up to 4 value comparisons (2 equality + 2 ordering), so fewer partition iterations (~log_3 n) do not guarantee faster wall-clock time than Binary Search (~log_2 n).",
     "In first-occurrence mode, a second-midpoint match retains [low, mid2 - 1] (roughly 2/3 of candidates), preserving O(log n) worst-case without linear scanning.",
+  ],
+  "hash-based-search": [
+    "Does not preserve sorted order: cannot answer range queries, predecessor/successor queries, or kth-order lookups directly.",
+    "Upfront table construction requires Θ(n) time and Θ(n + m) auxiliary space before lookup begins — inefficient for a single one-off query on static data.",
+    "Adversarial collisions or small table capacity m can concentrate all n keys into one bucket or probe sequence, degrading lookup to Θ(n) worst case.",
+  ],
+  "array-traversal": [
+    "Sequential pass cannot exploit sorted order unless combined with indexing or divide-and-conquer search (use Binary Search for sorted membership).",
+    "Stride s > 1 skips intermediate elements intentionally — unsuitable when every array entry must be validated or aggregated.",
+    "Strictly read-only (0 array writes): operations that modify element values, order, or length belong to dedicated mutation algorithms (Insertion, Deletion, Reversal, Rotation).",
+  ],
+  "array-insertion": [
+    "Inserting at beginning or middle indices requires Θ(n - p + 1) right-to-left copy shifts, degrading linearly with suffix size compared to linked-node pointer splicing when the node reference is already known.",
+    "Resizing an exhausted dynamic buffer allocates C' = min(256, max(1, 2C)) slots and copies all n existing elements (Θ(n + 1) worst case even on append), capped by the configured simulation maximum of 256.",
+    "Capacity limits in fixed mode and relocation stages are educational models of contiguous memory buffers — native JavaScript Arrays manage internal representation and resizing automatically.",
+  ],
+  "array-deletion": [
+    "Deleting from beginning or middle indices shifts n - p - 1 suffix items leftward in Θ(n - p) time (compared to O(1) link rewiring when a doubly-linked node pointer is already known).",
+    "Calling indexed deletion repeatedly inside a match loop degrades removing all occurrences to O(n^2) quadratic shifts; always prefer read/write single-pass compaction for Θ(n) removal.",
+    "Quarter-full shrinking preserves amortized constant resizing under alternating appends/deletes, yet each shrink event allocates Θ(C' + k) replacement slots synchronously and cannot run in fixed-capacity storage.",
   ],
 }
 
@@ -1034,6 +1167,179 @@ export const WALKTHROUGH_STAGES: Readonly<
           "search.result_returned",
           "execution.completed",
         ],
+      },
+    ],
+  },
+  "hash-based-search": {
+    "hash-lookup": [
+      {
+        id: "build-table",
+        title: "Hash and insert keys into buckets",
+        description:
+          "Scan [24, 15, 7, 31, 42, 18, 9] once and place each (key, sourceIndex) pair into ((key mod m) + m) mod m.",
+        eventTypes: ["hash.table_initialized", "hash.entry_inserted"],
+      },
+      {
+        id: "hash-target",
+        title: "Compute target bucket hash",
+        description:
+          "Evaluate h(31) = ((31 mod 7) + 7) mod 7 = 3 to jump directly to bucket 3.",
+        eventTypes: ["hash.lookup_started"],
+      },
+      {
+        id: "probe-bucket",
+        title: "Inspect bucket entries in insertion order",
+        description:
+          "Scan bucket 3 entries (or linear probe chain) checking exact equality with key 31 while preserving earliest original index.",
+        eventTypes: ["hash.bucket_probed", "element.compare"],
+      },
+      {
+        id: "resolve",
+        title: "Confirm earliest original index or miss (-1)",
+        description:
+          "Confirm target 31 at original index 3 in bucket 3 (or return -1 when bucket chain or empty probe slot terminates).",
+        eventTypes: [
+          "hash.lookup_completed",
+          "search.match_found",
+          "search.result_returned",
+          "execution.completed",
+        ],
+      },
+    ],
+  },
+  "array-traversal": {
+    "forward-sum": [
+      {
+        id: "init-schedule",
+        title: "Initialize direction, stride, and accumulator",
+        description:
+          "Configure forward direction (0 -> n - 1), stride 1, and scalar accumulator sum = 0 with zero writes.",
+        eventTypes: ["traversal.initialized", "accumulator.initialized"],
+      },
+      {
+        id: "advance-read",
+        title: "Advance index pointer and read A[i]",
+        description:
+          "Point to valid index i, read element value A[i] exactly once, and increment reads/visited metrics.",
+        eventTypes: ["pointer.move", "element.read"],
+      },
+      {
+        id: "accumulate",
+        title: "Update running accumulator",
+        description:
+          "Add A[i] into sum = sum + A[i] without mutating input array slots.",
+        eventTypes: ["accumulator.updated", "traversal.element.completed"],
+      },
+      {
+        id: "finalize",
+        title: "Complete traversal and emit verified result",
+        description:
+          "Terminate after visiting all scheduled indices and confirm input remained unchanged (writes = 0).",
+        eventTypes: ["traversal.result", "execution.completed"],
+      },
+    ],
+  },
+  "array-insertion": {
+    "middle-shift": [
+      {
+        id: "init-storage",
+        title: "Initialize backing slots and check capacity",
+        description:
+          "Stage [10, 20, 30, 40, 50] inside 8 slots (n = 5 < C = 8) and prepare incoming 35 at index 2.",
+        eventTypes: ["insertion.initialized", "capacity.checked"],
+      },
+      {
+        id: "shift-right",
+        title: "Shift suffix elements right-to-left",
+        description:
+          "Copy A[4] -> A[5], A[3] -> A[4], and A[2] -> A[3] while keeping each logical element's identity stable.",
+        eventTypes: ["pointer.move", "element.read", "element.write", "element.shifted"],
+      },
+      {
+        id: "write-target",
+        title: "Write incoming value at safe target slot",
+        description:
+          "Assign A[2] = 35 once element 30 is safely preserved at A[3].",
+        eventTypes: ["insertion.value.written"],
+      },
+      {
+        id: "commit-length",
+        title: "Commit logical length 6 and finalize result",
+        description:
+          "Increment committed logical length from 5 to 6 inside capacity 8 (3 shifts, 3 reads, 4 writes).",
+        eventTypes: ["array.length.updated", "insertion.result", "execution.completed"],
+      },
+    ],
+    "dynamic-resize": [
+      {
+        id: "detect-full",
+        title: "Detect full capacity (n == C) & allocate 2x buffer",
+        description:
+          "Guard sees n = 4 == C = 4 in dynamic mode and allocates C' = 8 empty slots.",
+        eventTypes: ["insertion.initialized", "capacity.checked", "memory.allocated"],
+      },
+      {
+        id: "relocate-elements",
+        title: "Copy existing elements OldStorage -> NewStorage",
+        description:
+          "Read and relocate [10, 20, 30, 40] into NewStorage[0..3] (4 relocation copies) and commit buffer.",
+        eventTypes: ["element.read", "element.relocated", "storage.committed"],
+      },
+      {
+        id: "shift-and-insert",
+        title: "Shift suffix right, insert 25 at [2], and increment length",
+        description:
+          "Right-shift suffix A[3] -> A[4], A[2] -> A[3], write A[2] = 25, and update logical length to 5.",
+        eventTypes: [
+          "pointer.move",
+          "element.write",
+          "element.shifted",
+          "insertion.value.written",
+          "array.length.updated",
+          "insertion.result",
+          "execution.completed",
+        ],
+      },
+    ],
+  },
+  "array-deletion": {
+    "middle-delete": [
+      {
+        id: "capture-removed",
+        title: "Read and capture target element outside active storage",
+        description:
+          "Read A[2] = 30 into the Removed Element Inspector while keeping slots intact prior to shifting.",
+        eventTypes: ["deletion.initialized", "deletion.element.removed"],
+      },
+      {
+        id: "shift-left",
+        title: "Shift suffix elements left-to-right",
+        description:
+          "Copy A[3] -> A[2] (40) and A[4] -> A[3] (50) sequentially while keeping stable element identities.",
+        eventTypes: ["pointer.move", "element.read", "element.write", "element.shifted"],
+      },
+      {
+        id: "clear-tail",
+        title: "Clear former final slot A[4] = EMPTY and update length",
+        description:
+          "Clear trailing vacated slot [4] without counting it as an element write, then update logical length 5 -> 4.",
+        eventTypes: ["slot.cleared", "array.length.updated", "deletion.result", "execution.completed"],
+      },
+    ],
+    "compaction": [
+      {
+        id: "scan-rw",
+        title: "Scan with independent Read (R) and Write (W) pointers",
+        description:
+          "Inspect each slot A[R]; skip matching targets (keeping W fixed) and copy retained elements into A[W].",
+        eventTypes: ["deletion.initialized", "pointer.move", "element.read", "element.compare", "deletion.element.removed", "element.compacted"],
+      },
+      {
+        id: "clear-suffix",
+        title: "Clear all vacated trailing slots [W..n-1] and commit length W",
+        description:
+          "Clear r trailing slots to EMPTY and update logical length in a single Θ(n) linear pass.",
+        eventTypes: ["slot.cleared", "array.length.updated", "deletion.result", "execution.completed"],
       },
     ],
   },

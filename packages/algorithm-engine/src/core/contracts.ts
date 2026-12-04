@@ -23,6 +23,10 @@ import type { InterpolationSearchVisualizationState } from "../structures/search
 import type { ExponentialSearchVisualizationState } from "../structures/search/exponential-search-state"
 import type { FibonacciSearchVisualizationState } from "../structures/search/fibonacci-search-state"
 import type { TernarySearchVisualizationState } from "../structures/search/ternary-search-state"
+import type { HashSearchVisualizationState } from "../structures/search/hash-search-state"
+import type { ArrayTraversalVisualizationState } from "../structures/arrays/array-traversal-state"
+import type { ArrayInsertionVisualizationState } from "../structures/arrays/array-insertion-state"
+import type { ArrayDeletionVisualizationState } from "../structures/arrays/array-deletion-state"
 import type {
   RecursionFrame,
   RecursionNodeState,
@@ -191,6 +195,7 @@ export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number]
 export const RENDERER_FAMILIES = [
   "array-bars",
   "array-cells",
+  "array-memory",
   "partition-regions",
   "pass-matrix",
   "candidate-history",
@@ -236,6 +241,7 @@ export const RENDERER_FAMILIES = [
   "exponential-search-pipeline",
   "fibonacci-search-pipeline",
   "ternary-search-pipeline",
+  "hash-search-pipeline",
   "bit-grid",
   "memory",
   "string-sequence",
@@ -349,6 +355,33 @@ export const METRIC_KEYS = [
   "secondMidpointMatches",
   "secondProbesSkipped",
   "coincidingMidpointStops",
+  "hashEvaluations",
+  "bucketInspections",
+  "collisionProbes",
+  "tableInsertions",
+  "tableCapacity",
+  "accumulatorAdditions",
+  "countIncrements",
+  "accumulatorAssignments",
+  "pointerAdvances",
+  "finalDivisions",
+  "relocationCopies",
+  "allocationCount",
+  "allocatedSlotCount",
+  "lengthUpdates",
+  "capacityUpdates",
+  "capacityChecks",
+  "peakStorageSlots",
+  "searchReads",
+  "removedElementReads",
+  "shiftReads",
+  "compactionReads",
+  "relocationReads",
+  "shiftWrites",
+  "compactionWrites",
+  "relocationWrites",
+  "slotClears",
+  "removedElements",
   "baseCases",
   "iterations",
   "passes",
@@ -491,6 +524,21 @@ export type InputPresetId =
   | "empty-array"
   | "single-element"
   | "empty-input"
+  | "classic-hash"
+  | "collision-cluster"
+  | "high-load-factor"
+  | "duplicate-keys"
+  | "traversal-basic"
+  | "duplicates-array"
+  | "insertion-basic"
+  | "fixed-full"
+  | "dynamic-full"
+  | "empty-zero-cap"
+  | "deletion-basic"
+  | "deletion-duplicates"
+  | "deletion-all-matching"
+  | "deletion-no-matching"
+  | "deletion-shrink-threshold"
 
 export interface ExecutionLimits {
   minArrayLength: number
@@ -728,6 +776,10 @@ export interface UniversalVisualizationState {
   exponentialSearchState: ExponentialSearchVisualizationState | null
   fibonacciSearchState: FibonacciSearchVisualizationState | null
   ternarySearchState: TernarySearchVisualizationState | null
+  hashSearchState: HashSearchVisualizationState | null
+  arrayTraversalState: ArrayTraversalVisualizationState | null
+  arrayInsertionState: ArrayInsertionVisualizationState | null
+  arrayDeletionState: ArrayDeletionVisualizationState | null
   currentAuxiliarySlots: number
   peakAuxiliarySlots: number
   cumulativeAuxiliarySlots: number

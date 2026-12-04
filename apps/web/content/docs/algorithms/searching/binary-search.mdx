@@ -22,6 +22,12 @@ objectives:
 related:
   - "cs.algorithms.searching.index"
   - "cs.algorithms.searching.linear-search"
+complexity:
+  best: "O(1)"
+  average: "O(log n)"
+  worst: "O(log n)"
+  space: "O(1)"
+  notes: "Iterative interval halving runs in O(1) space; recursive variant uses O(log n) stack frames."
 references:
   - title: "Introduction to Algorithms (4th ed.) — Divide-and-Conquer & Recurrences"
     author: "Cormen, Leiserson, Rivest, and Stein"
@@ -235,3 +241,18 @@ Select **TypeScript**, **Python**, **JavaScript**, **C**, **C++**, **Java**, or 
 ## Related reading
 
 <RelatedAlgorithms algorithmId="binary-search" />
+
+<References
+  items={[
+    {
+      title: "Writing Correct Programs — Binary Search (Programming Pearls, 2nd ed.)",
+      author: "Jon L. Bentley",
+      organization: "Addison-Wesley",
+    },
+    {
+      title: "Introduction to Algorithms (4th ed.) — Divide-and-Conquer Search",
+      author: "Cormen, Leiserson, Rivest, and Stein",
+      organization: "MIT Press",
+    },
+  ]}
+/>

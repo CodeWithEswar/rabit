@@ -73,6 +73,26 @@ import {
   syncTernarySearchSharedEvent,
 } from "../structures/search/ternary-search-reducer"
 import {
+  cloneHashSearchState,
+  reduceHashSearchEvent,
+  syncHashSearchSharedEvent,
+} from "../structures/search/hash-search-reducer"
+import {
+  cloneArrayTraversalState,
+  reduceArrayTraversalEvent,
+  syncArrayTraversalSharedEvent,
+} from "../structures/arrays/array-traversal-reducer"
+import {
+  cloneArrayInsertionState,
+  reduceArrayInsertionEvent,
+  syncArrayInsertionSharedEvent,
+} from "../structures/arrays/array-insertion-reducer"
+import {
+  cloneArrayDeletionState,
+  reduceArrayDeletionEvent,
+  syncArrayDeletionSharedEvent,
+} from "../structures/arrays/array-deletion-reducer"
+import {
   cloneHeapState,
   reduceHeapEvent,
 } from "../structures/heap/heap-reducer"
@@ -144,6 +164,10 @@ export function createInitialArrayState(
     exponentialSearchState: null,
     fibonacciSearchState: null,
     ternarySearchState: null,
+    hashSearchState: null,
+    arrayTraversalState: null,
+    arrayInsertionState: null,
+    arrayDeletionState: null,
     currentAuxiliarySlots: 0,
     peakAuxiliarySlots: 0,
     cumulativeAuxiliarySlots: 0,
@@ -266,6 +290,10 @@ export function cloneVisualizationState(
     ),
     fibonacciSearchState: cloneFibonacciSearchState(state.fibonacciSearchState),
     ternarySearchState: cloneTernarySearchState(state.ternarySearchState),
+    hashSearchState: cloneHashSearchState(state.hashSearchState),
+    arrayTraversalState: cloneArrayTraversalState(state.arrayTraversalState),
+    arrayInsertionState: cloneArrayInsertionState(state.arrayInsertionState),
+    arrayDeletionState: cloneArrayDeletionState(state.arrayDeletionState),
     currentAuxiliarySlots: state.currentAuxiliarySlots,
     peakAuxiliarySlots: state.peakAuxiliarySlots,
     cumulativeAuxiliarySlots: state.cumulativeAuxiliarySlots,
@@ -866,7 +894,15 @@ export function applyUniversalEvent(
                                 if (!reduceExponentialSearchEvent(next, event)) {
                                   if (!reduceFibonacciSearchEvent(next, event)) {
                                     if (!reduceTernarySearchEvent(next, event)) {
-                                      reduceSearchEvent(next, event)
+                                      if (!reduceHashSearchEvent(next, event)) {
+                                        if (!reduceArrayTraversalEvent(next, event)) {
+                                          if (!reduceArrayInsertionEvent(next, event)) {
+                                            if (!reduceArrayDeletionEvent(next, event)) {
+                                              reduceSearchEvent(next, event)
+                                            }
+                                          }
+                                        }
+                                      }
                                     }
                                   }
                                 }
@@ -895,6 +931,10 @@ export function applyUniversalEvent(
   syncExponentialSearchSharedEvent(next, event)
   syncFibonacciSearchSharedEvent(next, event)
   syncTernarySearchSharedEvent(next, event)
+  syncHashSearchSharedEvent(next, event)
+  syncArrayTraversalSharedEvent(next, event)
+  syncArrayInsertionSharedEvent(next, event)
+  syncArrayDeletionSharedEvent(next, event)
   syncSearchSharedEvent(next, event)
 
   if (next.phase !== "completed" && event.type === "execution.completed") {

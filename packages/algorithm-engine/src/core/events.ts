@@ -59,6 +59,25 @@ import type {
   TernarySearchMode,
   TernarySearchResult,
 } from "../structures/search/ternary-search-state"
+import type {
+  HashCollisionStrategy,
+  HashSearchResult,
+} from "../structures/search/hash-search-state"
+import type {
+  TraversalAccumulator,
+  TraversalDirection,
+  TraversalOperation,
+  TraversalResult,
+} from "../structures/arrays/array-traversal-state"
+import type {
+  ArrayStorageMode,
+  ShrinkPolicy,
+} from "../structures/arrays/array-storage"
+import type { InsertionResult } from "../structures/arrays/array-insertion-state"
+import type {
+  DeletionOperation,
+  DeletionResult,
+} from "../structures/arrays/array-deletion-state"
 
 export const EXECUTION_EVENT_TYPES = [
   "execution.started",
@@ -276,6 +295,33 @@ export const EXECUTION_EVENT_TYPES = [
   "ternary.second_probe_skipped",
   "ternary.partition_selected",
   "ternary.iteration_completed",
+  "hash.table_initialized",
+  "hash.entry_inserted",
+  "hash.lookup_started",
+  "hash.bucket_probed",
+  "hash.lookup_completed",
+  "traversal.initialized",
+  "accumulator.initialized",
+  "accumulator.updated",
+  "traversal.element.completed",
+  "traversal.result",
+  "insertion.initialized",
+  "capacity.checked",
+  "memory.allocated",
+  "element.relocated",
+  "storage.committed",
+  "element.shifted",
+  "insertion.value.written",
+  "array.length.updated",
+  "insertion.result",
+  "deletion.initialized",
+  "deletion.target.found",
+  "deletion.element.removed",
+  "element.compacted",
+  "slot.cleared",
+  "capacity.updated",
+  "deletion.shrink.skipped",
+  "deletion.result",
   "checkpoint.created",
 ] as const
 
@@ -1742,6 +1788,7 @@ export type ExecutionEvent =
           | ExponentialSearchMode
           | FibonacciSearchMode
           | TernarySearchMode
+          | HashCollisionStrategy
       }
     >
   | EventEnvelopeBase<
@@ -1780,6 +1827,7 @@ export type ExecutionEvent =
           | ExponentialSearchMode
           | FibonacciSearchMode
           | TernarySearchMode
+          | HashCollisionStrategy
         visitedCount: number
         matchCount: number
       }
@@ -1795,6 +1843,7 @@ export type ExecutionEvent =
           | ExponentialSearchMode
           | FibonacciSearchMode
           | TernarySearchMode
+          | HashCollisionStrategy
         target: number
         result:
           | LinearSearchResult
@@ -1804,6 +1853,7 @@ export type ExecutionEvent =
           | ExponentialSearchResult
           | FibonacciSearchResult
           | TernarySearchResult
+          | HashSearchResult
         comparisons: number
       }
     >
@@ -2279,6 +2329,259 @@ export type ExecutionEvent =
         iteration: number
         low: number
         high: number
+      }
+    >
+  | EventEnvelopeBase<
+      "hash.table_initialized",
+      {
+        capacity: number
+        elementCount: number
+        strategy: HashCollisionStrategy
+      }
+    >
+  | EventEnvelopeBase<
+      "hash.entry_inserted",
+      {
+        sourceIndex: number
+        key: number
+        hash: number
+        bucketIndex: number
+        collisionCount: number
+      }
+    >
+  | EventEnvelopeBase<
+      "hash.lookup_started",
+      {
+        target: number
+        hash: number
+        capacity: number
+        loadFactor: number
+      }
+    >
+  | EventEnvelopeBase<
+      "hash.bucket_probed",
+      {
+        bucketIndex: number
+        slotKey: number | null
+        sourceIndex: number | null
+        stepCollision: boolean
+        matched: boolean
+      }
+    >
+  | EventEnvelopeBase<
+      "hash.lookup_completed",
+      {
+        found: boolean
+        resultIndex: number
+        bucketIndex: number | null
+        totalCollisions: number
+      }
+    >
+  | EventEnvelopeBase<
+      "traversal.initialized",
+      {
+        direction: TraversalDirection
+        stride: number
+        operation: TraversalOperation
+        target?: number
+        elementCount: number
+        scheduledIndices: number[]
+        skippedIndices: number[]
+      }
+    >
+  | EventEnvelopeBase<
+      "accumulator.initialized",
+      {
+        operation: TraversalOperation
+        accumulator: TraversalAccumulator
+        formula?: string
+        detail: string
+      }
+    >
+  | EventEnvelopeBase<
+      "accumulator.updated",
+      {
+        operation: TraversalOperation
+        index: number
+        value: number
+        accumulator: TraversalAccumulator
+        label: string
+        formula?: string
+        detail: string
+        previousValue?: string
+        currentValue?: string
+        nextValue?: string
+      }
+    >
+  | EventEnvelopeBase<
+      "traversal.element.completed",
+      {
+        index: number
+        value: number
+        visitedCount: number
+        scheduledTotal: number
+      }
+    >
+  | EventEnvelopeBase<
+      "traversal.result",
+      {
+        direction: TraversalDirection
+        stride: number
+        operation: TraversalOperation
+        result: TraversalResult
+        inputUnchanged: true
+      }
+    >
+  | EventEnvelopeBase<
+      "insertion.initialized",
+      {
+        values: number[]
+        originalLength: number
+        capacity: number
+        insertionIndex: number
+        insertionValue: number
+        incomingElement: ArrayItemState
+        storageMode: ArrayStorageMode
+      }
+    >
+  | EventEnvelopeBase<
+      "capacity.checked",
+      {
+        logicalLength: number
+        capacity: number
+        storageMode: ArrayStorageMode
+        fits: boolean
+        needsExpansion: boolean
+        exceeded: boolean
+        checkKind?: "insertion" | "shrink"
+        shouldShrink?: boolean
+        shrinkPolicy?: ShrinkPolicy
+      }
+    >
+  | EventEnvelopeBase<
+      "memory.allocated",
+      {
+        oldCapacity: number
+        newCapacity: number
+        growthFactor: number
+        reason?: "expand" | "shrink"
+      }
+    >
+  | EventEnvelopeBase<
+      "element.relocated",
+      {
+        sourceIndex: number
+        destinationIndex: number
+        element: ArrayItemState
+      }
+    >
+  | EventEnvelopeBase<
+      "storage.committed",
+      {
+        oldCapacity: number
+        newCapacity: number
+        logicalLength: number
+      }
+    >
+  | EventEnvelopeBase<
+      "element.shifted",
+      {
+        fromIndex: number
+        toIndex: number
+        value: number
+        element: ArrayItemState
+        remainingShifts: number
+      }
+    >
+  | EventEnvelopeBase<
+      "insertion.value.written",
+      {
+        index: number
+        element: ArrayItemState
+      }
+    >
+  | EventEnvelopeBase<
+      "array.length.updated",
+      {
+        previousLength: number
+        nextLength: number
+        capacity: number
+      }
+    >
+  | EventEnvelopeBase<
+      "insertion.result",
+      {
+        result: InsertionResult
+      }
+    >
+  | EventEnvelopeBase<
+      "deletion.initialized",
+      {
+        values: number[]
+        originalLength: number
+        capacity: number
+        operation: DeletionOperation
+        storageMode: ArrayStorageMode
+        shrinkPolicy: ShrinkPolicy
+      }
+    >
+  | EventEnvelopeBase<
+      "deletion.target.found",
+      {
+        index: number
+        value: number
+        element: ArrayItemState
+        occurrence: "first"
+      }
+    >
+  | EventEnvelopeBase<
+      "deletion.element.removed",
+      {
+        index: number
+        element: ArrayItemState
+        mode: "index" | "first" | "all"
+        removedCount: number
+      }
+    >
+  | EventEnvelopeBase<
+      "element.compacted",
+      {
+        fromIndex: number
+        toIndex: number
+        element: ArrayItemState
+        writePointerAfter: number
+      }
+    >
+  | EventEnvelopeBase<
+      "slot.cleared",
+      {
+        index: number
+        previousValue: number | null
+        previousId: string | null
+        remainingToClear: number
+      }
+    >
+  | EventEnvelopeBase<
+      "capacity.updated",
+      {
+        previousCapacity: number
+        nextCapacity: number
+        reason: "expand" | "shrink"
+      }
+    >
+  | EventEnvelopeBase<
+      "deletion.shrink.skipped",
+      {
+        status: "disabled" | "above-threshold" | "not-applicable" | "failed"
+        logicalLength: number
+        capacity: number
+        reason: string
+      }
+    >
+  | EventEnvelopeBase<
+      "deletion.result",
+      {
+        result: DeletionResult
       }
     >
   | EventEnvelopeBase<"checkpoint.created", { reason: string }>
@@ -3462,6 +3765,161 @@ export function buildDeterministicExplanation(
       return {
         key: "ternary.iteration_completed",
         summary: `Iteration ${draft.payload.iteration} complete: next bounds [${draft.payload.low}, ${draft.payload.high}].`,
+      }
+    case "hash.table_initialized":
+      return {
+        key: "hash.table_initialized",
+        summary: `Allocated hash table of capacity m = ${draft.payload.capacity} (${draft.payload.strategy}).`,
+      }
+    case "hash.entry_inserted":
+      return {
+        key: "hash.entry_inserted",
+        summary: `Inserted a[${draft.payload.sourceIndex}] = ${draft.payload.key} into bucket ${draft.payload.bucketIndex} (h=${draft.payload.hash}).`,
+      }
+    case "hash.lookup_started":
+      return {
+        key: "hash.lookup_started",
+        summary: `Lookup h(${draft.payload.target}) mod ${draft.payload.capacity} = ${draft.payload.hash} (α = ${draft.payload.loadFactor.toFixed(2)}).`,
+      }
+    case "hash.bucket_probed":
+      return {
+        key: "hash.bucket_probed",
+        summary:
+          draft.payload.slotKey === null
+            ? `Bucket ${draft.payload.bucketIndex} is empty: target absent.`
+            : draft.payload.matched
+              ? `Matched key ${draft.payload.slotKey} at bucket ${draft.payload.bucketIndex} (index ${draft.payload.sourceIndex}).`
+              : `Bucket ${draft.payload.bucketIndex} holds ${draft.payload.slotKey}: continue collision probe.`,
+      }
+    case "hash.lookup_completed":
+      return {
+        key: "hash.lookup_completed",
+        summary: draft.payload.found
+          ? `Lookup succeeded: source index ${draft.payload.resultIndex} in bucket ${draft.payload.bucketIndex}.`
+          : `Lookup exhausted bucket chain: target not found (-1).`,
+      }
+    case "traversal.initialized":
+      return {
+        key: "traversal.initialized",
+        summary: `Scheduled ${draft.payload.direction} traversal (stride ${draft.payload.stride}, operation ${draft.payload.operation}) across ${draft.payload.scheduledIndices.length} / ${draft.payload.elementCount} elements.`,
+      }
+    case "accumulator.initialized":
+      return {
+        key: "accumulator.initialized",
+        summary: draft.payload.detail,
+      }
+    case "accumulator.updated":
+      return {
+        key: "accumulator.updated",
+        summary: draft.payload.detail,
+      }
+    case "traversal.element.completed":
+      return {
+        key: "traversal.element.completed",
+        summary: `Completed A[${draft.payload.index}] = ${draft.payload.value} (${draft.payload.visitedCount}/${draft.payload.scheduledTotal}).`,
+      }
+    case "traversal.result":
+      return {
+        key: "traversal.result",
+        summary: `Finished ${draft.payload.direction} traversal (${draft.payload.operation}, stride ${draft.payload.stride}): input array unchanged.`,
+      }
+    case "insertion.initialized":
+      return {
+        key: "insertion.initialized",
+        summary: `Initialized ${draft.payload.storageMode}-capacity storage (n=${draft.payload.originalLength}, C=${draft.payload.capacity}) to insert ${draft.payload.insertionValue} at [${draft.payload.insertionIndex}].`,
+      }
+    case "capacity.checked":
+      return {
+        key: "capacity.checked",
+        summary: draft.payload.fits
+          ? `Capacity check passed (${draft.payload.logicalLength} < ${draft.payload.capacity}).`
+          : draft.payload.needsExpansion
+            ? `Storage full (${draft.payload.logicalLength} == ${draft.payload.capacity}): dynamic expansion required.`
+            : `Capacity exceeded (${draft.payload.logicalLength} == ${draft.payload.capacity} in ${draft.payload.storageMode} mode).`,
+      }
+    case "memory.allocated":
+      return {
+        key: "memory.allocated",
+        summary: `Allocated new storage of capacity ${draft.payload.newCapacity} (up from ${draft.payload.oldCapacity}).`,
+      }
+    case "element.relocated":
+      return {
+        key: "element.relocated",
+        summary: `Relocated element ${draft.payload.element.value} from Old[${draft.payload.sourceIndex}] to New[${draft.payload.destinationIndex}].`,
+      }
+    case "storage.committed":
+      return {
+        key: "storage.committed",
+        summary: `Committed new storage buffer (capacity ${draft.payload.newCapacity}, logical length ${draft.payload.logicalLength}).`,
+      }
+    case "element.shifted":
+      return {
+        key: "element.shifted",
+        summary: `Shifted A[${draft.payload.fromIndex}] = ${draft.payload.value} right into A[${draft.payload.toIndex}].`,
+      }
+    case "insertion.value.written":
+      return {
+        key: "insertion.value.written",
+        summary: `Inserted value ${draft.payload.element.value} into target slot A[${draft.payload.index}].`,
+      }
+    case "array.length.updated":
+      return {
+        key: "array.length.updated",
+        summary: `Updated logical array length from ${draft.payload.previousLength} to ${draft.payload.nextLength}.`,
+      }
+    case "insertion.result":
+      return {
+        key: "insertion.result",
+        summary:
+          draft.payload.result.status === "inserted"
+            ? `Inserted ${draft.payload.result.insertedValue} at [${draft.payload.result.insertedIndex}]; length = ${draft.payload.result.logicalLength}/${draft.payload.result.capacity}.`
+            : draft.payload.result.reason,
+      }
+    case "deletion.initialized":
+      return {
+        key: "deletion.initialized",
+        summary: `Initialized ${draft.payload.storageMode}-capacity storage (n=${draft.payload.originalLength}, C=${draft.payload.capacity}, shrink=${draft.payload.shrinkPolicy}).`,
+      }
+    case "deletion.target.found":
+      return {
+        key: "deletion.target.found",
+        summary: `Found first occurrence of ${draft.payload.value} at index [${draft.payload.index}].`,
+      }
+    case "deletion.element.removed":
+      return {
+        key: "deletion.element.removed",
+        summary: `Removed ${draft.payload.element.value} (id ${draft.payload.element.id}) from original index [${draft.payload.index}].`,
+      }
+    case "element.compacted":
+      return {
+        key: "element.compacted",
+        summary:
+          draft.payload.fromIndex === draft.payload.toIndex
+            ? `Retained ${draft.payload.element.value} in place at index [${draft.payload.toIndex}] (no write needed).`
+            : `Compacted ${draft.payload.element.value} from [${draft.payload.fromIndex}] to [${draft.payload.toIndex}].`,
+      }
+    case "slot.cleared":
+      return {
+        key: "slot.cleared",
+        summary: `Cleared trailing slot [${draft.payload.index}] to EMPTY.`,
+      }
+    case "capacity.updated":
+      return {
+        key: "capacity.updated",
+        summary: `Updated allocated capacity from ${draft.payload.previousCapacity} to ${draft.payload.nextCapacity} (${draft.payload.reason}).`,
+      }
+    case "deletion.shrink.skipped":
+      return {
+        key: "deletion.shrink.skipped",
+        summary: draft.payload.reason,
+      }
+    case "deletion.result":
+      return {
+        key: "deletion.result",
+        summary:
+          draft.payload.result.status === "deleted"
+            ? `Deleted ${draft.payload.result.removedCount} element(s); result [${draft.payload.result.updatedArray.join(", ")}] (len=${draft.payload.result.logicalLength}/${draft.payload.result.capacity}).`
+            : `Target not found; array remained unchanged at [${draft.payload.result.updatedArray.join(", ")}].`,
       }
     case "checkpoint.created":
       return {

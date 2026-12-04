@@ -1,0 +1,229 @@
+---
+id: "cs.algorithms.arrays.array-traversal"
+title: "Array Traversal"
+description: "Visit contiguous array indices forward or in reverse with configurable stride and read-only accumulators (visit, sum, count, min, max, average, and count-matching) in Θ(ceil(n / s)) time."
+algorithmId: array-traversal
+category: arrays
+subject: algorithms
+chapter: arrays
+order: 1
+difficulty: "beginner"
+status: "published"
+tags: ["Algorithms", "Arrays", "Array Traversal", "Strided Scan", "Simulated Memory"]
+prerequisites:
+  - "cs.algorithms.arrays.index"
+  - "cs.data-structures.arrays.introduction"
+objectives:
+  - "Execute zero-based forward, reverse, and positive-stride array traversal without out-of-bounds access"
+  - "Maintain read-only accumulators (sum, count, min, max, average, count-matching) including negative and empty inputs"
+  - "Calculate simulated byte offsets Address(A[i]) = Base + i * ElementSize and distinguish simulated layout from JavaScript Array internals"
+  - "Contrast Array Traversal with Linear Search (early-exit) and Array Reversal (mutating writes)"
+related:
+  - "cs.algorithms.arrays.index"
+  - "cs.algorithms.searching.linear-search"
+complexity:
+  best: "Θ(ceil(n / s))"
+  average: "Θ(ceil(n / s))"
+  worst: "Θ(ceil(n / s))"
+  space: "Θ(1)"
+  notes: "Always performs zero array writes (read-only). For constant stride s = 1, runtime simplifies to Θ(n)."
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Loop Invariants & Sequential Scans"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+  - title: "Computer Architecture: A Quantitative Approach — Spatial Locality & Strided Memory Access"
+    author: "John L. Hennessy & David A. Patterson"
+    organization: "Morgan Kaufmann"
+---
+
+<AlgorithmHero algorithmId="array-traversal" readingTimeMinutes={10} />
+
+<LearningObjectives
+  items={[
+    "Trace zero-based forward (0 -> n - 1), reverse (n - 1 -> 0), and strided (stride s >= 1) traversal paths safely",
+    "Explain why minimum and maximum traversal must seed from the first visited element rather than 0",
+    "Compute simulated memory addresses Address(A[i]) = B + i × w and understand why JS heap arrays differ",
+    "Prove the loop invariant, exact read count k = ceil(n / s), and zero-write guarantee",
+  ]}
+/>
+
+## Interactive guided workspace
+
+Step through forward summation on `[12, 7, 25, 9, 18, 4]` directly inside the interactive lab below. Switch between **Array Cells**, **Simulated Memory**, and **Bar Graph** inside the canvas or launch the full workspace for reverse direction, custom stride, signed negative inputs, and all seven operations.
+
+<AlgorithmEmbed algorithmId="array-traversal" preset="traversal-basic" mode="guided" />
+
+<AlgorithmStepper
+  algorithmId="array-traversal"
+  walkthroughId="forward-sum"
+  preset="traversal-basic"
+/>
+
+## 1. Definition & mental model
+
+**Array Traversal** is the systematic, sequential visit of valid indices in an array `A` of length `n` according to a **direction** (`forward` or `reverse`) and a positive integer **stride** ($s \ge 1$). At every scheduled index `i`, the algorithm **reads** `A[i]` once without mutating any array slot (`writes = 0`), updating an optional scalar accumulator or visitor.
+
+```mermaid title="Array Traversal execution flow"
+flowchart TD
+  Start["Initialize i = 0 forward or n - 1 reverse"] --> Cond{"Is i in [0, n - 1]?"}
+  Cond -- No --> Done["Emit final result, writes = 0"]
+  Cond -- Yes --> Read["Read A[i] (reads += 1)"]
+  Read --> Op["Update accumulator (sum, count, min, max, avg, match)"]
+  Op --> Advance["Advance i += stride or i -= stride"]
+  Advance --> Cond
+```
+
+## 2. Contiguous memory & simulated address model
+
+In fixed-width contiguous arrays (such as C/C++ arrays or typed buffers), every element occupies the same byte width $w$ bytes starting from base address $B$:
+
+$$
+\text{Address}(A[i]) = B + i \cdot w
+$$
+
+Because this calculation uses one multiplication and one addition independent of `n`, computing `Address(A[i])` is $O(1)$. Experiment with different element sizes (`1B`, `2B`, `4B`, `8B`), base addresses, and Decimal vs. Hexadecimal notation below:
+
+<ArrayMemoryAddressExplorer />
+
+### JavaScript Array caveat
+
+The address chips in Rabit's **Simulated Memory** view are strictly educational approximations assuming uniform $w$-byte slots. In JavaScript engines (such as V8), ordinary `Array` instances can dynamically transition backing representations (packed integers, boxed doubles, object reference pointers, or dictionary storage for sparse arrays) and are garbage-collected objects rather than raw byte blocks. Only `TypedArray`s (such as `Int32Array`) enforce true fixed-width contiguous binary storage.
+
+## 3. Traversal directions & strided index scheduling
+
+Rabit defines two canonical traversal schedules for array length $n \ge 0$ and integer stride $s \ge 1$:
+
+| Direction | Starting index | Loop guard | Step update | Example (`n = 6, s = 2`) |
+| --- | --- | --- | --- | --- |
+| **Forward** | $i = 0$ | $i < n$ | $i \leftarrow i + s$ | `[0, 2, 4]` (values `[12, 25, 18]`) |
+| **Reverse** | $i = n - 1$ | $i \ge 0$ | $i \leftarrow i - s$ | `[5, 3, 1]` (values `[4, 9, 7]`) |
+
+Notice carefully: **reverse traversal changes visit order, not array order**. Reversing an array in memory belongs to [Array Reversal](/docs/algorithms/arrays) (a write-mutating algorithm), whereas reverse traversal leaves `A` completely untouched. Also notice that for even `n = 6` and `stride = 2`, forward visits `[0, 2, 4]` while reverse visits `[5, 3, 1]` — they do not cover the same indices unless `(n - 1) mod s = 0`.
+
+For every positive `n` and positive integer `s`, the exact number of visited elements is:
+
+$$
+k = \left\lceil \frac{n}{s} \right\rceil = \left\lfloor \frac{n - 1}{s} \right\rfloor + 1
+$$
+
+Test forward vs. reverse schedules and strides live below:
+
+<TraversalStrideExplorer />
+
+## 4. Supported traversal operations
+
+Rabit's traversal kernel supports seven mutually exclusive operations, all maintaining the strict **0 array writes** invariant:
+
+| Operation | Initial state | Per-element update (`A[i]`) | Empty (`n = 0`) result | Extra metrics |
+| --- | --- | --- | --- | --- |
+| `visit` | `visited = 0` | Inspect `A[i]` | `0` visited | `0` comparisons |
+| `sum` | `sum = 0` | `sum = sum + A[i]` | `sum = 0` | `k` additions |
+| `count` | `count = 0` | `count = count + 1` | `count = 0` | `k` increments |
+| `min` | `min = null` | Seed first visited, else update if `A[i] < min` | `null` | $\max(0, k - 1)$ comparisons |
+| `max` | `max = null` | Seed first visited, else update if `A[i] > max` | `null` | $\max(0, k - 1)$ comparisons |
+| `average` | `sum = 0, count = 0` | `sum += A[i]; count += 1` | `null` | `k` adds + `1` final division (`k > 0`) |
+| `count-matching` | `matches = 0` | If `A[i] == target`, `matches += 1` | `0` | `k` comparisons (no early exit) |
+
+### Why minimum & maximum never start at zero
+
+Consider `[-8, -3, -12, -1, -6]`. If an implementation naively initializes `min = 0` or `max = 0`, then `-8 < 0` works for `min`, **but `max` falsely returns `0` even though `0` does not exist in the array!** Conversely, initializing `min = 0` on `[10, 20, 30]` falsely returns `0` as the minimum. Seeding from the first visited element (using `minIndex = firstIndex`) and returning `null` on empty traversal avoids sentinel bugs cleanly and preserves earliest encounter index under strict `<` / `>` tie-breaking.
+
+## 5. Correctness proof & loop invariant
+
+Consider forward traversal with stride $s \ge 1$ starting at $i = 0$:
+
+- **Loop Invariant:** At the start of each iteration, pointer $i$ equals $t \cdot s$ for integer iteration count $t \ge 0$, every scheduled index $\{0, s, \dots, (t-1)s\}$ has been read once, the accumulator equals the exact mathematical aggregate over those $t$ visited values, and input array $A$ is bitwise identical to its initial contents.
+- **Initialization ($t = 0$):** $i = 0 < n$ (or loop skips immediately if $n = 0$). Zero elements have been visited and accumulator holds its identity (`0` for sum/count, `null` for min/max/avg).
+- **Maintenance:** Because $0 \le i < n$ inside the loop guard, reading $A[i]$ is strictly in-bounds; updating `sum`, `count`, `min`/`max`, or `matches` incorporates the $t$-th element, and $i \leftarrow i + s = (t+1)s$ advances strictly.
+- **Termination:** Since $s \ge 1$ is strictly positive, $i$ increases strictly each step and must satisfy $i \ge n$ within $\lceil n / s \rceil$ iterations, guaranteeing termination in finite steps with exact read count $k$.
+
+For reverse traversal ($i = n - 1, \; i \leftarrow i - s$ while $i \ge 0$), $i$ decreases strictly by $s \ge 1$ and terminates cleanly as soon as $i < 0$.
+
+## 6. Complexity, signed math & cache locality
+
+- **Time Complexity:** Every scheduled element is visited once with $O(1)$ work per step, giving exact work $\Theta(k) = \Theta(\lceil n / s \rceil)$. When stride $s = 1$, this simplifies directly to $\Theta(n)$ in best, average, and worst cases (no early exit).
+- **Space Complexity:** $\Theta(1)$ auxiliary working space — only pointer index $i$ and fixed scalar accumulators are stored.
+- **Spatial Locality & Stride:** On real CPU hardware, reading contiguous elements (`stride = 1`) loads an entire 64-byte cache line on the first miss and hits L1 cache on adjacent elements. Large strides ($s \ge 16$) jump across cache lines, reducing effective memory bandwidth even though fewer elements are touched.
+- **Zero-Base Advantage:** Starting arrays at index `0` avoids subtracting a base offset on every access (`B + i * w` instead of `B + (i - 1) * w`), saving one arithmetic operation inside tight inner loops.
+
+## 7. Multi-language verified source implementations
+
+> [!NOTE]
+> The TypeScript implementation is canonical in Rabit's engine. C, C++, and Java use signed 64-bit / 32-bit integer arithmetic directly; for `average`, sum accumulation casts cleanly to floating-point only at the single division step.
+
+<SourceCodeTabs algorithmId="array-traversal" />
+
+## 8. Execution trace snapshot
+
+Trace of canonical forward summation on `[12, 7, 25, 9, 18, 4]` showing exact pointer advances, reads, running sums, and final zero-write confirmation:
+
+<ExecutionTraceTable algorithmId="array-traversal" preset="traversal-basic" />
+
+## 9. Boundary & edge cases
+
+1. **Empty Array (`[]`):** Loop executes `0` iterations (`reads = 0`, `writes = 0`). `sum = 0`, `count = 0`, `count-matching = 0`; `min = null`, `max = null`, `average = null`.
+2. **Single Element (`[42]`):** Performs `1` read (`visited = 1`). Both `min` and `max` take value `42` at index `0` with `0` comparisons.
+3. **Stride $\ge n$:** Only the starting endpoint is visited (`[0]` forward or `[n - 1]` reverse), yielding $k = 1$ read and skipping $n - 1$ elements.
+4. **Signed Negatives & Ties:** All-equal arrays like `[5, 5, 5, 5, 5]` keep the earliest encounter index (`0` forward, `4` reverse) because updates use strict `<` and `>`.
+
+## 10. Contrasting Array Traversal, Linear Search & Reversal
+
+| Algorithm | Primary intent | Early exit? | Array writes | Worst-case reads |
+| --- | --- | --- | --- | --- |
+| **Array Traversal** | Visit/aggregate scheduled elements | Never (always scans $k$) | `0` (Read-only) | $\lceil n / s \rceil$ |
+| **[Linear Search](/docs/algorithms/searching/linear-search)** (`first`) | Locate target index | Yes, immediately on first match | `0` (Read-only) | $n$ (often $< n$ on hit) |
+| **Linear Search** (`all` / `last`) | Locate all/final occurrences | Never | `0` | $n$ |
+| **Array Reversal** | Swap `A[l]` and `A[r]` symmetrically | Never (stops at `l >= r`) | $n$ writes ($2 \cdot \lfloor n/2 \rfloor$) | $n$ |
+
+## 11. Practice & verification
+
+<PredictionChallenge
+  algorithmId="array-traversal"
+  sampleValues={[12, 7, 25, 9, 18, 4]}
+  direction="forward"
+  stride={2}
+  operation="sum"
+  targetMetric="reads"
+  prompt="Predict the exact number of array reads executed by Forward Array Traversal on [12, 7, 25, 9, 18, 4] with stride = 2:"
+/>
+
+<PredictionChallenge
+  algorithmId="array-traversal"
+  sampleValues={[-8, -3, -12, -1, -6]}
+  direction="forward"
+  stride={1}
+  operation="max"
+  targetMetric="comparisons"
+  prompt="Predict the exact number of element comparisons executed by Maximum Traversal on [-8, -3, -12, -1, -6] (stride = 1):"
+/>
+
+<KnowledgeCheck
+  question="For array [4, 2, 4, 7, 4, 9] traversed in reverse with stride = 2 and operation = count-matching (target = 4), how many matches are counted?"
+  choices={[
+    "0 matches — indices visited are [5, 3, 1] with values [9, 7, 2]",
+    "3 matches — it inspects all 6 elements first",
+    "1 match — it stops on the first element",
+    "2 matches — indices visited are [4, 2, 0]",
+  ]}
+  answer={0}
+  explanation="Reverse traversal starts at n - 1 = 5 and decrements by stride 2: indices 5 (val 9), 3 (val 7), and 1 (val 2). None equals 4, so matchCount = 0 with 3 reads and 3 comparisons."
+/>
+
+<AlgorithmLimitations algorithmId="array-traversal" />
+
+<References
+  items={[
+    {
+      title: "Introduction to Algorithms (4th ed.)",
+      author: "Cormen, Leiserson, Rivest, and Stein",
+      organization: "MIT Press",
+    },
+    {
+      title: "MDN Web Docs — JavaScript TypedArray & ArrayBuffer",
+      author: "Mozilla",
+      organization: "MDN",
+    },
+  ]}
+/>
+
+<AlgorithmPlaygroundLink algorithmId="array-traversal" preset="traversal-basic" />

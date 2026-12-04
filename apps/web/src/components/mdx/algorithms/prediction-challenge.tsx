@@ -1,6 +1,13 @@
 "use client"
 
-import { generateExecutionTrace } from "@rabit/algorithm-engine"
+import {
+  generateExecutionTrace,
+  type ArrayStorageMode,
+  type DeletionOperation,
+  type ShrinkPolicy,
+  type TraversalDirection,
+  type TraversalOperation,
+} from "@rabit/algorithm-engine"
 import { Button, Card, CardContent, CardHeader, InlineMessage, Input, Stack, Text } from "@rabit/ui"
 import { useMemo, useState } from "react"
 import { resolveValidatedAlgorithm } from "./helpers"
@@ -8,32 +15,131 @@ import { resolveValidatedAlgorithm } from "./helpers"
 export function PredictionChallenge({
   algorithmId,
   sampleValues,
+  sampleTarget,
+  variant,
+  direction,
+  stride,
+  operation,
+  capacity,
+  insertionIndex,
+  insertionValue,
+  deletionIndex,
+  deletionOccurrence,
+  shrinkPolicy,
+  storageMode,
   prompt,
   targetMetric = "comparisons",
 }: {
   algorithmId: string
   sampleValues?: readonly number[]
+  sampleTarget?: number
+  variant?: string
+  direction?: TraversalDirection
+  stride?: number
+  operation?: TraversalOperation
+  capacity?: number
+  insertionIndex?: number
+  insertionValue?: number
+  deletionIndex?: number
+  deletionOccurrence?: "first" | "all"
+  shrinkPolicy?: ShrinkPolicy
+  storageMode?: ArrayStorageMode
   prompt?: string
-  targetMetric?: "comparisons" | "swaps" | "shifts" | "writes" | "passes"
+  targetMetric?:
+    | "comparisons"
+    | "swaps"
+    | "shifts"
+    | "writes"
+    | "passes"
+    | "probes"
+    | "hashEvaluations"
+    | "bucketInspections"
+    | "reads"
+    | "visitedElements"
+    | "accumulatorAdditions"
+    | "relocationCopies"
+    | "allocationCount"
+    | "lengthUpdates"
+    | "slotClears"
+    | "removedElements"
+    | "compactionWrites"
 }) {
   const def = useMemo(
-    () => resolveValidatedAlgorithm({ algorithmId }),
-    [algorithmId],
+    () => resolveValidatedAlgorithm({ algorithmId, variant }),
+    [algorithmId, variant],
   )
   const values = useMemo(
     () =>
       sampleValues && sampleValues.length > 0
         ? [...sampleValues]
-        : [5, 1, 4, 2, 8],
+        : sampleValues && sampleValues.length === 0
+          ? []
+          : [5, 1, 4, 2, 8],
     [sampleValues],
   )
   const expected = useMemo(() => {
-    const out = generateExecutionTrace(def, { values })
+    const deletionOp: DeletionOperation =
+      sampleTarget !== undefined
+        ? {
+            kind: "value",
+            value: sampleTarget,
+            occurrence: deletionOccurrence ?? "first",
+          }
+        : {
+            kind: "index",
+            index: deletionIndex ?? Math.floor(Math.max(0, values.length - 1) / 2),
+          }
+
+    const input =
+      def.id === "array-deletion"
+        ? {
+            values,
+            capacity: capacity ?? Math.max(8, values.length),
+            storageMode: storageMode ?? variant ?? "fixed",
+            shrinkPolicy: shrinkPolicy ?? "disabled",
+            operation: deletionOp,
+          }
+        : def.id === "array-insertion"
+        ? {
+            values,
+            capacity: capacity ?? Math.max(8, values.length),
+            insertionIndex: insertionIndex ?? Math.floor(values.length / 2),
+            insertionValue: insertionValue ?? 35,
+            storageMode: storageMode ?? variant ?? "fixed",
+          }
+        : def.id === "array-traversal"
+        ? {
+            values,
+            direction: direction ?? "forward",
+            stride: stride ?? 1,
+            operation: operation ?? variant ?? "sum",
+            ...(sampleTarget !== undefined ? { target: sampleTarget } : {}),
+          }
+        : sampleTarget !== undefined
+          ? { values, target: sampleTarget, ...(variant ? { mode: variant } : {}) }
+          : { values }
+    const out = generateExecutionTrace(def, input, variant ? { variant } : undefined)
     if (!out.ok) {
       throw new Error(`PredictionChallenge trace failed for "${def.id}": ${out.message}`)
     }
     return out.trace.finalMetrics[targetMetric]
-  }, [def, targetMetric, values])
+  }, [
+    capacity,
+    def,
+    deletionIndex,
+    deletionOccurrence,
+    direction,
+    insertionIndex,
+    insertionValue,
+    operation,
+    sampleTarget,
+    shrinkPolicy,
+    storageMode,
+    stride,
+    targetMetric,
+    values,
+    variant,
+  ])
 
   const [guess, setGuess] = useState("")
   const [status, setStatus] = useState<"idle" | "correct" | "incorrect">("idle")

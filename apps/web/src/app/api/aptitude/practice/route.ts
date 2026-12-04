@@ -6,8 +6,6 @@ import {
   checkSingleLearningQuestion,
   gradePracticeSubmission,
 } from "@/features/aptitude/services/practice.server"
-import { getServerIdentityContext } from "@/features/identity/identity.server"
-import { processLearningActivityEvent } from "@/features/learning/services/progression.server"
 
 const startRequestSchema = z.object({
   action: z.literal("start"),
@@ -117,30 +115,9 @@ export async function POST(request: Request) {
     elapsedSeconds: payload.elapsedSeconds,
   })
 
-  // Record legitimate active objective / streak progress for authenticated MFA users
-  const identity = await getServerIdentityContext()
-  let rewardsGranted = 0
-  if (
-    identity.user &&
-    identity.currentAssurance === "aal2" &&
-    summary.attemptedCount > 0 &&
-    summary.elapsedSeconds >= 60
-  ) {
-    try {
-      const result = await processLearningActivityEvent(identity.user.id, {
-        type: "study_session.completed",
-        sessionId: `apt-practice:${Date.now()}`,
-        activeDurationSeconds: summary.elapsedSeconds,
-        isManualOverride: false,
-      })
-      rewardsGranted = result.length
-    } catch {
-      // Do not fail practice grading if progression ledger is offline
-    }
-  }
-
+  // Grading accepts client-reported elapsed time. XP requires a verified session.
   return NextResponse.json(
-    { summary, rewardsGranted },
+    { summary, rewardsGranted: 0 },
     { headers: { "Cache-Control": "no-store" } },
   )
 }

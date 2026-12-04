@@ -81,6 +81,7 @@ describe("Phase 20.2.07 — Ternary Search Engine", () => {
       "exponential-search",
       "fibonacci-search",
       "ternary-search",
+      "hash-based-search",
     ])
 
     const classic = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]

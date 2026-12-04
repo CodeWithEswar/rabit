@@ -2,5 +2,5 @@
   "title": "Algorithms",
   "description": "Solve computational problems through complexity analysis, searching, sorting, and recurrence.",
   "pagesIndex": "index",
-  "pages": ["complexity", "searching", "sorting"]
+  "pages": ["complexity", "searching", "sorting", "arrays"]
 }

@@ -36,6 +36,12 @@ related:
   - "cs.algorithms.searching.interpolation-search"
   - "cs.algorithms.searching.jump-search"
   - "cs.algorithms.searching.linear-search"
+complexity:
+  best: "O(1)"
+  average: "O(log n)"
+  worst: "O(log n)"
+  space: "O(1)"
+  notes: "Three-way splitting halves iterations by log3 n but uses up to 4 element comparisons per iteration."
 references:
   - title: "Introduction to Algorithms (4th ed.) — Divide-and-Conquer & Recurrences"
     author: "Thomas H. Cormen, Charles E. Leiserson, Ronald L. Rivest, and Clifford Stein"
@@ -288,3 +294,18 @@ Compare **Linear**, **Binary**, **Jump**, **Interpolation**, **Exponential**, **
 <AlgorithmPlaygroundLink algorithmId="ternary-search" />
 
 <RelatedAlgorithms algorithmId="ternary-search" />
+
+<References
+  items={[
+    {
+      title: "The Art of Computer Programming, Vol. 3: Searching by Comparison",
+      author: "Donald E. Knuth",
+      organization: "Addison-Wesley",
+    },
+    {
+      title: "Introduction to Algorithms (4th ed.)",
+      author: "Cormen, Leiserson, Rivest, and Stein",
+      organization: "MIT Press",
+    },
+  ]}
+/>

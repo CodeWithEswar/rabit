@@ -1,0 +1,120 @@
+---
+id: "cs.algorithms.searching.fundamentals"
+title: "Searching Fundamentals"
+description: "Index contracts, preconditions, monotonic invariants, duplicate resolution semantics, and sequential vs. direct-address trade-offs."
+subject: "algorithms"
+chapter: "searching"
+difficulty: "beginner"
+status: "published"
+tags: ["Algorithms", "Searching", "Fundamentals", "Invariants", "Duplicates"]
+prerequisites:
+  - "cs.data-structures.arrays.introduction"
+  - "cs.algorithms.searching.index"
+objectives:
+  - "Specify exact return contracts for missing targets, any-match, first/last occurrences, and insertion bounds"
+  - "Verify why sortedness preconditions unlock O(log n) elimination whereas unsorted data enforces Omega(n) single-query bounds"
+  - "Trace empty arrays, single-element arrays, boundary misses, and duplicate runs safely"
+related:
+  - "cs.algorithms.searching.complexity-analysis"
+  - "cs.algorithms.searching.linear-search"
+  - "cs.algorithms.searching.binary-search"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Loop Invariants & Correctness"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+  - title: "Programming Pearls (2nd ed.) — Column 4: Writing Correct Programs"
+    author: "Jon L. Bentley"
+    organization: "Addison-Wesley"
+---
+
+## Searching as a contract problem
+
+Given a collection $A$ of length $n$ and query key $t$, a searching algorithm does not merely return a boolean — it fulfills an exact index contract:
+
+- **Sentinel miss contract:** Return `-1` whenever no slot matches `target`.
+- **Any-match contract:** Return *any* valid index `i` where `A[i] === target` (used by standard Binary Search, Exponential/Fibonacci/Ternary any-match variants).
+- **Deterministic boundary contracts:** Return the smallest matching index (`first-occurrence`), largest matching index (`last-occurrence`), or contiguous range `[first..last]` (`all-occurrences`).
+- **Insertion position contracts:** Even when `target` is absent, C++ / Rust / TypeScript systems often require **`lower-bound`** (first index with $A[i] \ge t$) or **`upper-bound`** (first index with $A[i] > t$).
+
+## Monotonic invariants vs. unordered scans
+
+An unsorted array carries no transitivity information between distinct indices: reading `A[k] < t` reveals zero constraint on `A[0..k-1]` or `A[k+1..n-1]`. Thus any sound single-query algorithm on arbitrary unsorted arrays must inspect every index in the worst case ($\Omega(n)$).
+
+By contrast, when **non-decreasing order** ($A[0] \le A[1] \le \dots \le A[n-1]$) holds:
+
+- Observing `A[probe] < target` immediately rules out the entire prefix `A[0..probe]`.
+- Observing `A[probe] > target` rules out the entire suffix `A[probe..n-1]`.
+- Observing `A[probe] === target` confirms membership immediately (for any-match) or strictly tightens `[low, probe - 1]` / `[probe + 1, high]` (for leftmost/rightmost occurrences) without ever falling back to $O(n)$ scanning.
+
+<SearchSpaceDiagram />
+
+## Boundary & edge cases you must verify
+
+Off-by-one bugs rarely fail on friendly 10-element arrays; they surface on empty arrays (`[]`), singletons (`[42]`), duplicate clusters, and keys outside `[A[0], A[n - 1]]`. Use the explorer below to inspect how canonical implementations behave on every critical boundary case:
+
+<SearchEdgeCaseExplorer />
+
+## Midpoint arithmetic without integer overflow
+
+In fixed-width signed languages (`C`, `C++`, `Java`), writing `(low + high) / 2` can overflow when `low + high > INT_MAX`. Rabit's binary and partitioned search implementations compute:
+
+$$
+\text{mid} = \text{low} + \left\lfloor \frac{\text{high} - \text{low}}{2} \right\rfloor
+$$
+
+And for Ternary Search:
+
+$$
+\text{third} = \left\lfloor \frac{\text{high} - \text{low}}{3} \right\rfloor, \quad M_1 = \text{low} + \text{third}, \quad M_2 = \text{high} - \text{third}
+$$
+
+## Summary checklist before coding any search
+
+1. **Empty input (`n === 0`):** Terminate cleanly before dereferencing `A[0]` or `A[n - 1]`.
+2. **Precondition check:** Never silently assume sortedness on arbitrary user arrays unless validated ($O(n)$) or invariant-maintained.
+3. **Inclusive `[low, high]` vs. half-open `[low, high)`:** Choose one interval convention cleanly so loop guard (`low <= high` vs. `low < high`) and shrink updates agree.
+4. **Preprocessing vs. query budget:** Never confuse query cost ($O(\log n)$ / $O(1)$ expected) with upfront sorting ($\Omega(n \log n)$) or hash table build ($\Theta(n)$).
+
+<KnowledgeCheck
+  questions={[
+    {
+      id: "sf-doc-q1",
+      prompt: "Why does upper-bound search return index 3 on sorted array [10, 20, 20, 30] with target = 20?",
+      options: [
+        "Upper bound returns the first index strictly greater than 20 (A[3] = 30), while lower bound returns the first index >= 20 (A[1] = 20).",
+        "Upper bound returns the last matching index directly (index 2).",
+        "Upper bound requires unsorted arrays.",
+        "Upper bound skips index 0 automatically."
+      ],
+      correctIndex: 0,
+      explanation: "Half-open count of matches equals upperBound(target) - lowerBound(target) = 3 - 1 = 2 matching occurrences."
+    },
+    {
+      id: "sf-doc-q2",
+      prompt: "Which contract allows returning index 2 on [10, 20, 20, 20, 30] for target = 20, whereas first-occurrence must return index 1?",
+      options: [
+        "Any-match (standard exact lookup)",
+        "Last-occurrence",
+        "Upper-bound",
+        "Sentinel miss"
+      ],
+      correctIndex: 0,
+      explanation: "Standard any-match exits immediately when midpoint index 2 holds 20; first-occurrence sets bestMatch = 2 and narrows right bound to find index 1."
+    }
+  ]}
+/>
+
+<References
+  items={[
+    {
+      title: "Introduction to Algorithms (4th ed.)",
+      author: "Cormen, Leiserson, Rivest, and Stein",
+      organization: "MIT Press",
+    },
+    {
+      title: "Programming Pearls (2nd ed.) — Binary Search Invariants",
+      author: "Jon L. Bentley",
+      organization: "Addison-Wesley",
+    },
+  ]}
+/>

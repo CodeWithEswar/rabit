@@ -20,8 +20,25 @@ export type VisualizationOptionId =
   | "showPartitionBoundaries"
   | "showPartitionLabels"
   | "showComparisonPaths"
+  | "showBuckets"
+  | "showHashFormula"
+  | "showLoadFactor"
+  | "showCollisionPath"
   | "showEliminated"
   | "showIndices"
+  | "showValues"
+  | "showTraversalPath"
+  | "showVisitedElements"
+  | "showSkippedElements"
+  | "showSimulatedAddresses"
+  | "showEmptySlots"
+  | "showShiftPaths"
+  | "showLogicalBoundary"
+  | "showCapacityBoundary"
+  | "showRelocationDetails"
+  | "showRemovedElements"
+  | "showReadWritePointers"
+  | "showRetainedPrefix"
   | "showComparison"
   | "autoScroll"
   | "pauseAtCheckpoints"
@@ -245,6 +262,42 @@ export const VISUALIZATION_OPTIONS_REGISTRY: Record<
     scope: "algorithm",
     defaultValue: true,
   },
+  showBuckets: {
+    id: "showBuckets",
+    label: "Show hash buckets",
+    mobileLabel: "Buckets",
+    description: "Display modulo hash table buckets and chain/slot entries",
+    group: "visualization",
+    scope: "algorithm",
+    defaultValue: true,
+  },
+  showHashFormula: {
+    id: "showHashFormula",
+    label: "Show hash formula",
+    mobileLabel: "Formula",
+    description: "Render live KaTeX hash calculation h(k) and load factor",
+    group: "visualization",
+    scope: "algorithm",
+    defaultValue: true,
+  },
+  showLoadFactor: {
+    id: "showLoadFactor",
+    label: "Show load factor (α)",
+    mobileLabel: "Load α",
+    description: "Display capacity m and ratio α = n / m",
+    group: "visualization",
+    scope: "algorithm",
+    defaultValue: true,
+  },
+  showCollisionPath: {
+    id: "showCollisionPath",
+    label: "Show probe history",
+    mobileLabel: "Probes",
+    description: "Display build insertions and lookup collision probes table",
+    group: "visualization",
+    scope: "algorithm",
+    defaultValue: true,
+  },
   showEliminated: {
     id: "showEliminated",
     label: "Show eliminated",
@@ -261,6 +314,123 @@ export const VISUALIZATION_OPTIONS_REGISTRY: Record<
     description: "Display 0-based index labels beneath array elements",
     group: "visualization",
     scope: "shared",
+    defaultValue: true,
+  },
+  showValues: {
+    id: "showValues",
+    label: "Show values",
+    mobileLabel: "Values",
+    description: "Display element values inside array memory cells",
+    group: "visualization",
+    scope: "shared",
+    defaultValue: true,
+  },
+  showTraversalPath: {
+    id: "showTraversalPath",
+    label: "Traversal path",
+    mobileLabel: "Path",
+    description: "Highlight directional step order and strided pointer jumps",
+    group: "visualization",
+    scope: "algorithm",
+    defaultValue: true,
+  },
+  showVisitedElements: {
+    id: "showVisitedElements",
+    label: "Visited highlights",
+    mobileLabel: "Visited",
+    description: "Mark already-visited elements distinctly from unvisited elements",
+    group: "visualization",
+    scope: "algorithm",
+    defaultValue: true,
+  },
+  showSkippedElements: {
+    id: "showSkippedElements",
+    label: "Skipped indicators",
+    mobileLabel: "Skipped",
+    description: "Visibly badge indices bypassed by stride > 1",
+    group: "visualization",
+    scope: "algorithm",
+    defaultValue: true,
+  },
+  showSimulatedAddresses: {
+    id: "showSimulatedAddresses",
+    label: "Memory addresses",
+    mobileLabel: "Addresses",
+    description: "Display simulated linear addresses B + i × w beneath cells",
+    group: "visualization",
+    scope: "algorithm",
+    defaultValue: true,
+  },
+  showEmptySlots: {
+    id: "showEmptySlots",
+    label: "Empty capacity slots",
+    mobileLabel: "Empty slots",
+    description: "Display unused backing slots [n, C) as distinct empty storage cells",
+    group: "visualization",
+    scope: "algorithm",
+    defaultValue: true,
+  },
+  showShiftPaths: {
+    id: "showShiftPaths",
+    label: "Shift paths",
+    mobileLabel: "Shift paths",
+    description: "Display source-to-destination copy arrows during right shifting",
+    group: "visualization",
+    scope: "algorithm",
+    defaultValue: true,
+  },
+  showLogicalBoundary: {
+    id: "showLogicalBoundary",
+    label: "Logical length boundary",
+    mobileLabel: "Length bound",
+    description: "Mark the committed boundary separating [0, n) from unused capacity",
+    group: "visualization",
+    scope: "algorithm",
+    defaultValue: true,
+  },
+  showCapacityBoundary: {
+    id: "showCapacityBoundary",
+    label: "Capacity boundary",
+    mobileLabel: "Cap bound",
+    description: "Display total allocated capacity C and spare slot indicators",
+    group: "visualization",
+    scope: "algorithm",
+    defaultValue: true,
+  },
+  showRelocationDetails: {
+    id: "showRelocationDetails",
+    label: "Relocation details",
+    mobileLabel: "Relocation",
+    description: "Display dual Old/New buffer details during dynamic expansion or shrinking",
+    group: "visualization",
+    scope: "algorithm",
+    defaultValue: true,
+  },
+  showRemovedElements: {
+    id: "showRemovedElements",
+    label: "Removed elements",
+    mobileLabel: "Removed",
+    description: "Display removed values, original indices, and IDs separately from active storage",
+    group: "visualization",
+    scope: "algorithm",
+    defaultValue: true,
+  },
+  showReadWritePointers: {
+    id: "showReadWritePointers",
+    label: "Read / write pointers",
+    mobileLabel: "R/W ptrs",
+    description: "Display R (read) and W (write) pointer badges during compaction",
+    group: "visualization",
+    scope: "algorithm",
+    defaultValue: true,
+  },
+  showRetainedPrefix: {
+    id: "showRetainedPrefix",
+    label: "Retained prefix",
+    mobileLabel: "Retained",
+    description: "Highlight compacted retained prefix [0, W) distinctly from unprocessed items",
+    group: "visualization",
+    scope: "algorithm",
     defaultValue: true,
   },
   showComparison: {
@@ -338,6 +508,47 @@ const ALGORITHM_OPTION_IDS: Record<string, readonly VisualizationOptionId[]> = {
     "showIndices",
     "showComparisonPaths",
     "showPartitionHistory",
+    "autoScroll",
+  ],
+  "hash-based-search": [
+    "showBuckets",
+    "showHashFormula",
+    "showLoadFactor",
+    "showCollisionPath",
+    "showIndices",
+  ],
+  "array-traversal": [
+    "showIndices",
+    "showValues",
+    "showTraversalPath",
+    "showVisitedElements",
+    "showSkippedElements",
+    "showSimulatedAddresses",
+    "autoScroll",
+  ],
+  "array-insertion": [
+    "showIndices",
+    "showValues",
+    "showEmptySlots",
+    "showSimulatedAddresses",
+    "showShiftPaths",
+    "showLogicalBoundary",
+    "showCapacityBoundary",
+    "showRelocationDetails",
+    "autoScroll",
+  ],
+  "array-deletion": [
+    "showIndices",
+    "showValues",
+    "showEmptySlots",
+    "showSimulatedAddresses",
+    "showShiftPaths",
+    "showRemovedElements",
+    "showReadWritePointers",
+    "showRetainedPrefix",
+    "showLogicalBoundary",
+    "showCapacityBoundary",
+    "showRelocationDetails",
     "autoScroll",
   ],
   "binary-search": ["showIndices", "showEliminated", "autoScroll"],

@@ -64,6 +64,10 @@ const FALLBACK_STRATEGY_BY_ID: Readonly<Record<string, string>> = {
   "exponential-search": "exponential-range-expansion",
   "fibonacci-search": "fibonacci-partitioning",
   "ternary-search": "three-way-partitioning",
+  "hash-based-search": "hash-table-lookup",
+  "array-traversal": "sequential-stride-traversal",
+  "array-insertion": "right-shift-capacity-insertion",
+  "array-deletion": "left-shift-compaction-shrinking",
 }
 
 export function toAlgorithmDocumentationMapping(

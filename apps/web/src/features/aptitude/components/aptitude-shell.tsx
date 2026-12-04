@@ -217,6 +217,7 @@ export function AptitudeShell({
   breadcrumb,
   actions,
   workspaceHeaderDock,
+  fullWidth = false,
   secondaryPanel,
   secondaryPanelTitle,
   forceFocusMode = false,
@@ -228,6 +229,7 @@ export function AptitudeShell({
   breadcrumb?: readonly { label: string; href?: string }[]
   actions?: ReactNode
   workspaceHeaderDock?: ReactNode
+  fullWidth?: boolean
   secondaryPanel?: ReactNode
   secondaryPanelTitle?: string
   forceFocusMode?: boolean
@@ -255,7 +257,7 @@ export function AptitudeShell({
       onExitFocus={onExitFocus}
       skipTargetId="aptitude-main"
     >
-      <div className="rabit-apt-root">
+      <div className="rabit-apt-root" data-full-width={fullWidth || undefined}>
         {children}
       </div>
     </ApplicationShell>

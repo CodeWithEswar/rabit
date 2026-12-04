@@ -4,7 +4,7 @@ export const TERNARY_SEARCH_SOURCE_CODE: readonly SourceCodeDefinition[] = [
   {
     language: "pseudocode",
     version: 1,
-    executionSupport: "canonical",
+    executionSupport: "synchronized-reference",
     source: `function ternarySearch(array, target, mode = "any-match"):
   low <- 0
   high <- length(array) - 1

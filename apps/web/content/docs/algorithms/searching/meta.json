@@ -1,14 +1,25 @@
 {
   "title": "Searching",
-  "description": "Sequential and interval-based searching algorithms with interactive execution visualizers, complexity proofs, and invariant exercises.",
+  "description": "Sequential, ordered, and hash-based searching algorithms with interactive execution visualizers, mathematical proofs, and practice challenges.",
   "pagesIndex": "index",
   "pages": [
+    "fundamentals",
+    "complexity-analysis",
+    "---Sequential Searching---",
     "linear-search",
+    "---Ordered Searching---",
     "binary-search",
     "jump-search",
     "interpolation-search",
     "exponential-search",
     "fibonacci-search",
-    "ternary-search"
+    "ternary-search",
+    "---Hash-Based Searching---",
+    "hash-based-search",
+    "---",
+    "comparison-guide",
+    "choosing-an-algorithm",
+    "interview-questions",
+    "practice"
   ]
 }

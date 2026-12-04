@@ -1,0 +1,231 @@
+---
+id: "cs.algorithms.arrays.array-insertion"
+title: "Array Insertion"
+description: "Insert an element at any valid index 0..n using right-to-left copy shifting, explicit logical length vs. backing capacity, fixed-capacity overflow guards, and geometric 2x dynamic relocation."
+algorithmId: array-insertion
+category: arrays
+subject: algorithms
+chapter: arrays
+order: 2
+difficulty: "beginner"
+status: "published"
+tags: ["Algorithms", "Arrays", "Array Insertion", "Dynamic Array", "Amortized Analysis", "Shifting"]
+prerequisites:
+  - "cs.algorithms.arrays.array-traversal"
+  - "cs.algorithms.arrays.index"
+objectives:
+  - "Distinguish logical length n, backing capacity C, occupied slots [0, n), and unused slots [n, C)"
+  - "Explain why copy-shifting runs from right to left (i = n down to p + 1) and show data loss when copying left to right"
+  - "Trace two-stage dynamic expansion (allocate C' = min(256, max(1, 2C)), copy n items, commit storage, shift, insert)"
+  - "Compare Θ(1) spare-capacity append, Θ(n + 1) middle/beginning insertion, and Θ(1) amortized append bounds"
+related:
+  - "cs.algorithms.arrays.array-traversal"
+  - "cs.algorithms.arrays.index"
+complexity:
+  best: "Θ(1) (end with spare capacity)"
+  average: "Θ(n + 1)"
+  worst: "Θ(n + 1) (beginning or resizing)"
+  space: "Θ(1) spare · Θ(C') resize"
+  notes: "Empty-slot initialization in newly allocated dynamic buffers is excluded from element-write counts; repeated geometric appends achieve amortized Θ(1) element writes."
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Chapter 16: Amortized Analysis & Dynamic Tables"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+  - title: "Open Data Structures — Chapter 2.1: ArrayStack (Fast Stack Operations Using an Array)"
+    author: "Pat Morin"
+    organization: "AU Press"
+---
+
+<AlgorithmHero algorithmId="array-insertion" readingTimeMinutes={14} />
+
+<LearningObjectives
+  items={[
+    "Separate committed logical length n from backing capacity C across 0 <= n <= C",
+    "Prove why copy-shifting moves right-to-left from index n down to p + 1 without overwriting suffix values",
+    "Trace fixed-capacity overflow vs. two-stage geometric 2x dynamic buffer allocation and relocation",
+    "Derive exact read/write formulas R(n, p) = n - p, W(n, p) = n - p + 1, E[S] = n / 2, and amortized Θ(1) append cost",
+  ]}
+/>
+
+## Interactive guided workspaces
+
+Step through middle insertion on `[10, 20, 30, 40, 50]` inside capacity `8`, or switch to the dynamic expansion lab where a full 4-slot buffer reallocates to capacity `8` before shifting!
+
+<AlgorithmEmbed algorithmId="array-insertion" preset="insertion-basic" mode="guided" />
+
+<AlgorithmStepper
+  algorithmId="array-insertion"
+  walkthroughId="middle-shift"
+  preset="insertion-basic"
+/>
+
+## 1. Array storage fundamentals: length vs. capacity
+
+A fixed-width array buffer maintains two separate integer invariants ($0 \le n \le C$):
+
+- **Logical length (`n`):** The count of meaningful committed elements currently stored in the collection. Valid logical reads belong to $[0, n)$.
+- **Allocated capacity (`C`):** The total physical storage slots reserved in backing memory. Slots $[n, C)$ are allocated but **unused** (`∅`), ready to receive shifted values without reallocating.
+- **Insertion index (`p`):** Any integer index satisfying $0 \le p \le n$. Inserting at `p = n` appends immediately after the last element; inserting at `p = 0` prepends at the start; inserting at $0 < p < n$ splits the array and pushes the suffix $[p, n)$ one slot right.
+
+> [!NOTE]
+> **JavaScript Array Abstraction:** Educational fixed-capacity rules and explicit capacity limits simulate contiguous typed buffers (such as C/C++ arrays or Java `ArrayList` backing arrays). Native JavaScript `Array` objects automatically manage dynamic allocation behind the scenes; enforcing fixed capacity in **Fixed** mode is strictly an instructional memory model.
+
+```mermaid title="Capacity-aware Array Insertion lifecycle"
+flowchart TD
+  Start["Validate index 0 to n and integer value"] --> Check{"Is n less than C?"}
+  Check -- Yes --> Shift["Right-shift suffix i = n downto p + 1"]
+  Check -- No --> Mode{"Storage mode?"}
+  Mode -- Fixed --> Fail["Return CAPACITY_EXCEEDED without mutation"]
+  Mode -- Dynamic --> Alloc["Allocate C_new = min(256, max(1, 2 x C)) slots"]
+  Alloc --> CapOk{"Is C_new >= n + 1?"}
+  CapOk -- No --> Fail
+  CapOk -- Yes --> Reloc["Copy n items Old to New and commit buffer"]
+  Reloc --> Shift
+  Shift --> Write["Assign A[p] = incomingValue"]
+  Write --> Len["Update logical length n = n + 1"]
+```
+
+## 2. Why shifting starts from the right
+
+To open slot `p` without losing existing data, every element in $[p, n-1]$ must shift one step right to $[p+1, n]$. Starting at destination index $i = n$ (the unused boundary slot) and stepping backward to $i = p + 1$ guarantees that every destination is empty or already copied further right. Copying forward ($p+1 \to n$) overwrites the very value needed in the next iteration!
+
+<ShiftDirectionComparison />
+
+## 3. Insertion positions & dry runs
+
+| Position | Index ($p$) | Suffix shifts ($n - p$) | Reads | Writes (no resize) | Example (`[10,20,30,40,50]`, Cap 8) |
+| --- | --- | --- | --- | --- | --- |
+| **Beginning** | `0` | $n$ | $n$ | $n + 1$ | Insert `5` @ `[0]` → 5 shifts, 6 writes |
+| **Middle** | $\lfloor n / 2 \rfloor$ | $n - p$ | $n - p$ | $n - p + 1$ | Insert `35` @ `[2]` → 3 shifts, 4 writes |
+| **End (Append)** | $n$ | `0` | `0` | `1` | Insert `60` @ `[5]` → 0 shifts, 1 write |
+| **Empty array** | `0` | `0` | `0` | `1` | `[]` Cap 4 → `[42]` (1 write) |
+
+> [!TIP]
+> **Indexed insertion is not sorted insertion:** Placing `35` at index `2` puts it between `20` and `30` (`[10, 20, 35, 30, 40, 50]`), even though `35 > 30`. Maintaining sorted order belongs to sorted-insertion routines, whereas Array Insertion honors the caller's explicit index `p`.
+
+## 4. Fixed-capacity overflow vs. dynamic 2× expansion
+
+- **Fixed capacity (`storageMode = "fixed"`):** Capacity `C` cannot grow. If $n = C$ (including empty zero-capacity `[]` with `C = 0`), insertion immediately stops at the capacity guard with `CAPACITY_EXCEEDED`, `0` shifts, `0` reads, `0` writes, and the original array untouched.
+- **Dynamic capacity (`storageMode = "dynamic"`):** When $n = C$, the kernel applies geometric doubling bounded by max capacity (`256`):
+
+$$
+C' = \min\!\big(256,\; \max(1,\; 2C)\big)
+$$
+
+Step through dynamic relocation of `[10, 20, 30, 40]` (capacity `4` → `8`, inserting `25` at `[2]`):
+
+<AlgorithmStepper
+  algorithmId="array-insertion"
+  walkthroughId="dynamic-resize"
+  preset="dynamic-full"
+/>
+
+Because dynamic allocation reserves a fresh simulated heap region (`NEW STORAGE` at non-overlapping offset base `4096 + 256`+) before copying elements `OldStorage[0..n-1] -> NewStorage[0..n-1]`, both buffers coexist temporarily (`Peak slots = C + C'`, here `4 + 8 = 12`), and simulated memory addresses remain cleanly disjoint until `storage.committed`.
+
+## 5. Mathematical derivation & interactive cost explorer
+
+Without expansion, let $n$ be logical length and $p \in [0, n]$ be insertion index. The exact shift count $S$, read count $R$, write count $W$, and work $T(n, p)$ are:
+
+$$
+S(n, p) = n - p, \qquad R(n, p) = n - p, \qquad W(n, p) = n - p + 1
+$$
+
+$$
+T(n, p) = \Theta(n - p + 1)
+$$
+
+Assuming an insertion index $p$ chosen **uniformly at random** across all $n + 1$ valid positions $\{0, 1, \dots, n\}$:
+
+$$
+E[S] = \frac{1}{n + 1} \sum_{p = 0}^{n} (n - p) = \frac{1}{n + 1} \cdot \frac{n(n + 1)}{2} = \frac{n}{2}
+$$
+
+Hence expected writes are $E[W] = \frac{n}{2} + 1$, giving average time $\Theta(n + 1)$. Explore these formulas interactively below:
+
+<InsertionCostExplorer />
+
+## 6. Dynamic array growth & amortized append analysis
+
+When appending repeatedly to a dynamic array starting from capacity `0`, resizes happen at powers of two (`1 -> 2 -> 4 -> 8 -> 16 -> 32 -> ...`). The cumulative relocation copies before capacity reaches $2^{k+1}$ form a geometric series:
+
+$$
+\sum_{j = 0}^{k} 2^j = 2^{k+1} - 1 < 2m
+$$
+
+Across $m$ appends, total element copies plus direct appends remain linear in $m$ ($T_{\text{total}}(m) = \Theta(m)$), so **amortized append cost is $\Theta(1)$** per append — even though an individual resize append still costs $\Theta(n + 1)$ in the worst case!
+
+<DynamicGrowthExplorer />
+
+## 7. Multi-language implementations & synchronization
+
+The interactive engine tracks exact operations across semantic locations (`validate.index`, `check.capacity`, `allocate.storage`, `copy.element`, `commit.storage`, `shift.read`, `shift.write`, `insert.value`, `update.length`, `return.result`). Reference implementations in C, C++, Java, Python, JavaScript, and TypeScript illustrate proper bounds checking, memory ownership (`malloc`/`free`, `std::make_unique`), and right-to-left shifting:
+
+<SourceCodeTabs algorithmId="array-insertion" />
+
+## 8. Execution trace snapshot & boundary cases
+
+Canonical middle insertion `[10, 20, 30, 40, 50]` + `35 @ [2]` (`C = 8`, `3` shifts, `3` reads, `4` writes, zero temporary ID regeneration):
+
+<ExecutionTraceTable algorithmId="array-insertion" preset="insertion-basic" />
+
+Key boundary invariants:
+
+1. **Duplicate elements (`[4, 2, 4, 7, 4]`, insert `4` @ `1`):** Existing logical IDs `el-0..el-4` remain attached to each original item while the inserted `4` gets a single deterministic ID (`el-insert-5`). During intermediate shifting steps, physical copy `A[i] <- A[i - 1]` temporarily places two copies of the same logical ID side by side using distinct UI slot-instance keys.
+2. **Zero values (`0`):** Value `0` in signed integer arrays is an ordinary stored element, never a sentinel for an empty capacity slot.
+3. **Linked-list contrast:** Inserting into a singly/doubly linked list takes $O(1)$ pointer rewiring **only when you already hold a reference to the target predecessor node**; inserting by arbitrary integer index `p` still requires $\Theta(p)$ traversal first and carries per-node pointer overhead with weaker spatial cache locality than arrays.
+4. **Contrasting Array Traversal:** [Array Traversal](/docs/algorithms/arrays/array-traversal) is strictly read-only (`writes = 0`), whereas Array Insertion performs $\Theta(n - p + 1)$ writes (plus optional relocation) and increments logical length.
+
+## 9. Practice & verification
+
+<PredictionChallenge
+  algorithmId="array-insertion"
+  sampleValues={[10, 20, 30, 40, 50]}
+  capacity={8}
+  insertionIndex={2}
+  insertionValue={35}
+  storageMode="fixed"
+  targetMetric="writes"
+  prompt="Predict the total number of element writes executed when inserting 35 at index [2] into [10, 20, 30, 40, 50] (capacity = 8, fixed mode):"
+/>
+
+<PredictionChallenge
+  algorithmId="array-insertion"
+  sampleValues={[10, 20, 30, 40]}
+  capacity={4}
+  insertionIndex={2}
+  insertionValue={25}
+  storageMode="dynamic"
+  targetMetric="writes"
+  prompt="Predict total element writes (relocation copies + shifts + insert, excluding empty-slot allocation) for dynamic insertion of 25 at [2] into full [10, 20, 30, 40] (capacity 4 -> 8):"
+/>
+
+<KnowledgeCheck
+  question="In fixed-capacity mode with input [10, 20, 30] and capacity 3, what happens if you attempt to insert 99 at index 1?"
+  choices={[
+    "Insertion aborts at capacity check with CAPACITY_EXCEEDED, 0 shifts, 0 writes, and [10, 20, 30] unchanged.",
+    "Capacity automatically doubles to 6 slots.",
+    "Element 30 is silently dropped off the end.",
+    "Elements 20 and 30 shift right into out-of-bounds memory.",
+  ]}
+  answer={0}
+  explanation="Fixed-capacity insertion checks n < C before mutating any slot. When n == C (3 == 3), it emits a capacity-exceeded outcome cleanly with zero shifts, reads, writes, or allocations."
+/>
+
+<AlgorithmLimitations algorithmId="array-insertion" />
+
+<References
+  items={[
+    {
+      title: "Introduction to Algorithms (4th ed.) — Amortized Analysis & Dynamic Tables",
+      author: "Cormen, Leiserson, Rivest, and Stein",
+      organization: "MIT Press",
+    },
+    {
+      title: "Open Data Structures — ArrayStack Backing Buffers",
+      author: "Pat Morin",
+      organization: "AU Press",
+    },
+  ]}
+/>
+
+<AlgorithmPlaygroundLink algorithmId="array-insertion" preset="insertion-basic" />

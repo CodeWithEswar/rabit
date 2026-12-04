@@ -9,6 +9,7 @@ import {
   fibonacciSearchAlgorithm,
   findFirstUnsortedViolation,
   generateExecutionTrace,
+  hashBasedSearchAlgorithm,
   interpolationSearchAlgorithm,
   jumpSearchAlgorithm,
   linearSearchAlgorithm,
@@ -41,6 +42,7 @@ export function SearchAlgorithmComparison({
   includeExponentialSearch = true,
   includeFibonacciSearch = true,
   includeTernarySearch = true,
+  includeHashSearch = true,
 }: {
   initialValues?: readonly number[]
   initialTarget?: number
@@ -49,6 +51,7 @@ export function SearchAlgorithmComparison({
   includeExponentialSearch?: boolean
   includeFibonacciSearch?: boolean
   includeTernarySearch?: boolean
+  includeHashSearch?: boolean
 }) {
   const [rawArray, setRawArray] = useState(() =>
     sortValuesAscending(initialValues).join(", "),
@@ -123,6 +126,13 @@ export function SearchAlgorithmComparison({
           mode: "first-occurrence",
         })
       : null
+    const hashTrace = includeHashSearch
+      ? generateExecutionTrace(hashBasedSearchAlgorithm, {
+          values: [...values],
+          target: parsedTarget,
+          mode: "separate-chaining",
+        })
+      : null
     if (
       !linearTrace.ok ||
       !binaryTrace.ok ||
@@ -132,7 +142,8 @@ export function SearchAlgorithmComparison({
       (includeExponentialSearch &&
         (!exponentialTrace || !exponentialTrace.ok)) ||
       (includeFibonacciSearch && (!fibonacciTrace || !fibonacciTrace.ok)) ||
-      (includeTernarySearch && (!ternaryTrace || !ternaryTrace.ok))
+      (includeTernarySearch && (!ternaryTrace || !ternaryTrace.ok)) ||
+      (includeHashSearch && (!hashTrace || !hashTrace.ok))
     ) {
       return null
     }
@@ -149,10 +160,12 @@ export function SearchAlgorithmComparison({
       fibonacci:
         fibonacciTrace && fibonacciTrace.ok ? fibonacciTrace.trace : null,
       ternary: ternaryTrace && ternaryTrace.ok ? ternaryTrace.trace : null,
+      hash: hashTrace && hashTrace.ok ? hashTrace.trace : null,
     }
   }, [
     includeExponentialSearch,
     includeFibonacciSearch,
+    includeHashSearch,
     includeInterpolationSearch,
     includeJumpSearch,
     includeTernarySearch,
@@ -163,8 +176,10 @@ export function SearchAlgorithmComparison({
     violation,
   ])
 
-  const titleLabel = comparison?.ternary
-    ? "Identical-Input Comparison · Linear vs Binary vs Jump vs Interpolation vs Exponential vs Fibonacci vs Ternary"
+  const titleLabel = comparison?.hash
+    ? "Identical-Input Comparison · All 8 Searching Algorithms"
+    : comparison?.ternary
+      ? "Identical-Input Comparison · Linear vs Binary vs Jump vs Interpolation vs Exponential vs Fibonacci vs Ternary"
     : comparison?.fibonacci
       ? "Identical-Input Comparison · Linear vs Binary vs Jump vs Interpolation vs Exponential vs Fibonacci"
       : comparison?.exponential
@@ -272,6 +287,9 @@ export function SearchAlgorithmComparison({
                   {comparison.ternary && (
                     <TableCell header>Ternary Search</TableCell>
                   )}
+                  {comparison.hash && (
+                    <TableCell header>Hash-based Search</TableCell>
+                  )}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -319,6 +337,12 @@ export function SearchAlgorithmComparison({
                       {comparison.ternary.finalMetrics.iterations} iter)
                     </TableCell>
                   )}
+                  {comparison.hash && (
+                    <TableCell>
+                      {comparison.hash.finalMetrics.bucketInspections} lookup (
+                      {comparison.hash.finalMetrics.tableInsertions} build)
+                    </TableCell>
+                  )}
                 </TableRow>
                 <TableRow>
                   <TableCell>
@@ -355,6 +379,11 @@ export function SearchAlgorithmComparison({
                       {comparison.ternary.finalMetrics.comparisons}
                     </TableCell>
                   )}
+                  {comparison.hash && (
+                    <TableCell>
+                      {comparison.hash.finalMetrics.comparisons}
+                    </TableCell>
+                  )}
                 </TableRow>
                 <TableRow>
                   <TableCell>
@@ -381,6 +410,9 @@ export function SearchAlgorithmComparison({
                   {comparison.ternary && (
                     <TableCell>{comparison.ternary.events.length}</TableCell>
                   )}
+                  {comparison.hash && (
+                    <TableCell>{comparison.hash.events.length}</TableCell>
+                  )}
                 </TableRow>
                 <TableRow>
                   <TableCell>
@@ -397,6 +429,9 @@ export function SearchAlgorithmComparison({
                   )}
                   {comparison.fibonacci && <TableCell>Θ(log n)</TableCell>}
                   {comparison.ternary && <TableCell>Θ(log n)</TableCell>}
+                  {comparison.hash && (
+                    <TableCell>Θ(1) exp · Θ(n) collision</TableCell>
+                  )}
                 </TableRow>
                 <TableRow>
                   <TableCell>
@@ -417,6 +452,9 @@ export function SearchAlgorithmComparison({
                   {comparison.ternary && (
                     <TableCell>Three-way partition</TableCell>
                   )}
+                  {comparison.hash && (
+                    <TableCell>Hash bucket lookup</TableCell>
+                  )}
                 </TableRow>
                 <TableRow>
                   <TableCell>
@@ -429,6 +467,7 @@ export function SearchAlgorithmComparison({
                   {comparison.exponential && <TableCell>Θ(1)</TableCell>}
                   {comparison.fibonacci && <TableCell>Θ(1)</TableCell>}
                   {comparison.ternary && <TableCell>Θ(1)</TableCell>}
+                  {comparison.hash && <TableCell>Θ(n + m)</TableCell>}
                 </TableRow>
               </TableBody>
             </Table>

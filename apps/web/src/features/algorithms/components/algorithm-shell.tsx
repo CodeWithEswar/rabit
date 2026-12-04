@@ -74,7 +74,13 @@ export function AlgorithmShell({
           >
             <span style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem" }}>
               <Icon
-                name={algo.category === "searching" ? "search" : "sort"}
+                name={
+                  algo.category === "searching"
+                    ? "search"
+                    : algo.category === "arrays"
+                      ? "grid"
+                      : "sort"
+                }
                 size={16}
               />
               {algo.name}

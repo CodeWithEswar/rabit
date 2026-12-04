@@ -27,6 +27,14 @@ export const RENDERER_REGISTRY: Readonly<
     implemented: true,
     supportsPanZoom: true,
   },
+  "array-memory": {
+    id: "array-memory",
+    label: "Logical memory",
+    description:
+      "Educational contiguous slot layout showing zero-based indices, traversal state, and optional simulated addresses B + i * w.",
+    implemented: true,
+    supportsPanZoom: true,
+  },
   "partition-regions": {
     id: "partition-regions",
     label: "Partition regions",
@@ -331,6 +339,13 @@ export const RENDERER_REGISTRY: Readonly<
     id: "ternary-search-pipeline",
     label: "Ternary search canvas",
     description: "Dual-midpoint exact-value search canvas with three-way partitioning, coinciding guard, and boundary contraction.",
+    implemented: true,
+    supportsPanZoom: false,
+  },
+  "hash-search-pipeline": {
+    id: "hash-search-pipeline",
+    label: "Hash-based search canvas",
+    description: "Hash table bucket matrix showing hash computation h(k), construction vs lookup phases, load factor α = n/m, and collision resolution.",
     implemented: true,
     supportsPanZoom: false,
   },

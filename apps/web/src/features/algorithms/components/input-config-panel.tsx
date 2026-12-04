@@ -42,6 +42,13 @@ export function InputConfigPanel({
   linearSearchHref,
   implementation,
   implementationOptions,
+  direction,
+  directionOptions,
+  strideValue,
+  minStride = 1,
+  maxStride = 128,
+  insertionConfig,
+  deletionConfig,
   jumpStrategy,
   jumpSizeValue,
   secondaryActions,
@@ -49,6 +56,10 @@ export function InputConfigPanel({
   generating,
   onChangeVariant,
   onChangeImplementation,
+  onChangeDirection,
+  onChangeStride,
+  onChangeInsertionConfig,
+  onChangeDeletionConfig,
   onChangeJumpSize,
   onDraftChange,
   onTargetDraftChange,
@@ -77,6 +88,27 @@ export function InputConfigPanel({
   linearSearchHref?: string
   implementation?: BinarySearchImplementation
   implementationOptions?: readonly { value: string; label: string }[]
+  direction?: string
+  directionOptions?: readonly { value: string; label: string }[]
+  strideValue?: number
+  minStride?: number
+  maxStride?: number
+  insertionConfig?: {
+    capacity: number
+    insertionIndex: number
+    insertionValue: number
+    maxCapacity: number
+    positionPreset: "beginning" | "middle" | "end" | "custom"
+  }
+  deletionConfig?: {
+    capacity: number
+    maxCapacity: number
+    deletionMode: "index" | "first-occurrence" | "all-occurrences"
+    deletionIndex: number
+    targetValue: number
+    shrinkPolicy: "disabled" | "quarter-full"
+    positionPreset: "beginning" | "middle" | "end" | "custom"
+  }
   jumpStrategy?: JumpStrategy
   jumpSizeValue?: number
   secondaryActions?: readonly {
@@ -88,6 +120,22 @@ export function InputConfigPanel({
   generating: boolean
   onChangeVariant?: (variantId: string) => void
   onChangeImplementation?: (next: BinarySearchImplementation) => void
+  onChangeDirection?: (next: string) => void
+  onChangeStride?: (nextStride: number) => void
+  onChangeInsertionConfig?: (next: {
+    capacity: number
+    insertionIndex: number
+    insertionValue: number
+    positionPreset: "beginning" | "middle" | "end" | "custom"
+  }) => void
+  onChangeDeletionConfig?: (next: {
+    capacity: number
+    deletionMode: "index" | "first-occurrence" | "all-occurrences"
+    deletionIndex: number
+    targetValue: number
+    shrinkPolicy: "disabled" | "quarter-full"
+    positionPreset: "beginning" | "middle" | "end" | "custom"
+  }) => void
   onChangeJumpSize?: (nextJumpSize: number) => void
   onDraftChange: (nextValues: number[], nextSeed: number) => void
   onTargetDraftChange?: (nextTarget: number) => void
@@ -125,6 +173,60 @@ export function InputConfigPanel({
   if (jumpSizeValue !== undefined && jumpSizeValue !== prevJumpProp) {
     setPrevJumpProp(jumpSizeValue)
     setJumpText(String(jumpSizeValue))
+  }
+  const [strideText, setStrideText] = useState(
+    strideValue !== undefined ? String(strideValue) : "1",
+  )
+  const [prevStrideProp, setPrevStrideProp] = useState(strideValue)
+  if (strideValue !== undefined && strideValue !== prevStrideProp) {
+    setPrevStrideProp(strideValue)
+    setStrideText(String(strideValue))
+  }
+  const [insCapacityText, setInsCapacityText] = useState(
+    insertionConfig ? String(insertionConfig.capacity) : "8",
+  )
+  const [insIndexText, setInsIndexText] = useState(
+    insertionConfig ? String(insertionConfig.insertionIndex) : "2",
+  )
+  const [insValueText, setInsValueText] = useState(
+    insertionConfig ? String(insertionConfig.insertionValue) : "35",
+  )
+  const [prevInsConfig, setPrevInsConfig] = useState(insertionConfig)
+  if (
+    insertionConfig &&
+    (insertionConfig.capacity !== prevInsConfig?.capacity ||
+      insertionConfig.insertionIndex !== prevInsConfig?.insertionIndex ||
+      insertionConfig.insertionValue !== prevInsConfig?.insertionValue ||
+      insertionConfig.positionPreset !== prevInsConfig?.positionPreset)
+  ) {
+    setPrevInsConfig(insertionConfig)
+    setInsCapacityText(String(insertionConfig.capacity))
+    setInsIndexText(String(insertionConfig.insertionIndex))
+    setInsValueText(String(insertionConfig.insertionValue))
+  }
+  const [delCapacityText, setDelCapacityText] = useState(
+    deletionConfig ? String(deletionConfig.capacity) : "8",
+  )
+  const [delIndexText, setDelIndexText] = useState(
+    deletionConfig ? String(deletionConfig.deletionIndex) : "2",
+  )
+  const [delTargetText, setDelTargetText] = useState(
+    deletionConfig ? String(deletionConfig.targetValue) : "30",
+  )
+  const [prevDelConfig, setPrevDelConfig] = useState(deletionConfig)
+  if (
+    deletionConfig &&
+    (deletionConfig.capacity !== prevDelConfig?.capacity ||
+      deletionConfig.deletionMode !== prevDelConfig?.deletionMode ||
+      deletionConfig.deletionIndex !== prevDelConfig?.deletionIndex ||
+      deletionConfig.targetValue !== prevDelConfig?.targetValue ||
+      deletionConfig.shrinkPolicy !== prevDelConfig?.shrinkPolicy ||
+      deletionConfig.positionPreset !== prevDelConfig?.positionPreset)
+  ) {
+    setPrevDelConfig(deletionConfig)
+    setDelCapacityText(String(deletionConfig.capacity))
+    setDelIndexText(String(deletionConfig.deletionIndex))
+    setDelTargetText(String(deletionConfig.targetValue))
   }
   const [preset, setPreset] = useState<InputPresetId>(
     supportedPresets[0] ?? "random",
@@ -319,6 +421,112 @@ export function InputConfigPanel({
       }
       resolvedTarget = parsedTarget.value
     }
+    if (strideValue !== undefined) {
+      const sNum = Number(strideText.trim())
+      if (
+        !strideText.trim() ||
+        !Number.isFinite(sNum) ||
+        !Number.isInteger(sNum) ||
+        sNum < minStride ||
+        sNum > maxStride
+      ) {
+        setValidationError(
+          `Stride must be an integer between ${minStride} and ${maxStride}.`,
+        )
+        return
+      }
+    }
+    if (insertionConfig !== undefined) {
+      const capNum = Number(insCapacityText.trim())
+      const idxNum = Number(insIndexText.trim())
+      const valNum = Number(insValueText.trim())
+      if (
+        !insCapacityText.trim() ||
+        !Number.isFinite(capNum) ||
+        !Number.isInteger(capNum) ||
+        capNum < parsed.values.length ||
+        capNum > insertionConfig.maxCapacity
+      ) {
+        setValidationError(
+          `Capacity must be an integer between ${parsed.values.length} and ${insertionConfig.maxCapacity}.`,
+        )
+        return
+      }
+      if (
+        !insIndexText.trim() ||
+        !Number.isFinite(idxNum) ||
+        !Number.isInteger(idxNum) ||
+        idxNum < 0 ||
+        idxNum > parsed.values.length
+      ) {
+        setValidationError(
+          `Insertion index must be an integer between 0 and ${parsed.values.length}.`,
+        )
+        return
+      }
+      if (
+        !insValueText.trim() ||
+        !Number.isFinite(valNum) ||
+        !Number.isInteger(valNum) ||
+        valNum < minValue ||
+        valNum > maxValue
+      ) {
+        setValidationError(
+          `Insert value must be an integer between ${minValue} and ${maxValue}.`,
+        )
+        return
+      }
+    }
+    if (deletionConfig !== undefined) {
+      const capNum = Number(delCapacityText.trim())
+      if (
+        !delCapacityText.trim() ||
+        !Number.isFinite(capNum) ||
+        !Number.isInteger(capNum) ||
+        capNum < parsed.values.length ||
+        capNum > deletionConfig.maxCapacity
+      ) {
+        setValidationError(
+          `Capacity must be an integer between ${parsed.values.length} and ${deletionConfig.maxCapacity}.`,
+        )
+        return
+      }
+      if (deletionConfig.deletionMode === "index") {
+        if (parsed.values.length === 0) {
+          setValidationError(
+            "Indexed deletion requires a non-empty array; switch to First occurrence or All occurrences.",
+          )
+          return
+        }
+        const idxNum = Number(delIndexText.trim())
+        if (
+          !delIndexText.trim() ||
+          !Number.isFinite(idxNum) ||
+          !Number.isInteger(idxNum) ||
+          idxNum < 0 ||
+          idxNum >= parsed.values.length
+        ) {
+          setValidationError(
+            `Deletion index must be an integer between 0 and ${parsed.values.length - 1}.`,
+          )
+          return
+        }
+      } else {
+        const tNum = Number(delTargetText.trim())
+        if (
+          !delTargetText.trim() ||
+          !Number.isFinite(tNum) ||
+          !Number.isInteger(tNum) ||
+          tNum < minValue ||
+          tNum > maxValue
+        ) {
+          setValidationError(
+            `Target value must be an integer between ${minValue} and ${maxValue}.`,
+          )
+          return
+        }
+      }
+    }
     let resolvedJumpSize: number | undefined
     if (jumpStrategy === "custom") {
       const rawStep = jumpText.trim()
@@ -372,6 +580,11 @@ export function InputConfigPanel({
         normalizeBinarySearchMode(selectedVariant),
         implementation,
       ),
+  )
+  const emptyIndexedDeletion = Boolean(
+    deletionConfig &&
+      deletionConfig.deletionMode === "index" &&
+      values.length === 0,
   )
 
   const handleSortAscendingClick = () => {
@@ -484,6 +697,514 @@ export function InputConfigPanel({
             </div>
           )}
 
+        {directionOptions &&
+          direction &&
+          onChangeDirection && (
+            <div className="rabit-algo-input-field">
+              <span className="rabit-algo-input-field-label" aria-hidden="true">
+                Direction
+              </span>
+              <SelectField
+                label="Traversal direction"
+                value={direction}
+                valueLabel={
+                  directionOptions.find((d) => d.value === direction)?.label ??
+                  direction
+                }
+                onValueChange={onChangeDirection}
+                options={[...directionOptions]}
+              />
+            </div>
+          )}
+
+        {strideValue !== undefined && onChangeStride && (
+          <label className="rabit-algo-input-field rabit-algo-input-field--target">
+            <span className="rabit-algo-input-field-label">Stride</span>
+            <Input
+              type="number"
+              aria-label="Traversal stride"
+              min={minStride}
+              max={maxStride}
+              step={1}
+              value={strideText}
+              onChange={(e) => {
+                const raw = e.target.value
+                setStrideText(raw)
+                const trimmed = raw.trim()
+                const parsed = Number(trimmed)
+                if (
+                  !trimmed ||
+                  !Number.isFinite(parsed) ||
+                  !Number.isInteger(parsed) ||
+                  parsed < minStride ||
+                  parsed > maxStride
+                ) {
+                  setValidationError(
+                    `Stride must be an integer between ${minStride} and ${maxStride}.`,
+                  )
+                } else {
+                  setValidationError(null)
+                  onChangeStride(parsed)
+                }
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleSubmit()
+              }}
+              placeholder="1"
+            />
+          </label>
+        )}
+
+        {insertionConfig && onChangeInsertionConfig && (
+          <>
+            <div className="rabit-algo-input-field">
+              <span className="rabit-algo-input-field-label" aria-hidden="true">
+                Position preset
+              </span>
+              <SelectField
+                label="Insertion position"
+                value={insertionConfig.positionPreset}
+                valueLabel={
+                  insertionConfig.positionPreset === "beginning"
+                    ? "Beginning (0)"
+                    : insertionConfig.positionPreset === "middle"
+                      ? `Middle (${Math.floor(values.length / 2)})`
+                      : insertionConfig.positionPreset === "end"
+                        ? `End (${values.length})`
+                        : "Custom index"
+                }
+                onValueChange={(nextPresetRaw) => {
+                  const nextPreset = nextPresetRaw as
+                    | "beginning"
+                    | "middle"
+                    | "end"
+                    | "custom"
+                  const nextIdx =
+                    nextPreset === "beginning"
+                      ? 0
+                      : nextPreset === "middle"
+                        ? Math.floor(values.length / 2)
+                        : nextPreset === "end"
+                          ? values.length
+                          : insertionConfig.insertionIndex
+                  setValidationError(null)
+                  setInsIndexText(String(nextIdx))
+                  onChangeInsertionConfig({
+                    capacity: insertionConfig.capacity,
+                    insertionIndex: nextIdx,
+                    insertionValue: insertionConfig.insertionValue,
+                    positionPreset: nextPreset,
+                  })
+                }}
+                options={[
+                  { value: "beginning", label: "Beginning (0)" },
+                  {
+                    value: "middle",
+                    label: `Middle (${Math.floor(values.length / 2)})`,
+                  },
+                  { value: "end", label: `End (${values.length})` },
+                  { value: "custom", label: "Custom index" },
+                ]}
+              />
+            </div>
+
+            <label className="rabit-algo-input-field rabit-algo-input-field--target">
+              <span className="rabit-algo-input-field-label">Insert index</span>
+              <Input
+                type="number"
+                aria-label="Insertion index"
+                min={0}
+                max={values.length}
+                step={1}
+                value={insIndexText}
+                onChange={(e) => {
+                  const raw = e.target.value
+                  setInsIndexText(raw)
+                  const parsed = Number(raw.trim())
+                  if (
+                    !raw.trim() ||
+                    !Number.isFinite(parsed) ||
+                    !Number.isInteger(parsed) ||
+                    parsed < 0 ||
+                    parsed > values.length
+                  ) {
+                    setValidationError(
+                      `Insertion index must be an integer between 0 and ${values.length}.`,
+                    )
+                  } else {
+                    setValidationError(null)
+                    onChangeInsertionConfig({
+                      capacity: insertionConfig.capacity,
+                      insertionIndex: parsed,
+                      insertionValue: insertionConfig.insertionValue,
+                      positionPreset: "custom",
+                    })
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleSubmit()
+                }}
+                placeholder="2"
+              />
+            </label>
+
+            <label className="rabit-algo-input-field rabit-algo-input-field--target">
+              <span className="rabit-algo-input-field-label">Insert value</span>
+              <Input
+                type="number"
+                aria-label="Insert value"
+                min={minValue}
+                max={maxValue}
+                step={1}
+                value={insValueText}
+                onChange={(e) => {
+                  const raw = e.target.value
+                  setInsValueText(raw)
+                  const parsed = Number(raw.trim())
+                  if (
+                    !raw.trim() ||
+                    !Number.isFinite(parsed) ||
+                    !Number.isInteger(parsed) ||
+                    parsed < minValue ||
+                    parsed > maxValue
+                  ) {
+                    setValidationError(
+                      `Insert value must be an integer between ${minValue} and ${maxValue}.`,
+                    )
+                  } else {
+                    setValidationError(null)
+                    onChangeInsertionConfig({
+                      capacity: insertionConfig.capacity,
+                      insertionIndex: insertionConfig.insertionIndex,
+                      insertionValue: parsed,
+                      positionPreset: insertionConfig.positionPreset,
+                    })
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleSubmit()
+                }}
+                placeholder="35"
+              />
+            </label>
+
+            <label className="rabit-algo-input-field rabit-algo-input-field--target">
+              <span className="rabit-algo-input-field-label">Capacity</span>
+              <Input
+                type="number"
+                aria-label="Array capacity"
+                min={values.length}
+                max={insertionConfig.maxCapacity}
+                step={1}
+                value={insCapacityText}
+                onChange={(e) => {
+                  const raw = e.target.value
+                  setInsCapacityText(raw)
+                  const parsed = Number(raw.trim())
+                  if (
+                    !raw.trim() ||
+                    !Number.isFinite(parsed) ||
+                    !Number.isInteger(parsed) ||
+                    parsed < values.length ||
+                    parsed > insertionConfig.maxCapacity
+                  ) {
+                    setValidationError(
+                      `Capacity must be an integer between ${values.length} and ${insertionConfig.maxCapacity}.`,
+                    )
+                  } else {
+                    setValidationError(null)
+                    onChangeInsertionConfig({
+                      capacity: parsed,
+                      insertionIndex: insertionConfig.insertionIndex,
+                      insertionValue: insertionConfig.insertionValue,
+                      positionPreset: insertionConfig.positionPreset,
+                    })
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleSubmit()
+                }}
+                placeholder="8"
+              />
+            </label>
+          </>
+        )}
+
+        {deletionConfig && onChangeDeletionConfig && (
+          <>
+            <div className="rabit-algo-input-field">
+              <span className="rabit-algo-input-field-label" aria-hidden="true">
+                Deletion mode
+              </span>
+              <SelectField
+                label="Deletion mode"
+                value={deletionConfig.deletionMode}
+                valueLabel={
+                  deletionConfig.deletionMode === "index"
+                    ? "By index (left shift)"
+                    : deletionConfig.deletionMode === "first-occurrence"
+                      ? "First occurrence of value"
+                      : "All occurrences (compaction)"
+                }
+                onValueChange={(nextModeRaw) => {
+                  const nextMode = nextModeRaw as
+                    | "index"
+                    | "first-occurrence"
+                    | "all-occurrences"
+                  const nextIdx =
+                    values.length === 0
+                      ? 0
+                      : Math.max(
+                          0,
+                          Math.min(values.length - 1, deletionConfig.deletionIndex),
+                        )
+                  setValidationError(null)
+                  setDelIndexText(String(nextIdx))
+                  onChangeDeletionConfig({
+                    capacity: deletionConfig.capacity,
+                    deletionMode: nextMode,
+                    deletionIndex: nextIdx,
+                    targetValue: deletionConfig.targetValue,
+                    shrinkPolicy: deletionConfig.shrinkPolicy,
+                    positionPreset: deletionConfig.positionPreset,
+                  })
+                }}
+                options={[
+                  { value: "index", label: "By index (left shift)" },
+                  { value: "first-occurrence", label: "First occurrence of value" },
+                  { value: "all-occurrences", label: "All occurrences (compaction)" },
+                ]}
+              />
+            </div>
+
+            {deletionConfig.deletionMode === "index" && values.length > 0 && (
+              <>
+                <div className="rabit-algo-input-field">
+                  <span
+                    className="rabit-algo-input-field-label"
+                    aria-hidden="true"
+                  >
+                    Position preset
+                  </span>
+                  <SelectField
+                    label="Deletion position"
+                    value={deletionConfig.positionPreset}
+                    valueLabel={
+                      deletionConfig.positionPreset === "beginning"
+                        ? "Beginning (0)"
+                        : deletionConfig.positionPreset === "middle"
+                          ? `Middle (${Math.floor(values.length / 2)})`
+                          : deletionConfig.positionPreset === "end"
+                            ? `End (${values.length - 1})`
+                            : "Custom index"
+                    }
+                    onValueChange={(nextPresetRaw) => {
+                      const nextPreset = nextPresetRaw as
+                        | "beginning"
+                        | "middle"
+                        | "end"
+                        | "custom"
+                      const nextIdx =
+                        nextPreset === "beginning"
+                          ? 0
+                          : nextPreset === "middle"
+                            ? Math.floor(values.length / 2)
+                            : nextPreset === "end"
+                              ? values.length - 1
+                              : deletionConfig.deletionIndex
+                      setValidationError(null)
+                      setDelIndexText(String(nextIdx))
+                      onChangeDeletionConfig({
+                        capacity: deletionConfig.capacity,
+                        deletionMode: deletionConfig.deletionMode,
+                        deletionIndex: nextIdx,
+                        targetValue: deletionConfig.targetValue,
+                        shrinkPolicy: deletionConfig.shrinkPolicy,
+                        positionPreset: nextPreset,
+                      })
+                    }}
+                    options={[
+                      { value: "beginning", label: "Beginning (0)" },
+                      {
+                        value: "middle",
+                        label: `Middle (${Math.floor(values.length / 2)})`,
+                      },
+                      { value: "end", label: `End (${values.length - 1})` },
+                      { value: "custom", label: "Custom index" },
+                    ]}
+                  />
+                </div>
+
+                <label className="rabit-algo-input-field rabit-algo-input-field--target">
+                  <span className="rabit-algo-input-field-label">
+                    Delete index
+                  </span>
+                  <Input
+                    type="number"
+                    aria-label="Deletion index"
+                    min={0}
+                    max={Math.max(0, values.length - 1)}
+                    step={1}
+                    value={delIndexText}
+                    onChange={(e) => {
+                      const raw = e.target.value
+                      setDelIndexText(raw)
+                      const parsed = Number(raw.trim())
+                      if (
+                        !raw.trim() ||
+                        !Number.isFinite(parsed) ||
+                        !Number.isInteger(parsed) ||
+                        parsed < 0 ||
+                        parsed >= values.length
+                      ) {
+                        setValidationError(
+                          `Deletion index must be an integer between 0 and ${values.length - 1}.`,
+                        )
+                      } else {
+                        setValidationError(null)
+                        onChangeDeletionConfig({
+                          capacity: deletionConfig.capacity,
+                          deletionMode: deletionConfig.deletionMode,
+                          deletionIndex: parsed,
+                          targetValue: deletionConfig.targetValue,
+                          shrinkPolicy: deletionConfig.shrinkPolicy,
+                          positionPreset: "custom",
+                        })
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") handleSubmit()
+                    }}
+                    placeholder="2"
+                  />
+                </label>
+              </>
+            )}
+
+            {deletionConfig.deletionMode !== "index" && (
+              <label className="rabit-algo-input-field rabit-algo-input-field--target">
+                <span className="rabit-algo-input-field-label">Target value</span>
+                <Input
+                  type="number"
+                  aria-label="Target value"
+                  min={minValue}
+                  max={maxValue}
+                  step={1}
+                  value={delTargetText}
+                  onChange={(e) => {
+                    const raw = e.target.value
+                    setDelTargetText(raw)
+                    const parsed = Number(raw.trim())
+                    if (
+                      !raw.trim() ||
+                      !Number.isFinite(parsed) ||
+                      !Number.isInteger(parsed) ||
+                      parsed < minValue ||
+                      parsed > maxValue
+                    ) {
+                      setValidationError(
+                        `Target value must be an integer between ${minValue} and ${maxValue}.`,
+                      )
+                    } else {
+                      setValidationError(null)
+                      onChangeDeletionConfig({
+                        capacity: deletionConfig.capacity,
+                        deletionMode: deletionConfig.deletionMode,
+                        deletionIndex: deletionConfig.deletionIndex,
+                        targetValue: parsed,
+                        shrinkPolicy: deletionConfig.shrinkPolicy,
+                        positionPreset: deletionConfig.positionPreset,
+                      })
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") handleSubmit()
+                  }}
+                  placeholder="30"
+                />
+              </label>
+            )}
+
+            {selectedVariant === "dynamic" && (
+              <div className="rabit-algo-input-field">
+                <span className="rabit-algo-input-field-label" aria-hidden="true">
+                  Shrink policy
+                </span>
+                <SelectField
+                  label="Shrink policy"
+                  value={deletionConfig.shrinkPolicy}
+                  valueLabel={
+                    deletionConfig.shrinkPolicy === "quarter-full"
+                      ? "Quarter-full (4n <= C)"
+                      : "Shrink disabled"
+                  }
+                  onValueChange={(nextPolicy) => {
+                    const policy =
+                      nextPolicy === "quarter-full"
+                        ? "quarter-full"
+                        : "disabled"
+                    setValidationError(null)
+                    onChangeDeletionConfig({
+                      capacity: deletionConfig.capacity,
+                      deletionMode: deletionConfig.deletionMode,
+                      deletionIndex: deletionConfig.deletionIndex,
+                      targetValue: deletionConfig.targetValue,
+                      shrinkPolicy: policy,
+                      positionPreset: deletionConfig.positionPreset,
+                    })
+                  }}
+                  options={[
+                    { value: "disabled", label: "Shrink disabled" },
+                    { value: "quarter-full", label: "Quarter-full (4n <= C)" },
+                  ]}
+                />
+              </div>
+            )}
+
+            <label className="rabit-algo-input-field rabit-algo-input-field--target">
+              <span className="rabit-algo-input-field-label">Capacity</span>
+              <Input
+                type="number"
+                aria-label="Array capacity"
+                min={values.length}
+                max={deletionConfig.maxCapacity}
+                step={1}
+                value={delCapacityText}
+                onChange={(e) => {
+                  const raw = e.target.value
+                  setDelCapacityText(raw)
+                  const parsed = Number(raw.trim())
+                  if (
+                    !raw.trim() ||
+                    !Number.isFinite(parsed) ||
+                    !Number.isInteger(parsed) ||
+                    parsed < values.length ||
+                    parsed > deletionConfig.maxCapacity
+                  ) {
+                    setValidationError(
+                      `Capacity must be an integer between ${values.length} and ${deletionConfig.maxCapacity}.`,
+                    )
+                  } else {
+                    setValidationError(null)
+                    onChangeDeletionConfig({
+                      capacity: parsed,
+                      deletionMode: deletionConfig.deletionMode,
+                      deletionIndex: deletionConfig.deletionIndex,
+                      targetValue: deletionConfig.targetValue,
+                      shrinkPolicy: deletionConfig.shrinkPolicy,
+                      positionPreset: deletionConfig.positionPreset,
+                    })
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleSubmit()
+                }}
+                placeholder="8"
+              />
+            </label>
+          </>
+        )}
+
         {targetValue !== undefined && (
           <label className="rabit-algo-input-field rabit-algo-input-field--target">
             <span className="rabit-algo-input-field-label">{targetLabel}</span>
@@ -555,7 +1276,8 @@ export function InputConfigPanel({
               Boolean(validationError) ||
               Boolean(unsortedViolation) ||
               !customJumpCheck.ok ||
-              unsupportedRecursiveCombo
+              unsupportedRecursiveCombo ||
+              emptyIndexedDeletion
             }
             leading={<Icon name="play" size={16} />}
             onClick={handleSubmit}
@@ -578,6 +1300,36 @@ export function InputConfigPanel({
         >
           {validationError}
         </div>
+      )}
+
+      {emptyIndexedDeletion && (
+        <InlineMessage variant="warning" title="Indexed deletion disabled for empty array">
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.55rem" }}>
+            <span>
+              An empty array has no valid index in [0, n - 1]. Switch to{" "}
+              <strong>First occurrence</strong> or <strong>All occurrences</strong> to trace deletion by value on [].
+            </span>
+            {onChangeDeletionConfig && deletionConfig && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setValidationError(null)
+                  onChangeDeletionConfig({
+                    capacity: deletionConfig.capacity,
+                    deletionMode: "first-occurrence",
+                    deletionIndex: 0,
+                    targetValue: deletionConfig.targetValue,
+                    shrinkPolicy: deletionConfig.shrinkPolicy,
+                    positionPreset: deletionConfig.positionPreset,
+                  })
+                }}
+              >
+                Switch to value deletion
+              </Button>
+            )}
+          </div>
+        </InlineMessage>
       )}
 
       {unsortedViolation && (

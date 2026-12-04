@@ -1,0 +1,71 @@
+---
+id: "cs.algorithms.searching.choosing-an-algorithm"
+title: "Choosing a Search Algorithm"
+description: "Engineering selection framework matching data ordering, query frequency, key distribution, memory budget, and range-query needs to the right search algorithm."
+subject: "algorithms"
+chapter: "searching"
+difficulty: "intermediate"
+status: "published"
+tags: ["Algorithms", "Searching", "Architecture", "Decision Guide", "Systems"]
+prerequisites:
+  - "cs.algorithms.searching.comparison-guide"
+objectives:
+  - "Map real engineering constraints deterministically to one of the eight canonical searching algorithms"
+  - "Know when paying O(n) hashing or O(n log n) sorting pays off across multiple queries"
+  - "Avoid common misuses such as Interpolation Search on skewed keys or Binary Search on linked lists"
+related:
+  - "cs.algorithms.searching.comparison-guide"
+  - "cs.algorithms.searching.interview-questions"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Binary Search Trees & Hash Tables"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+  - title: "Algorithms (4th ed.) — Symbol Table Applications"
+    author: "Robert Sedgewick and Kevin Wayne"
+    organization: "Addison-Wesley"
+---
+
+## Deterministic searching decision flowchart
+
+```mermaid title="Decision flowchart for searching algorithms"
+flowchart TD
+  Start[Need to find target key] --> Sorted{"Is array sorted & random-access?"}
+  Sorted -->|No| Repeated{"Many repeated exact queries?"}
+  Repeated -->|No| Lin["Linear Search · Θ(n), Θ(1) aux"]
+  Repeated -->|Yes| OrderReq{"Need predecessor / range [L, R]?"}
+  OrderReq -->|No| Hash["Hash-based Search · Θ(n) build + Θ(1+α) lookup"]
+  OrderReq -->|Yes| SortBin["Sort O(n log n) + Binary Search Θ(log n)"]
+  Sorted -->|Yes| Near0{"Unbounded or target near index 0?"}
+  Near0 -->|Yes| Exp["Exponential Search · O(log(p + 2))"]
+  Near0 -->|No| Uniform{"Uniform numeric keys + any-match?"}
+  Uniform -->|Yes| Interp["Interpolation Search · O(log log n) expected"]
+  Uniform -->|No| Bin["Binary Search · Guaranteed Θ(log n), Θ(1) space"]
+```
+
+## Interactive searching algorithm selector
+
+Toggle your workload constraints below to inspect the deterministic textbook recommendation and rationale:
+
+<SearchingDecisionAssistant />
+
+## Architecture notes & failure traps
+
+1. **Do not apply sorted search to linked lists:** Jumping by `mid` or `sqrt(n)` relies on $O(1)$ array offset indexing; traversing a singly linked list to `mid` degrades Binary Search to $\Theta(n)$.
+2. **Respect break-even query thresholds:** Sorting unsorted data ($\Theta(n \log n)$) or allocating a hash table ($\Theta(n + m)$) wastes work for 1–2 one-off queries compared to plain **Linear Search**.
+3. **Never substitute Interpolation Search blindly:** On timestamps clustering near recent dates or power-law key distributions, Interpolation degrades toward $\Theta(n)$; pair it with fallback guards or use **Binary Search** / **Exponential Search**.
+4. **Distinguish algorithm patterns vs. direct array search:** Interview problems such as *Binary Search on Answer*, *Rotated Sorted Array*, or *2D Matrix Search* adapt the binary elimination invariant onto problem-specific predicates rather than changing the underlying array definition.
+
+<References
+  items={[
+    {
+      title: "Introduction to Algorithms (4th ed.)",
+      author: "Cormen, Leiserson, Rivest, and Stein",
+      organization: "MIT Press",
+    },
+    {
+      title: "Algorithms (4th ed.)",
+      author: "Robert Sedgewick and Kevin Wayne",
+      organization: "Addison-Wesley",
+    },
+  ]}
+/>

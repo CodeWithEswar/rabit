@@ -1,0 +1,112 @@
+---
+id: "cs.algorithms.searching.complexity-analysis"
+title: "Searching Complexity Analysis"
+description: "Asymptotic comparison lower bounds (Omega(log n)), Theta(sqrt(n)), expected O(log log n) interpolation bounds, Fibonacci golden-ratio recurrences, ternary 4 log_3 n constants, and amortized hashing analysis."
+subject: "algorithms"
+chapter: "searching"
+difficulty: "intermediate"
+status: "published"
+tags: ["Algorithms", "Searching", "Complexity", "Decision Tree", "Lower Bounds", "Amortized Analysis"]
+prerequisites:
+  - "cs.algorithms.complexity.asymptotic-notation"
+  - "cs.algorithms.searching.fundamentals"
+objectives:
+  - "Derive the comparison decision-tree Omega(log n) lower bound for sorted array search"
+  - "Contrast Binary Search (2 log_2 n) against Ternary Search (4 log_3 n) comparison constants"
+  - "Separate worst-case guarantees (O(log n)) from distribution-dependent expectations (O(log log n), O(1))"
+  - "Account honestly for sorting and hash-table preprocessing costs vs. per-query cost"
+related:
+  - "cs.algorithms.searching.comparison-guide"
+  - "cs.algorithms.searching.choosing-an-algorithm"
+  - "cs.algorithms.searching.binary-search"
+references:
+  - title: "The Art of Computer Programming, Vol. 3: Searching by Comparison"
+    author: "Donald E. Knuth"
+    organization: "Addison-Wesley"
+  - title: "Introduction to Algorithms (4th ed.) — Hash Tables & Recurrences"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+## Why sorted comparison searching requires $\Omega(\log n)$
+
+Any comparison-based search inspects elements exclusively via 2-way or 3-way order comparisons against `target`. There are $n + 1$ distinguishable outcomes for distinct sorted keys (matching any index $0 \dots n - 1$, or returning $-1$). A comparison tree where every branch eliminates a fraction of outcomes using $O(1)$ comparisons per node must have height at least:
+
+$$
+h \ge \lceil \log_2(n + 1) \rceil = \Omega(\log n)
+$$
+
+Algorithms that run faster on query time—**Interpolation Search** ($O(\log \log n)$ expected on uniform values) and **Hash-based Search** ($\Theta(1 + \alpha)$ expected)—rely on **key arithmetic or hashing**, not pure pairwise comparisons.
+
+## Interactive asymptotic scaling explorer ($n = 0$ to $4096$)
+
+Select any input size below—including boundary sizes `0` and `1`—to inspect theoretical work, constant factors, and auxiliary memory:
+
+<SearchComplexityExplorer />
+
+## Mathematical derivations by searching family
+
+<Details title="1. Binary Search vs. Ternary Search: why 2 log2(n) beats 4 log3(n)">
+Each iteration of standard **Binary Search** performs at most **2 element comparisons** (or **1** 3-way branch in hardware) to divide $n$ by $2$:
+
+$$
+T_{\text{binary}}(n) \approx 2 \lceil \log_2(n + 1) \rceil
+$$
+
+**Ternary Search** splits into three subintervals so iterations scale as $\log_3 n$, **but** each non-matching iteration checks equality and ordering at *both* `M1` and `M2` (up to **4 element comparisons** per step):
+
+$$
+C_{\text{ternary}}(n) \approx 4 \log_3 n = \frac{4}{\log_2 3} \log_2 n \approx 2.52 \log_2 n > 2 \log_2 n
+$$
+
+Thus Ternary Search executes more worst-case element comparisons than Binary Search on scalar arrays while preserving $\Theta(\log n)$ asymptotic order.
+</Details>
+
+<Details title="2. Jump Search optimal block width m = sqrt(n)">
+With block width $m$, Jump Search probes at most $\lceil n / m \rceil$ block endpoints and at most $m$ linear entries inside the winning block:
+
+$$
+f(m) = \frac{n}{m} + m \implies f'(m) = -\frac{n}{m^2} + 1 = 0 \implies m^* = \sqrt{n}
+$$
+
+At $m^* = \lfloor \sqrt{n} \rfloor$, worst-case probes balance at $\Theta(\sqrt{n})$.
+</Details>
+
+<Details title="3. Fibonacci Search golden-ratio recurrence & honest O(log n) init">
+At each non-matching comparison, eliminating the smaller left slice keeps $F(m - 1)$ candidates; eliminating the right slice keeps $F(m - 2)$. Since $F(m) \approx \frac{\varphi^m}{\sqrt{5}}$ ($\varphi \approx 1.618$), probe iterations stay $\Theta(\log_\varphi n) = \Theta(\log n)$.
+
+Notice a classic pitfall: in a self-contained call without a precomputed Fibonacci table, Stage 1 iterates `fibM = fibM1 + fibM2` until `fibM >= n`, requiring $\Theta(\log n)$ scalar additions before probing element `0`. Thus best-case total work is $\Theta(\log n)$ (though element *reads* can stop after $1$ probe!).
+</Details>
+
+<Details title="4. Exponential Search O(log(p + 2)) position-sensitive bound">
+If the target (or its first occurrence) rests at sorted index $p \ge 0$, doubling bounds $1, 2, 4, \dots, 2^k \ge p$ runs in $\lceil \log_2(p + 2) \rceil$ steps and isolates a slice of size $2^{k-1} \le p$. Bounded Binary Search over that slice runs in another $O(\log p)$ steps, yielding $O(\log(p + 2))$ total comparisons—strictly sub-$\log n$ whenever $p \ll n$.
+</Details>
+
+<Details title="5. Interpolation Search O(log log n) uniform vs. Theta(n) worst case">
+When keys are independent draws from a continuous uniform distribution (or evenly spaced arithmetic progression), estimation error narrows remaining search length from $L$ to $O(\sqrt{L})$ in expectation, solving $T(n) = T(\sqrt{n}) + O(1) \implies \Theta(\log \log n)$. However, exponential growth gaps (`[1, 2, 4, 8, ..., 2^{n-1}]`) pin predicted `pos` to `low` repeatedly, shrinking by just 1 element per step ($\Theta(n)$ worst case).
+</Details>
+
+<Details title="6. Hash-based Search amortized construction vs. query trade-off">
+Building the bucket table takes $\Theta(n)$ expected operations (or $\Theta(n^2)$ under adversarial fixed-bucket linear probing clustering), using $\Theta(n + m)$ auxiliary space. Afterward, $q$ exact queries run in $\Theta(q (1 + \alpha))$ expected time. Break-even against $q$ Binary Searches on unsorted input of size $n$ occurs when $n + q < n \log n + q \log n$—paying $\Theta(n)$ hashing avoids $\Theta(n \log n)$ sorting whenever exact lookups dominate and range order is unneeded.
+</Details>
+
+## Live multi-algorithm execution trace counts
+
+Inspect actual comparison, probe, and hash counts directly produced by Rabit's engines:
+
+<SearchAlgorithmComparison />
+
+<References
+  items={[
+    {
+      title: "The Art of Computer Programming, Vol. 3: Searching by Comparison",
+      author: "Donald E. Knuth",
+      organization: "Addison-Wesley",
+    },
+    {
+      title: "Introduction to Algorithms (4th ed.)",
+      author: "Cormen, Leiserson, Rivest, and Stein",
+      organization: "MIT Press",
+    },
+  ]}
+/>

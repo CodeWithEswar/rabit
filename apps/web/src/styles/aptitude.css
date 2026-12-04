@@ -12,6 +12,10 @@
   max-width: 100%;
 }
 
+.rabit-apt-root[data-full-width] {
+  inline-size: 100%;
+}
+
 .rabit-apt-article-shell {
   container: aptitude / inline-size;
   width: 100%;
@@ -803,8 +807,10 @@
 
 /* Practice workspace */
 .rabit-apt-practice-shell {
+  --practice-inset: clamp(0.75rem, 2.4cqi, 1.4rem);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "session" "question";
   gap: 1rem;
   align-items: start;
   min-inline-size: 0;
@@ -835,6 +841,72 @@
   color: var(--text-secondary);
 }
 
+.apt-practice-setup {
+  gap: clamp(1rem, 2.8cqi, 1.5rem);
+  padding: clamp(0.9rem, 3cqi, 1.8rem);
+}
+
+.apt-practice-setup,
+.apt-practice-results {
+  inline-size: min(100%, 57rem);
+  margin-inline: auto;
+}
+
+.apt-practice-setup > .apt-practice-fields {
+  align-self: center;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.apt-practice-overview {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.8rem 0.95rem;
+  min-inline-size: 0;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.apt-practice-overview h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.apt-practice-overview dl {
+  display: grid;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.apt-practice-overview dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding-block: 0.3rem;
+  border-block-end: 1px solid var(--border-inner, var(--border));
+}
+
+.apt-practice-overview dt {
+  color: var(--text-secondary);
+}
+
+.apt-practice-overview dd {
+  margin: 0;
+  text-align: end;
+}
+
+@container aptitude (min-width: 39rem) {
+  .apt-practice-setup {
+    grid-template-columns: minmax(0, 1fr) minmax(12rem, 33%);
+  }
+
+  .apt-practice-setup > :not(.apt-practice-fields, .apt-practice-overview) {
+    grid-column: 1 / -1;
+  }
+}
+
 .apt-practice-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
@@ -855,26 +927,105 @@
 }
 
 .apt-practice-setup-footer,
-.apt-practice-footer,
 .apt-practice-actions,
-.apt-practice-tools,
-.apt-practice-session-header {
+.apt-practice-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.45rem;
 }
 
-.apt-practice-setup-footer,
-.apt-practice-footer {
+.apt-practice-setup-footer {
   justify-content: flex-end;
   border-block-start: 1px solid var(--border-inner, var(--border));
   padding-block-start: 0.8rem;
 }
 
-.apt-practice-footer,
+.apt-practice-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.65rem;
+  border-block-start: 1px solid var(--border-inner, var(--border));
+  padding-block-start: 0.8rem;
+}
+
+.apt-practice-navigation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.35rem;
+  inline-size: min(100%, 20rem);
+  padding: 0.25rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-recessed);
+}
+
+.apt-practice-navigation .ui-button {
+  --ui-height: var(--control-sm);
+}
+
+.apt-practice-step {
+  padding-inline: 0.25rem;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rabit-apt-panel.apt-practice-question {
+  grid-area: question;
+  padding: var(--practice-inset);
+}
+
+.rabit-apt-panel.apt-practice-sidebar {
+  grid-area: session;
+  padding: 0;
+}
+
 .apt-practice-session-header {
+  display: grid;
+  gap: 0.7rem;
+  padding: var(--practice-inset);
+  border-radius: inherit;
+  background: var(--surface);
+}
+
+.apt-practice-session-topline,
+.apt-practice-question-bar {
+  display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
+  align-items: center;
+  gap: 0.35rem 0.65rem;
+}
+
+.apt-practice-question-number {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.apt-practice-question-number strong {
+  color: var(--foreground);
+}
+
+.apt-practice-review-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.4rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--warning) 18%, var(--surface));
+  color: var(--foreground);
+  font-size: 0.75rem;
+}
+
+.apt-practice-review-label svg {
+  color: var(--warning);
 }
 
 .apt-practice-options {
@@ -906,17 +1057,50 @@
 }
 
 .apt-practice-clock {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.25rem 0.5rem;
+  min-inline-size: 6.6rem;
+  padding: 0.4rem 0.55rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-recessed);
   color: var(--text-secondary);
   font: 0.82rem var(--font-mono);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
+.apt-practice-clock :is(small, strong) {
+  display: block;
+}
+
+.apt-practice-clock small {
+  font: 0.7rem var(--font-sans);
+}
+
+.apt-practice-clock strong {
+  color: var(--foreground);
+  font-size: 1rem;
+}
+
 .apt-practice-clock[data-urgent] {
-  color: var(--warning-foreground, var(--foreground));
+  background: color-mix(in srgb, var(--warning) 14%, var(--surface-recessed));
+  color: var(--warning);
+}
+
+.apt-practice-clock-track {
+  grid-column: 1 / -1;
+  block-size: 2px;
+  border-radius: 2px;
+  background: var(--border-inner, var(--border));
+  overflow: hidden;
+}
+
+.apt-practice-clock-track > span {
+  display: block;
+  block-size: 100%;
+  background: currentColor;
 }
 
 .apt-practice-prompt {
@@ -926,14 +1110,45 @@
 }
 
 .apt-practice-prompt h2 {
+  max-inline-size: 66ch;
   margin: 0;
   font-size: clamp(1.05rem, 2.6cqi, 1.3rem);
   line-height: 1.45;
 }
 
+.apt-practice-response {
+  display: grid;
+  gap: 0.65rem;
+  min-inline-size: 0;
+}
+
+.apt-practice-response:has(.apt-practice-answer) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.apt-practice-response > .ui-stack {
+  flex: 1 1 min(100%, 16rem);
+  max-inline-size: 26rem;
+  min-inline-size: 0;
+}
+
+.apt-practice-answer-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.apt-practice-answer-tools .ui-button {
+  --ui-height: var(--control-md);
+}
+
 .apt-practice-prompt [role="radiogroup"] {
   display: grid;
   gap: 0.5rem;
+  counter-reset: practice-option;
 }
 
 .apt-practice-prompt [role="radiogroup"] > label {
@@ -941,10 +1156,38 @@
   padding: 0.55rem 0.7rem;
   border-radius: var(--radius-md);
   background: var(--surface-recessed);
+  border: 1px solid var(--border-inner, var(--border));
+  min-block-size: 2.9rem;
+  cursor: pointer;
+  counter-increment: practice-option;
+}
+
+.apt-practice-prompt [role="radiogroup"] > label::before {
+  content: counter(practice-option, upper-alpha);
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 1.55rem;
+  block-size: 1.55rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font: 0.8rem var(--font-mono);
+}
+
+.apt-practice-prompt [role="radiogroup"] > label:hover {
+  background: var(--surface-hover);
+}
+
+.apt-practice-prompt [role="radiogroup"] > label:has([data-state="checked"]) {
+  background: var(--surface-active);
+  border-color: var(--primary);
 }
 
 .apt-practice-prompt [role="radio"] {
   flex-shrink: 0;
+  order: 1;
+  margin-inline-start: auto;
 }
 
 .apt-practice-hints {
@@ -952,7 +1195,7 @@
   padding: 0.75rem 0.9rem;
   list-style: none;
   border-radius: var(--radius-md);
-  background: var(--surface-recessed);
+  background: color-mix(in srgb, var(--info) 9%, var(--surface));
   font-size: 0.88rem;
 }
 
@@ -962,16 +1205,24 @@
 
 .apt-practice-navigator {
   display: none;
+  min-inline-size: 0;
+  padding: var(--practice-inset);
+  border-block-start: 1px solid var(--border-inner, var(--border));
 }
 
-.apt-practice-navigator h2,
-.apt-practice-review h2 {
-  margin: 0 0 0.65rem;
-  font-size: 1rem;
+.apt-practice-palette-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.25rem 0.55rem;
+  margin-block-end: 0.7rem;
 }
 
+.apt-practice-palette-heading h2,
 .apt-practice-review h2 {
   margin: 0;
+  font-size: 1rem;
 }
 
 .rabit-apt-qnav-grid {
@@ -984,25 +1235,152 @@
   position: relative;
   min-inline-size: 0;
   padding-inline: 0.3rem;
+  border-radius: var(--radius-md);
   font-variant-numeric: tabular-nums;
+}
+
+.rabit-apt-qnav-pill[data-question-status="unvisited"]:not(
+    [aria-current],
+    [data-review]
+  ) {
+  color: var(--text-secondary);
+  background: var(--surface-recessed);
+}
+
+.rabit-apt-qnav-pill[data-question-status="answered"]:not(
+    [aria-current],
+    [data-review]
+  ) {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--success) 16%, var(--surface));
+}
+
+.rabit-apt-qnav-pill[data-review] {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--warning) 18%, var(--surface));
+  border-color: color-mix(in srgb, var(--warning) 52%, var(--border-inner));
+}
+
+.rabit-apt-qnav-pill.ui-button[data-review]:hover {
+  background: color-mix(in srgb, var(--warning) 26%, var(--surface));
+}
+
+.rabit-apt-qnav-pill[data-review][aria-current] {
+  border-color: var(--warning);
+  box-shadow: inset 0 0 0 1px var(--warning);
+}
+
+.apt-practice-palette-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem 0.5rem;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+}
+
+.apt-practice-palette-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.apt-practice-palette-legend li::before {
+  content: "";
+  flex: none;
+  inline-size: 0.55rem;
+  block-size: 0.55rem;
+  border-radius: 0.15rem;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-active);
+}
+
+.apt-practice-palette-legend [data-question-status="unvisited"]::before {
+  background: var(--surface-recessed);
+}
+.apt-practice-palette-legend [data-question-status="answered"]::before {
+  background: var(--success);
+}
+.apt-practice-palette-legend [data-question-status="marked"]::before {
+  border-color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 18%, var(--surface));
 }
 
 .apt-practice-pin {
   position: absolute;
   inset-block-start: 0.1rem;
   inset-inline-end: 0.1rem;
+  color: var(--warning);
+}
+
+.ui-dialog.apt-practice-scratch-dialog {
+  block-size: min(82dvh, 45rem);
+  overflow: hidden;
+}
+
+.apt-practice-scratch-dialog > .ui-bevel-frame-inner {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+}
+
+.apt-practice-scratch-dialog .ui-dialog-body {
+  display: flex;
+  flex: 1 1 0;
+  min-block-size: 0;
+  flex-direction: column;
+  gap: 0.65rem;
+  overflow-y: auto;
+}
+
+.apt-practice-scratch-tools,
+.apt-practice-scratch-tabs,
+.apt-practice-scratch-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.apt-practice-scratch-tools,
+.apt-practice-scratch-footer {
+  justify-content: space-between;
+}
+
+.apt-practice-scratch-tabs {
+  padding: 0.2rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-recessed);
+}
+
+.apt-practice-scratch-tabs [aria-pressed="true"] {
+  background: var(--surface-active);
+  color: var(--foreground);
 }
 
 .apt-practice-scratchpad {
+  flex: 1 1 0;
   inline-size: 100%;
-  min-block-size: 7rem;
+  min-block-size: 5rem;
   padding: 0.75rem;
   border: 1px solid var(--border-inner, var(--border));
   border-radius: var(--radius-md);
   background: var(--surface-recessed);
   color: var(--foreground);
-  font: inherit;
-  resize: vertical;
+  font-family: var(--font-mono);
+  line-height: 1.7;
+  resize: none;
+}
+
+@media (width > 40rem) {
+  .ui-dialog.apt-practice-scratch-dialog {
+    inset: clamp(0.6rem, 2vw, 1.5rem);
+    inline-size: auto;
+    block-size: auto;
+    transform: none;
+  }
 }
 
 .apt-practice-metrics {
@@ -1049,11 +1427,21 @@
 
 @container aptitude (min-width: 43rem) {
   .rabit-apt-practice-shell {
-    grid-template-columns: minmax(0, 1fr) minmax(10rem, 13rem);
+    grid-template-columns: minmax(0, 1fr) clamp(13rem, 25%, 20rem);
+    grid-template-areas: "question session";
+  }
+
+  .apt-practice-session-header {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
   }
 
   .apt-practice-navigator {
     display: block;
+  }
+
+  .apt-practice-palette-trigger {
+    display: none;
   }
 }
 
@@ -1066,9 +1454,36 @@
     grid-column: 1 / -1;
   }
 
+  .apt-practice-setup
+    > .apt-practice-fields
+    > .apt-practice-field:nth-child(2) {
+    grid-column: 1 / -1;
+  }
+
   .apt-practice-setup-footer > .ui-button {
     flex: 1 1 8rem;
     min-inline-size: 0;
+  }
+}
+
+@container aptitude (max-width: 22rem) {
+  .apt-practice-tools > .ui-button > .ui-button-label > span {
+    display: none;
+  }
+}
+
+@container aptitude (max-width: 32rem) {
+  .apt-practice-answer-tools,
+  .apt-practice-navigation {
+    inline-size: 100%;
+  }
+
+  .apt-practice-answer-tools > .ui-button:not(:only-child) {
+    flex: 1 1 7rem;
+  }
+
+  .apt-practice-footer {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

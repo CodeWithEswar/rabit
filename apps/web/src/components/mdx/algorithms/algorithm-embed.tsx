@@ -282,7 +282,7 @@ export function AlgorithmEmbed({
                     if (ensureLoaded()) controller.seek(step)
                   }}
                 />
-              ) : def.category === "searching" ? (
+              ) : def.category === "searching" || def.category === "arrays" ? (
                 <RendererHost
                   rendererId={def.rendererId}
                   algorithmId={def.id}
@@ -333,6 +333,7 @@ export function AlgorithmEmbed({
 
           <OperationCounter
             metrics={activeState.metrics}
+            algorithmId={def.id}
             showShifts={def.id === "insertion-sort" || def.id === "shell-sort"}
             showAuxiliary={!def.complexity.inPlace}
             isSearch={def.category === "searching"}

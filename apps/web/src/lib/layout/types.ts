@@ -6,6 +6,7 @@ export type WorkspaceId =
   | "workspace"
   | "algorithms"
   | "aptitude"
+  | "leaderboard"
   | "mcp"
   | "studio"
   | "settings"

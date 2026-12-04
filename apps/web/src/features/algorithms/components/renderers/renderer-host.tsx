@@ -26,6 +26,10 @@ import { InterpolationSearchVisualization } from "../../interpolation-search/com
 import { ExponentialSearchVisualization } from "../../exponential-search/components/exponential-search-visualization"
 import { FibonacciSearchVisualization } from "../../fibonacci-search/components/fibonacci-search-visualization"
 import { TernarySearchVisualization } from "../../ternary-search/components/ternary-search-visualization"
+import { HashSearchVisualization } from "../../hash-based-search/components/hash-search-visualization"
+import { ArrayTraversalVisualization } from "../../arrays/components/array-traversal-visualization"
+import { ArrayInsertionVisualization } from "../../arrays/components/array-insertion-visualization"
+import { ArrayDeletionVisualization } from "../../arrays/components/array-deletion-visualization"
 import { BucketMemoryRenderer } from "../../bucket-sort/components/bucket-inspectors"
 import { BucketPipelineCanvas } from "../../bucket-sort/components/bucket-pipeline-canvas"
 import { CountingMemoryRenderer } from "../../counting-sort/components/counting-inspectors"
@@ -79,7 +83,15 @@ export function RendererHost({
 }) {
   const effectiveAlgorithmId =
     algorithmId ??
-    (state.ternarySearchState
+    (state.arrayDeletionState
+      ? "array-deletion"
+      : state.arrayInsertionState
+      ? "array-insertion"
+      : state.arrayTraversalState
+      ? "array-traversal"
+      : state.hashSearchState
+      ? "hash-based-search"
+      : state.ternarySearchState
       ? "ternary-search"
       : state.fibonacciSearchState
         ? "fibonacci-search"
@@ -330,8 +342,55 @@ export function RendererHost({
       return <CandidateHistoryRenderer state={state} onSeekStep={onSeekStep} />
     case "pass-matrix":
       return <PassMatrixRenderer state={state} onSeekStep={onSeekStep} />
+    case "array-memory":
+      return state.arrayDeletionState ? (
+        <ArrayDeletionVisualization
+          state={state}
+          rendererMode="memory"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.arrayInsertionState ? (
+        <ArrayInsertionVisualization
+          state={state}
+          rendererMode="memory"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.arrayTraversalState ? (
+        <ArrayTraversalVisualization
+          state={state}
+          rendererMode="memory"
+          onSeekStep={onSeekStep}
+        />
+      ) : (
+        <ArrayCellRenderer
+          state={state}
+          showIndices={viewOptions.showIndices}
+          showComparison={viewOptions.showComparison}
+          autoScroll={viewOptions.autoScroll}
+        />
+      )
     case "array-cells":
-      return state.ternarySearchState ? (
+      return state.arrayDeletionState ? (
+        <ArrayDeletionVisualization
+          state={state}
+          rendererMode="cells"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.arrayInsertionState ? (
+        <ArrayInsertionVisualization
+          state={state}
+          rendererMode="cells"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.arrayTraversalState ? (
+        <ArrayTraversalVisualization
+          state={state}
+          rendererMode="cells"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.hashSearchState ? (
+        <HashSearchVisualization state={state} onSeekStep={onSeekStep} />
+      ) : state.ternarySearchState ? (
         <TernarySearchVisualization
           state={state}
           rendererMode="cells"
@@ -389,6 +448,8 @@ export function RendererHost({
           onSeekStep={onSeekStep}
         />
       )
+    case "hash-search-pipeline":
+      return <HashSearchVisualization state={state} onSeekStep={onSeekStep} />
     case "fibonacci-search-pipeline":
       return (
         <FibonacciSearchVisualization
@@ -439,7 +500,13 @@ export function RendererHost({
       )
     case "array-bars":
     default:
-      return state.ternarySearchState ? (
+      return state.arrayTraversalState ? (
+        <ArrayTraversalVisualization
+          state={state}
+          rendererMode="bars"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.ternarySearchState ? (
         <TernarySearchVisualization
           state={state}
           rendererMode="bars"

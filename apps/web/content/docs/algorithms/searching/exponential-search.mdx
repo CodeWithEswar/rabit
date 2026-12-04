@@ -26,6 +26,12 @@ related:
   - "cs.algorithms.searching.binary-search"
   - "cs.algorithms.searching.jump-search"
   - "cs.algorithms.searching.interpolation-search"
+complexity:
+  best: "O(1)"
+  average: "O(log(p + 2))"
+  worst: "O(log n)"
+  space: "O(1)"
+  notes: "Bounding + iterative Binary Search keeps worst case O(log n) and shines when target index p is small."
 references:
   - title: "An almost optimal algorithm for unbounded searching"
     author: "Jon Louis Bentley and Andrew Chi-Chih Yao"
@@ -90,9 +96,9 @@ When `stoppingBound >= n` (for instance `bound = 16` on length `n = 10` searchin
 ```mermaid title="Exponential Search parent-to-child execution pipeline"
 flowchart TD
   Start["n === 0? -> return -1"] --> Init["Inspect a[0]"]
-  Init -- "a[0] == target" --> RetZero["Return 0 (O(1))"]
-  Init -- "a[0] > target" --> RetNeg["Return -1"]
-  Init -- "a[0] < target" --> Exp["bound = 1; while bound < n and a[bound] < target: bound *= 2"]
+  Init -- "a[0] equals target" --> RetZero["Return 0 (O(1))"]
+  Init -- "a[0] above target" --> RetNeg["Return -1"]
+  Init -- "a[0] below target" --> Exp["bound = 1; double bound while bound within n and a[bound] below target"]
   Exp --> Cand["low = floor(bound / 2) + 1; high = min(bound, n - 1)"]
   Cand --> Child["Bounded Binary Search on [low, high]"]
   Child -- "any-match" --> MatchA["Return mid on first equality"]
@@ -231,3 +237,18 @@ $$
 <AlgorithmPlaygroundLink algorithmId="exponential-search" />
 
 <RelatedAlgorithms algorithmId="exponential-search" />
+
+<References
+  items={[
+    {
+      title: "An almost optimal algorithm for unbounded searching",
+      author: "Jon L. Bentley and Andrew Chi-Chih Yao",
+      organization: "Information Processing Letters (1976)",
+    },
+    {
+      title: "The Art of Computer Programming, Vol. 3: Sorting and Searching",
+      author: "Donald E. Knuth",
+      organization: "Addison-Wesley",
+    },
+  ]}
+/>

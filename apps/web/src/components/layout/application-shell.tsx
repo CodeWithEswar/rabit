@@ -1,6 +1,6 @@
 "use client"
 
-import { Sheet } from "@rabit/ui"
+import { Breadcrumb, Popover, Sheet } from "@rabit/ui"
 import { Icon } from "@rabit/ui/icons"
 import Link from "next/link"
 import { useRef, useState, type CSSProperties, type ReactNode } from "react"
@@ -19,6 +19,64 @@ import { ApplicationToolbar } from "./application-toolbar"
 import { WorkspaceSidebar, WorkspaceSidebarContent } from "./workspace-sidebar"
 import { WorkspaceShellProvider } from "./workspace-context"
 import "@/styles/application-shell.css"
+
+function WorkspaceBreadcrumb({
+  items,
+}: {
+  items: readonly { label: string; href?: string }[]
+}) {
+  const [open, setOpen] = useState(false)
+  const ancestors = items.slice(1, -1)
+
+  return (
+    <Breadcrumb
+      label="Workspace breadcrumb"
+      items={items.map(({ label, href }) => ({
+        label,
+        href,
+        link: href ? <Link href={href}>{label}</Link> : undefined,
+      }))}
+      overflow={
+        ancestors.length > 0 ? (
+          <Popover
+            open={open}
+            onOpenChange={setOpen}
+            className="rabit-ws-breadcrumb-popover"
+            trigger={
+              <button
+                type="button"
+                aria-label="Show breadcrumb path"
+                className="rabit-ws-breadcrumb-trigger"
+              >
+                <Icon name="more" size={16} />
+              </button>
+            }
+          >
+            <nav aria-label="Parent pages">
+              <ol>
+                {ancestors.map(({ label, href }, index) => (
+                  <li key={index}>
+                    {href ? (
+                      <Link href={href} onClick={() => setOpen(false)}>
+                        <Icon name="book" size={16} />
+                        {label}
+                      </Link>
+                    ) : (
+                      <span>
+                        <Icon name="folder" size={16} />
+                        {label}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          </Popover>
+        ) : undefined
+      }
+    />
+  )
+}
 
 export function ApplicationShell({
   workspaceId,
@@ -207,28 +265,7 @@ export function ApplicationShell({
                   <div className="rabit-workspace-header-left">
                     <Icon name={resolvedWorkspace.icon} size={16} />
                     {workspaceBreadcrumb?.length ? (
-                      <nav
-                        aria-label="Workspace breadcrumb"
-                        className="rabit-workspace-breadcrumb"
-                      >
-                        {workspaceBreadcrumb.map((crumb, idx) => (
-                          <span key={idx} className="rabit-ws-crumb-item">
-                            {idx > 0 && (
-                              <span
-                                className="rabit-ws-crumb-sep"
-                                aria-hidden="true"
-                              >
-                                /
-                              </span>
-                            )}
-                            {crumb.href ? (
-                              <Link href={crumb.href}>{crumb.label}</Link>
-                            ) : (
-                              <strong>{crumb.label}</strong>
-                            )}
-                          </span>
-                        ))}
-                      </nav>
+                      <WorkspaceBreadcrumb items={workspaceBreadcrumb} />
                     ) : (
                       <span className="rabit-workspace-header-title">
                         {workspaceTitle ?? resolvedWorkspace.title}

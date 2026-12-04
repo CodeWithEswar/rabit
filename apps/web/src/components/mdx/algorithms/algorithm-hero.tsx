@@ -92,37 +92,49 @@ export function AlgorithmHero({
               <Badge>{difficultyLabel}</Badge>
               <Badge
                 tone={
-                  def.category === "searching"
+                  def.category === "searching" || def.category === "arrays"
                     ? "information"
                     : meta.stable
                       ? "success"
                       : "warning"
                 }
               >
-                {def.id === "jump-search"
-                  ? "Sorted · Block search"
-                  : def.id === "binary-search"
-                    ? "Sorted · Divide & conquer"
-                    : def.category === "searching"
-                      ? def.complexity.adaptive
-                        ? "Early-exit"
-                        : "Full scan"
-                      : meta.stable
-                        ? "Stable"
-                        : "Unstable"}
+                {def.id === "array-deletion"
+                  ? "Capacity-aware · Shift & Compaction"
+                  : def.id === "array-insertion"
+                  ? "Capacity-aware · Copy-shift"
+                  : def.id === "array-traversal"
+                    ? "Read-only · Sequential / Strided"
+                  : def.id === "hash-based-search"
+                    ? "Unsorted · Direct bucket hashing"
+                    : def.id === "jump-search"
+                      ? "Sorted · Block search"
+                      : def.id === "binary-search"
+                        ? "Sorted · Divide & conquer"
+                        : def.category === "searching"
+                          ? `Sorted · ${meta.strategy}`
+                          : meta.stable
+                            ? "Stable"
+                            : "Unstable"}
               </Badge>
             </Cluster>
             <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
-              {meta.inPlace ? "In-place" : "Aux buffer"} ·{" "}
-              {def.id === "jump-search"
-                ? "Block jumps + linear scan"
-                : def.id === "binary-search"
-                  ? "Interval halving"
-                  : def.category === "searching"
-                    ? "Sequential scan"
-                    : meta.comparisonBased
-                      ? "Comparison"
-                      : "Non-comparison"}{" "}
+              {meta.inPlace ? "In-place" : def.id === "hash-based-search" ? "Hash table" : "Aux buffer"} ·{" "}
+              {def.id === "array-deletion"
+                ? "Left shift, R/W compaction & shrink"
+                : def.id === "array-insertion"
+                ? "Copy-shift insertion"
+                : def.id === "array-traversal"
+                  ? "Non-mutating traversal"
+                : def.id === "jump-search"
+                  ? "Block jumps + linear scan"
+                  : def.id === "binary-search"
+                    ? "Interval halving"
+                    : def.category === "searching"
+                      ? meta.strategy
+                      : meta.comparisonBased
+                        ? "Comparison"
+                        : "Non-comparison"}{" "}
               · Best {def.complexity.bestTime ?? "—"} · Worst{" "}
               {def.complexity.worstTime ?? "—"} · Aux{" "}
               {def.complexity.auxiliarySpace ?? "O(1)"}

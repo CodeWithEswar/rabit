@@ -1,29 +1,27 @@
 ---
 id: "cs.algorithms.searching.index"
 title: "Searching Algorithms Overview"
-description: "Sequential lookup, precondition trade-offs, comparison bounds, and interactive search laboratories in Rabit."
+description: "Taxonomy, preconditions, asymptotic bounds, comparison matrix, and interactive laboratories across all eight searching algorithms in Rabit."
 subject: "algorithms"
 chapter: "searching"
 difficulty: "beginner"
 status: "published"
-tags: ["Algorithms", "Searching", "Overview", "Linear Search"]
+tags: ["Algorithms", "Searching", "Overview", "Linear Search", "Binary Search", "Hash Search"]
 prerequisites:
   - "cs.data-structures.arrays.introduction"
   - "cs.algorithms.complexity.asymptotic-notation"
 objectives:
-  - "Distinguish unsorted sequential lookup from sorted interval search"
-  - "Analyze best-case, average-case, and worst-case comparison counts"
-  - "Launch interactive search executions with configurable target and match modes"
+  - "Classify searching algorithms into sequential, ordered comparison, distribution-estimated, and hash-based families"
+  - "Compare Theta(n), Theta(sqrt(n)), Theta(log n), O(log log n), and expected Theta(1) trade-offs rigorously"
+  - "Launch interactive search executions across all eight documented searching labs"
 related:
+  - "cs.algorithms.searching.fundamentals"
   - "cs.algorithms.searching.linear-search"
   - "cs.algorithms.searching.binary-search"
-  - "cs.algorithms.searching.jump-search"
-  - "cs.algorithms.searching.interpolation-search"
-  - "cs.algorithms.searching.exponential-search"
-  - "cs.algorithms.searching.fibonacci-search"
-  - "cs.algorithms.searching.ternary-search"
+  - "cs.algorithms.searching.hash-based-search"
+  - "cs.algorithms.searching.comparison-guide"
 references:
-  - title: "Introduction to Algorithms (4th ed.) — Section 2.1: Linear Search"
+  - title: "Introduction to Algorithms (4th ed.) — Searching, Binary Search & Hash Tables"
     author: "Cormen, Leiserson, Rivest, and Stein"
     organization: "MIT Press"
   - title: "The Art of Computer Programming, Vol. 3: Sorting and Searching"
@@ -33,35 +31,66 @@ references:
 
 ## What searching means & design dimensions
 
-Searching locates whether a query value `target` exists inside a collection of $n$ elements and returns either its position index, its final matching index, every matching position, or a not-found sentinel (`-1`).
+Searching determines whether a query key `target` exists inside a collection of $n$ elements and returns a contract-specific outcome: an exact match index, the earliest matching index (`first-occurrence`), the rightmost match (`last-occurrence`), all matching indices, an insertion boundary (`lower-bound` / `upper-bound`), or sentinel `-1`.
 
 <LearningObjectives
   objectives={[
-    "Understand precondition vs. query-speed trade-offs (unsorted vs. sorted inputs)",
-    "Compare early-exit search against full-scan match collection",
-    "Reason about single-query latency versus amortized multi-query preprocessing",
+    "Understand precondition vs. query-speed trade-offs across unsorted, sorted, and hash-indexed structures",
+    "Distinguish O(log n) worst-case guarantees from distribution-sensitive O(log log n) and amortized O(1) expectations",
+    "Evaluate one-off query latency against amortized multi-query preprocessing",
+    "Navigate all eight production searching chapters and interactive laboratories"
   ]}
 />
 
 ## Searching taxonomy
 
-```mermaid title="Searching trade-offs by data precondition"
+```mermaid title="Taxonomy of eight searching algorithms"
 flowchart TD
-  Start[Searching Problem] --> Pre{Is input guaranteed sorted?}
-  Pre -->|No / Unknown| Unsorted["Linear Search · Θ(n) · O(1) space"]
-  Pre -->|Yes| Sorted["Interval / Ordered Lookup · O(log n) family"]
+  Start[Searching Problem] --> Pre{"Input ordering & storage model?"}
+  Pre -->|Unsorted single query| Seq["Linear Search · Θ(n) · Θ(1) aux"]
+  Pre -->|Unsorted repeated exact queries| Hash["Hash-based Search · Θ(1) expected lookup · Θ(n + m) space"]
+  Pre -->|Sorted random-access array| Ord["Ordered Searching Family · Θ(1) aux"]
+  Ord --> Step["Jump Search · Θ(√n) block hops"]
+  Ord --> Log["Binary · Exponential · Fibonacci · Ternary · Θ(log n)"]
+  Ord --> Est["Interpolation Search · O(log log n) uniform* / Θ(n) worst"]
 ```
 
-- **Preconditions:** Unordered arrays, linked lists, streams, and small slices rely on **Linear Search** because no ordering structure can rule out unvisited slots.
-- **Early termination vs. completeness:** Searching for a **first** occurrence stops as soon as `a[i] === target`, while **last** and **all** occurrence variants must scan all $n$ elements.
-- **Amortized preprocessing:** Sorting an unsorted $n$-element array costs $\Omega(n \log n)$ comparisons. For a single query (or small $n$), direct $\Theta(n)$ scanning beats sorting first.
+- **Sequential searching ([Linear Search](/docs/algorithms/searching/linear-search)):** Requires zero sorting or extra memory and preserves arbitrary order; cannot skip elements because any unvisited index could still hold `target`.
+- **Ordered comparison & estimation:** Exploits monotonic order $a[0] \le a[1] \le \dots \le a[n - 1]$ to discard prefixes, suffixes, blocks, or estimated intervals in sublinear time without auxiliary tables.
+- **Hash-based searching ([Hash-based Search](/docs/algorithms/searching/hash-based-search)):** Maps unsorted keys via $h(k) = ((k \bmod m) + m) \bmod m$ into indexed buckets for $\Theta(1 + \alpha)$ expected exact lookup, trading $\Theta(n + m)$ space and ordering loss for amortized query speed.
 
-## Published interactive searching labs
+## Complete searching directory
 
-- **[Linear Search](/docs/algorithms/searching/linear-search)** — Live sequential traversal lab with configurable array inputs, target queries, First / Last / All occurrence modes, loop-invariant proofs, and synchronized source code. [Open interactive visualizer](/algorithms/searching/linear-search).
-- **[Binary Search](/docs/algorithms/searching/binary-search)** — Divide-and-conquer range-halving lab supporting Standard (iterative & recursive call stack), First, Last, All occurrence, Lower Bound, and Upper Bound searches with midpoint inspectors and sorted-input validation. [Open interactive visualizer](/algorithms/searching/binary-search).
-- **[Jump Search](/docs/algorithms/searching/jump-search)** — Block-based search partitioning sorted random-access arrays into $\lfloor\sqrt{n}\rfloor$-width intervals with animated SVG endpoint hops, candidate block detection, and sequential left-to-right scanning. [Open interactive visualizer](/algorithms/searching/jump-search).
-- **[Interpolation Search](/docs/algorithms/searching/interpolation-search)** — Distribution-aware searching using adaptive linear position estimation $\text{low} + \lfloor\frac{(\text{target} - a[\text{low}])(\text{high} - \text{low})}{a[\text{high}] - a[\text{low}]}\rfloor$, live secant distribution graphing, equal-boundary division-by-zero protection, and uniform vs. skewed performance exploration. [Open interactive visualizer](/algorithms/searching/interpolation-search).
-- **[Exponential Search](/docs/algorithms/searching/exponential-search)** — Two-stage sorted array lookup uniting doubling range discovery ($1 \to 2 \to 4 \to 8 \to \dots$) with bounded Binary Search for $O(\log(p + 2))$ position-sensitive complexity. [Open interactive visualizer](/algorithms/searching/exponential-search).
-- **[Fibonacci Search](/docs/algorithms/searching/fibonacci-search)** — Fibonacci-partitioning search using iterative covering numbers $F(m) \ge n$, excluded prefix offset tracking ($\text{offset} = -1$), clamped probes $\min(\text{offset} + F(m-2), n - 1)$, asymmetric reductions, and $\Theta(\log n)$ bounds without division. [Open interactive visualizer](/algorithms/searching/fibonacci-search).
-- **[Ternary Search](/docs/algorithms/searching/ternary-search)** — Exact-value divide-and-conquer search calculating dual midpoints $M_1 = \text{low} + \lfloor(\text{high} - \text{low})/3\rfloor$ and $M_2 = \text{high} - \lfloor(\text{high} - \text{low})/3\rfloor$ for three-way candidate partitioning in $\Theta(\log n)$ time. [Open interactive visualizer](/algorithms/searching/ternary-search).
+All eight chapters below render directly from Rabit's production `@rabit/algorithm-engine` registry:
+
+<SearchingDirectory />
+
+## Live complexity & family comparison
+
+Compare exact asymptotic bounds, input requirements, and real input scaling across all eight algorithms:
+
+<SearchComplexityExplorer />
+
+<SearchingComparisonTable />
+
+## Recommended searching study path
+
+1. Ground preconditions, indexing contracts, and duplicate modes in [Searching Fundamentals](/docs/algorithms/searching/fundamentals) and [Time & Space Complexity](/docs/algorithms/searching/complexity-analysis).
+2. Start with sequential baseline [Linear Search](/docs/algorithms/searching/linear-search), then master divide-and-conquer interval halving in [Binary Search](/docs/algorithms/searching/binary-search).
+3. Explore alternative sorted strategies: block hopping in [Jump Search](/docs/algorithms/searching/jump-search), distribution estimation in [Interpolation Search](/docs/algorithms/searching/interpolation-search), unbounded doubling in [Exponential Search](/docs/algorithms/searching/exponential-search), addition/subtraction offsets in [Fibonacci Search](/docs/algorithms/searching/fibonacci-search), and three-way splitting in [Ternary Search](/docs/algorithms/searching/ternary-search).
+4. Understand direct bucket addressing in [Hash-based Search](/docs/algorithms/searching/hash-based-search), then synthesize decisions across [Algorithm Comparison](/docs/algorithms/searching/comparison-guide), [Choosing a Search Algorithm](/docs/algorithms/searching/choosing-an-algorithm), [Interview Questions](/docs/algorithms/searching/interview-questions), and [Practice & Challenges](/docs/algorithms/searching/practice).
+
+<References
+  items={[
+    {
+      title: "Introduction to Algorithms (4th ed.)",
+      author: "Thomas H. Cormen, Charles E. Leiserson, Ronald L. Rivest, Clifford Stein",
+      organization: "MIT Press",
+    },
+    {
+      title: "The Art of Computer Programming, Vol. 3: Sorting and Searching",
+      author: "Donald E. Knuth",
+      organization: "Addison-Wesley",
+    },
+  ]}
+/>

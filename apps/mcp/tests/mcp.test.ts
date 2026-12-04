@@ -308,6 +308,7 @@ describe("Streamable HTTP, OAuth JWKS AuthZ, Documentation Tools & Performance",
   })
 
   afterAll(async () => {
+    httpServer.closeAllConnections?.()
     await new Promise<void>((resolve) => httpServer.close(() => resolve()))
   })
 

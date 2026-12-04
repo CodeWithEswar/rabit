@@ -390,6 +390,81 @@ export const INPUT_PRESET_DEFINITIONS: readonly {
     label: "Empty array []",
     description: "Zero-element input verifying immediate exit before bucket allocation.",
   },
+  {
+    id: "classic-hash",
+    label: "Classic hash keys",
+    description: "Unsorted keys [24, 15, 7, 31, 42, 18, 9] mapped into modulo buckets.",
+  },
+  {
+    id: "collision-cluster",
+    label: "Collision cluster",
+    description: "Keys [7, 14, 21, 28, 10, 17, 3] colliding onto bucket 0 to demonstrate resolution.",
+  },
+  {
+    id: "high-load-factor",
+    label: "High load factor (α ≥ 1)",
+    description: "Dense unsorted collection forcing multi-entry chains / linear probing offsets.",
+  },
+  {
+    id: "duplicate-keys",
+    label: "Duplicate keys",
+    description: "Repeated keys [12, 7, 19, 7, 25, 12] verifying earliest original index preservation.",
+  },
+  {
+    id: "traversal-basic",
+    label: "Basic [12, 7, 25, 9, 18, 4]",
+    description: "Six-element classic sequence [12, 7, 25, 9, 18, 4] for forward, reverse, and strided traversal.",
+  },
+  {
+    id: "duplicates-array",
+    label: "Duplicates [4, 2, 4, 7, 4, 9]",
+    description: "Six-element sequence with repeated value 4 at indices 0, 2, 4.",
+  },
+  {
+    id: "insertion-basic",
+    label: "Basic [10, 20, 30, 40, 50] (Cap 8)",
+    description: "Five logical elements inside capacity 8 ready for middle insertion of 35 at index 2.",
+  },
+  {
+    id: "fixed-full",
+    label: "Full [10, 20, 30, 40] (Cap 4)",
+    description: "Full backing array demonstrating fixed-capacity overflow vs. dynamic doubling.",
+  },
+  {
+    id: "dynamic-full",
+    label: "Dynamic Full [10, 20, 30, 40] (Cap 4)",
+    description: "Full dynamic array triggering 4 -> 8 allocation, relocation, and insertion.",
+  },
+  {
+    id: "empty-zero-cap",
+    label: "Zero capacity [] (Cap 0)",
+    description: "Zero-capacity empty array expanding to 1 slot in dynamic mode or failing in fixed mode.",
+  },
+  {
+    id: "deletion-basic",
+    label: "Basic [10, 20, 30, 40, 50] (Cap 8)",
+    description: "Five logical elements inside capacity 8 for indexed left-shift deletion.",
+  },
+  {
+    id: "deletion-duplicates",
+    label: "Duplicates [4, 7, 4, 9, 4, 2] (Cap 8)",
+    description: "Duplicate values demonstrating first-occurrence vs. all-occurrences compaction.",
+  },
+  {
+    id: "deletion-all-matching",
+    label: "All matching [5, 5, 5, 5] (Cap 8)",
+    description: "Uniform sequence testing full compaction clearing down to length 0.",
+  },
+  {
+    id: "deletion-no-matching",
+    label: "No matching [10, 20, 30, 40] (Target 99)",
+    description: "Absent target verifying non-mutating linear scan and zero shrinking.",
+  },
+  {
+    id: "deletion-shrink-threshold",
+    label: "Shrink threshold [10..50] (Cap 16)",
+    description: "Five elements in capacity 16 where removing one crosses 4n <= C (4/16 = 25%).",
+  },
 ]
 
 export function createSeededRng(seed: number): () => number {
@@ -898,6 +973,34 @@ export function generatePresetArray(params: {
       return [Math.min(high, Math.max(low, 42))]
     case "empty-input":
       return []
+    case "classic-hash":
+      return [24, 15, 7, 31, 42, 18, 9]
+    case "collision-cluster":
+      return [7, 14, 21, 28, 10, 17, 3]
+    case "high-load-factor":
+      return [11, 22, 33, 4, 15, 26, 37, 8, 19, 30]
+    case "duplicate-keys":
+      return [12, 7, 19, 7, 25, 12]
+    case "traversal-basic":
+      return [12, 7, 25, 9, 18, 4]
+    case "duplicates-array":
+      return [4, 2, 4, 7, 4, 9]
+    case "insertion-basic":
+      return [10, 20, 30, 40, 50]
+    case "fixed-full":
+    case "dynamic-full":
+      return [10, 20, 30, 40]
+    case "empty-zero-cap":
+      return []
+    case "deletion-basic":
+    case "deletion-shrink-threshold":
+      return [10, 20, 30, 40, 50]
+    case "deletion-duplicates":
+      return [4, 7, 4, 9, 4, 2]
+    case "deletion-all-matching":
+      return [5, 5, 5, 5]
+    case "deletion-no-matching":
+      return [10, 20, 30, 40]
     case "random":
     default:
       return Array.from({ length: safeLength }, () => randInt(low, high))

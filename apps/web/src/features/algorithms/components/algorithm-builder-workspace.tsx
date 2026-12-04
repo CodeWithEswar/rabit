@@ -46,6 +46,30 @@ import {
   TERNARY_SEARCH_SCENARIO_PRESETS,
   normalizeTernarySearchMode,
   suggestTernarySearchTargetForPreset,
+  HASH_SEARCH_CLASSIC_TARGET,
+  HASH_SEARCH_INPUT_LIMITS,
+  getHashSearchPreset,
+  getHashSearchSourceCode,
+  normalizeHashSearchStrategy,
+  ARRAY_TRAVERSAL_INPUT_LIMITS,
+  TRAVERSAL_DIRECTIONS,
+  getArrayTraversalPreset,
+  getArrayTraversalSourceCode,
+  normalizeTraversalDirection,
+  normalizeTraversalOperation,
+  ARRAY_INSERTION_CLASSIC_CAPACITY,
+  ARRAY_INSERTION_CLASSIC_INDEX,
+  ARRAY_INSERTION_CLASSIC_VALUE,
+  ARRAY_INSERTION_INPUT_LIMITS,
+  getArrayInsertionPreset,
+  getArrayInsertionSourceCode,
+  normalizeStorageMode,
+  ARRAY_DELETION_CLASSIC_CAPACITY,
+  ARRAY_DELETION_CLASSIC_INDEX,
+  ARRAY_DELETION_INPUT_LIMITS,
+  getArrayDeletionPreset,
+  normalizeDeletionStorageMode,
+  normalizeShrinkPolicy,
   LINEAR_SEARCH_CLASSIC_TARGET,
   LINEAR_SEARCH_INPUT_LIMITS,
   MERGE_SORT_GUIDED_INPUT,
@@ -73,6 +97,14 @@ import {
   type BinarySearchImplementation,
   type BinarySearchMode,
   type ExecutionStatus,
+  type ArrayStorageMode,
+  type ShrinkPolicy,
+  type InsertionPositionPreset,
+  type DeletionMode,
+  type DeletionOperation,
+  type DeletionPositionPreset,
+  type TraversalDirection,
+  type TraversalOperation,
   type ExecutionTrace,
   type GapSequenceStrategy,
   type InputPresetId,
@@ -192,6 +224,30 @@ import { TernarySearchComplexityExplorer } from "../ternary-search/components/te
 import { TernarySearchExplanation } from "../ternary-search/components/ternary-search-explanation"
 import { TernarySearchStatusPanel } from "../ternary-search/components/ternary-search-visualization"
 import {
+  HashSearchChallenge,
+  HashSearchComplexityExplorer,
+  HashSearchExplanation,
+  HashSearchStatusPanel,
+} from "../hash-based-search/components/hash-search-visualization"
+import {
+  ArrayTraversalChallenge,
+  ArrayTraversalComplexityExplorer,
+  ArrayTraversalExplanation,
+  ArrayTraversalStatusPanel,
+} from "../arrays/components/array-traversal-visualization"
+import {
+  ArrayInsertionChallenge,
+  ArrayInsertionComplexityExplorer,
+  ArrayInsertionExplanation,
+  ArrayInsertionStatusPanel,
+} from "../arrays/components/array-insertion-visualization"
+import {
+  ArrayDeletionChallenge,
+  ArrayDeletionComplexityExplorer,
+  ArrayDeletionExplanation,
+  ArrayDeletionStatusPanel,
+} from "../arrays/components/array-deletion-visualization"
+import {
   useAlgorithmSessionStore,
   useVisualizationOption,
   type MobileWorkspaceTab,
@@ -293,7 +349,11 @@ export function AlgorithmBuilderWorkspace({
               ? FIBONACCI_SEARCH_CLASSIC_TARGET
               : definition?.id === "ternary-search"
                 ? TERNARY_SEARCH_CLASSIC_TARGET
-                : LINEAR_SEARCH_CLASSIC_TARGET,
+                : definition?.id === "hash-based-search"
+                  ? HASH_SEARCH_CLASSIC_TARGET
+                  : definition?.id === "array-traversal"
+                    ? ARRAY_TRAVERSAL_INPUT_LIMITS.defaultTarget
+                    : LINEAR_SEARCH_CLASSIC_TARGET,
   )
   const draftTargetRef = useRef<number>(
     definition?.id === "binary-search"
@@ -308,8 +368,45 @@ export function AlgorithmBuilderWorkspace({
               ? FIBONACCI_SEARCH_CLASSIC_TARGET
               : definition?.id === "ternary-search"
                 ? TERNARY_SEARCH_CLASSIC_TARGET
-                : LINEAR_SEARCH_CLASSIC_TARGET,
+                : definition?.id === "hash-based-search"
+                  ? HASH_SEARCH_CLASSIC_TARGET
+                  : definition?.id === "array-traversal"
+                    ? ARRAY_TRAVERSAL_INPUT_LIMITS.defaultTarget
+                    : LINEAR_SEARCH_CLASSIC_TARGET,
   )
+  const [traversalDirection, setTraversalDirection] =
+    useState<TraversalDirection>("forward")
+  const traversalDirectionRef = useRef<TraversalDirection>("forward")
+  const [traversalStride, setTraversalStride] = useState<number>(1)
+  const traversalStrideRef = useRef<number>(1)
+  const [insertionConfig, setInsertionConfig] = useState<{
+    capacity: number
+    insertionIndex: number
+    insertionValue: number
+    positionPreset: InsertionPositionPreset
+  }>({
+    capacity: ARRAY_INSERTION_CLASSIC_CAPACITY,
+    insertionIndex: ARRAY_INSERTION_CLASSIC_INDEX,
+    insertionValue: ARRAY_INSERTION_CLASSIC_VALUE,
+    positionPreset: "middle",
+  })
+  const insertionConfigRef = useRef(insertionConfig)
+  const [deletionConfig, setDeletionConfig] = useState<{
+    capacity: number
+    deletionMode: DeletionMode
+    deletionIndex: number
+    targetValue: number
+    shrinkPolicy: ShrinkPolicy
+    positionPreset: DeletionPositionPreset
+  }>({
+    capacity: ARRAY_DELETION_CLASSIC_CAPACITY,
+    deletionMode: "index",
+    deletionIndex: ARRAY_DELETION_CLASSIC_INDEX,
+    targetValue: ARRAY_DELETION_INPUT_LIMITS.defaultTargetValue,
+    shrinkPolicy: "disabled",
+    positionPreset: "middle",
+  })
+  const deletionConfigRef = useRef(deletionConfig)
   const [jumpCustomSize, setJumpCustomSize] = useState<number>(4)
   const jumpCustomSizeRef = useRef<number>(4)
   const [binaryImplementation, setBinaryImplementation] =
@@ -390,6 +487,22 @@ export function AlgorithmBuilderWorkspace({
       targetOverride?: number,
       implementationOverride?: BinarySearchImplementation,
       jumpSizeOverride?: number,
+      directionOverride?: TraversalDirection,
+      strideOverride?: number,
+      insertionConfigOverride?: {
+        capacity: number
+        insertionIndex: number
+        insertionValue: number
+        positionPreset: InsertionPositionPreset
+      },
+      deletionConfigOverride?: {
+        capacity: number
+        deletionMode: DeletionMode
+        deletionIndex: number
+        targetValue: number
+        shrinkPolicy: ShrinkPolicy
+        positionPreset: DeletionPositionPreset
+      },
     ) => {
       if (!definition) return
       const effectiveVariant = variantOverride ?? definition.defaultVariant
@@ -512,12 +625,104 @@ export function AlgorithmBuilderWorkspace({
         draftTargetRef.current = ternaryTargetPayload
       }
 
+      let hashTargetPayload: number | undefined
+      if (definition.id === "hash-based-search") {
+        hashTargetPayload =
+          targetOverride ??
+          draftTargetRef.current ??
+          HASH_SEARCH_CLASSIC_TARGET
+        draftTargetRef.current = hashTargetPayload
+      }
+
+      let traversalDirectionPayload: TraversalDirection = "forward"
+      let traversalStridePayload = 1
+      let traversalOpPayload: TraversalOperation = "sum"
+      let traversalTargetPayload: number | undefined
+      if (definition.id === "array-traversal") {
+        traversalDirectionPayload = normalizeTraversalDirection(
+          directionOverride ?? traversalDirectionRef.current,
+        )
+        traversalDirectionRef.current = traversalDirectionPayload
+        const reqStride = strideOverride ?? traversalStrideRef.current
+        traversalStridePayload =
+          Number.isInteger(reqStride) &&
+          reqStride >= ARRAY_TRAVERSAL_INPUT_LIMITS.minStride &&
+          reqStride <= ARRAY_TRAVERSAL_INPUT_LIMITS.maxStride
+            ? reqStride
+            : 1
+        traversalStrideRef.current = traversalStridePayload
+        traversalOpPayload = normalizeTraversalOperation(effectiveVariant)
+        traversalTargetPayload =
+          targetOverride ??
+          draftTargetRef.current ??
+          ARRAY_TRAVERSAL_INPUT_LIMITS.defaultTarget
+        draftTargetRef.current = traversalTargetPayload
+      }
+
+      const insertionPayloadConfig = insertionConfigOverride ?? insertionConfigRef.current
+      if (definition.id === "array-insertion") {
+        insertionConfigRef.current = insertionPayloadConfig
+      }
+
+      const deletionPayloadConfig = deletionConfigOverride ?? deletionConfigRef.current
+      if (definition.id === "array-deletion") {
+        deletionConfigRef.current = deletionPayloadConfig
+      }
+
       const result = await workerClient.execute({
         algorithmId: definition.id,
         allowFixtures,
         variant: effectiveVariant,
         input:
-          definition.id === "ternary-search"
+          definition.id === "array-deletion"
+            ? {
+                values: valuesToRun,
+                capacity: deletionPayloadConfig.capacity,
+                storageMode: normalizeDeletionStorageMode(effectiveVariant),
+                shrinkPolicy:
+                  normalizeDeletionStorageMode(effectiveVariant) === "dynamic"
+                    ? deletionPayloadConfig.shrinkPolicy
+                    : "disabled",
+                operation:
+                  deletionPayloadConfig.deletionMode === "index"
+                    ? {
+                        kind: "index",
+                        index: deletionPayloadConfig.deletionIndex,
+                      }
+                    : {
+                        kind: "value",
+                        value: deletionPayloadConfig.targetValue,
+                        occurrence:
+                          deletionPayloadConfig.deletionMode === "first-occurrence"
+                            ? "first"
+                            : "all",
+                      },
+              }
+            : definition.id === "array-insertion"
+            ? {
+                values: valuesToRun,
+                capacity: insertionPayloadConfig.capacity,
+                insertionIndex: insertionPayloadConfig.insertionIndex,
+                insertionValue: insertionPayloadConfig.insertionValue,
+                storageMode: normalizeStorageMode(effectiveVariant),
+              }
+            : definition.id === "array-traversal"
+            ? {
+                values: valuesToRun,
+                direction: traversalDirectionPayload,
+                stride: traversalStridePayload,
+                operation: traversalOpPayload,
+                ...(traversalOpPayload === "count-matching"
+                  ? { target: traversalTargetPayload }
+                  : {}),
+              }
+            : definition.id === "hash-based-search"
+            ? {
+                values: valuesToRun,
+                target: hashTargetPayload,
+                mode: normalizeHashSearchStrategy(effectiveVariant),
+              }
+            : definition.id === "ternary-search"
             ? {
                 values: valuesToRun,
                 target: ternaryTargetPayload,
@@ -619,7 +824,11 @@ export function AlgorithmBuilderWorkspace({
                 ? FIBONACCI_SEARCH_CLASSIC_TARGET
                 : definition.id === "ternary-search"
                   ? TERNARY_SEARCH_CLASSIC_TARGET
-                  : LINEAR_SEARCH_CLASSIC_TARGET
+                  : definition.id === "hash-based-search"
+                    ? HASH_SEARCH_CLASSIC_TARGET
+                    : definition.id === "array-traversal"
+                      ? ARRAY_TRAVERSAL_INPUT_LIMITS.defaultTarget
+                      : LINEAR_SEARCH_CLASSIC_TARGET
     const initImpl: BinarySearchImplementation =
       definition.id === "binary-search"
         ? normalizeBinarySearchImplementation(initialVariant)
@@ -631,6 +840,72 @@ export function AlgorithmBuilderWorkspace({
     draftTargetRef.current = initTarget
     binaryImplementationRef.current = initImpl
     jumpCustomSizeRef.current = initJumpStep
+    traversalDirectionRef.current = "forward"
+    traversalStrideRef.current = 1
+    const presetInsertion =
+      definition.id === "array-insertion" && initialPreset
+        ? getArrayInsertionPreset(initialPreset)
+        : undefined
+    const initInsConfig = {
+      capacity:
+        presetInsertion?.capacity ??
+        Math.max(ARRAY_INSERTION_CLASSIC_CAPACITY, nextDefault.length),
+      insertionIndex:
+        presetInsertion?.insertionIndex ??
+        Math.min(ARRAY_INSERTION_CLASSIC_INDEX, nextDefault.length),
+      insertionValue:
+        presetInsertion?.insertionValue ?? ARRAY_INSERTION_CLASSIC_VALUE,
+      positionPreset: (presetInsertion?.insertionIndex === 0
+        ? "beginning"
+        : presetInsertion?.insertionIndex === nextDefault.length
+          ? "end"
+          : "middle") as InsertionPositionPreset,
+    }
+    const presetDeletion =
+      definition.id === "array-deletion" && initialPreset
+        ? getArrayDeletionPreset(initialPreset)
+        : undefined
+    const initDelOp = presetDeletion?.operation
+    const initDelMode: DeletionMode = initDelOp
+      ? initDelOp.kind === "index"
+        ? "index"
+        : initDelOp.occurrence === "first"
+          ? "first-occurrence"
+          : "all-occurrences"
+      : nextDefault.length > 0
+        ? "index"
+        : "first-occurrence"
+    const initDelIdx =
+      initDelOp?.kind === "index"
+        ? initDelOp.index
+        : nextDefault.length > 0
+          ? Math.min(ARRAY_DELETION_CLASSIC_INDEX, nextDefault.length - 1)
+          : 0
+    const initDelConfig = {
+      capacity:
+        presetDeletion?.capacity ??
+        Math.max(ARRAY_DELETION_CLASSIC_CAPACITY, nextDefault.length),
+      deletionMode: initDelMode,
+      deletionIndex: initDelIdx,
+      targetValue:
+        initDelOp?.kind === "value"
+          ? initDelOp.value
+          : ARRAY_DELETION_INPUT_LIMITS.defaultTargetValue,
+      shrinkPolicy: normalizeShrinkPolicy(presetDeletion?.shrinkPolicy),
+      positionPreset: (initDelIdx === 0
+        ? "beginning"
+        : initDelIdx === Math.max(0, nextDefault.length - 1)
+          ? "end"
+          : "middle") as DeletionPositionPreset,
+    }
+    const effectiveInitVariant =
+      definition.id === "array-deletion" && presetDeletion?.storageMode
+        ? presetDeletion.storageMode
+        : definition.id === "array-insertion" && presetInsertion?.storageMode
+          ? presetInsertion.storageMode
+          : initVariant
+    insertionConfigRef.current = initInsConfig
+    deletionConfigRef.current = initDelConfig
     combShrinkFactorRef.current =
       definition.id === "comb-sort"
         ? COMB_SORT_INPUT_LIMITS.defaultShrinkFactor
@@ -638,19 +913,27 @@ export function AlgorithmBuilderWorkspace({
     const timer = window.setTimeout(() => {
       setDraftValues(nextDefault)
       setDraftTarget(initTarget)
-      setSelectedVariant(initVariant)
+      setSelectedVariant(effectiveInitVariant)
       setBinaryImplementation(initImpl)
       setJumpCustomSize(initJumpStep)
+      setTraversalDirection("forward")
+      setTraversalStride(1)
+      setInsertionConfig(initInsConfig)
+      setDeletionConfig(initDelConfig)
       setExternalDraftVersion((v) => v + 1)
       void runTrace(
         nextDefault,
         initialSeed,
-        initVariant,
+        effectiveInitVariant,
         undefined,
         undefined,
         initTarget,
         initImpl,
         initJumpStep,
+        "forward",
+        1,
+        initInsConfig,
+        initDelConfig,
       )
     }, 0)
     return () => window.clearTimeout(timer)
@@ -801,6 +1084,122 @@ export function AlgorithmBuilderWorkspace({
         const nextTarget =
           matched?.target ??
           suggestTernarySearchTargetForPreset(presetId, generated)
+        draftTargetRef.current = nextTarget
+        setDraftTarget(nextTarget)
+        return
+      }
+      if (definition?.id === "array-deletion") {
+        const matched = getArrayDeletionPreset(presetId)
+        const nextCapacity =
+          matched?.capacity ?? Math.max(8, generated.length)
+        const matchedOp = matched?.operation
+        const nextMode: DeletionMode = matchedOp
+          ? matchedOp.kind === "index"
+            ? "index"
+            : matchedOp.occurrence === "first"
+              ? "first-occurrence"
+              : "all-occurrences"
+          : generated.length > 0
+            ? deletionConfigRef.current.deletionMode
+            : "first-occurrence"
+        const nextIdx =
+          matchedOp?.kind === "index"
+            ? matchedOp.index
+            : generated.length > 0
+              ? Math.floor(generated.length / 2)
+              : 0
+        const nextTarget =
+          matchedOp?.kind === "value"
+            ? matchedOp.value
+            : generated[0] ?? ARRAY_DELETION_INPUT_LIMITS.defaultTargetValue
+        const nextStorageMode =
+          matched?.storageMode ?? normalizeDeletionStorageMode(selectedVariant)
+        const nextShrink =
+          nextStorageMode === "dynamic"
+            ? normalizeShrinkPolicy(
+                matched?.shrinkPolicy ?? deletionConfigRef.current.shrinkPolicy,
+              )
+            : "disabled"
+        const nextPresetPos: DeletionPositionPreset =
+          nextIdx === 0
+            ? "beginning"
+            : nextIdx === Math.max(0, generated.length - 1)
+              ? "end"
+              : nextIdx === Math.floor(generated.length / 2)
+                ? "middle"
+                : "custom"
+        const nextCfg = {
+          capacity: nextCapacity,
+          deletionMode: nextMode,
+          deletionIndex: nextIdx,
+          targetValue: nextTarget,
+          shrinkPolicy: nextShrink,
+          positionPreset: nextPresetPos,
+        }
+        deletionConfigRef.current = nextCfg
+        setDeletionConfig(nextCfg)
+        if (matched?.storageMode) {
+          setSelectedVariant(nextStorageMode)
+        }
+        return
+      }
+      if (definition?.id === "array-insertion") {
+        const matched = getArrayInsertionPreset(presetId)
+        const nextCapacity =
+          matched?.capacity ?? Math.max(8, generated.length)
+        const nextIndex =
+          matched?.insertionIndex ?? Math.floor(generated.length / 2)
+        const nextValue = matched?.insertionValue ?? ARRAY_INSERTION_CLASSIC_VALUE
+        const nextMode = matched?.storageMode ?? normalizeStorageMode(selectedVariant)
+        const nextPresetPos: InsertionPositionPreset =
+          nextIndex === 0
+            ? "beginning"
+            : nextIndex === generated.length
+              ? "end"
+              : nextIndex === Math.floor(generated.length / 2)
+                ? "middle"
+                : "custom"
+        const nextCfg = {
+          capacity: nextCapacity,
+          insertionIndex: nextIndex,
+          insertionValue: nextValue,
+          positionPreset: nextPresetPos,
+        }
+        insertionConfigRef.current = nextCfg
+        setInsertionConfig(nextCfg)
+        if (matched?.storageMode) {
+          setSelectedVariant(nextMode)
+        }
+        return
+      }
+      if (definition?.id === "array-traversal") {
+        const matched = getArrayTraversalPreset(presetId)
+        if (matched?.direction) {
+          traversalDirectionRef.current = matched.direction
+          setTraversalDirection(matched.direction)
+        }
+        if (matched?.stride !== undefined) {
+          traversalStrideRef.current = matched.stride
+          setTraversalStride(matched.stride)
+        }
+        if (matched?.operation) {
+          setSelectedVariant(matched.operation)
+        }
+        if (matched?.target !== undefined) {
+          draftTargetRef.current = matched.target
+          setDraftTarget(matched.target)
+        }
+        return
+      }
+      if (definition?.id === "hash-based-search") {
+        const matched = getHashSearchPreset(presetId)
+        let nextTarget = matched?.target ?? HASH_SEARCH_CLASSIC_TARGET
+        if (!matched && generated.length > 0) {
+          nextTarget =
+            presetId === "target-absent"
+              ? Math.max(...generated) + 7
+              : (generated[Math.floor(generated.length / 2)] ?? HASH_SEARCH_CLASSIC_TARGET)
+        }
         draftTargetRef.current = nextTarget
         setDraftTarget(nextTarget)
         return
@@ -1034,6 +1433,251 @@ export function AlgorithmBuilderWorkspace({
     [controller, runTrace, seed, selectedVariant, workerClient],
   )
 
+  const handleLoadHashSearchScenario = useCallback(
+    (
+      values: number[],
+      target: number,
+      strategy?: "separate-chaining" | "linear-probing",
+    ) => {
+      controller.pause()
+      workerClient.cancelActive("Scenario preset loaded.")
+      const nextStrategy =
+        strategy ?? normalizeHashSearchStrategy(selectedVariant)
+      setSelectedVariant(nextStrategy)
+      setDraftValues(values)
+      draftTargetRef.current = target
+      setDraftTarget(target)
+      setExternalDraftVersion((v) => v + 1)
+      void runTrace(values, seed, nextStrategy, undefined, undefined, target)
+    },
+    [controller, runTrace, seed, selectedVariant, workerClient],
+  )
+
+  const handleDeletionConfigChange = useCallback(
+    (nextCfg: {
+      capacity: number
+      deletionMode: DeletionMode
+      deletionIndex: number
+      targetValue: number
+      shrinkPolicy: ShrinkPolicy
+      positionPreset: DeletionPositionPreset
+    }) => {
+      deletionConfigRef.current = nextCfg
+      setDeletionConfig(nextCfg)
+    },
+    [],
+  )
+
+  const handleLoadArrayDeletionScenario = useCallback(
+    (params: {
+      values: number[]
+      capacity: number
+      operation: DeletionOperation
+      storageMode: ArrayStorageMode
+      shrinkPolicy: ShrinkPolicy
+    }) => {
+      controller.pause()
+      workerClient.cancelActive("Array Deletion scenario loaded.")
+      setSelectedVariant(params.storageMode)
+      const nextMode: DeletionMode =
+        params.operation.kind === "index"
+          ? "index"
+          : params.operation.occurrence === "first"
+            ? "first-occurrence"
+            : "all-occurrences"
+      const nextIdx =
+        params.operation.kind === "index"
+          ? params.operation.index
+          : Math.max(0, Math.floor(params.values.length / 2))
+      const nextTarget =
+        params.operation.kind === "value"
+          ? params.operation.value
+          : ARRAY_DELETION_INPUT_LIMITS.defaultTargetValue
+      const nextCfg = {
+        capacity: params.capacity,
+        deletionMode: nextMode,
+        deletionIndex: nextIdx,
+        targetValue: nextTarget,
+        shrinkPolicy:
+          params.storageMode === "dynamic" ? params.shrinkPolicy : "disabled",
+        positionPreset: (nextIdx === 0
+          ? "beginning"
+          : nextIdx === Math.max(0, params.values.length - 1)
+            ? "end"
+            : nextIdx === Math.floor(params.values.length / 2)
+              ? "middle"
+              : "custom") as DeletionPositionPreset,
+      }
+      deletionConfigRef.current = nextCfg
+      setDeletionConfig(nextCfg)
+      setDraftValues(params.values)
+      setExternalDraftVersion((v) => v + 1)
+      void runTrace(
+        params.values,
+        seed,
+        params.storageMode,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        nextCfg,
+      )
+    },
+    [controller, runTrace, seed, workerClient],
+  )
+
+  const handleInsertionConfigChange = useCallback(
+    (nextCfg: {
+      capacity: number
+      insertionIndex: number
+      insertionValue: number
+      positionPreset: InsertionPositionPreset
+    }) => {
+      insertionConfigRef.current = nextCfg
+      setInsertionConfig(nextCfg)
+    },
+    [],
+  )
+
+  const handleLoadArrayInsertionScenario = useCallback(
+    (params: {
+      values: number[]
+      capacity: number
+      insertionIndex: number
+      insertionValue: number
+      storageMode: ArrayStorageMode
+    }) => {
+      controller.pause()
+      workerClient.cancelActive("Array Insertion scenario loaded.")
+      setSelectedVariant(params.storageMode)
+      const nextCfg = {
+        capacity: params.capacity,
+        insertionIndex: params.insertionIndex,
+        insertionValue: params.insertionValue,
+        positionPreset: (params.insertionIndex === 0
+          ? "beginning"
+          : params.insertionIndex === params.values.length
+            ? "end"
+            : params.insertionIndex === Math.floor(params.values.length / 2)
+              ? "middle"
+              : "custom") as InsertionPositionPreset,
+      }
+      insertionConfigRef.current = nextCfg
+      setInsertionConfig(nextCfg)
+      setDraftValues(params.values)
+      setExternalDraftVersion((v) => v + 1)
+      void runTrace(
+        params.values,
+        seed,
+        params.storageMode,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        nextCfg,
+      )
+    },
+    [controller, runTrace, seed, workerClient],
+  )
+
+  const handleLoadArrayTraversalScenario = useCallback(
+    (params: {
+      values: number[]
+      direction: TraversalDirection
+      stride: number
+      operation: TraversalOperation
+      target?: number
+    }) => {
+      controller.pause()
+      workerClient.cancelActive("Array Traversal scenario loaded.")
+      setSelectedVariant(params.operation)
+      traversalDirectionRef.current = params.direction
+      setTraversalDirection(params.direction)
+      traversalStrideRef.current = params.stride
+      setTraversalStride(params.stride)
+      setDraftValues(params.values)
+      const resolvedTarget =
+        params.target ??
+        draftTargetRef.current ??
+        ARRAY_TRAVERSAL_INPUT_LIMITS.defaultTarget
+      draftTargetRef.current = resolvedTarget
+      setDraftTarget(resolvedTarget)
+      setExternalDraftVersion((v) => v + 1)
+      void runTrace(
+        params.values,
+        seed,
+        params.operation,
+        undefined,
+        undefined,
+        resolvedTarget,
+        undefined,
+        undefined,
+        params.direction,
+        params.stride,
+      )
+    },
+    [controller, runTrace, seed, workerClient],
+  )
+
+  const handleTraversalDirectionChange = useCallback(
+    (nextRaw: string) => {
+      const nextDir = normalizeTraversalDirection(nextRaw)
+      controller.pause()
+      workerClient.cancelActive("Traversal direction switched.")
+      traversalDirectionRef.current = nextDir
+      setTraversalDirection(nextDir)
+      void runTrace(
+        draftValues,
+        seed,
+        selectedVariant,
+        undefined,
+        undefined,
+        draftTargetRef.current,
+        undefined,
+        undefined,
+        nextDir,
+        traversalStrideRef.current,
+      )
+    },
+    [controller, draftValues, runTrace, seed, selectedVariant, workerClient],
+  )
+
+  const handleTraversalStrideChange = useCallback(
+    (nextStride: number) => {
+      if (
+        !Number.isInteger(nextStride) ||
+        nextStride < ARRAY_TRAVERSAL_INPUT_LIMITS.minStride ||
+        nextStride > ARRAY_TRAVERSAL_INPUT_LIMITS.maxStride
+      ) {
+        return
+      }
+      controller.pause()
+      workerClient.cancelActive("Traversal stride updated.")
+      traversalStrideRef.current = nextStride
+      setTraversalStride(nextStride)
+      void runTrace(
+        draftValues,
+        seed,
+        selectedVariant,
+        undefined,
+        undefined,
+        draftTargetRef.current,
+        undefined,
+        undefined,
+        traversalDirectionRef.current,
+        nextStride,
+      )
+    },
+    [controller, draftValues, runTrace, seed, selectedVariant, workerClient],
+  )
+
   const handleLoadLinearSearchScenario = useCallback(
     (values: number[], target: number, mode?: LinearSearchMode) => {
       controller.pause()
@@ -1075,6 +1719,18 @@ export function AlgorithmBuilderWorkspace({
         controller.clearTrace("idle")
         setGeneratingCount(null)
         return
+      }
+      if (
+        definition?.id === "array-deletion" &&
+        normalizeDeletionStorageMode(nextVariant) === "fixed" &&
+        deletionConfigRef.current.shrinkPolicy !== "disabled"
+      ) {
+        const nextCfg = {
+          ...deletionConfigRef.current,
+          shrinkPolicy: "disabled" as const,
+        }
+        deletionConfigRef.current = nextCfg
+        setDeletionConfig(nextCfg)
       }
       void runTrace(
         draftValues,
@@ -1157,6 +1813,10 @@ export function AlgorithmBuilderWorkspace({
   const isExponentialSearch = definition.id === "exponential-search"
   const isFibonacciSearch = definition.id === "fibonacci-search"
   const isTernarySearch = definition.id === "ternary-search"
+  const isHashSearch = definition.id === "hash-based-search"
+  const isArrayTraversal = definition.id === "array-traversal"
+  const isArrayInsertion = definition.id === "array-insertion"
+  const isArrayDeletion = definition.id === "array-deletion"
   const hasRichWorkspace =
     isBubbleSort ||
     isSelectionSort ||
@@ -1176,7 +1836,11 @@ export function AlgorithmBuilderWorkspace({
     isInterpolationSearch ||
     isExponentialSearch ||
     isFibonacciSearch ||
-    isTernarySearch
+    isTernarySearch ||
+    isHashSearch ||
+    isArrayTraversal ||
+    isArrayInsertion ||
+    isArrayDeletion
   const savedRenderer = preferredRendererByAlgorithm[definition.id]
   const activeRenderer: RendererFamily =
     savedRenderer && definition.supportedRenderers.includes(savedRenderer)
@@ -1187,7 +1851,52 @@ export function AlgorithmBuilderWorkspace({
   const currentState =
     snapshot.state ??
     definition.createInitialState(
-      isTernarySearch
+      isArrayDeletion
+        ? ({
+            values: draftValues,
+            capacity: deletionConfig.capacity,
+            storageMode: normalizeDeletionStorageMode(selectedVariant),
+            shrinkPolicy:
+              normalizeDeletionStorageMode(selectedVariant) === "dynamic"
+                ? deletionConfig.shrinkPolicy
+                : "disabled",
+            operation:
+              deletionConfig.deletionMode === "index"
+                ? { kind: "index", index: deletionConfig.deletionIndex }
+                : {
+                    kind: "value",
+                    value: deletionConfig.targetValue,
+                    occurrence:
+                      deletionConfig.deletionMode === "first-occurrence"
+                        ? "first"
+                        : "all",
+                  },
+          } as unknown as ArrayFixtureInput)
+        : isArrayInsertion
+        ? ({
+            values: draftValues,
+            capacity: insertionConfig.capacity,
+            insertionIndex: insertionConfig.insertionIndex,
+            insertionValue: insertionConfig.insertionValue,
+            storageMode: normalizeStorageMode(selectedVariant),
+          } as unknown as ArrayFixtureInput)
+        : isArrayTraversal
+        ? ({
+            values: draftValues,
+            direction: traversalDirection,
+            stride: traversalStride,
+            operation: normalizeTraversalOperation(selectedVariant),
+            ...(normalizeTraversalOperation(selectedVariant) === "count-matching"
+              ? { target: draftTarget }
+              : {}),
+          } as unknown as ArrayFixtureInput)
+        : isHashSearch
+        ? ({
+            values: draftValues,
+            target: draftTarget,
+            mode: normalizeHashSearchStrategy(selectedVariant),
+          } as unknown as ArrayFixtureInput)
+        : isTernarySearch
         ? ({
             values: draftValues,
             target: draftTarget,
@@ -1257,7 +1966,16 @@ export function AlgorithmBuilderWorkspace({
             normalizeBinarySearchMode(selectedVariant),
             binaryImplementation,
           )
-        : definition.sourceCode
+        : isArrayInsertion
+          ? getArrayInsertionSourceCode(normalizeStorageMode(selectedVariant))
+          : isArrayTraversal
+          ? getArrayTraversalSourceCode(
+              normalizeTraversalOperation(selectedVariant),
+              traversalDirection,
+            )
+          : isHashSearch
+            ? getHashSearchSourceCode(normalizeHashSearchStrategy(selectedVariant))
+            : definition.sourceCode
 
   const displayedStep = Math.max(0, snapshot.currentStep + 1)
   const stepLabel = `Step ${displayedStep} / ${snapshot.totalSteps}`
@@ -1273,7 +1991,9 @@ export function AlgorithmBuilderWorkspace({
     currentState.slots.length > 0
       ? currentState.slots.map((s) => (s ? s.value : "_")).join(", ")
       : currentState.items.map((x) => x.value).join(", ")
-  const textualSummary = currentState.binarySearchState
+  const textualSummary = currentState.hashSearchState
+    ? `Input [${slotText}] · Target ${currentState.hashSearchState.target} (${currentState.hashSearchState.strategy}, m = ${currentState.hashSearchState.capacity}, α = ${currentState.hashSearchState.loadFactor.toFixed(2)}) · ${currentState.lastExplanation}`
+    : currentState.binarySearchState
     ? `Sorted [${slotText}] · Target ${currentState.binarySearchState.target} (${currentState.binarySearchState.mode}, ${currentState.binarySearchState.implementation}) · Range [${currentState.binarySearchState.low}, ${currentState.binarySearchState.high}${currentState.binarySearchState.convention === "half-open" ? ")" : "]"} · ${currentState.lastExplanation}`
     : currentState.searchState
       ? `Values [${slotText}] · Target ${currentState.searchState.target} (${currentState.searchState.mode}) · Checked ${currentState.searchState.visitedIndices.length} · ${currentState.lastExplanation}`
@@ -1441,8 +2161,10 @@ export function AlgorithmBuilderWorkspace({
                   isFibonacciSearch ||
                   isTernarySearch
                     ? "Sorted input required"
-                    : isLinearSearch
-                      ? "Position-preserving scan"
+                    : isLinearSearch || isHashSearch || isArrayTraversal
+                      ? isArrayTraversal
+                        ? "Read-only scan · 0 writes"
+                        : "Unsorted input supported"
                       : definition.complexity.stable
                         ? "Stable"
                         : "Unstable"}
@@ -1464,7 +2186,15 @@ export function AlgorithmBuilderWorkspace({
                                 ? "In-place · O(1) aux"
                                 : isCombSort
                                   ? "In-place · Θ(1) aux"
-                                  : isJumpSearch ||
+                                  : isHashSearch
+                                    ? "Out-of-place table · Θ(n + m) aux"
+                                    : isArrayDeletion
+                                      ? "Kernel Θ(1) · Resize Θ(C')"
+                                      : isArrayInsertion
+                                      ? "Spare Θ(1) · Resize Θ(C')"
+                                      : isArrayTraversal
+                                      ? "Sequential · Θ(1) aux space"
+                                    : isJumpSearch ||
                                       isInterpolationSearch ||
                                       isExponentialSearch ||
                                       isFibonacciSearch ||
@@ -1507,7 +2237,15 @@ export function AlgorithmBuilderWorkspace({
                                       ? "Fibonacci partitioning · Offset + clamping"
                                       : isTernarySearch
                                         ? "Three-way partitioning · Dual midpoints"
-                                        : isBinarySearch
+                                        : isHashSearch
+                                          ? "Non-comparison · Hash bucket lookup"
+                                          : isArrayDeletion
+                                            ? "Left-shift & Compaction · Θ(n)"
+                                            : isArrayInsertion
+                                            ? "Copy-shift · Θ(n - p + 1)"
+                                            : isArrayTraversal
+                                            ? "Sequential / Strided · O(ceil(n/s))"
+                                          : isBinarySearch
                                           ? "Divide & conquer · Interval halving"
                                           : isLinearSearch
                                             ? "Sequential · No sort required"
@@ -1540,7 +2278,28 @@ export function AlgorithmBuilderWorkspace({
                                 "first-occurrence"
                                 ? "First occurrence · Retains preceding candidates"
                                 : "Any match · Dual midpoint early exit"
-                              : isBinarySearch
+                              : isHashSearch
+                                ? normalizeHashSearchStrategy(
+                                    selectedVariant,
+                                  ) === "linear-probing"
+                                  ? "Open addressing · Linear probe step +1"
+                                  : "Separate chaining · Bucket linked chains"
+                                : isArrayDeletion
+                                  ? deletionConfig.deletionMode === "all-occurrences"
+                                    ? "Read/Write stable compaction"
+                                    : deletionConfig.deletionMode === "first-occurrence"
+                                      ? "Linear search + left shift"
+                                      : normalizeDeletionStorageMode(selectedVariant) ===
+                                          "dynamic"
+                                        ? `Dynamic · shrink ${deletionConfig.shrinkPolicy}`
+                                        : "Fixed capacity · left shift"
+                                  : isArrayInsertion
+                                  ? normalizeStorageMode(selectedVariant) === "dynamic"
+                                    ? "Dynamic 2x relocation"
+                                    : "Fixed capacity guard"
+                                  : isArrayTraversal
+                                  ? `${traversalDirection === "reverse" ? "Reverse (n-1 -> 0)" : "Forward (0 -> n-1)"} · stride ${traversalStride}`
+                                : isBinarySearch
                                 ? normalizeBinarySearchMode(selectedVariant) ===
                                     "lower-bound" ||
                                   normalizeBinarySearchMode(selectedVariant) ===
@@ -1929,6 +2688,50 @@ export function AlgorithmBuilderWorkspace({
           </div>
         )}
 
+        {isHashSearch && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <HashSearchExplanation
+              onLoadScenario={(values, target, strategy) => {
+                setSectionTab("visualization")
+                handleLoadHashSearchScenario(values, target, strategy)
+              }}
+            />
+          </div>
+        )}
+
+        {isArrayTraversal && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <ArrayTraversalExplanation
+              onLoadScenario={(params) => {
+                setSectionTab("visualization")
+                handleLoadArrayTraversalScenario(params)
+              }}
+            />
+          </div>
+        )}
+
+        {isArrayInsertion && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <ArrayInsertionExplanation
+              onLoadScenario={(params) => {
+                setSectionTab("visualization")
+                handleLoadArrayInsertionScenario(params)
+              }}
+            />
+          </div>
+        )}
+
+        {isArrayDeletion && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <ArrayDeletionExplanation
+              onLoadScenario={(params) => {
+                setSectionTab("visualization")
+                handleLoadArrayDeletionScenario(params)
+              }}
+            />
+          </div>
+        )}
+
         {hasRichWorkspace && sectionTab === "source" && (
           <div className="hidden md:block">
             <SourceCodePanel
@@ -2077,6 +2880,38 @@ export function AlgorithmBuilderWorkspace({
           <div className="hidden md:block">
             <TernarySearchComplexityExplorer
               initialSize={Math.max(4, draftValues.length || 64)}
+            />
+          </div>
+        )}
+
+        {isHashSearch && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <HashSearchComplexityExplorer
+              arrayLength={draftValues.length}
+            />
+          </div>
+        )}
+
+        {isArrayTraversal && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <ArrayTraversalComplexityExplorer
+              arrayLength={draftValues.length}
+            />
+          </div>
+        )}
+
+        {isArrayInsertion && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <ArrayInsertionComplexityExplorer
+              arrayLength={draftValues.length}
+            />
+          </div>
+        )}
+
+        {isArrayDeletion && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <ArrayDeletionComplexityExplorer
+              arrayLength={draftValues.length}
             />
           </div>
         )}
@@ -2557,6 +3392,51 @@ export function AlgorithmBuilderWorkspace({
           </div>
         )}
 
+        {isHashSearch && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <SearchAlgorithmComparison
+              initialValues={draftValues}
+              initialTarget={draftTarget}
+            />
+            <HashSearchChallenge
+              onLoadScenario={(values, target) => {
+                setSectionTab("visualization")
+                handleLoadHashSearchScenario(values, target)
+              }}
+            />
+          </div>
+        )}
+
+        {isArrayTraversal && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <ArrayTraversalChallenge />
+          </div>
+        )}
+
+        {isArrayInsertion && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <ArrayInsertionChallenge />
+          </div>
+        )}
+
+        {isArrayDeletion && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <ArrayDeletionChallenge />
+          </div>
+        )}
+
         {isCombSort && mobileTab === "gaps" && (
           <div className="flex flex-col gap-4 md:hidden">
             <CombSortVisualization
@@ -2729,6 +3609,75 @@ export function AlgorithmBuilderWorkspace({
               initialTarget={draftTarget}
             />
             <TernarySearchChallenge />
+          </div>
+        )}
+
+        {isHashSearch && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <HashSearchExplanation
+              onLoadScenario={(values, target, strategy) => {
+                setMobileTab("visual")
+                handleLoadHashSearchScenario(values, target, strategy)
+              }}
+            />
+            <HashSearchComplexityExplorer
+              arrayLength={draftValues.length}
+            />
+            <SearchAlgorithmComparison
+              initialValues={draftValues}
+              initialTarget={draftTarget}
+            />
+            <HashSearchChallenge
+              onLoadScenario={(values, target) => {
+                setMobileTab("visual")
+                handleLoadHashSearchScenario(values, target)
+              }}
+            />
+          </div>
+        )}
+
+        {isArrayTraversal && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <ArrayTraversalExplanation
+              onLoadScenario={(params) => {
+                setMobileTab("visual")
+                handleLoadArrayTraversalScenario(params)
+              }}
+            />
+            <ArrayTraversalComplexityExplorer
+              arrayLength={draftValues.length}
+            />
+            <ArrayTraversalChallenge />
+          </div>
+        )}
+
+        {isArrayInsertion && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <ArrayInsertionExplanation
+              onLoadScenario={(params) => {
+                setMobileTab("visual")
+                handleLoadArrayInsertionScenario(params)
+              }}
+            />
+            <ArrayInsertionComplexityExplorer
+              arrayLength={draftValues.length}
+            />
+            <ArrayInsertionChallenge />
+          </div>
+        )}
+
+        {isArrayDeletion && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <ArrayDeletionExplanation
+              onLoadScenario={(params) => {
+                setMobileTab("visual")
+                handleLoadArrayDeletionScenario(params)
+              }}
+            />
+            <ArrayDeletionComplexityExplorer
+              arrayLength={draftValues.length}
+            />
+            <ArrayDeletionChallenge />
           </div>
         )}
 
@@ -2944,14 +3893,20 @@ export function AlgorithmBuilderWorkspace({
                 variantLabel={
                   isJumpSearch
                     ? "Jump strategy"
-                    : isLinearSearch ||
-                        isBinarySearch ||
-                        isInterpolationSearch ||
-                        isExponentialSearch ||
-                        isFibonacciSearch ||
-                        isTernarySearch
-                      ? "Search mode"
-                      : "Algorithm variant"
+                    : isHashSearch
+                      ? "Collision strategy"
+                      : isArrayInsertion || isArrayDeletion
+                        ? "Storage mode"
+                        : isArrayTraversal
+                        ? "Operation"
+                        : isLinearSearch ||
+                            isBinarySearch ||
+                            isInterpolationSearch ||
+                            isExponentialSearch ||
+                            isFibonacciSearch ||
+                            isTernarySearch
+                          ? "Search mode"
+                          : "Algorithm variant"
                 }
                 targetValue={
                   isLinearSearch ||
@@ -2960,26 +3915,34 @@ export function AlgorithmBuilderWorkspace({
                   isInterpolationSearch ||
                   isExponentialSearch ||
                   isFibonacciSearch ||
-                  isTernarySearch
+                  isTernarySearch ||
+                  isHashSearch ||
+                  (isArrayTraversal &&
+                    normalizeTraversalOperation(selectedVariant) ===
+                      "count-matching")
                     ? draftTarget
                     : undefined
                 }
                 defaultTargetValue={
-                  isTernarySearch
-                    ? TERNARY_SEARCH_CLASSIC_TARGET
-                    : isFibonacciSearch
-                      ? FIBONACCI_SEARCH_CLASSIC_TARGET
-                      : isExponentialSearch
-                        ? EXPONENTIAL_SEARCH_CLASSIC_TARGET
-                        : isInterpolationSearch
-                          ? INTERPOLATION_SEARCH_CLASSIC_TARGET
-                          : isJumpSearch
-                            ? JUMP_SEARCH_CLASSIC_TARGET
-                            : isBinarySearch
-                              ? BINARY_SEARCH_CLASSIC_TARGET
-                              : isLinearSearch
-                                ? LINEAR_SEARCH_CLASSIC_TARGET
-                                : undefined
+                  isArrayTraversal
+                    ? ARRAY_TRAVERSAL_INPUT_LIMITS.defaultTarget
+                    : isHashSearch
+                      ? HASH_SEARCH_CLASSIC_TARGET
+                    : isTernarySearch
+                      ? TERNARY_SEARCH_CLASSIC_TARGET
+                      : isFibonacciSearch
+                        ? FIBONACCI_SEARCH_CLASSIC_TARGET
+                        : isExponentialSearch
+                          ? EXPONENTIAL_SEARCH_CLASSIC_TARGET
+                          : isInterpolationSearch
+                            ? INTERPOLATION_SEARCH_CLASSIC_TARGET
+                            : isJumpSearch
+                              ? JUMP_SEARCH_CLASSIC_TARGET
+                              : isBinarySearch
+                                ? BINARY_SEARCH_CLASSIC_TARGET
+                                : isLinearSearch
+                                  ? LINEAR_SEARCH_CLASSIC_TARGET
+                                  : undefined
                 }
                 requireSorted={
                   isBinarySearch ||
@@ -3015,6 +3978,40 @@ export function AlgorithmBuilderWorkspace({
                         label: item.label,
                       }))
                     : undefined
+                }
+                direction={isArrayTraversal ? traversalDirection : undefined}
+                directionOptions={
+                  isArrayTraversal
+                    ? TRAVERSAL_DIRECTIONS.map((d) => ({
+                        value: d.id,
+                        label: d.label,
+                      }))
+                    : undefined
+                }
+                strideValue={isArrayTraversal ? traversalStride : undefined}
+                minStride={ARRAY_TRAVERSAL_INPUT_LIMITS.minStride}
+                maxStride={ARRAY_TRAVERSAL_INPUT_LIMITS.maxStride}
+                insertionConfig={
+                  isArrayInsertion
+                    ? {
+                        ...insertionConfig,
+                        maxCapacity: ARRAY_INSERTION_INPUT_LIMITS.maxCapacity,
+                      }
+                    : undefined
+                }
+                onChangeInsertionConfig={
+                  isArrayInsertion ? handleInsertionConfigChange : undefined
+                }
+                deletionConfig={
+                  isArrayDeletion
+                    ? {
+                        ...deletionConfig,
+                        maxCapacity: ARRAY_DELETION_INPUT_LIMITS.maxCapacity,
+                      }
+                    : undefined
+                }
+                onChangeDeletionConfig={
+                  isArrayDeletion ? handleDeletionConfigChange : undefined
                 }
                 secondaryActions={
                   isBinarySearch
@@ -3305,9 +4302,17 @@ export function AlgorithmBuilderWorkspace({
                                         ? FIBONACCI_SEARCH_INPUT_LIMITS.minValue
                                         : isTernarySearch
                                           ? TERNARY_SEARCH_INPUT_LIMITS.minValue
-                                          : isCountingSort
-                                            ? -1_000_000
-                                            : -999
+                                          : isHashSearch
+                                            ? HASH_SEARCH_INPUT_LIMITS.minValue
+                                            : isArrayTraversal
+                                              ? ARRAY_TRAVERSAL_INPUT_LIMITS.minValue
+                                              : isArrayInsertion
+                                                ? ARRAY_INSERTION_INPUT_LIMITS.minValue
+                                                : isArrayDeletion
+                                                  ? ARRAY_DELETION_INPUT_LIMITS.minValue
+                                                : isCountingSort
+                                                ? -1_000_000
+                                                : -999
                 }
                 maxValue={
                   isRadixSort
@@ -3334,9 +4339,17 @@ export function AlgorithmBuilderWorkspace({
                                         ? FIBONACCI_SEARCH_INPUT_LIMITS.maxValue
                                         : isTernarySearch
                                           ? TERNARY_SEARCH_INPUT_LIMITS.maxValue
-                                          : isCountingSort
-                                            ? 1_000_000
-                                            : 999
+                                          : isHashSearch
+                                            ? HASH_SEARCH_INPUT_LIMITS.maxValue
+                                            : isArrayTraversal
+                                              ? ARRAY_TRAVERSAL_INPUT_LIMITS.maxValue
+                                              : isArrayInsertion
+                                                ? ARRAY_INSERTION_INPUT_LIMITS.maxValue
+                                                : isArrayDeletion
+                                                  ? ARRAY_DELETION_INPUT_LIMITS.maxValue
+                                                : isCountingSort
+                                                ? 1_000_000
+                                                : 999
                 }
                 maxRange={
                   isCountingSort ? DEFAULT_COUNTING_MAX_RANGE : undefined
@@ -3360,10 +4373,20 @@ export function AlgorithmBuilderWorkspace({
                   isInterpolationSearch ||
                   isExponentialSearch ||
                   isFibonacciSearch ||
-                  isTernarySearch
+                  isTernarySearch ||
+                  isHashSearch ||
+                  isArrayTraversal ||
+                  isArrayInsertion ||
+                  isArrayDeletion
                 }
                 generating={isGenerating}
                 onChangeVariant={handleVariantChange}
+                onChangeDirection={
+                  isArrayTraversal ? handleTraversalDirectionChange : undefined
+                }
+                onChangeStride={
+                  isArrayTraversal ? handleTraversalStrideChange : undefined
+                }
                 onChangeImplementation={
                   isBinarySearch ? handleBinaryImplChange : undefined
                 }
@@ -3422,7 +4445,9 @@ export function AlgorithmBuilderWorkspace({
                   isInterpolationSearch ||
                   isExponentialSearch ||
                   isFibonacciSearch ||
-                  isTernarySearch
+                  isTernarySearch ||
+                  isHashSearch ||
+                  isArrayTraversal
                     ? handleTargetDraftChange
                     : undefined
                 }
@@ -3433,7 +4458,11 @@ export function AlgorithmBuilderWorkspace({
                   isInterpolationSearch ||
                   isExponentialSearch ||
                   isFibonacciSearch ||
-                  isTernarySearch
+                  isTernarySearch ||
+                  isHashSearch ||
+                  isArrayTraversal ||
+                  isArrayInsertion ||
+                  isArrayDeletion
                     ? handlePresetGenerated
                     : undefined
                 }
@@ -3475,14 +4504,20 @@ export function AlgorithmBuilderWorkspace({
                 variantLabel={
                   isJumpSearch
                     ? "Jump strategy"
-                    : isLinearSearch ||
-                        isBinarySearch ||
-                        isInterpolationSearch ||
-                        isExponentialSearch ||
-                        isFibonacciSearch ||
-                        isTernarySearch
-                      ? "Search mode"
-                      : "Algorithm variant"
+                    : isHashSearch
+                      ? "Collision strategy"
+                      : isArrayInsertion || isArrayDeletion
+                        ? "Storage mode"
+                        : isArrayTraversal
+                        ? "Operation"
+                        : isLinearSearch ||
+                            isBinarySearch ||
+                            isInterpolationSearch ||
+                            isExponentialSearch ||
+                            isFibonacciSearch ||
+                            isTernarySearch
+                          ? "Search mode"
+                          : "Algorithm variant"
                 }
                 targetValue={
                   isLinearSearch ||
@@ -3491,26 +4526,34 @@ export function AlgorithmBuilderWorkspace({
                   isInterpolationSearch ||
                   isExponentialSearch ||
                   isFibonacciSearch ||
-                  isTernarySearch
+                  isTernarySearch ||
+                  isHashSearch ||
+                  (isArrayTraversal &&
+                    normalizeTraversalOperation(selectedVariant) ===
+                      "count-matching")
                     ? draftTarget
                     : undefined
                 }
                 defaultTargetValue={
-                  isTernarySearch
-                    ? TERNARY_SEARCH_CLASSIC_TARGET
-                    : isFibonacciSearch
-                      ? FIBONACCI_SEARCH_CLASSIC_TARGET
-                      : isExponentialSearch
-                        ? EXPONENTIAL_SEARCH_CLASSIC_TARGET
-                        : isInterpolationSearch
-                          ? INTERPOLATION_SEARCH_CLASSIC_TARGET
-                          : isJumpSearch
-                            ? JUMP_SEARCH_CLASSIC_TARGET
-                            : isBinarySearch
-                              ? BINARY_SEARCH_CLASSIC_TARGET
-                              : isLinearSearch
-                                ? LINEAR_SEARCH_CLASSIC_TARGET
-                                : undefined
+                  isArrayTraversal
+                    ? ARRAY_TRAVERSAL_INPUT_LIMITS.defaultTarget
+                    : isHashSearch
+                      ? HASH_SEARCH_CLASSIC_TARGET
+                    : isTernarySearch
+                      ? TERNARY_SEARCH_CLASSIC_TARGET
+                      : isFibonacciSearch
+                        ? FIBONACCI_SEARCH_CLASSIC_TARGET
+                        : isExponentialSearch
+                          ? EXPONENTIAL_SEARCH_CLASSIC_TARGET
+                          : isInterpolationSearch
+                            ? INTERPOLATION_SEARCH_CLASSIC_TARGET
+                            : isJumpSearch
+                              ? JUMP_SEARCH_CLASSIC_TARGET
+                              : isBinarySearch
+                                ? BINARY_SEARCH_CLASSIC_TARGET
+                                : isLinearSearch
+                                  ? LINEAR_SEARCH_CLASSIC_TARGET
+                                  : undefined
                 }
                 requireSorted={
                   isBinarySearch ||
@@ -3547,6 +4590,40 @@ export function AlgorithmBuilderWorkspace({
                       }))
                     : undefined
                 }
+                direction={isArrayTraversal ? traversalDirection : undefined}
+                directionOptions={
+                  isArrayTraversal
+                    ? TRAVERSAL_DIRECTIONS.map((d) => ({
+                        value: d.id,
+                        label: d.label,
+                      }))
+                    : undefined
+                }
+                strideValue={isArrayTraversal ? traversalStride : undefined}
+                minStride={ARRAY_TRAVERSAL_INPUT_LIMITS.minStride}
+                maxStride={ARRAY_TRAVERSAL_INPUT_LIMITS.maxStride}
+                insertionConfig={
+                  isArrayInsertion
+                    ? {
+                        ...insertionConfig,
+                        maxCapacity: ARRAY_INSERTION_INPUT_LIMITS.maxCapacity,
+                      }
+                    : undefined
+                }
+                onChangeInsertionConfig={
+                  isArrayInsertion ? handleInsertionConfigChange : undefined
+                }
+                deletionConfig={
+                  isArrayDeletion
+                    ? {
+                        ...deletionConfig,
+                        maxCapacity: ARRAY_DELETION_INPUT_LIMITS.maxCapacity,
+                      }
+                    : undefined
+                }
+                onChangeDeletionConfig={
+                  isArrayDeletion ? handleDeletionConfigChange : undefined
+                }
                 supportedPresets={definition.supportedPresets ?? []}
                 minLength={minLength}
                 maxLength={maxLength}
@@ -3575,9 +4652,17 @@ export function AlgorithmBuilderWorkspace({
                                         ? FIBONACCI_SEARCH_INPUT_LIMITS.minValue
                                         : isTernarySearch
                                           ? TERNARY_SEARCH_INPUT_LIMITS.minValue
-                                          : isCountingSort
-                                            ? -1_000_000
-                                            : -999
+                                          : isHashSearch
+                                            ? HASH_SEARCH_INPUT_LIMITS.minValue
+                                            : isArrayTraversal
+                                              ? ARRAY_TRAVERSAL_INPUT_LIMITS.minValue
+                                              : isArrayInsertion
+                                                ? ARRAY_INSERTION_INPUT_LIMITS.minValue
+                                                : isArrayDeletion
+                                                  ? ARRAY_DELETION_INPUT_LIMITS.minValue
+                                                : isCountingSort
+                                                ? -1_000_000
+                                                : -999
                 }
                 maxValue={
                   isRadixSort
@@ -3604,9 +4689,17 @@ export function AlgorithmBuilderWorkspace({
                                         ? FIBONACCI_SEARCH_INPUT_LIMITS.maxValue
                                         : isTernarySearch
                                           ? TERNARY_SEARCH_INPUT_LIMITS.maxValue
-                                          : isCountingSort
-                                            ? 1_000_000
-                                            : 999
+                                          : isHashSearch
+                                            ? HASH_SEARCH_INPUT_LIMITS.maxValue
+                                            : isArrayTraversal
+                                              ? ARRAY_TRAVERSAL_INPUT_LIMITS.maxValue
+                                              : isArrayInsertion
+                                                ? ARRAY_INSERTION_INPUT_LIMITS.maxValue
+                                                : isArrayDeletion
+                                                  ? ARRAY_DELETION_INPUT_LIMITS.maxValue
+                                                : isCountingSort
+                                                ? 1_000_000
+                                                : 999
                 }
                 maxRange={
                   isCountingSort ? DEFAULT_COUNTING_MAX_RANGE : undefined
@@ -3630,10 +4723,20 @@ export function AlgorithmBuilderWorkspace({
                   isInterpolationSearch ||
                   isExponentialSearch ||
                   isFibonacciSearch ||
-                  isTernarySearch
+                  isTernarySearch ||
+                  isHashSearch ||
+                  isArrayTraversal ||
+                  isArrayInsertion ||
+                  isArrayDeletion
                 }
                 generating={isGenerating}
                 onChangeVariant={handleVariantChange}
+                onChangeDirection={
+                  isArrayTraversal ? handleTraversalDirectionChange : undefined
+                }
+                onChangeStride={
+                  isArrayTraversal ? handleTraversalStrideChange : undefined
+                }
                 onChangeImplementation={
                   isBinarySearch ? handleBinaryImplChange : undefined
                 }
@@ -3692,7 +4795,9 @@ export function AlgorithmBuilderWorkspace({
                   isInterpolationSearch ||
                   isExponentialSearch ||
                   isFibonacciSearch ||
-                  isTernarySearch
+                  isTernarySearch ||
+                  isHashSearch ||
+                  isArrayTraversal
                     ? handleTargetDraftChange
                     : undefined
                 }
@@ -3703,7 +4808,11 @@ export function AlgorithmBuilderWorkspace({
                   isInterpolationSearch ||
                   isExponentialSearch ||
                   isFibonacciSearch ||
-                  isTernarySearch
+                  isTernarySearch ||
+                  isHashSearch ||
+                  isArrayTraversal ||
+                  isArrayInsertion ||
+                  isArrayDeletion
                     ? handlePresetGenerated
                     : undefined
                 }
@@ -3956,6 +5065,18 @@ export function AlgorithmBuilderWorkspace({
                 state={currentState}
                 onSeekStep={(step) => controller.seek(step)}
               />
+            )}
+            {isHashSearch && (
+              <HashSearchStatusPanel state={currentState} />
+            )}
+            {isArrayTraversal && (
+              <ArrayTraversalStatusPanel state={currentState} />
+            )}
+            {isArrayInsertion && (
+              <ArrayInsertionStatusPanel state={currentState} />
+            )}
+            {isArrayDeletion && (
+              <ArrayDeletionStatusPanel state={currentState} />
             )}
 
             {/* Universal Playback & Timeline Scrubber */}

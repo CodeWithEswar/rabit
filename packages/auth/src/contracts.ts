@@ -106,6 +106,7 @@ const allowedInternalPrefixes = [
   "/docs",
   "/workspace",
   "/learning",
+  "/leaderboard",
   "/design-system",
   "/onboarding",
   "/settings/account",

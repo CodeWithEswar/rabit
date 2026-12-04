@@ -1368,6 +1368,7 @@ export type Database = {
           created_at: string
           current_level: number
           current_rank_key: string
+          leaderboard_joined_at: string | null
           motion_preference: string
           progression_version: number
           public_profile_enabled: boolean
@@ -1384,6 +1385,7 @@ export type Database = {
           created_at?: string
           current_level?: number
           current_rank_key?: string
+          leaderboard_joined_at?: string | null
           motion_preference?: string
           progression_version?: number
           public_profile_enabled?: boolean
@@ -1400,6 +1402,7 @@ export type Database = {
           created_at?: string
           current_level?: number
           current_rank_key?: string
+          leaderboard_joined_at?: string | null
           motion_preference?: string
           progression_version?: number
           public_profile_enabled?: boolean
@@ -1682,6 +1685,26 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      leaderboard_set_participation: {
+        Args: { p_joined: boolean }
+        Returns: boolean
+      }
+      service_leaderboard_history: {
+        Args: { p_period: string; p_viewer: string }
+        Returns: Json
+      }
+      service_leaderboard_read: {
+        Args: {
+          p_archive?: string
+          p_category: string
+          p_page: number
+          p_period: string
+          p_query: string
+          p_version?: string
+          p_viewer?: string
+        }
+        Returns: Json
+      }
       complete_onboarding: {
         Args: {
           p_bio?: string

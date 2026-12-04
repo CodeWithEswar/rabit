@@ -1,0 +1,202 @@
+---
+id: "cs.algorithms.searching.hash-based-search"
+title: "Hash-based Search"
+description: "Two-phase hash indexing and bucket lookup over unsorted integer arrays with separate chaining, open addressing (linear probing), load factor analysis, and modular hash normalization."
+algorithmId: hash-based-search
+category: searching
+subject: algorithms
+chapter: searching
+order: 8
+difficulty: "intermediate"
+status: "published"
+tags: ["Algorithms", "Searching", "Hashing", "Hash Table", "Separate Chaining", "Linear Probing", "Load Factor"]
+prerequisites:
+  - "cs.data-structures.arrays.introduction"
+  - "cs.algorithms.complexity.asymptotic-notation"
+  - "cs.algorithms.searching.linear-search"
+objectives:
+  - "Distinguish upfront O(n) hash table construction from O(1 + alpha) expected key lookup"
+  - "Normalize signed modular bucket hashing cleanly via h(k) = ((k mod m) + m) mod m"
+  - "Compare Separate Chaining and Linear Probing collision paths, load factor bounds, and worst-case degeneration"
+  - "Recognize when hash tables beat O(log n) sorted searches and when range queries disqualify hashing"
+related:
+  - "cs.algorithms.searching.index"
+  - "cs.algorithms.searching.linear-search"
+  - "cs.algorithms.searching.binary-search"
+  - "cs.algorithms.searching.choosing-an-algorithm"
+complexity:
+  best: "O(1)"
+  average: "O(1 + alpha)"
+  worst: "O(n)"
+  space: "O(n + m)"
+  notes: "Lookup is O(1 + alpha) expected and O(n) worst case after O(n) upfront hash table construction."
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Chapter 11: Hash Tables"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+  - title: "The Art of Computer Programming, Vol. 3 — Section 6.4: Hashing"
+    author: "Donald E. Knuth"
+    organization: "Addison-Wesley"
+---
+
+<AlgorithmHero algorithmId="hash-based-search" />
+
+## 1. Intuition: jumping straight to candidate storage
+
+Every ordered comparison algorithm (**Binary Search**, **Jump Search**, **Fibonacci Search**, **Ternary Search**) pays an $\Omega(n \log n)$ upfront price if input arrives unsorted. **Hash-based Search** skips sorting completely. Instead, it evaluates an integer arithmetic hash function $h(k)$ that maps any integer key directly to a table slot $0 \dots m - 1$:
+
+$$
+h(k) = ((k \bmod m) + m) \bmod m
+$$
+
+When keys scatter cleanly across $m$ buckets and the **load factor** $\alpha = n / m$ stays bounded by a constant, exact-key lookup inspects only $\Theta(1 + \alpha)$ entries on average—even though the original input array was never sorted!
+
+<LearningObjectives
+  objectives={[
+    "Understand the two-phase execution contract: Θ(n) table build + Θ(1 + α) expected lookup",
+    "Resolve collisions via Separate Chaining chains vs. Linear Probing open-addressed slots",
+    "Handle negative integer keys safely using non-negative modular remainder shift ((k mod m) + m) mod m",
+    "Analyze collision clusters, adversarial Θ(n) worst cases, and lack of order/range support"
+  ]}
+/>
+
+## 2. Two-phase execution: Construction vs. Lookup
+
+An honest accounting never confuses lookup cost with construction cost:
+
+1. **Construction phase ($\Theta(n)$ expected):** Iterate original elements `i = 0 .. n - 1` once, compute `h = ((array[i] mod m) + m) mod m`, and insert `(key, sourceIndex)` into the hash table. Preserving `(key, i)` in insertion order ensures lookup returns the **earliest original index** whenever duplicate keys appear.
+2. **Lookup phase ($\Theta(1 + \alpha)$ expected, $\Theta(n)$ worst case):** Evaluate `h(target)` once, then inspect only the targeted bucket chain (Separate Chaining) or probe sequence `(h(target) + step) mod m` until matching `key === target` or encountering an empty sentinel slot (Linear Probing).
+
+```mermaid title="Two-phase Hash-based Search flow"
+flowchart TD
+  Start["Unsorted input array (n keys), target, capacity m"] --> Build["Phase 1: For i = 0..n-1 insert (a[i], i) at h(a[i])"]
+  Build --> HashTarget["Phase 2: Compute target bucket h = ((target % m) + m) % m"]
+  HashTarget --> Mode{"Collision strategy?"}
+  Mode -->|Separate Chaining| Chain["Scan chain entries in buckets[h]"]
+  Mode -->|Linear Probing| Open["Probe slots[(h + step) % m] until key === target or empty"]
+  Chain -->|Match| Found["Return earliest sourceIndex"]
+  Chain -->|Exhausted| Miss["Return -1"]
+  Open -->|Match| Found
+  Open -->|Empty or m probes| Miss
+```
+
+## 3. Collision strategies & interactive diagram
+
+Explore how Separate Chaining and Linear Probing behave on colliding keys (`[24, 15, 7, 14, 21, 28, 31]`), and compare `m = 7` vs `m = 11`:
+
+<HashBucketDiagram />
+
+- **Separate Chaining:** Each bucket $B[0 \dots m-1]$ stores a chain list of `(key, sourceIndex)` entries. Even when $n > m$ ($\alpha > 1$), insertions never fail, and unsuccessful lookups only traverse the entries sharing bucket $h(k)$.
+- **Linear Probing (Open Addressing):** All entries live directly in table slots, requiring effective capacity $m \ge \max(m_{\text{req}}, n)$ ($\alpha \le 1$). On collision, probe `(base + 1) mod m`, `(base + 2) mod m`, ..., until hitting the key or an empty slot. Watch for **primary clustering**: long contiguous occupied runs make subsequent insertions and misses walk further along the cluster.
+
+## 4. Guided interactive trace
+
+Step through the live canonical Hash-based Search lab on classic unsorted input `[24, 15, 7, 31, 42, 18, 9]` with `m = 7` and `target = 31` (`h(31) = 3`):
+
+<AlgorithmEmbed
+  algorithmId="hash-based-search"
+  preset="classic-hash"
+  mode="guided"
+/>
+
+<AlgorithmStepper
+  algorithmId="hash-based-search"
+  preset="classic-hash"
+  walkthroughId="hash-lookup"
+/>
+
+<ExecutionTraceTable algorithmId="hash-based-search" preset="classic-hash" maxRows={12} />
+
+## 5. Mathematical complexity & load factor sensitivity
+
+<ComplexityCard algorithmId="hash-based-search" />
+
+Under simple uniform hashing across $m$ slots for $n$ stored entries ($\alpha = n / m$):
+
+- **Table build time:** $\Theta(n)$ expected for both chaining and bounded-load open addressing (or $\Theta(n^2)$ worst-case under adversarial collisions in fixed-bucket probing).
+- **Successful lookup (expected):** $\Theta(1 + \alpha)$ bucket checks under Separate Chaining ($\approx 1 + \alpha / 2$ comparisons); $O\left(\frac{1}{1-\alpha}\right)$ probes under Linear Probing for $\alpha < 1$.
+- **Unsuccessful lookup (expected):** $\Theta(1 + \alpha)$ for chaining, traversing only bucket $h(\text{target})$.
+- **Worst-case lookup (adversarial collision):** $\Theta(n)$ if every key hashes to the same bucket (e.g., all multiples of $m$).
+- **Auxiliary space:** $\Theta(n + m)$ — significantly higher than Binary Search's $\Theta(1)$.
+
+<HashSearchComplexityDocsExplorer />
+
+## 6. Why range queries fail & comparison with comparison search
+
+Hash-based indexing scrambles spatial adjacency (`((k mod m) + m) mod m` scatters adjacent keys `30` and `31` into unrelated buckets). Consequently:
+
+- **Exact key lookup (`key === target`):** Hashing wins on repeated queries against unsorted collections.
+- **Range / predecessor / `lower_bound` queries (`first element >= 30`):** Hashing cannot skip empty space or binary-search intervals—sorted arrays (**Binary Search**) remain strictly required.
+- **Single query on static unsorted array:** **Linear Search** ($\Theta(n)$ time, $\Theta(1)$ space) avoids allocating a $\Theta(n + m)$ hash table only to inspect one key.
+
+<SearchAlgorithmComparison />
+
+## 7. Multi-language implementation
+
+<SourceCodeTabs algorithmId="hash-based-search" initialLanguage="typescript" />
+
+<AlgorithmLimitations algorithmId="hash-based-search" />
+
+## 8. Knowledge check
+
+<KnowledgeCheck
+  questions={[
+    {
+      id: "hs-doc-q1",
+      prompt: "For array [24, 15, 7, 31, 42, 18, 9] with capacity m = 7 and target = -7, what bucket index does normalized hashing visit?",
+      options: [
+        "Bucket 0, because ((-7 % 7) + 7) % 7 = 0",
+        "Bucket -1, causing a negative array offset",
+        "Bucket 6, because (-7 % 7) shifts backward by 1",
+        "Bucket 3, matching positive key 31"
+      ],
+      correctIndex: 0,
+      explanation: "Non-negative remainder normalization ((k % m) + m) % m ensures every negative key lands cleanly in [0, m - 1]; here -7 is a multiple of 7 so bucket = 0."
+    },
+    {
+      id: "hs-doc-q2",
+      prompt: "When does Binary Search strictly beat Hash-based Search in system design?",
+      options: [
+        "When queries need predecessor, lower-bound, or range slices [L, R], or strict O(1) auxiliary space is mandated.",
+        "Whenever input keys are unsorted strings.",
+        "Whenever you only check exact equality across 10,000 queries on mutable data.",
+        "Binary Search always runs in fewer expected probes than hashing for exact lookups."
+      ],
+      correctIndex: 0,
+      explanation: "Modular hashing destroys key order, making predecessor, successor, and sorted range queries impossible without scanning all n items."
+    },
+    {
+      id: "hs-doc-q3",
+      prompt: "With keys [7, 14, 21, 28] and capacity m = 7 under Separate Chaining, how many key comparisons occur when searching for missing target 35?",
+      options: [
+        "4 comparisons (bucket 0 holds all four multiples of 7 before concluding miss)",
+        "0 comparisons (bucket 0 is empty)",
+        "1 comparison (checks array midpoint only)",
+        "7 comparisons across every bucket"
+      ],
+      correctIndex: 0,
+      explanation: "Since 35 mod 7 = 0, lookup jumps straight to bucket 0 and checks all 4 keys [7, 14, 21, 28] sharing that chain before returning -1."
+    }
+  ]}
+/>
+
+## 9. Open interactive Hash-based Search Lab
+
+<AlgorithmPlaygroundLink algorithmId="hash-based-search" />
+
+<RelatedAlgorithms algorithmId="hash-based-search" />
+
+<References
+  items={[
+    {
+      title: "Introduction to Algorithms (4th ed.) — Hash Tables (Ch. 11)",
+      author: "Cormen, Leiserson, Rivest, and Stein",
+      organization: "MIT Press",
+    },
+    {
+      title: "The Art of Computer Programming, Vol. 3: Hashing",
+      author: "Donald E. Knuth",
+      organization: "Addison-Wesley",
+    },
+  ]}
+/>

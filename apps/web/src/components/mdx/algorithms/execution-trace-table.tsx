@@ -43,6 +43,7 @@ export function ExecutionTraceTable({
     comparisons: number
     writes: number
   }[] = []
+  const isHashSearch = def.id === "hash-based-search"
 
   let state = outcome.trace.initialState
   for (const evt of outcome.trace.events) {
@@ -71,6 +72,18 @@ export function ExecutionTraceTable({
       evt.type === "jump.block_eliminated" ||
       evt.type === "jump.candidate_block_found" ||
       evt.type === "jump.scan_started" ||
+      evt.type === "interpolation.position_calculated" ||
+      evt.type === "exponential.bound_doubled" ||
+      evt.type === "exponential.candidate_range_calculated" ||
+      evt.type === "fibonacci.window_updated" ||
+      evt.type === "fibonacci.final_candidate_selected" ||
+      evt.type === "ternary.midpoints_calculated" ||
+      evt.type === "ternary.partition_selected" ||
+      evt.type === "hash.table_initialized" ||
+      evt.type === "hash.entry_inserted" ||
+      evt.type === "hash.lookup_started" ||
+      evt.type === "hash.bucket_probed" ||
+      evt.type === "hash.lookup_completed" ||
       evt.type === "search.early_exit" ||
       evt.type === "search.element_visited" ||
       evt.type === "search.element_rejected" ||
@@ -78,15 +91,42 @@ export function ExecutionTraceTable({
       evt.type === "search.latest_match_updated" ||
       evt.type === "search.match_recorded" ||
       evt.type === "search.result_returned" ||
+      evt.type === "traversal.initialized" ||
+      evt.type === "deletion.initialized" ||
+      evt.type === "deletion.target.found" ||
+      evt.type === "deletion.element.removed" ||
+      evt.type === "element.compacted" ||
+      evt.type === "slot.cleared" ||
+      evt.type === "deletion.result" ||
+      evt.type === "element.read" ||
+      evt.type === "accumulator.updated" ||
+      evt.type === "traversal.result" ||
+      evt.type === "capacity.checked" ||
+      evt.type === "memory.allocated" ||
+      evt.type === "element.relocated" ||
+      evt.type === "storage.committed" ||
+      evt.type === "element.shifted" ||
+      evt.type === "insertion.value.written" ||
+      evt.type === "array.length.updated" ||
+      evt.type === "insertion.result" ||
       evt.type === "execution.completed"
     if (isHighlight && rows.length < maxRows) {
+      const hs = state.hashSearchState
+      const snapshotStr =
+        isHashSearch && hs
+          ? `m=${hs.capacity}, α=${hs.loadFactor.toFixed(2)}, B=${hs.activeBucketIndex ?? "—"}`
+          : `[${state.items.map((item) => item.value).join(", ")}]`
       rows.push({
         step: evt.stepIndex + 1,
         type: evt.type,
         summary: evt.explanation.summary,
-        arraySnapshot: `[${state.items.map((item) => item.value).join(", ")}]`,
-        comparisons: state.metrics.comparisons,
-        writes: state.metrics.writes,
+        arraySnapshot: snapshotStr,
+        comparisons: isHashSearch
+          ? state.metrics.hashEvaluations
+          : state.metrics.comparisons,
+        writes: isHashSearch
+          ? state.metrics.bucketInspections
+          : state.metrics.writes,
       })
     }
   }
@@ -127,8 +167,8 @@ export function ExecutionTraceTable({
                 <TableCell header>Step</TableCell>
                 <TableCell header>Event</TableCell>
                 <TableCell header>Operation Summary</TableCell>
-                <TableCell header>Array Snapshot</TableCell>
-                <TableCell header>Cmp / Writes</TableCell>
+                <TableCell header>{isHashSearch ? "Hash Table State" : "Array Snapshot"}</TableCell>
+                <TableCell header>{isHashSearch ? "Hash / Probes" : "Cmp / Writes"}</TableCell>
               </TableRow>
             </TableHeader>
             <TableBody>

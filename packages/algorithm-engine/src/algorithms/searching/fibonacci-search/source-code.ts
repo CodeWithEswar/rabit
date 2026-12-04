@@ -4,7 +4,7 @@ export const FIBONACCI_SEARCH_SOURCE_CODE: readonly SourceCodeDefinition[] = [
   {
     language: "pseudocode",
     version: 1,
-    executionSupport: "canonical",
+    executionSupport: "synchronized-reference",
     source: `function fibonacciSearch(array, target, mode = "any-match"):
   n <- length(array)
   if n == 0 then return -1

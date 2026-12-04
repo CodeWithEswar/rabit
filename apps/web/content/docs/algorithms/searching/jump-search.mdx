@@ -24,6 +24,12 @@ related:
   - "cs.algorithms.searching.index"
   - "cs.algorithms.searching.linear-search"
   - "cs.algorithms.searching.binary-search"
+complexity:
+  best: "O(1)"
+  average: "O(sqrt(n))"
+  worst: "O(sqrt(n))"
+  space: "O(1)"
+  notes: "Assumes sorted random-access arrays with optimal block step m = floor(sqrt(n))."
 references:
   - title: "Searching ordered arrays — Jump Search analysis"
     author: "Ben Shneiderman"
@@ -125,6 +131,12 @@ For `[2, 5, 8, 12, 19, 24, 31, 37, 42, 48, 53, 59, 64, 72, 81, 90]` with `target
   algorithmId="jump-search"
   preset="classic"
   mode="guided"
+/>
+
+<AlgorithmStepper
+  algorithmId="jump-search"
+  preset="classic"
+  walkthroughId="block-jumps"
 />
 
 ### Canonical executed checkpoints
@@ -283,3 +295,18 @@ $$
 ## Related algorithms
 
 <RelatedAlgorithms algorithmId="jump-search" />
+
+<References
+  items={[
+    {
+      title: "Searching ordered arrays — Jump Search analysis",
+      author: "Ben Shneiderman",
+      organization: "Communications of the ACM (1978)",
+    },
+    {
+      title: "The Art of Computer Programming, Vol. 3: Sorting and Searching",
+      author: "Donald E. Knuth",
+      organization: "Addison-Wesley",
+    },
+  ]}
+/>

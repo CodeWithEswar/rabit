@@ -20,6 +20,7 @@ function resolveCategory(raw: string): AlgorithmCategory | null {
 const DOCS_CATEGORY_HREF: Partial<Record<AlgorithmCategory, string>> = {
   sorting: "/docs/algorithms/sorting",
   searching: "/docs/algorithms/searching",
+  arrays: "/docs/algorithms/arrays",
 }
 
 export async function generateMetadata({

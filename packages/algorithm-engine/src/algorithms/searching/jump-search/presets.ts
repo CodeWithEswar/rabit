@@ -111,4 +111,64 @@ export const JUMP_SEARCH_SCENARIO_PRESETS: readonly JumpSearchScenarioPreset[] =
     target: -3,
     strategy: "automatic",
   },
+  {
+    id: "target-middle",
+    presetId: "target-middle",
+    label: "Target in middle",
+    description: "Sorted sequence [4, 9, 15, 22, 29, 36, 44, 52, 60] locating midpoint 29.",
+    values: [4, 9, 15, 22, 29, 36, 44, 52, 60],
+    target: 29,
+    strategy: "automatic",
+  },
+  {
+    id: "multiple-occurrences",
+    presetId: "multiple-occurrences",
+    label: "Multiple occurrences",
+    description: "Sorted duplicate block [2, 5, 5, 5, 8, 12, 16, 20] verifying first-occurrence return.",
+    values: [2, 5, 5, 5, 8, 12, 16, 20],
+    target: 5,
+    strategy: "automatic",
+  },
+  {
+    id: "all-equal",
+    presetId: "all-equal",
+    label: "All equal elements",
+    description: "Uniform [7, 7, 7, 7, 7, 7, 7, 7] stopping immediately at index 0.",
+    values: [7, 7, 7, 7, 7, 7, 7, 7],
+    target: 7,
+    strategy: "automatic",
+  },
+  {
+    id: "empty-array",
+    presetId: "empty-array",
+    label: "Empty array []",
+    description: "Empty input immediately returning -1.",
+    values: [],
+    target: 10,
+    strategy: "automatic",
+  },
+  {
+    id: "single-element",
+    presetId: "single-element",
+    label: "Single element",
+    description: "Singleton [42] matching at index 0.",
+    values: [42],
+    target: 42,
+    strategy: "automatic",
+  },
+  {
+    id: "sorted-random",
+    presetId: "sorted-random",
+    label: "Sorted sample",
+    description: "Sorted array [3, 11, 19, 24, 30, 38, 45, 51, 63] targeting 38.",
+    values: [3, 11, 19, 24, 30, 38, 45, 51, 63],
+    target: 38,
+    strategy: "automatic",
+  },
 ]
+
+export function getJumpSearchPreset(
+  presetId: InputPresetId,
+): JumpSearchScenarioPreset | undefined {
+  return JUMP_SEARCH_SCENARIO_PRESETS.find((p) => p.presetId === presetId)
+}

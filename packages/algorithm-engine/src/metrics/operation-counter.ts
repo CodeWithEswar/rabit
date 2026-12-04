@@ -746,6 +746,41 @@ export const METRIC_DEFINITIONS: Readonly<
     description: "Singleton iterations terminating early when mid1 === mid2 fails equality.",
     unit: "stops",
   },
+  hashEvaluations: {
+    key: "hashEvaluations",
+    label: "Hash evaluations",
+    shortLabel: "Hashes",
+    description: "Hash function computations mapping keys to table buckets.",
+    unit: "hashes",
+  },
+  bucketInspections: {
+    key: "bucketInspections",
+    label: "Bucket inspections",
+    shortLabel: "Buckets",
+    description: "Hash table buckets or probing slots inspected during lookup.",
+    unit: "buckets",
+  },
+  collisionProbes: {
+    key: "collisionProbes",
+    label: "Collision probes",
+    shortLabel: "Collisions",
+    description: "Extra chain links or probing steps caused by bucket collisions.",
+    unit: "probes",
+  },
+  tableInsertions: {
+    key: "tableInsertions",
+    label: "Table insertions",
+    shortLabel: "Inserts",
+    description: "Input entries placed into the hash table during construction.",
+    unit: "entries",
+  },
+  tableCapacity: {
+    key: "tableCapacity",
+    label: "Table capacity (m)",
+    shortLabel: "Capacity",
+    description: "Allocated number of buckets m in the hash table.",
+    unit: "buckets",
+  },
   baseCases: {
     key: "baseCases",
     label: "Base cases",
@@ -851,6 +886,161 @@ export const METRIC_DEFINITIONS: Readonly<
     description: "Peak conceptual auxiliary storage units allocated (not physical RAM).",
     unit: "units",
   },
+  accumulatorAdditions: {
+    key: "accumulatorAdditions",
+    label: "Additions",
+    shortLabel: "Adds",
+    description: "Scalar accumulator additions performed during traversal.",
+    unit: "ops",
+  },
+  countIncrements: {
+    key: "countIncrements",
+    label: "Count increments",
+    shortLabel: "Inc",
+    description: "Counter increments executed across visited elements.",
+    unit: "ops",
+  },
+  accumulatorAssignments: {
+    key: "accumulatorAssignments",
+    label: "Accumulator updates",
+    shortLabel: "Acc",
+    description: "Scalar accumulator initializations or candidate updates (not array writes).",
+    unit: "ops",
+  },
+  pointerAdvances: {
+    key: "pointerAdvances",
+    label: "Pointer steps",
+    shortLabel: "Ptr",
+    description: "Scheduled index pointer transitions along traversal direction and stride.",
+    unit: "steps",
+  },
+  finalDivisions: {
+    key: "finalDivisions",
+    label: "Final divisions",
+    shortLabel: "Div",
+    description: "Floating-point division executed after traversal to compute average.",
+    unit: "ops",
+  },
+  relocationCopies: {
+    key: "relocationCopies",
+    label: "Relocation copies",
+    shortLabel: "Reloc",
+    description: "Elements copied from old storage to newly allocated dynamic storage.",
+    unit: "copies",
+  },
+  allocationCount: {
+    key: "allocationCount",
+    label: "Allocations",
+    shortLabel: "Alloc",
+    description: "Simulated dynamic capacity expansion allocations executed.",
+    unit: "allocs",
+  },
+  allocatedSlotCount: {
+    key: "allocatedSlotCount",
+    label: "Allocated slots",
+    shortLabel: "NewCap",
+    description: "Number of empty storage slots provisioned during dynamic allocation.",
+    unit: "slots",
+  },
+  lengthUpdates: {
+    key: "lengthUpdates",
+    label: "Length updates",
+    shortLabel: "Len",
+    description: "Committed logical array length updates.",
+    unit: "updates",
+  },
+  capacityUpdates: {
+    key: "capacityUpdates",
+    label: "Capacity updates",
+    shortLabel: "Cap",
+    description: "Committed backing storage capacity transitions.",
+    unit: "updates",
+  },
+  capacityChecks: {
+    key: "capacityChecks",
+    label: "Capacity checks",
+    shortLabel: "Checks",
+    description: "Guards verifying whether logical length is strictly below capacity.",
+    unit: "checks",
+  },
+  peakStorageSlots: {
+    key: "peakStorageSlots",
+    label: "Peak storage slots",
+    shortLabel: "Peak",
+    description: "Maximum combined simulated storage slots simultaneously live (C or C + C').",
+    unit: "slots",
+  },
+  searchReads: {
+    key: "searchReads",
+    label: "Search reads",
+    shortLabel: "Srch reads",
+    description: "Element reads performed while scanning sequentially for a matching target.",
+    unit: "reads",
+  },
+  removedElementReads: {
+    key: "removedElementReads",
+    label: "Removed reads",
+    shortLabel: "Rem reads",
+    description: "Reads capturing a removed element before shifting or compaction.",
+    unit: "reads",
+  },
+  shiftReads: {
+    key: "shiftReads",
+    label: "Shift reads",
+    shortLabel: "Shft reads",
+    description: "Source element reads executed during left/right array shifting.",
+    unit: "reads",
+  },
+  compactionReads: {
+    key: "compactionReads",
+    label: "Compaction reads",
+    shortLabel: "Cmp reads",
+    description: "Element reads executed during a single-pass stable compaction scan.",
+    unit: "reads",
+  },
+  relocationReads: {
+    key: "relocationReads",
+    label: "Relocation reads",
+    shortLabel: "Rel reads",
+    description: "Reads transferring surviving elements from old storage during resizing.",
+    unit: "reads",
+  },
+  shiftWrites: {
+    key: "shiftWrites",
+    label: "Shift writes",
+    shortLabel: "Shft writes",
+    description: "Element-value writes copying suffix items into adjacent slots.",
+    unit: "writes",
+  },
+  compactionWrites: {
+    key: "compactionWrites",
+    label: "Compaction writes",
+    shortLabel: "Cmp writes",
+    description: "Element-value writes moving retained items left when write != read.",
+    unit: "writes",
+  },
+  relocationWrites: {
+    key: "relocationWrites",
+    label: "Relocation writes",
+    shortLabel: "Rel writes",
+    description: "Element-value writes copying surviving items into replacement storage.",
+    unit: "writes",
+  },
+  slotClears: {
+    key: "slotClears",
+    label: "Slot clears",
+    shortLabel: "Clears",
+    description:
+      "Trailing unused logical slots cleared to EMPTY after deletion or compaction (distinct from element writes).",
+    unit: "clears",
+  },
+  removedElements: {
+    key: "removedElements",
+    label: "Removed elements",
+    shortLabel: "Removed",
+    description: "Logical elements removed from the array during execution.",
+    unit: "items",
+  },
 }
 
 export function createEmptyMetrics(): MetricCounts {
@@ -870,7 +1060,7 @@ export function applyMetricDeltas(
   for (const [key, delta] of Object.entries(deltas)) {
     if (typeof delta === "number" && Number.isFinite(delta)) {
       const k = key as MetricKey
-      if (k === "maxRecursionDepth") {
+      if (k === "maxRecursionDepth" || k === "peakStorageSlots") {
         next[k] = Math.max(next[k], delta)
       } else {
         next[k] = Math.max(0, next[k] + delta)

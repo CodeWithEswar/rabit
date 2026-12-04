@@ -350,8 +350,37 @@ export function useResolvedVisualizationOptions(
       VISUALIZATION_OPTIONS_REGISTRY.showComparisonPaths.defaultValue,
     showPhaseIndicator:
       VISUALIZATION_OPTIONS_REGISTRY.showPhaseIndicator.defaultValue,
+    showBuckets: VISUALIZATION_OPTIONS_REGISTRY.showBuckets.defaultValue,
+    showHashFormula:
+      VISUALIZATION_OPTIONS_REGISTRY.showHashFormula.defaultValue,
+    showLoadFactor: VISUALIZATION_OPTIONS_REGISTRY.showLoadFactor.defaultValue,
+    showCollisionPath:
+      VISUALIZATION_OPTIONS_REGISTRY.showCollisionPath.defaultValue,
     showEliminated: VISUALIZATION_OPTIONS_REGISTRY.showEliminated.defaultValue,
     showIndices: VISUALIZATION_OPTIONS_REGISTRY.showIndices.defaultValue,
+    showValues: VISUALIZATION_OPTIONS_REGISTRY.showValues.defaultValue,
+    showTraversalPath:
+      VISUALIZATION_OPTIONS_REGISTRY.showTraversalPath.defaultValue,
+    showVisitedElements:
+      VISUALIZATION_OPTIONS_REGISTRY.showVisitedElements.defaultValue,
+    showSkippedElements:
+      VISUALIZATION_OPTIONS_REGISTRY.showSkippedElements.defaultValue,
+    showSimulatedAddresses:
+      VISUALIZATION_OPTIONS_REGISTRY.showSimulatedAddresses.defaultValue,
+    showEmptySlots: VISUALIZATION_OPTIONS_REGISTRY.showEmptySlots.defaultValue,
+    showShiftPaths: VISUALIZATION_OPTIONS_REGISTRY.showShiftPaths.defaultValue,
+    showLogicalBoundary:
+      VISUALIZATION_OPTIONS_REGISTRY.showLogicalBoundary.defaultValue,
+    showCapacityBoundary:
+      VISUALIZATION_OPTIONS_REGISTRY.showCapacityBoundary.defaultValue,
+    showRemovedElements:
+      VISUALIZATION_OPTIONS_REGISTRY.showRemovedElements.defaultValue,
+    showReadWritePointers:
+      VISUALIZATION_OPTIONS_REGISTRY.showReadWritePointers.defaultValue,
+    showRetainedPrefix:
+      VISUALIZATION_OPTIONS_REGISTRY.showRetainedPrefix.defaultValue,
+    showRelocationDetails:
+      VISUALIZATION_OPTIONS_REGISTRY.showRelocationDetails.defaultValue,
     showComparison: VISUALIZATION_OPTIONS_REGISTRY.showComparison.defaultValue,
     autoScroll: VISUALIZATION_OPTIONS_REGISTRY.autoScroll.defaultValue,
     pauseAtCheckpoints:

@@ -1,0 +1,87 @@
+---
+id: "cs.algorithms.searching.interview-questions"
+title: "Searching Interview Questions"
+description: "Technical interview preparation covering midpoint overflow, lower/upper bounds, boundary debugging, collision analysis, and binary-search problem patterns."
+subject: "algorithms"
+chapter: "searching"
+difficulty: "intermediate"
+status: "published"
+tags: ["Algorithms", "Searching", "Interviews", "Binary Search", "Hashing", "Debugging"]
+prerequisites:
+  - "cs.algorithms.searching.comparison-guide"
+  - "cs.algorithms.searching.choosing-an-algorithm"
+objectives:
+  - "Answer asymptotic, invariant, and memory trade-off questions with mathematical precision"
+  - "Diagnose subtle off-by-one, midpoint overflow, infinite-loop, and duplicate-boundary bugs"
+  - "Distinguish canonical array searching labs from higher-level interview patterns like Binary Search on Answer"
+related:
+  - "cs.algorithms.searching.practice"
+  - "cs.algorithms.searching.binary-search"
+  - "cs.algorithms.searching.hash-based-search"
+references:
+  - title: "Programming Pearls (2nd ed.) — Column 4 & Column 9"
+    author: "Jon L. Bentley"
+    organization: "Addison-Wesley"
+  - title: "Introduction to Algorithms (4th ed.)"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+## Core invariants & correctness proofs
+
+<Details title="1. Why write low + Math.floor((high - low) / 2) instead of Math.floor((low + high) / 2)?">
+In fixed-width signed 32-bit integers (`int` in C/C++/Java), when searching near index `1.5e9`, `low + high` exceeds `2^31 - 1` and wraps negative, crashing array indexing. Subtracting `high - low` stays strictly bounded within `[0, array.length - 1]`.
+</Details>
+
+<Details title="2. Why must duplicate-finding Binary Search NEVER scan linearly left/right once a match is found?">
+If all $n$ elements equal `target` (`[7, 7, ..., 7]`), hitting index `n / 2` and walking linearly backward/forward drops runtime from $\Theta(\log n)$ back to $\Theta(n)$. Instead, run two logarithmic passes: `firstOccurrence` updates `best = mid; high = mid - 1` and `lastOccurrence` updates `best = mid; low = mid + 1`.
+</Details>
+
+<Details title="3. Why can Ternary Search be slower than Binary Search for exact scalar array lookup?">
+Each Ternary iteration eliminates $2/3$ of the interval ($\approx \log_3 n$ steps) but checks up to **4** scalar comparisons (`M1` equality, `M2` equality, `< M1`, `< M2`). Total worst-case comparisons equal $4 \log_3 n \approx 2.52 \log_2 n$, exceeding Binary Search's $2 \log_2 n$. (Ternary Search shines instead on *unimodal* optimization over continuous intervals!)
+</Details>
+
+## Debugging classic implementation bugs
+
+<Details title="4. What breaks in Interpolation Search when a[low] === a[high]?">
+If remaining bounds hold equal keys `a[low] === a[high]`, then `a[high] - a[low] === 0` causes division by zero (`NaN` / exception). After checking range bounds `target >= a[low]` and `target <= a[high]`, equal endpoints imply every remaining slot equals `target`, so returning `low` directly avoids division cleanly.
+</Details>
+
+<Details title="5. What happens in Fibonacci Search if offset initializes to 0 instead of -1, or if final offset + 1 check is omitted?">
+Initializing `offset = 0` skips index `0` permanently (`probe = 0 + F(m-2) >= 1`), failing whenever the target lies at `array[0]`. Omitting the trailing `if (fibM1 === 1 && array[offset + 1] === target)` misses matches on single-element inputs `[42]` or leaf steps where `fibM` reduces to `1` right before inspecting the last surviving index.
+</Details>
+
+<Details title="6. Why must negative keys be normalized with ((k % m) + m) % m before indexing hash buckets?">
+In JavaScript, Python's `%` differs from C/JS `%`: `-7 % 7` is `0`, `-10 % 7` is `-3` in JS/C/Java! Using a negative remainder directly indexes out of bounds or returns `undefined`. Adding `m` and taking `% m` once more maps every negative integer into `[0, m - 1]`.
+</Details>
+
+## Interview patterns built atop Searching primitives
+
+Notice carefully how canonical searching primitives generalize to classic interview problem families (distinct from Rabit's 8 registered array-search algorithm labs):
+
+<Details title="7. Pattern — Search in a Rotated Sorted Array">
+Even though a sorted array was cyclically shifted (e.g., `[4, 5, 6, 7, 0, 1, 2]`), at least one of `[low..mid]` or `[mid..high]` always remains sorted! Checking `a[low] <= a[mid]` tells you which half is monotonic so you can safely test whether `target` lies inside that monotonic bracket in $\Theta(\log n)$.
+</Details>
+
+<Details title="8. Pattern — Binary Search on Answer (Monotonic Feasibility Predicates)">
+Instead of indexing an array of keys, apply half-open or inclusive Binary Search over the integer parameter range `[minCap, maxCap]` where predicate `feasible(x)` is false for $x < x^*$ and true for all $x \ge x^*$ (such as Koko Eating Bananas, Allocate Minimum Pages, or Capacity To Ship Packages).
+</Details>
+
+<Details title="9. Pattern — Sorted Matrix Search (Staircase vs. Flattened Binary Search)">
+If rows and columns are sorted *weakly* (`row[i][0] <= row[i+1][0]` independently), start at the top-right corner and eliminate one row or column per comparison ($\Theta(R + C)$). If each row's minimum strictly exceeds the prior row's maximum, treat the matrix as a virtual sorted 1D slice of length $R \cdot C$ using `row = Math.floor(mid / C)`, `col = mid % C` in $\Theta(\log(RC))$.
+</Details>
+
+<References
+  items={[
+    {
+      title: "Programming Pearls (2nd ed.)",
+      author: "Jon L. Bentley",
+      organization: "Addison-Wesley",
+    },
+    {
+      title: "Introduction to Algorithms (4th ed.)",
+      author: "Cormen, Leiserson, Rivest, and Stein",
+      organization: "MIT Press",
+    },
+  ]}
+/>

@@ -17,6 +17,12 @@ import { interpolationSearchAlgorithm } from "../algorithms/searching/interpolat
 import { exponentialSearchAlgorithm } from "../algorithms/searching/exponential-search/index"
 import { fibonacciSearchAlgorithm } from "../algorithms/searching/fibonacci-search/index"
 import { ternarySearchAlgorithm } from "../algorithms/searching/ternary-search/index"
+import { hashBasedSearchAlgorithm } from "../algorithms/searching/hash-based-search/index"
+import {
+  arrayTraversalAlgorithm,
+  arrayInsertionAlgorithm,
+  arrayDeletionAlgorithm,
+} from "../algorithms/arrays/index"
 import { AlgorithmRegistry } from "../registry/algorithm-registry"
 import {
   arrayEngineProbeFixture,
@@ -53,6 +59,10 @@ export function createDefaultAlgorithmRegistry(options: {
   registry.registerProduction(exponentialSearchAlgorithm)
   registry.registerProduction(fibonacciSearchAlgorithm)
   registry.registerProduction(ternarySearchAlgorithm)
+  registry.registerProduction(hashBasedSearchAlgorithm)
+  registry.registerProduction(arrayTraversalAlgorithm)
+  registry.registerProduction(arrayInsertionAlgorithm)
+  registry.registerProduction(arrayDeletionAlgorithm)
   if (options.includeDevFixtures) {
     registry.registerFixture(arrayEngineProbeFixture)
     registry.registerFixture(largeTraceStressFixture)

@@ -21,6 +21,12 @@ objectives:
 related:
   - "cs.algorithms.searching.index"
   - "cs.algorithms.searching.binary-search"
+complexity:
+  best: "O(1)"
+  average: "O(n)"
+  worst: "O(n)"
+  space: "O(1)"
+  notes: "Last and all occurrence scans check all n elements; first-occurrence returns in O(1) if target is at index 0."
 references:
   - title: "Introduction to Algorithms (4th ed.) — Exercise 2.1-4: Linear Search"
     author: "Cormen, Leiserson, Rivest, and Stein"
@@ -203,3 +209,18 @@ $$\mathbb{E}[C_n] = p \cdot \frac{n + 1}{2} + (1 - p) \cdot n$$
 ## Related reading
 
 <RelatedAlgorithms algorithmId="linear-search" />
+
+<References
+  items={[
+    {
+      title: "Introduction to Algorithms (4th ed.) — Section 2.1: Linear Search",
+      author: "Cormen, Leiserson, Rivest, and Stein",
+      organization: "MIT Press",
+    },
+    {
+      title: "The Art of Computer Programming, Vol. 3: Sequential Searching",
+      author: "Donald E. Knuth",
+      organization: "Addison-Wesley",
+    },
+  ]}
+/>

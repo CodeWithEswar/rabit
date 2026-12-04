@@ -1,0 +1,6 @@
+{
+  "title": "Arrays",
+  "description": "Foundational contiguous array algorithms covering Array Traversal, capacity-aware Array Insertion, and Array Deletion with left shifting & stable compaction.",
+  "pagesIndex": "index",
+  "pages": ["array-traversal", "array-insertion", "array-deletion"]
+}

@@ -243,6 +243,33 @@ var METRIC_KEYS = [
   "secondMidpointMatches",
   "secondProbesSkipped",
   "coincidingMidpointStops",
+  "hashEvaluations",
+  "bucketInspections",
+  "collisionProbes",
+  "tableInsertions",
+  "tableCapacity",
+  "accumulatorAdditions",
+  "countIncrements",
+  "accumulatorAssignments",
+  "pointerAdvances",
+  "finalDivisions",
+  "relocationCopies",
+  "allocationCount",
+  "allocatedSlotCount",
+  "lengthUpdates",
+  "capacityUpdates",
+  "capacityChecks",
+  "peakStorageSlots",
+  "searchReads",
+  "removedElementReads",
+  "shiftReads",
+  "compactionReads",
+  "relocationReads",
+  "shiftWrites",
+  "compactionWrites",
+  "relocationWrites",
+  "slotClears",
+  "removedElements",
   "baseCases",
   "iterations",
   "passes",
@@ -274,7 +301,7 @@ function applyMetricDeltas(current, deltas2) {
   for (const [key, delta] of Object.entries(deltas2)) {
     if (typeof delta === "number" && Number.isFinite(delta)) {
       const k = key;
-      if (k === "maxRecursionDepth") {
+      if (k === "maxRecursionDepth" || k === "peakStorageSlots") {
         next[k] = Math.max(next[k], delta);
       } else {
         next[k] = Math.max(0, next[k] + delta);
@@ -5710,6 +5737,1726 @@ function syncTernarySearchSharedEvent(next, event) {
   }
 }
 
+// ../../packages/algorithm-engine/src/structures/search/hash-search-reducer.ts
+function computeDefaultHashCapacity(n3) {
+  if (n3 <= 0) return 7;
+  const minCapacity = Math.max(7, Math.ceil(n3 * 1.25));
+  for (let candidate = minCapacity; candidate <= 199; candidate++) {
+    let prime = true;
+    for (let d2 = 2; d2 * d2 <= candidate; d2++) {
+      if (candidate % d2 === 0) {
+        prime = false;
+        break;
+      }
+    }
+    if (prime) return candidate;
+  }
+  return minCapacity;
+}
+function createEmptyBuckets(capacity) {
+  return Array.from({ length: capacity }, (_, bucketIndex) => ({
+    bucketIndex,
+    entries: [],
+    status: "idle"
+  }));
+}
+function createInitialHashSearchState(params) {
+  const capacity = params.capacity ?? computeDefaultHashCapacity(params.arrayLength);
+  return {
+    target: params.target,
+    strategy: params.strategy,
+    capacity,
+    n: params.arrayLength,
+    loadFactor: capacity > 0 ? Number((params.arrayLength / capacity).toFixed(2)) : 0,
+    phase: "ready",
+    buckets: createEmptyBuckets(capacity),
+    activeInputIndex: null,
+    activeBucketIndex: null,
+    activeChainIndex: null,
+    targetHash: null,
+    inspectedBuckets: [],
+    inspectedInputIndices: [],
+    buildStats: {
+      insertions: 0,
+      hashEvaluations: 0,
+      collisions: 0
+    },
+    lookupStats: {
+      hashEvaluations: 0,
+      bucketInspections: 0,
+      comparisons: 0,
+      collisions: 0
+    },
+    result: null,
+    history: []
+  };
+}
+function cloneHashSearchState(state) {
+  if (!state) return null;
+  return {
+    ...state,
+    buckets: state.buckets.map((bucket) => ({
+      ...bucket,
+      entries: bucket.entries.map((entry) => ({ ...entry }))
+    })),
+    inspectedBuckets: [...state.inspectedBuckets],
+    inspectedInputIndices: [...state.inspectedInputIndices],
+    buildStats: { ...state.buildStats },
+    lookupStats: { ...state.lookupStats },
+    result: state.result ? { ...state.result } : null,
+    history: state.history.map((h) => ({ ...h }))
+  };
+}
+function setVariable3(next, name2, value, valueType) {
+  const prev = next.variables[name2];
+  next.variables[name2] = {
+    name: name2,
+    value,
+    valueType,
+    scope: "local",
+    previousValue: prev?.value,
+    changedAtStep: prev?.value !== value ? 1 : prev?.changedAtStep
+  };
+}
+function resetBucketStatuses(buckets) {
+  for (const b3 of buckets) {
+    if (b3.status !== "match") {
+      b3.status = "idle";
+    }
+  }
+}
+function reduceHashSearchEvent(next, event) {
+  const state = next.hashSearchState;
+  if (!state) return false;
+  switch (event.type) {
+    case "hash.table_initialized": {
+      state.capacity = event.payload.capacity;
+      state.n = event.payload.elementCount;
+      state.strategy = event.payload.strategy;
+      state.loadFactor = event.payload.capacity > 0 ? Number((event.payload.elementCount / event.payload.capacity).toFixed(2)) : 0;
+      state.phase = "building";
+      state.buckets = createEmptyBuckets(event.payload.capacity);
+      setVariable3(next, "capacity", event.payload.capacity, "number");
+      setVariable3(next, "loadFactor", state.loadFactor, "number");
+      setVariable3(next, "strategy", event.payload.strategy, "string");
+      return true;
+    }
+    case "hash.entry_inserted": {
+      const { sourceIndex, key, hash, bucketIndex, collisionCount } = event.payload;
+      resetBucketStatuses(state.buckets);
+      const slot = state.buckets[bucketIndex];
+      if (slot) {
+        slot.entries.push({ sourceIndex, key, hash });
+        slot.status = collisionCount > 0 ? "collision" : "inserting";
+      }
+      state.phase = "building";
+      state.activeInputIndex = sourceIndex;
+      state.activeBucketIndex = bucketIndex;
+      state.buildStats.insertions += 1;
+      state.buildStats.hashEvaluations += 1;
+      state.buildStats.collisions += collisionCount;
+      next.activeIndices = [sourceIndex];
+      next.readingIndex = sourceIndex;
+      state.history.push({
+        id: event.id,
+        stepIndex: event.stepIndex,
+        phase: "build",
+        key,
+        hash,
+        bucketIndex,
+        collisionCount,
+        summary: event.explanation.summary,
+        detail: `insert a[${sourceIndex}]=${key} -> h(${key})=${hash}, slot ${bucketIndex}`
+      });
+      setVariable3(next, "insertKey", key, "number");
+      setVariable3(next, "bucket", bucketIndex, "number");
+      return true;
+    }
+    case "hash.lookup_started": {
+      resetBucketStatuses(state.buckets);
+      state.phase = "lookup";
+      state.activeInputIndex = null;
+      state.target = event.payload.target;
+      state.targetHash = event.payload.hash;
+      state.activeBucketIndex = event.payload.hash;
+      state.lookupStats.hashEvaluations += 1;
+      next.readingIndex = null;
+      next.activeIndices = [];
+      const bucket = state.buckets[event.payload.hash];
+      if (bucket) {
+        bucket.status = "active";
+      }
+      setVariable3(next, "targetHash", event.payload.hash, "number");
+      return true;
+    }
+    case "hash.bucket_probed": {
+      const { bucketIndex, slotKey, sourceIndex, stepCollision, matched } = event.payload;
+      resetBucketStatuses(state.buckets);
+      const bucket = state.buckets[bucketIndex];
+      if (bucket) {
+        bucket.status = matched ? "match" : stepCollision ? "collision" : "active";
+      }
+      state.activeBucketIndex = bucketIndex;
+      if (!state.inspectedBuckets.includes(bucketIndex)) {
+        state.inspectedBuckets.push(bucketIndex);
+      }
+      if (sourceIndex !== null && !state.inspectedInputIndices.includes(sourceIndex)) {
+        state.inspectedInputIndices.push(sourceIndex);
+      }
+      state.lookupStats.bucketInspections += 1;
+      if (slotKey !== null) {
+        state.lookupStats.comparisons += 1;
+      }
+      if (stepCollision) {
+        state.lookupStats.collisions += 1;
+      }
+      state.activeInputIndex = sourceIndex;
+      next.readingIndex = sourceIndex;
+      next.activeIndices = sourceIndex !== null ? [sourceIndex] : [];
+      state.history.push({
+        id: event.id,
+        stepIndex: event.stepIndex,
+        phase: "lookup",
+        key: state.target,
+        hash: state.targetHash ?? bucketIndex,
+        bucketIndex,
+        collisionCount: stepCollision ? 1 : 0,
+        summary: event.explanation.summary,
+        detail: slotKey === null ? `bucket ${bucketIndex} empty -> miss` : `bucket ${bucketIndex}: a[${sourceIndex}]=${slotKey} vs ${state.target}`
+      });
+      setVariable3(next, "probeBucket", bucketIndex, "number");
+      setVariable3(
+        next,
+        "probeKey",
+        slotKey === null ? null : slotKey,
+        slotKey === null ? "null" : "number"
+      );
+      return true;
+    }
+    case "hash.lookup_completed": {
+      const { found, resultIndex, bucketIndex, totalCollisions } = event.payload;
+      state.phase = "completed";
+      const result = {
+        found,
+        index: resultIndex,
+        bucketIndex,
+        strategy: state.strategy,
+        collisions: totalCollisions
+      };
+      state.result = result;
+      if (!found && bucketIndex !== null && state.buckets[bucketIndex]) {
+        state.buckets[bucketIndex].status = "miss";
+      }
+      if (found && resultIndex >= 0) {
+        next.completedIndices = [resultIndex];
+        next.activeIndices = [resultIndex];
+      } else {
+        next.completedIndices = [];
+        next.activeIndices = [];
+      }
+      setVariable3(next, "resultIndex", resultIndex, "number");
+      return true;
+    }
+    default:
+      return false;
+  }
+}
+function syncHashSearchSharedEvent(next, event) {
+  const state = next.hashSearchState;
+  if (!state) return;
+  if (event.type === "search.match_found") {
+    next.completedIndices = [event.payload.index];
+  }
+}
+
+// ../../packages/algorithm-engine/src/structures/arrays/array-traversal-reducer.ts
+function createInitialAccumulator(operation, target = 0) {
+  switch (operation) {
+    case "sum":
+      return { operation: "sum", sum: 0, additions: 0 };
+    case "count":
+      return { operation: "count", count: 0 };
+    case "min":
+      return {
+        operation: "min",
+        minimum: null,
+        minIndex: null,
+        candidateCount: 0
+      };
+    case "max":
+      return {
+        operation: "max",
+        maximum: null,
+        maxIndex: null,
+        candidateCount: 0
+      };
+    case "average":
+      return {
+        operation: "average",
+        sum: 0,
+        count: 0,
+        average: null,
+        additions: 0,
+        divided: false
+      };
+    case "count-matching":
+      return {
+        operation: "count-matching",
+        target,
+        matchCount: 0,
+        matchingIndices: []
+      };
+    case "visit":
+    default:
+      return { operation: "visit" };
+  }
+}
+function cloneAccumulator(acc) {
+  if (acc.operation === "count-matching") {
+    return {
+      ...acc,
+      matchingIndices: [...acc.matchingIndices]
+    };
+  }
+  return { ...acc };
+}
+function cloneResult(res) {
+  if (!res) return null;
+  if (res.operation === "count-matching") {
+    return {
+      ...res,
+      matchingIndices: [...res.matchingIndices],
+      visitedIndices: [...res.visitedIndices],
+      visitedValues: [...res.visitedValues]
+    };
+  }
+  return {
+    ...res,
+    visitedIndices: [...res.visitedIndices],
+    visitedValues: [...res.visitedValues]
+  };
+}
+function createInitialArrayTraversalState(values, direction = "forward", stride = 1, operation = "sum", target) {
+  const safeStride = Math.max(1, Math.trunc(stride));
+  const scheduledIndices = [];
+  if (direction === "forward") {
+    for (let i = 0; i < values.length; i += safeStride) {
+      scheduledIndices.push(i);
+    }
+  } else {
+    for (let i = values.length - 1; i >= 0; i -= safeStride) {
+      scheduledIndices.push(i);
+    }
+  }
+  const scheduledSet = new Set(scheduledIndices);
+  const skippedIndices = values.map((_, idx) => idx).filter((idx) => !scheduledSet.has(idx));
+  return {
+    direction,
+    stride: safeStride,
+    operation,
+    ...operation === "count-matching" ? { target: target ?? 0 } : {},
+    scheduledIndices,
+    skippedIndices,
+    visitedIndices: [],
+    completedVisitedIndices: [],
+    visitedValues: [],
+    visitedCount: 0,
+    currentIndex: null,
+    nextIndex: scheduledIndices[0] ?? null,
+    currentValue: null,
+    accumulator: createInitialAccumulator(operation, target ?? 0),
+    result: null,
+    lastOperationDetails: null,
+    history: [],
+    inputUnchanged: true
+  };
+}
+function cloneArrayTraversalState(state) {
+  if (!state) return null;
+  return {
+    ...state,
+    scheduledIndices: [...state.scheduledIndices],
+    skippedIndices: [...state.skippedIndices],
+    visitedIndices: [...state.visitedIndices],
+    completedVisitedIndices: [...state.completedVisitedIndices],
+    visitedValues: [...state.visitedValues],
+    accumulator: cloneAccumulator(state.accumulator),
+    result: cloneResult(state.result),
+    lastOperationDetails: state.lastOperationDetails ? { ...state.lastOperationDetails } : null,
+    history: state.history.map((row) => ({ ...row }))
+  };
+}
+function summarizeAccumulator(acc) {
+  switch (acc.operation) {
+    case "visit":
+      return "visit-only";
+    case "sum":
+      return `sum=${acc.sum}`;
+    case "count":
+      return `count=${acc.count}`;
+    case "min":
+      return acc.minimum === null ? "min=null" : `min=${acc.minimum}@${acc.minIndex}`;
+    case "max":
+      return acc.maximum === null ? "max=null" : `max=${acc.maximum}@${acc.maxIndex}`;
+    case "average":
+      return acc.average !== null ? `avg=${acc.average}` : `sum=${acc.sum}, count=${acc.count}`;
+    case "count-matching":
+      return `matches=${acc.matchCount}`;
+  }
+}
+function reduceArrayTraversalEvent(next, event) {
+  const ts = next.arrayTraversalState;
+  if (!ts) return false;
+  switch (event.type) {
+    case "traversal.initialized": {
+      ts.direction = event.payload.direction;
+      ts.stride = event.payload.stride;
+      ts.operation = event.payload.operation;
+      ts.target = event.payload.target;
+      ts.scheduledIndices = [...event.payload.scheduledIndices];
+      ts.skippedIndices = [...event.payload.skippedIndices];
+      ts.visitedIndices = [];
+      ts.completedVisitedIndices = [];
+      ts.visitedValues = [];
+      ts.visitedCount = 0;
+      ts.currentIndex = null;
+      ts.nextIndex = ts.scheduledIndices[0] ?? null;
+      ts.currentValue = null;
+      ts.accumulator = createInitialAccumulator(
+        event.payload.operation,
+        event.payload.target ?? 0
+      );
+      ts.result = null;
+      ts.lastOperationDetails = {
+        label: "Traversal initialized",
+        detail: `${event.payload.direction} direction \xB7 stride ${event.payload.stride} \xB7 ${event.payload.scheduledIndices.length} scheduled visits`
+      };
+      ts.history = [];
+      return true;
+    }
+    case "accumulator.initialized": {
+      ts.accumulator = cloneAccumulator(event.payload.accumulator);
+      ts.lastOperationDetails = {
+        label: "Accumulator initialized",
+        detail: event.payload.detail,
+        formula: event.payload.formula,
+        nextValue: summarizeAccumulator(ts.accumulator)
+      };
+      return true;
+    }
+    case "accumulator.updated": {
+      ts.accumulator = cloneAccumulator(event.payload.accumulator);
+      ts.lastOperationDetails = {
+        label: event.payload.label,
+        detail: event.payload.detail,
+        formula: event.payload.formula,
+        previousValue: event.payload.previousValue,
+        currentValue: event.payload.currentValue,
+        nextValue: event.payload.nextValue
+      };
+      return true;
+    }
+    case "traversal.element.completed": {
+      if (!ts.completedVisitedIndices.includes(event.payload.index)) {
+        ts.completedVisitedIndices.push(event.payload.index);
+      }
+      if (!next.completedIndices.includes(event.payload.index)) {
+        next.completedIndices.push(event.payload.index);
+      }
+      ts.history.push({
+        stepIndex: event.stepIndex,
+        index: event.payload.index,
+        value: event.payload.value,
+        operation: ts.operation,
+        accumulatorSummary: summarizeAccumulator(ts.accumulator),
+        explanation: event.explanation.summary
+      });
+      return true;
+    }
+    case "traversal.result": {
+      ts.result = cloneResult(event.payload.result);
+      ts.currentIndex = null;
+      ts.currentValue = null;
+      ts.nextIndex = null;
+      delete next.pointers.i;
+      next.activeIndices = [];
+      ts.lastOperationDetails = {
+        label: "Traversal complete",
+        detail: event.explanation.summary,
+        nextValue: summarizeAccumulator(ts.accumulator)
+      };
+      return true;
+    }
+    default:
+      return false;
+  }
+}
+function syncArrayTraversalSharedEvent(next, event) {
+  const ts = next.arrayTraversalState;
+  if (!ts) return;
+  if (event.type === "pointer.move") {
+    ts.currentIndex = event.payload.index;
+    const slotItem = next.slots[event.payload.index] ?? next.items[event.payload.index];
+    ts.currentValue = slotItem ? slotItem.value : null;
+    const posInSchedule = ts.scheduledIndices.indexOf(event.payload.index);
+    ts.nextIndex = posInSchedule >= 0 && posInSchedule + 1 < ts.scheduledIndices.length ? ts.scheduledIndices[posInSchedule + 1] ?? null : null;
+    ts.lastOperationDetails = {
+      label: `Pointer move -> [${event.payload.index}]`,
+      detail: event.explanation.summary
+    };
+    return;
+  }
+  if (event.type === "element.read") {
+    const idx = event.payload.index;
+    if (!ts.visitedIndices.includes(idx)) {
+      ts.visitedIndices.push(idx);
+      ts.visitedValues.push(event.payload.value);
+      ts.visitedCount = ts.visitedIndices.length;
+    }
+    ts.currentIndex = idx;
+    ts.currentValue = event.payload.value;
+    ts.lastOperationDetails = {
+      label: `Read A[${idx}] = ${event.payload.value}`,
+      detail: event.explanation.summary,
+      currentValue: String(event.payload.value)
+    };
+    return;
+  }
+  if (event.type === "execution.completed") {
+    ts.currentIndex = null;
+    ts.currentValue = null;
+    ts.nextIndex = null;
+    delete next.pointers.i;
+    next.activeIndices = [];
+  }
+}
+
+// ../../packages/algorithm-engine/src/structures/arrays/array-storage.ts
+var ARRAY_STORAGE_LIMITS = {
+  minArrayLength: 0,
+  maxArrayLength: 128,
+  maxCapacity: 256,
+  minValue: -999999,
+  maxValue: 999999
+};
+var STORAGE_MODES = [
+  {
+    id: "fixed",
+    label: "Fixed capacity",
+    description: "Capacity remains constant; insertion fails safely if logical length equals capacity."
+  },
+  {
+    id: "dynamic",
+    label: "Dynamic capacity",
+    description: "Automatically allocates geometric 2x capacity when full (up to configured maximum)."
+  }
+];
+function createEmptySlots(capacity) {
+  const safeCap = Math.max(0, Math.trunc(capacity));
+  return Array.from({ length: safeCap }, () => ({ kind: "empty" }));
+}
+function createOccupiedStorage(values, capacity, idPrefix = "el") {
+  const slots = createEmptySlots(capacity);
+  const limit = Math.min(values.length, slots.length);
+  for (let i = 0; i < limit; i++) {
+    slots[i] = {
+      kind: "occupied",
+      element: {
+        id: `${idPrefix}-${i}`,
+        value: values[i],
+        initialIndex: i
+      }
+    };
+  }
+  return slots;
+}
+function cloneArraySlot(slot) {
+  if (slot.kind === "empty") return { kind: "empty" };
+  return { kind: "occupied", element: { ...slot.element } };
+}
+function cloneArraySlots(slots) {
+  return slots.map(cloneArraySlot);
+}
+function slotsToLogicalArray(slots, logicalLength) {
+  const out = [];
+  const limit = Math.min(logicalLength, slots.length);
+  for (let i = 0; i < limit; i++) {
+    const slot = slots[i];
+    if (slot && slot.kind === "occupied") {
+      out.push(slot.element.value);
+    }
+  }
+  return out;
+}
+function slotsToItems(slots, logicalLength) {
+  const out = [];
+  const limit = Math.min(logicalLength, slots.length);
+  for (let i = 0; i < limit; i++) {
+    const slot = slots[i];
+    if (slot && slot.kind === "occupied") {
+      out.push({ ...slot.element });
+    }
+  }
+  return out;
+}
+function slotsToNullableItems(slots) {
+  return slots.map(
+    (slot) => slot.kind === "occupied" ? { ...slot.element } : null
+  );
+}
+function findDuplicateIdentityIndices(slots) {
+  const byId2 = /* @__PURE__ */ new Map();
+  for (let i = 0; i < slots.length; i++) {
+    const slot = slots[i];
+    if (slot?.kind === "occupied") {
+      const list = byId2.get(slot.element.id) ?? [];
+      list.push(i);
+      byId2.set(slot.element.id, list);
+    }
+  }
+  const duplicateIndices = [];
+  for (const indices of byId2.values()) {
+    if (indices.length > 1) {
+      duplicateIndices.push(...indices);
+    }
+  }
+  return duplicateIndices.sort((a2, b3) => a2 - b3);
+}
+function computeGeometricExpansionCapacity(oldCapacity, requiredLength, maxCapacity = ARRAY_STORAGE_LIMITS.maxCapacity) {
+  const safeOld = Math.max(0, Math.trunc(oldCapacity));
+  const newCapacity = Math.min(maxCapacity, Math.max(1, 2 * safeOld));
+  if (newCapacity < requiredLength) {
+    return {
+      ok: false,
+      maxCapacity,
+      reason: `Cannot expand beyond maximum supported capacity (${maxCapacity}): need ${requiredLength} slots.`
+    };
+  }
+  return {
+    ok: true,
+    newCapacity,
+    growthFactor: safeOld === 0 ? 1 : 2
+  };
+}
+function computeQuarterFullShrinkCapacity(logicalLength, currentCapacity, storageMode, shrinkPolicy, minCapacity = 1) {
+  const n3 = Math.max(0, Math.trunc(logicalLength));
+  const cap = Math.max(0, Math.trunc(currentCapacity));
+  const occupancyRatio = cap === 0 ? 1 : n3 / cap;
+  if (storageMode !== "dynamic") {
+    return {
+      shouldShrink: false,
+      oldCapacity: cap,
+      newCapacity: cap,
+      shrinkFactor: 1,
+      occupancyRatio,
+      status: "not-applicable",
+      reason: "Fixed-capacity storage never automatically shrinks allocated capacity."
+    };
+  }
+  if (shrinkPolicy === "disabled") {
+    return {
+      shouldShrink: false,
+      oldCapacity: cap,
+      newCapacity: cap,
+      shrinkFactor: 1,
+      occupancyRatio,
+      status: "disabled",
+      reason: "Capacity shrinking is disabled; retaining existing allocated capacity."
+    };
+  }
+  if (cap <= minCapacity) {
+    return {
+      shouldShrink: false,
+      oldCapacity: cap,
+      newCapacity: cap,
+      shrinkFactor: 1,
+      occupancyRatio,
+      status: "above-threshold",
+      reason: `Capacity (${cap}) is already at or below minimum shrink capacity (${minCapacity}).`
+    };
+  }
+  if (4 * n3 > cap) {
+    return {
+      shouldShrink: false,
+      oldCapacity: cap,
+      newCapacity: cap,
+      shrinkFactor: 1,
+      occupancyRatio,
+      status: "above-threshold",
+      reason: `Occupancy ${n3}/${cap} (${Math.round(occupancyRatio * 100)}%) is above quarter-full threshold (4n > C).`
+    };
+  }
+  const nextCap = Math.max(minCapacity, n3, Math.floor(cap / 2));
+  if (nextCap >= cap) {
+    return {
+      shouldShrink: false,
+      oldCapacity: cap,
+      newCapacity: cap,
+      shrinkFactor: 1,
+      occupancyRatio,
+      status: "above-threshold",
+      reason: `Computed capacity (${nextCap}) does not reduce current capacity (${cap}).`
+    };
+  }
+  return {
+    shouldShrink: true,
+    oldCapacity: cap,
+    newCapacity: nextCap,
+    shrinkFactor: nextCap / cap,
+    occupancyRatio,
+    status: "shrunk",
+    reason: `4 \xD7 ${n3} \u2264 ${cap} (occupancy ${Math.round(occupancyRatio * 100)}%): shrink capacity from ${cap} to ${nextCap}.`
+  };
+}
+
+// ../../packages/algorithm-engine/src/structures/arrays/array-insertion-reducer.ts
+function createInitialArrayInsertionState(params) {
+  const storage = createOccupiedStorage(params.values, params.capacity, "el");
+  return {
+    storage,
+    originalValues: [...params.values],
+    originalLength: params.values.length,
+    logicalLength: params.values.length,
+    pendingLogicalLength: params.values.length,
+    capacity: params.capacity,
+    originalCapacity: params.capacity,
+    insertionIndex: params.insertionIndex,
+    insertionValue: params.insertionValue,
+    incomingElement: {
+      id: `el-insert-${params.values.length}`,
+      value: params.insertionValue,
+      initialIndex: params.insertionIndex
+    },
+    incomingPlaced: false,
+    storageMode: params.storageMode,
+    sourceIndex: null,
+    destinationIndex: null,
+    lastShiftedSourceIndex: null,
+    lastShiftedDestIndex: null,
+    shiftedIndices: [],
+    duplicateSlotIndices: [],
+    phase: "INITIALIZATION",
+    relocation: null,
+    lastOperationDetails: {
+      phase: "INITIALIZATION",
+      label: "Array storage initialized",
+      formula: `n = ${params.values.length}, C = ${params.capacity}`,
+      detail: `Ready to insert ${params.insertionValue} at index [${params.insertionIndex}] (${params.storageMode} capacity).`,
+      value: params.insertionValue
+    },
+    history: [],
+    result: null
+  };
+}
+function cloneRelocationState(rel) {
+  if (!rel) return null;
+  return {
+    ...rel,
+    oldSlots: cloneArraySlots(rel.oldSlots),
+    newSlots: cloneArraySlots(rel.newSlots),
+    copiedIndices: [...rel.copiedIndices]
+  };
+}
+function cloneArrayInsertionState(ins) {
+  if (!ins) return null;
+  return {
+    ...ins,
+    storage: cloneArraySlots(ins.storage),
+    originalValues: [...ins.originalValues],
+    incomingElement: { ...ins.incomingElement },
+    shiftedIndices: [...ins.shiftedIndices],
+    duplicateSlotIndices: [...ins.duplicateSlotIndices],
+    relocation: cloneRelocationState(ins.relocation),
+    lastOperationDetails: ins.lastOperationDetails ? { ...ins.lastOperationDetails } : null,
+    history: ins.history.map((h) => ({ ...h })),
+    result: ins.result ? {
+      ...ins.result,
+      updatedArray: [...ins.result.updatedArray]
+    } : null
+  };
+}
+function syncVisualSlotsFromInsertion(state, ins) {
+  state.items = slotsToItems(ins.storage, ins.logicalLength);
+  state.slots = slotsToNullableItems(ins.storage);
+  state.insertionIndex = ins.insertionIndex;
+  ins.duplicateSlotIndices = findDuplicateIdentityIndices(ins.storage);
+}
+function reduceArrayInsertionEvent(state, event) {
+  const ins = state.arrayInsertionState;
+  if (!ins) return false;
+  switch (event.type) {
+    case "insertion.initialized": {
+      ins.phase = "INITIALIZATION";
+      ins.originalValues = [...event.payload.values];
+      ins.originalLength = event.payload.originalLength;
+      ins.logicalLength = event.payload.originalLength;
+      ins.pendingLogicalLength = event.payload.originalLength;
+      ins.capacity = event.payload.capacity;
+      ins.originalCapacity = event.payload.capacity;
+      ins.insertionIndex = event.payload.insertionIndex;
+      ins.insertionValue = event.payload.insertionValue;
+      ins.incomingElement = { ...event.payload.incomingElement };
+      ins.incomingPlaced = false;
+      ins.storageMode = event.payload.storageMode;
+      ins.storage = createOccupiedStorage(
+        event.payload.values,
+        event.payload.capacity,
+        "el"
+      );
+      ins.shiftedIndices = [];
+      ins.relocation = null;
+      ins.lastOperationDetails = {
+        phase: "INITIALIZATION",
+        label: "Initialization",
+        formula: `n = ${ins.originalLength}, C = ${ins.capacity}, p = ${ins.insertionIndex}`,
+        detail: `Configured ${ins.storageMode}-capacity array of length ${ins.originalLength}/${ins.capacity} to insert ${ins.insertionValue} at index ${ins.insertionIndex}.`,
+        value: ins.insertionValue
+      };
+      ins.history.push({
+        stepIndex: event.stepIndex,
+        phase: "INITIALIZATION",
+        source: "\u2014",
+        destination: `[${ins.insertionIndex}]`,
+        value: String(ins.insertionValue),
+        operation: "init",
+        explanation: event.explanation.summary
+      });
+      syncVisualSlotsFromInsertion(state, ins);
+      return true;
+    }
+    case "capacity.checked": {
+      ins.phase = event.payload.exceeded ? "CAPACITY_EXCEEDED" : "CAPACITY_CHECK";
+      ins.lastOperationDetails = {
+        phase: ins.phase,
+        label: "Capacity check",
+        formula: `n < C -> ${event.payload.logicalLength} < ${event.payload.capacity} (${event.payload.fits ? "true" : "false"})`,
+        detail: event.explanation.summary
+      };
+      ins.history.push({
+        stepIndex: event.stepIndex,
+        phase: ins.phase,
+        source: `n=${event.payload.logicalLength}`,
+        destination: `C=${event.payload.capacity}`,
+        value: event.payload.fits ? "spare" : event.payload.needsExpansion ? "expand" : "full",
+        operation: "capacity.check",
+        explanation: event.explanation.summary
+      });
+      return true;
+    }
+    case "memory.allocated": {
+      ins.phase = "ALLOCATING";
+      const newSlots = createEmptySlots(event.payload.newCapacity);
+      ins.relocation = {
+        oldCapacity: event.payload.oldCapacity,
+        newCapacity: event.payload.newCapacity,
+        growthFactor: event.payload.growthFactor,
+        oldSlots: cloneArraySlots(ins.storage),
+        newSlots,
+        copiedCount: 0,
+        totalToCopy: ins.logicalLength,
+        activeSourceIndex: null,
+        activeDestIndex: null,
+        copiedIndices: [],
+        committed: false
+      };
+      ins.lastOperationDetails = {
+        phase: "ALLOCATING",
+        label: "Allocate storage",
+        formula: `newC = min(256, max(1, 2 \xD7 ${event.payload.oldCapacity})) = ${event.payload.newCapacity}`,
+        detail: `Allocated ${event.payload.newCapacity} empty storage slots (growth \xD7${event.payload.growthFactor}).`
+      };
+      ins.history.push({
+        stepIndex: event.stepIndex,
+        phase: "ALLOCATING",
+        source: `C=${event.payload.oldCapacity}`,
+        destination: `C'=${event.payload.newCapacity}`,
+        value: `${event.payload.newCapacity} slots`,
+        operation: "allocate",
+        explanation: event.explanation.summary
+      });
+      return true;
+    }
+    case "element.relocated": {
+      ins.phase = "RELOCATING";
+      if (ins.relocation) {
+        const idx = event.payload.destinationIndex;
+        const srcIdx = event.payload.sourceIndex;
+        ins.relocation.activeSourceIndex = srcIdx;
+        ins.relocation.activeDestIndex = idx;
+        ins.relocation.newSlots[idx] = {
+          kind: "occupied",
+          element: { ...event.payload.element }
+        };
+        if (!ins.relocation.copiedIndices.includes(idx)) {
+          ins.relocation.copiedIndices.push(idx);
+        }
+        ins.relocation.copiedCount = ins.relocation.copiedIndices.length;
+      }
+      ins.sourceIndex = event.payload.sourceIndex;
+      ins.destinationIndex = event.payload.destinationIndex;
+      state.writingIndex = event.payload.destinationIndex;
+      state.activeIndices = [event.payload.destinationIndex];
+      ins.lastOperationDetails = {
+        phase: "RELOCATING",
+        label: "Relocate element",
+        formula: `NewStorage[${event.payload.destinationIndex}] <- OldStorage[${event.payload.sourceIndex}]`,
+        detail: `Copied element ${event.payload.element.value} to newly allocated slot [${event.payload.destinationIndex}].`,
+        sourceIndex: event.payload.sourceIndex,
+        destinationIndex: event.payload.destinationIndex,
+        value: event.payload.element.value
+      };
+      ins.history.push({
+        stepIndex: event.stepIndex,
+        phase: "RELOCATING",
+        source: `Old[${event.payload.sourceIndex}]`,
+        destination: `New[${event.payload.destinationIndex}]`,
+        value: String(event.payload.element.value),
+        operation: "relocate",
+        explanation: event.explanation.summary
+      });
+      return true;
+    }
+    case "storage.committed": {
+      ins.phase = "STORAGE_COMMIT";
+      if (ins.relocation) {
+        ins.storage = cloneArraySlots(ins.relocation.newSlots);
+        ins.capacity = ins.relocation.newCapacity;
+        ins.relocation.committed = true;
+        ins.relocation.activeSourceIndex = null;
+        ins.relocation.activeDestIndex = null;
+      }
+      ins.sourceIndex = null;
+      ins.destinationIndex = null;
+      state.readingIndex = null;
+      state.writingIndex = null;
+      ins.lastOperationDetails = {
+        phase: "STORAGE_COMMIT",
+        label: "Commit new storage",
+        formula: `storage <- newStorage (C = ${ins.capacity})`,
+        detail: `Switched active storage reference to capacity ${ins.capacity} buffer and released old buffer.`
+      };
+      ins.history.push({
+        stepIndex: event.stepIndex,
+        phase: "STORAGE_COMMIT",
+        source: "OldBuffer",
+        destination: `C=${ins.capacity}`,
+        value: `${ins.logicalLength} items`,
+        operation: "commit",
+        explanation: event.explanation.summary
+      });
+      syncVisualSlotsFromInsertion(state, ins);
+      return true;
+    }
+    case "element.shifted": {
+      ins.phase = "SHIFTING";
+      const src = event.payload.fromIndex;
+      const dst = event.payload.toIndex;
+      const srcSlot = ins.storage[src];
+      if (srcSlot && srcSlot.kind === "occupied") {
+        ins.storage[dst] = cloneArraySlot(srcSlot);
+      }
+      ins.sourceIndex = src;
+      ins.destinationIndex = dst;
+      ins.lastShiftedSourceIndex = src;
+      ins.lastShiftedDestIndex = dst;
+      if (!ins.shiftedIndices.includes(dst)) {
+        ins.shiftedIndices.push(dst);
+      }
+      ins.lastOperationDetails = {
+        phase: "SHIFTING",
+        label: "Copy-shift element right",
+        formula: `A[${dst}] <- A[${src}]`,
+        detail: `Shifted value ${event.payload.value} from [${src}] to [${dst}] (${event.payload.remainingShifts} shift(s) remaining).`,
+        sourceIndex: src,
+        destinationIndex: dst,
+        value: event.payload.value
+      };
+      ins.history.push({
+        stepIndex: event.stepIndex,
+        phase: "SHIFTING",
+        source: `[${src}]`,
+        destination: `[${dst}]`,
+        value: String(event.payload.value),
+        operation: "shift",
+        explanation: event.explanation.summary
+      });
+      state.activeShiftIndices = [src, dst];
+      syncVisualSlotsFromInsertion(state, ins);
+      return true;
+    }
+    case "insertion.value.written": {
+      ins.phase = "INSERTING";
+      const idx = event.payload.index;
+      ins.storage[idx] = {
+        kind: "occupied",
+        element: { ...event.payload.element }
+      };
+      ins.incomingPlaced = true;
+      ins.pendingLogicalLength = Math.max(ins.logicalLength + 1, idx + 1);
+      ins.sourceIndex = null;
+      ins.destinationIndex = idx;
+      state.activeShiftIndices = null;
+      state.readingIndex = null;
+      state.writingIndex = idx;
+      state.activeIndices = [idx];
+      ins.lastOperationDetails = {
+        phase: "INSERTING",
+        label: "Write incoming value",
+        formula: `A[${idx}] <- ${event.payload.element.value}`,
+        detail: `Placed incoming element ${event.payload.element.value} into target slot [${idx}].`,
+        sourceIndex: null,
+        destinationIndex: idx,
+        value: event.payload.element.value
+      };
+      ins.history.push({
+        stepIndex: event.stepIndex,
+        phase: "INSERTING",
+        source: "new",
+        destination: `[${idx}]`,
+        value: String(event.payload.element.value),
+        operation: "insert.write",
+        explanation: event.explanation.summary
+      });
+      syncVisualSlotsFromInsertion(state, ins);
+      return true;
+    }
+    case "array.length.updated": {
+      ins.phase = "LENGTH_UPDATE";
+      ins.logicalLength = event.payload.nextLength;
+      ins.pendingLogicalLength = event.payload.nextLength;
+      state.writingIndex = null;
+      ins.lastOperationDetails = {
+        phase: "LENGTH_UPDATE",
+        label: "Commit logical length",
+        formula: `length = ${event.payload.previousLength} + 1 = ${event.payload.nextLength}`,
+        detail: `Updated committed logical length to ${event.payload.nextLength} within capacity ${ins.capacity}.`
+      };
+      ins.history.push({
+        stepIndex: event.stepIndex,
+        phase: "LENGTH_UPDATE",
+        source: `n=${event.payload.previousLength}`,
+        destination: `n=${event.payload.nextLength}`,
+        value: `+1`,
+        operation: "length.update",
+        explanation: event.explanation.summary
+      });
+      syncVisualSlotsFromInsertion(state, ins);
+      return true;
+    }
+    case "insertion.result": {
+      ins.result = {
+        ...event.payload.result,
+        updatedArray: [...event.payload.result.updatedArray]
+      };
+      ins.phase = event.payload.result.status === "capacity-exceeded" ? "CAPACITY_EXCEEDED" : "COMPLETED";
+      ins.sourceIndex = null;
+      ins.destinationIndex = null;
+      state.readingIndex = null;
+      state.writingIndex = null;
+      state.activeShiftIndices = null;
+      state.completedIndices = Array.from(
+        { length: ins.logicalLength },
+        (_, i) => i
+      );
+      ins.lastOperationDetails = {
+        phase: ins.phase,
+        label: ins.phase === "CAPACITY_EXCEEDED" ? "Capacity exceeded" : "Insertion complete",
+        formula: event.payload.result.status === "capacity-exceeded" ? `n == C (${ins.logicalLength} == ${ins.capacity})` : `[${event.payload.result.updatedArray.join(", ")}]`,
+        detail: event.explanation.summary
+      };
+      ins.history.push({
+        stepIndex: event.stepIndex,
+        phase: ins.phase,
+        source: "\u2014",
+        destination: event.payload.result.status === "inserted" ? `n=${event.payload.result.logicalLength}` : `unchanged`,
+        value: event.payload.result.status === "inserted" ? String(event.payload.result.insertedValue) : "overflow",
+        operation: "result",
+        explanation: event.explanation.summary
+      });
+      syncVisualSlotsFromInsertion(state, ins);
+      return true;
+    }
+    default:
+      return false;
+  }
+}
+function syncArrayInsertionSharedEvent(state, event) {
+  const ins = state.arrayInsertionState;
+  if (!ins) return;
+  if (event.type === "pointer.move") {
+    if (event.payload.name === "i" || event.payload.name === "src") {
+      ins.sourceIndex = event.payload.index;
+    } else if (event.payload.name === "dst") {
+      ins.destinationIndex = event.payload.index;
+    }
+  } else if (event.type === "element.read") {
+    ins.sourceIndex = event.payload.index;
+    if (ins.relocation && !ins.relocation.committed) {
+      ins.relocation.activeSourceIndex = event.payload.index;
+    }
+    ins.lastOperationDetails = {
+      phase: ins.phase,
+      label: "Read source element",
+      formula: ins.relocation && !ins.relocation.committed ? `read OldStorage[${event.payload.index}] = ${event.payload.value}` : `read A[${event.payload.index}] = ${event.payload.value}`,
+      detail: `Read value ${event.payload.value} from source index [${event.payload.index}].`,
+      sourceIndex: event.payload.index,
+      destinationIndex: ins.destinationIndex,
+      value: event.payload.value
+    };
+  } else if (event.type === "element.write") {
+    const idx = event.payload.index;
+    const existingItem = state.items.find(
+      (it) => it.id === event.payload.itemId
+    ) ?? {
+      id: event.payload.itemId ?? `el-${idx}`,
+      value: event.payload.nextValue,
+      initialIndex: event.payload.initialIndex ?? idx
+    };
+    ins.storage[idx] = {
+      kind: "occupied",
+      element: {
+        ...existingItem,
+        value: event.payload.nextValue,
+        initialIndex: event.payload.initialIndex ?? existingItem.initialIndex
+      }
+    };
+    ins.destinationIndex = idx;
+    syncVisualSlotsFromInsertion(state, ins);
+  } else if (event.type === "execution.completed") {
+    if (ins.phase !== "CAPACITY_EXCEEDED") {
+      ins.phase = "COMPLETED";
+    }
+    ins.sourceIndex = null;
+    ins.destinationIndex = null;
+    syncVisualSlotsFromInsertion(state, ins);
+  }
+}
+
+// ../../packages/algorithm-engine/src/structures/arrays/array-deletion-reducer.ts
+function createInitialArrayDeletionState(params) {
+  const storage = createOccupiedStorage(params.values, params.capacity, "el");
+  const n3 = params.values.length;
+  const opLabel = params.operation.kind === "index" ? `delete at index [${params.operation.index}]` : params.operation.occurrence === "first" ? `delete first occurrence of ${params.operation.value}` : `delete all occurrences of ${params.operation.value}`;
+  return {
+    storage,
+    originalValues: [...params.values],
+    originalLength: n3,
+    logicalLength: n3,
+    pendingLogicalLength: n3,
+    capacity: params.capacity,
+    originalCapacity: params.capacity,
+    operation: { ...params.operation },
+    storageMode: params.storageMode,
+    shrinkPolicy: params.shrinkPolicy,
+    phase: "INITIALIZATION",
+    readIndex: null,
+    writeIndex: null,
+    sourceIndex: null,
+    destinationIndex: null,
+    activeSearchIndex: null,
+    lastComparedValue: null,
+    lastComparisonMatched: null,
+    removedElements: [],
+    retainedPrefixLength: 0,
+    shiftedIndices: [],
+    clearedIndices: [],
+    duplicateSlotIndices: [],
+    relocation: null,
+    shrinkStatus: null,
+    shrinkReason: null,
+    lastOperationDetails: {
+      phase: "INITIALIZATION",
+      label: "Array storage initialized",
+      formula: `n = ${n3}, C = ${params.capacity}`,
+      detail: `Ready to ${opLabel} (${params.storageMode} capacity, shrink ${params.shrinkPolicy}).`
+    },
+    history: [],
+    result: null
+  };
+}
+function cloneRelocationState2(rel) {
+  if (!rel) return null;
+  return {
+    ...rel,
+    oldSlots: cloneArraySlots(rel.oldSlots),
+    newSlots: cloneArraySlots(rel.newSlots),
+    copiedIndices: [...rel.copiedIndices]
+  };
+}
+function cloneArrayDeletionState(del) {
+  if (!del) return null;
+  return {
+    ...del,
+    storage: cloneArraySlots(del.storage),
+    originalValues: [...del.originalValues],
+    operation: { ...del.operation },
+    removedElements: del.removedElements.map((rec) => ({
+      ...rec,
+      element: { ...rec.element }
+    })),
+    shiftedIndices: [...del.shiftedIndices],
+    clearedIndices: [...del.clearedIndices],
+    duplicateSlotIndices: [...del.duplicateSlotIndices],
+    relocation: cloneRelocationState2(del.relocation),
+    lastOperationDetails: del.lastOperationDetails ? { ...del.lastOperationDetails } : null,
+    history: del.history.map((h) => ({ ...h })),
+    result: del.result ? {
+      ...del.result,
+      operation: { ...del.result.operation },
+      updatedArray: [...del.result.updatedArray],
+      removedElements: del.result.removedElements.map((rec) => ({
+        ...rec,
+        element: { ...rec.element }
+      })),
+      removedValues: [...del.result.removedValues],
+      originalRemovedIndices: [...del.result.originalRemovedIndices]
+    } : null
+  };
+}
+function syncVisualSlotsFromDeletion(state, del) {
+  state.items = slotsToItems(del.storage, del.logicalLength);
+  state.slots = slotsToNullableItems(del.storage);
+  del.duplicateSlotIndices = findDuplicateIdentityIndices(del.storage);
+}
+function reduceArrayDeletionEvent(state, event) {
+  const del = state.arrayDeletionState;
+  if (!del) return false;
+  switch (event.type) {
+    case "deletion.initialized": {
+      del.phase = "INITIALIZATION";
+      del.originalValues = [...event.payload.values];
+      del.originalLength = event.payload.originalLength;
+      del.logicalLength = event.payload.originalLength;
+      del.pendingLogicalLength = event.payload.originalLength;
+      del.capacity = event.payload.capacity;
+      del.originalCapacity = event.payload.capacity;
+      del.operation = { ...event.payload.operation };
+      del.storageMode = event.payload.storageMode;
+      del.shrinkPolicy = event.payload.shrinkPolicy;
+      del.storage = createOccupiedStorage(
+        event.payload.values,
+        event.payload.capacity,
+        "el"
+      );
+      del.readIndex = null;
+      del.writeIndex = event.payload.operation.kind === "value" && event.payload.operation.occurrence === "all" ? 0 : null;
+      del.sourceIndex = null;
+      del.destinationIndex = null;
+      del.activeSearchIndex = null;
+      del.removedElements = [];
+      del.retainedPrefixLength = 0;
+      del.shiftedIndices = [];
+      del.clearedIndices = [];
+      del.relocation = null;
+      del.shrinkStatus = null;
+      del.shrinkReason = null;
+      del.lastOperationDetails = {
+        phase: "INITIALIZATION",
+        label: "Initialization",
+        formula: `n = ${del.originalLength}, C = ${del.capacity}`,
+        detail: event.explanation.summary
+      };
+      del.history.push({
+        stepIndex: event.stepIndex,
+        phase: "INITIALIZATION",
+        readIndex: "\u2014",
+        writeIndex: del.writeIndex !== null ? String(del.writeIndex) : "\u2014",
+        value: del.operation.kind === "index" ? `[${del.operation.index}]` : String(del.operation.value),
+        operation: "init",
+        explanation: event.explanation.summary
+      });
+      syncVisualSlotsFromDeletion(state, del);
+      return true;
+    }
+    case "deletion.target.found": {
+      del.phase = "TARGET_FOUND";
+      del.activeSearchIndex = event.payload.index;
+      del.readIndex = event.payload.index;
+      del.lastComparedValue = event.payload.value;
+      del.lastComparisonMatched = true;
+      state.activeIndices = [event.payload.index];
+      del.lastOperationDetails = {
+        phase: "TARGET_FOUND",
+        label: "Target located",
+        formula: `A[${event.payload.index}] == ${event.payload.value}`,
+        detail: event.explanation.summary,
+        readIndex: event.payload.index,
+        value: event.payload.value
+      };
+      del.history.push({
+        stepIndex: event.stepIndex,
+        phase: "TARGET_FOUND",
+        readIndex: `[${event.payload.index}]`,
+        writeIndex: "\u2014",
+        value: String(event.payload.value),
+        operation: "found",
+        explanation: event.explanation.summary
+      });
+      return true;
+    }
+    case "deletion.element.removed": {
+      del.phase = "REMOVING";
+      const record = {
+        element: { ...event.payload.element },
+        originalIndex: event.payload.index,
+        removedAtStep: event.stepIndex
+      };
+      del.removedElements.push(record);
+      del.sourceIndex = event.payload.index;
+      del.readIndex = event.payload.index;
+      state.activeIndices = [event.payload.index];
+      del.lastOperationDetails = {
+        phase: "REMOVING",
+        label: "Capture removed element",
+        formula: `removed = A[${event.payload.index}] (${event.payload.element.value})`,
+        detail: event.explanation.summary,
+        readIndex: event.payload.index,
+        value: event.payload.element.value
+      };
+      del.history.push({
+        stepIndex: event.stepIndex,
+        phase: "REMOVING",
+        readIndex: `[${event.payload.index}]`,
+        writeIndex: del.writeIndex !== null ? `[${del.writeIndex}]` : "\u2014",
+        value: String(event.payload.element.value),
+        operation: "remove",
+        explanation: event.explanation.summary
+      });
+      return true;
+    }
+    case "element.shifted": {
+      del.phase = "SHIFTING";
+      del.sourceIndex = event.payload.fromIndex;
+      del.destinationIndex = event.payload.toIndex;
+      del.readIndex = event.payload.fromIndex;
+      del.writeIndex = event.payload.toIndex;
+      if (!del.shiftedIndices.includes(event.payload.toIndex)) {
+        del.shiftedIndices.push(event.payload.toIndex);
+      }
+      state.activeShiftIndices = [event.payload.fromIndex, event.payload.toIndex];
+      state.activeIndices = [event.payload.toIndex];
+      del.lastOperationDetails = {
+        phase: "SHIFTING",
+        label: "Left-shift copy",
+        formula: `A[${event.payload.toIndex}] <- A[${event.payload.fromIndex}]`,
+        detail: `Copy element ${event.payload.value} left into index [${event.payload.toIndex}]. Remaining suffix shifts: ${event.payload.remainingShifts}.`,
+        sourceIndex: event.payload.fromIndex,
+        destinationIndex: event.payload.toIndex,
+        readIndex: event.payload.fromIndex,
+        writeIndex: event.payload.toIndex,
+        value: event.payload.value
+      };
+      del.history.push({
+        stepIndex: event.stepIndex,
+        phase: "SHIFTING",
+        readIndex: `[${event.payload.fromIndex}]`,
+        writeIndex: `[${event.payload.toIndex}]`,
+        value: String(event.payload.value),
+        operation: `A[${event.payload.toIndex}]<-A[${event.payload.fromIndex}]`,
+        explanation: event.explanation.summary
+      });
+      syncVisualSlotsFromDeletion(state, del);
+      return true;
+    }
+    case "element.compacted": {
+      del.phase = "COMPACTING";
+      del.sourceIndex = event.payload.fromIndex;
+      del.destinationIndex = event.payload.toIndex;
+      del.readIndex = event.payload.fromIndex;
+      del.retainedPrefixLength = event.payload.writePointerAfter;
+      del.writeIndex = event.payload.writePointerAfter;
+      if (event.payload.fromIndex !== event.payload.toIndex) {
+        if (!del.shiftedIndices.includes(event.payload.toIndex)) {
+          del.shiftedIndices.push(event.payload.toIndex);
+        }
+        state.activeShiftIndices = [event.payload.fromIndex, event.payload.toIndex];
+      } else {
+        state.activeShiftIndices = null;
+      }
+      state.activeIndices = [event.payload.toIndex];
+      const inPlace = event.payload.fromIndex === event.payload.toIndex;
+      del.lastOperationDetails = {
+        phase: "COMPACTING",
+        label: inPlace ? "Retain in place" : "Compact element",
+        formula: inPlace ? `write == read == ${event.payload.toIndex} (no copy write)` : `A[${event.payload.toIndex}] <- A[${event.payload.fromIndex}]`,
+        detail: event.explanation.summary,
+        readIndex: event.payload.fromIndex,
+        writeIndex: event.payload.toIndex,
+        sourceIndex: event.payload.fromIndex,
+        destinationIndex: event.payload.toIndex,
+        value: event.payload.element.value
+      };
+      del.history.push({
+        stepIndex: event.stepIndex,
+        phase: "COMPACTING",
+        readIndex: `[${event.payload.fromIndex}]`,
+        writeIndex: `[${event.payload.toIndex}]`,
+        value: String(event.payload.element.value),
+        operation: inPlace ? "retain" : `A[${event.payload.toIndex}]<-A[${event.payload.fromIndex}]`,
+        explanation: event.explanation.summary
+      });
+      syncVisualSlotsFromDeletion(state, del);
+      return true;
+    }
+    case "slot.cleared": {
+      del.phase = "CLEARING";
+      const idx = event.payload.index;
+      del.storage[idx] = { kind: "empty" };
+      if (!del.clearedIndices.includes(idx)) {
+        del.clearedIndices.push(idx);
+      }
+      del.sourceIndex = null;
+      del.destinationIndex = idx;
+      del.writeIndex = idx;
+      state.writingIndex = idx;
+      state.activeShiftIndices = null;
+      state.activeIndices = [idx];
+      del.lastOperationDetails = {
+        phase: "CLEARING",
+        label: "Clear trailing slot",
+        formula: `A[${idx}] = EMPTY`,
+        detail: `Cleared trailing slot [${idx}] (previous value ${event.payload.previousValue ?? "\u2014"}). Remaining to clear: ${event.payload.remainingToClear}.`,
+        writeIndex: idx,
+        destinationIndex: idx,
+        value: event.payload.previousValue
+      };
+      del.history.push({
+        stepIndex: event.stepIndex,
+        phase: "CLEARING",
+        readIndex: "\u2014",
+        writeIndex: `[${idx}]`,
+        value: "EMPTY",
+        operation: "clear.slot",
+        explanation: event.explanation.summary
+      });
+      syncVisualSlotsFromDeletion(state, del);
+      return true;
+    }
+    case "array.length.updated": {
+      del.phase = "LENGTH_UPDATE";
+      del.logicalLength = event.payload.nextLength;
+      del.pendingLogicalLength = event.payload.nextLength;
+      state.activeShiftIndices = null;
+      state.writingIndex = null;
+      state.activeIndices = [];
+      del.lastOperationDetails = {
+        phase: "LENGTH_UPDATE",
+        label: "Update logical length",
+        formula: `length = ${event.payload.previousLength} -> ${event.payload.nextLength}`,
+        detail: `Committed logical length ${event.payload.nextLength} within allocated capacity ${event.payload.capacity}.`
+      };
+      del.history.push({
+        stepIndex: event.stepIndex,
+        phase: "LENGTH_UPDATE",
+        readIndex: "\u2014",
+        writeIndex: "len",
+        value: String(event.payload.nextLength),
+        operation: "length.update",
+        explanation: event.explanation.summary
+      });
+      syncVisualSlotsFromDeletion(state, del);
+      return true;
+    }
+    case "capacity.checked": {
+      del.phase = "CAPACITY_CHECK";
+      const n3 = event.payload.logicalLength;
+      const cap = event.payload.capacity;
+      del.lastOperationDetails = {
+        phase: "CAPACITY_CHECK",
+        label: "Shrink policy check",
+        formula: del.storageMode === "dynamic" && del.shrinkPolicy === "quarter-full" ? `4 \xD7 ${n3} <= ${cap} -> ${Boolean(event.payload.shouldShrink)} (${4 * n3} <= ${cap})` : `${del.storageMode} mode \xB7 shrink ${del.shrinkPolicy}`,
+        detail: event.explanation.summary
+      };
+      del.history.push({
+        stepIndex: event.stepIndex,
+        phase: "CAPACITY_CHECK",
+        readIndex: `n=${n3}`,
+        writeIndex: `C=${cap}`,
+        value: event.payload.shouldShrink ? "shrink" : "keep",
+        operation: "check.shrink",
+        explanation: event.explanation.summary
+      });
+      return true;
+    }
+    case "deletion.shrink.skipped": {
+      del.shrinkStatus = event.payload.status;
+      del.shrinkReason = event.payload.reason;
+      del.lastOperationDetails = {
+        phase: "CAPACITY_CHECK",
+        label: event.payload.status === "failed" ? "Shrink allocation failed" : "Retain existing capacity",
+        formula: `C = ${event.payload.capacity}`,
+        detail: event.payload.reason
+      };
+      del.history.push({
+        stepIndex: event.stepIndex,
+        phase: "CAPACITY_CHECK",
+        readIndex: "\u2014",
+        writeIndex: `C=${event.payload.capacity}`,
+        value: event.payload.status,
+        operation: "shrink.skip",
+        explanation: event.payload.reason
+      });
+      return true;
+    }
+    case "memory.allocated": {
+      del.phase = "ALLOCATING";
+      const newSlots = createEmptySlots(event.payload.newCapacity);
+      del.relocation = {
+        oldCapacity: event.payload.oldCapacity,
+        newCapacity: event.payload.newCapacity,
+        growthFactor: event.payload.growthFactor,
+        reason: "shrink",
+        oldSlots: cloneArraySlots(del.storage),
+        newSlots,
+        copiedCount: 0,
+        totalToCopy: del.logicalLength,
+        activeSourceIndex: null,
+        activeDestIndex: null,
+        copiedIndices: [],
+        committed: false
+      };
+      del.lastOperationDetails = {
+        phase: "ALLOCATING",
+        label: "Allocate smaller storage",
+        formula: `newC = max(1, n=${del.logicalLength}, floor(${event.payload.oldCapacity}/2)) = ${event.payload.newCapacity}`,
+        detail: `Allocated ${event.payload.newCapacity} replacement slots before copying ${del.logicalLength} surviving elements.`
+      };
+      del.history.push({
+        stepIndex: event.stepIndex,
+        phase: "ALLOCATING",
+        readIndex: `C=${event.payload.oldCapacity}`,
+        writeIndex: `C'=${event.payload.newCapacity}`,
+        value: `${event.payload.newCapacity} slots`,
+        operation: "allocate",
+        explanation: event.explanation.summary
+      });
+      return true;
+    }
+    case "element.relocated": {
+      del.phase = "RELOCATING";
+      if (del.relocation) {
+        const idx = event.payload.destinationIndex;
+        const srcIdx = event.payload.sourceIndex;
+        del.relocation.activeSourceIndex = srcIdx;
+        del.relocation.activeDestIndex = idx;
+        del.relocation.newSlots[idx] = {
+          kind: "occupied",
+          element: { ...event.payload.element }
+        };
+        if (!del.relocation.copiedIndices.includes(idx)) {
+          del.relocation.copiedIndices.push(idx);
+        }
+        del.relocation.copiedCount = del.relocation.copiedIndices.length;
+      }
+      del.sourceIndex = event.payload.sourceIndex;
+      del.destinationIndex = event.payload.destinationIndex;
+      del.readIndex = event.payload.sourceIndex;
+      del.writeIndex = event.payload.destinationIndex;
+      state.writingIndex = event.payload.destinationIndex;
+      state.activeIndices = [event.payload.destinationIndex];
+      del.lastOperationDetails = {
+        phase: "RELOCATING",
+        label: "Relocate surviving element",
+        formula: `NewStorage[${event.payload.destinationIndex}] <- OldStorage[${event.payload.sourceIndex}]`,
+        detail: `Copied surviving element ${event.payload.element.value} (${event.payload.element.id}) into compact slot [${event.payload.destinationIndex}].`,
+        sourceIndex: event.payload.sourceIndex,
+        destinationIndex: event.payload.destinationIndex,
+        readIndex: event.payload.sourceIndex,
+        writeIndex: event.payload.destinationIndex,
+        value: event.payload.element.value
+      };
+      del.history.push({
+        stepIndex: event.stepIndex,
+        phase: "RELOCATING",
+        readIndex: `Old[${event.payload.sourceIndex}]`,
+        writeIndex: `New[${event.payload.destinationIndex}]`,
+        value: String(event.payload.element.value),
+        operation: "relocate",
+        explanation: event.explanation.summary
+      });
+      return true;
+    }
+    case "storage.committed": {
+      del.phase = "STORAGE_COMMIT";
+      if (del.relocation) {
+        del.storage = cloneArraySlots(del.relocation.newSlots);
+        del.relocation.committed = true;
+        del.relocation.activeSourceIndex = null;
+        del.relocation.activeDestIndex = null;
+      }
+      del.capacity = event.payload.newCapacity;
+      del.clearedIndices = [];
+      del.shrinkStatus = "shrunk";
+      del.sourceIndex = null;
+      del.destinationIndex = null;
+      state.writingIndex = null;
+      state.activeIndices = [];
+      del.lastOperationDetails = {
+        phase: "STORAGE_COMMIT",
+        label: "Commit shrunken storage",
+        formula: `capacity = ${event.payload.oldCapacity} -> ${event.payload.newCapacity}`,
+        detail: `Committed ${event.payload.newCapacity}-slot buffer (logical length ${event.payload.logicalLength}).`
+      };
+      del.history.push({
+        stepIndex: event.stepIndex,
+        phase: "STORAGE_COMMIT",
+        readIndex: `C=${event.payload.oldCapacity}`,
+        writeIndex: `C=${event.payload.newCapacity}`,
+        value: `len=${event.payload.logicalLength}`,
+        operation: "commit",
+        explanation: event.explanation.summary
+      });
+      syncVisualSlotsFromDeletion(state, del);
+      return true;
+    }
+    case "capacity.updated": {
+      del.capacity = event.payload.nextCapacity;
+      del.lastOperationDetails = {
+        phase: del.phase,
+        label: "Capacity updated",
+        formula: `C = ${event.payload.previousCapacity} -> ${event.payload.nextCapacity}`,
+        detail: event.explanation.summary
+      };
+      return true;
+    }
+    case "deletion.result": {
+      del.result = {
+        ...event.payload.result,
+        operation: { ...event.payload.result.operation },
+        updatedArray: [...event.payload.result.updatedArray],
+        removedElements: event.payload.result.removedElements.map((rec) => ({
+          ...rec,
+          element: { ...rec.element }
+        })),
+        removedValues: [...event.payload.result.removedValues],
+        originalRemovedIndices: [...event.payload.result.originalRemovedIndices]
+      };
+      del.phase = event.payload.result.status === "not-found" ? "NOT_FOUND" : "COMPLETED";
+      del.shrinkStatus = event.payload.result.shrinkStatus;
+      del.shrinkReason = event.payload.result.shrinkReason ?? null;
+      del.sourceIndex = null;
+      del.destinationIndex = null;
+      del.activeSearchIndex = null;
+      state.writingIndex = null;
+      state.activeShiftIndices = null;
+      state.completedIndices = Array.from(
+        { length: del.logicalLength },
+        (_, i) => i
+      );
+      del.lastOperationDetails = {
+        phase: del.phase,
+        label: event.payload.result.status === "not-found" ? "Target not found" : "Deletion complete",
+        formula: event.payload.result.status === "not-found" ? `Unchanged \xB7 [${event.payload.result.updatedArray.join(", ")}]` : `len = ${del.logicalLength}/${del.capacity} \xB7 removed ${event.payload.result.removedCount}`,
+        detail: event.explanation.summary
+      };
+      del.history.push({
+        stepIndex: event.stepIndex,
+        phase: del.phase,
+        readIndex: "\u2014",
+        writeIndex: `n=${event.payload.result.logicalLength}`,
+        value: event.payload.result.status === "not-found" ? "not found" : `removed=${event.payload.result.removedCount}`,
+        operation: "result",
+        explanation: event.explanation.summary
+      });
+      syncVisualSlotsFromDeletion(state, del);
+      return true;
+    }
+    default:
+      return false;
+  }
+}
+function syncArrayDeletionSharedEvent(state, event) {
+  const del = state.arrayDeletionState;
+  if (!del) return;
+  if (event.type === "pointer.move") {
+    if (event.payload.name === "i" || event.payload.name === "read") {
+      del.readIndex = event.payload.index;
+      if (del.phase === "INITIALIZATION" || del.phase === "SEARCHING") {
+        del.activeSearchIndex = event.payload.index;
+        if (del.operation.kind === "value" && del.operation.occurrence === "first") {
+          del.phase = "SEARCHING";
+        }
+      }
+    } else if (event.payload.name === "write" || event.payload.name === "dst") {
+      del.writeIndex = event.payload.index;
+      del.destinationIndex = event.payload.index;
+    }
+  } else if (event.type === "element.read") {
+    del.readIndex = event.payload.index;
+    if (del.phase === "SEARCHING") {
+      del.activeSearchIndex = event.payload.index;
+    } else if (del.relocation && !del.relocation.committed) {
+      del.relocation.activeSourceIndex = event.payload.index;
+    } else {
+      del.sourceIndex = event.payload.index;
+    }
+    del.lastOperationDetails = {
+      phase: del.phase,
+      label: del.phase === "SEARCHING" ? "Inspect candidate element" : del.relocation && !del.relocation.committed ? "Read old storage for relocation" : "Read source element",
+      formula: del.relocation && !del.relocation.committed ? `read OldStorage[${event.payload.index}] = ${event.payload.value}` : `read A[${event.payload.index}] = ${event.payload.value}`,
+      detail: event.explanation.summary,
+      readIndex: event.payload.index,
+      writeIndex: del.writeIndex,
+      sourceIndex: event.payload.index,
+      destinationIndex: del.destinationIndex,
+      value: event.payload.value
+    };
+  } else if (event.type === "element.compare") {
+    const matched = event.payload.outcome === "eq";
+    const isSearch = del.operation.kind === "value" && del.operation.occurrence === "first";
+    del.phase = isSearch ? "SEARCHING" : "COMPACTING";
+    del.readIndex = event.payload.leftIndex;
+    del.lastComparedValue = event.payload.leftValue;
+    del.lastComparisonMatched = matched;
+    del.lastOperationDetails = {
+      phase: del.phase,
+      label: matched ? "Target value matched" : "Value does not match target",
+      formula: `${event.payload.leftValue} ${matched ? "==" : "!="} ${event.payload.rightValue}`,
+      detail: event.explanation.summary,
+      readIndex: event.payload.leftIndex,
+      writeIndex: del.writeIndex,
+      value: event.payload.leftValue
+    };
+    del.history.push({
+      stepIndex: event.stepIndex,
+      phase: del.phase,
+      readIndex: `[${event.payload.leftIndex}]`,
+      writeIndex: del.writeIndex !== null ? `[${del.writeIndex}]` : "\u2014",
+      value: String(event.payload.leftValue),
+      operation: matched ? "eq" : "neq",
+      explanation: event.explanation.summary
+    });
+  } else if (event.type === "element.write") {
+    const idx = event.payload.index;
+    const existingItem = state.items.find(
+      (it) => it.id === event.payload.itemId
+    ) ?? {
+      id: event.payload.itemId ?? `el-${idx}`,
+      value: event.payload.nextValue,
+      initialIndex: event.payload.initialIndex ?? idx
+    };
+    del.storage[idx] = {
+      kind: "occupied",
+      element: {
+        ...existingItem,
+        value: event.payload.nextValue,
+        initialIndex: event.payload.initialIndex ?? existingItem.initialIndex
+      }
+    };
+    del.destinationIndex = idx;
+    del.writeIndex = idx;
+    syncVisualSlotsFromDeletion(state, del);
+  } else if (event.type === "execution.completed") {
+    if (del.phase !== "NOT_FOUND") {
+      del.phase = "COMPLETED";
+    }
+    del.sourceIndex = null;
+    del.destinationIndex = null;
+    del.activeSearchIndex = null;
+    syncVisualSlotsFromDeletion(state, del);
+  }
+}
+
 // ../../packages/algorithm-engine/src/structures/heap/heap-state.ts
 function heapLeftChildIndex(index, heapSize) {
   if (index < 0) return null;
@@ -6658,6 +8405,10 @@ function createInitialArrayState(values, initialSummary = "Ready to execute.", v
     exponentialSearchState: null,
     fibonacciSearchState: null,
     ternarySearchState: null,
+    hashSearchState: null,
+    arrayTraversalState: null,
+    arrayInsertionState: null,
+    arrayDeletionState: null,
     currentAuxiliarySlots: 0,
     peakAuxiliarySlots: 0,
     cumulativeAuxiliarySlots: 0,
@@ -6768,6 +8519,10 @@ function cloneVisualizationState(state) {
     ),
     fibonacciSearchState: cloneFibonacciSearchState(state.fibonacciSearchState),
     ternarySearchState: cloneTernarySearchState(state.ternarySearchState),
+    hashSearchState: cloneHashSearchState(state.hashSearchState),
+    arrayTraversalState: cloneArrayTraversalState(state.arrayTraversalState),
+    arrayInsertionState: cloneArrayInsertionState(state.arrayInsertionState),
+    arrayDeletionState: cloneArrayDeletionState(state.arrayDeletionState),
     currentAuxiliarySlots: state.currentAuxiliarySlots,
     peakAuxiliarySlots: state.peakAuxiliarySlots,
     cumulativeAuxiliarySlots: state.cumulativeAuxiliarySlots,
@@ -7310,7 +9065,15 @@ function applyUniversalEvent(prevState, event) {
                                 if (!reduceExponentialSearchEvent(next, event)) {
                                   if (!reduceFibonacciSearchEvent(next, event)) {
                                     if (!reduceTernarySearchEvent(next, event)) {
-                                      reduceSearchEvent(next, event);
+                                      if (!reduceHashSearchEvent(next, event)) {
+                                        if (!reduceArrayTraversalEvent(next, event)) {
+                                          if (!reduceArrayInsertionEvent(next, event)) {
+                                            if (!reduceArrayDeletionEvent(next, event)) {
+                                              reduceSearchEvent(next, event);
+                                            }
+                                          }
+                                        }
+                                      }
                                     }
                                   }
                                 }
@@ -7338,6 +9101,10 @@ function applyUniversalEvent(prevState, event) {
   syncExponentialSearchSharedEvent(next, event);
   syncFibonacciSearchSharedEvent(next, event);
   syncTernarySearchSharedEvent(next, event);
+  syncHashSearchSharedEvent(next, event);
+  syncArrayTraversalSharedEvent(next, event);
+  syncArrayInsertionSharedEvent(next, event);
+  syncArrayDeletionSharedEvent(next, event);
   syncSearchSharedEvent(next, event);
   if (next.phase !== "completed" && event.type === "execution.completed") {
     next.phase = "completed";
@@ -22374,6 +24141,7 @@ function buildOccurrenceSources(kind) {
         read_mid: { startLine: 5, endLine: 5 },
         check_equal: { startLine: 6, endLine: 6 },
         record_candidate: { startLine: 7, endLine: 7 },
+        check_less: { startLine: 9, endLine: 9 },
         move_low: { startLine: isFirst ? 9 : 8, endLine: 9 },
         move_high: { startLine: isFirst ? 8 : 10, endLine: 10 },
         return_result: { startLine: 12, endLine: 12 }
@@ -22400,10 +24168,12 @@ function buildOccurrenceSources(kind) {
         signature: { startLine: 1, endLine: 1 },
         init_bounds: { startLine: 2, endLine: 2 },
         calc_mid: { startLine: 4, endLine: 4 },
+        read_mid: { startLine: 5, endLine: 5 },
         check_equal: { startLine: 5, endLine: 5 },
         record_candidate: { startLine: 6, endLine: 6 },
-        move_low: { startLine: 9, endLine: 9 },
-        move_high: { startLine: 11, endLine: 11 },
+        check_less: { startLine: 8, endLine: 8 },
+        move_low: { startLine: isFirst ? 9 : 7, endLine: 9 },
+        move_high: { startLine: isFirst ? 7 : 11, endLine: 11 },
         return_result: { startLine: 12, endLine: 12 }
       }
     },
@@ -22428,8 +24198,12 @@ function buildOccurrenceSources(kind) {
         signature: { startLine: 1, endLine: 1 },
         init_bounds: { startLine: 2, endLine: 2 },
         calc_mid: { startLine: 4, endLine: 4 },
+        read_mid: { startLine: 5, endLine: 5 },
         check_equal: { startLine: 5, endLine: 5 },
         record_candidate: { startLine: 6, endLine: 6 },
+        check_less: { startLine: 8, endLine: 8 },
+        move_low: { startLine: isFirst ? 8 : 7, endLine: 8 },
+        move_high: { startLine: isFirst ? 7 : 9, endLine: 9 },
         return_result: { startLine: 11, endLine: 11 }
       }
     },
@@ -22454,7 +24228,12 @@ function buildOccurrenceSources(kind) {
         signature: { startLine: 1, endLine: 1 },
         init_bounds: { startLine: 2, endLine: 2 },
         calc_mid: { startLine: 4, endLine: 4 },
+        read_mid: { startLine: 5, endLine: 5 },
+        check_equal: { startLine: 5, endLine: 5 },
         record_candidate: { startLine: 6, endLine: 6 },
+        check_less: { startLine: 8, endLine: 8 },
+        move_low: { startLine: isFirst ? 8 : 7, endLine: 8 },
+        move_high: { startLine: isFirst ? 7 : 9, endLine: 9 },
         return_result: { startLine: 11, endLine: 11 }
       }
     },
@@ -22479,7 +24258,12 @@ function buildOccurrenceSources(kind) {
         signature: { startLine: 1, endLine: 1 },
         init_bounds: { startLine: 2, endLine: 2 },
         calc_mid: { startLine: 4, endLine: 4 },
+        read_mid: { startLine: 5, endLine: 5 },
+        check_equal: { startLine: 5, endLine: 5 },
         record_candidate: { startLine: 6, endLine: 6 },
+        check_less: { startLine: 8, endLine: 8 },
+        move_low: { startLine: isFirst ? 8 : 7, endLine: 8 },
+        move_high: { startLine: isFirst ? 7 : 9, endLine: 9 },
         return_result: { startLine: 11, endLine: 11 }
       }
     }
@@ -22509,6 +24293,7 @@ function buildBoundSources(kind) {
         signature: { startLine: 1, endLine: 1 },
         init_bounds: { startLine: 2, endLine: 2 },
         calc_mid: { startLine: 4, endLine: 4 },
+        read_mid: { startLine: 5, endLine: 5 },
         check_bound: { startLine: 5, endLine: 5 },
         move_low: { startLine: 5, endLine: 5 },
         move_high: { startLine: 6, endLine: 6 },
@@ -22537,6 +24322,7 @@ function buildBoundSources(kind) {
         signature: { startLine: 1, endLine: 1 },
         init_bounds: { startLine: 2, endLine: 3 },
         calc_mid: { startLine: 5, endLine: 5 },
+        read_mid: { startLine: 6, endLine: 6 },
         check_bound: { startLine: 6, endLine: 6 },
         move_low: { startLine: 7, endLine: 7 },
         move_high: { startLine: 9, endLine: 9 },
@@ -22561,6 +24347,7 @@ function buildBoundSources(kind) {
         signature: { startLine: 1, endLine: 1 },
         init_bounds: { startLine: 2, endLine: 2 },
         calc_mid: { startLine: 4, endLine: 4 },
+        read_mid: { startLine: 5, endLine: 5 },
         check_bound: { startLine: 5, endLine: 5 },
         move_low: { startLine: 5, endLine: 5 },
         move_high: { startLine: 6, endLine: 6 },
@@ -22585,6 +24372,7 @@ function buildBoundSources(kind) {
         signature: { startLine: 1, endLine: 1 },
         init_bounds: { startLine: 2, endLine: 2 },
         calc_mid: { startLine: 4, endLine: 4 },
+        read_mid: { startLine: 5, endLine: 5 },
         check_bound: { startLine: 5, endLine: 5 },
         move_low: { startLine: 6, endLine: 6 },
         move_high: { startLine: 8, endLine: 8 },
@@ -22609,6 +24397,7 @@ function buildBoundSources(kind) {
         signature: { startLine: 1, endLine: 1 },
         init_bounds: { startLine: 2, endLine: 2 },
         calc_mid: { startLine: 4, endLine: 4 },
+        read_mid: { startLine: 5, endLine: 5 },
         check_bound: { startLine: 5, endLine: 5 },
         move_low: { startLine: 5, endLine: 5 },
         move_high: { startLine: 6, endLine: 6 },
@@ -22633,6 +24422,7 @@ function buildBoundSources(kind) {
         signature: { startLine: 1, endLine: 1 },
         init_bounds: { startLine: 2, endLine: 2 },
         calc_mid: { startLine: 4, endLine: 4 },
+        read_mid: { startLine: 5, endLine: 5 },
         check_bound: { startLine: 5, endLine: 5 },
         move_low: { startLine: 5, endLine: 5 },
         move_high: { startLine: 6, endLine: 6 },
@@ -22657,6 +24447,7 @@ function buildBoundSources(kind) {
         signature: { startLine: 1, endLine: 1 },
         init_bounds: { startLine: 2, endLine: 2 },
         calc_mid: { startLine: 4, endLine: 4 },
+        read_mid: { startLine: 5, endLine: 5 },
         check_bound: { startLine: 5, endLine: 5 },
         move_low: { startLine: 5, endLine: 5 },
         move_high: { startLine: 6, endLine: 6 },
@@ -22686,6 +24477,15 @@ var ALL_OCCURRENCES_SOURCES = makeDefs([
       phase_first: { startLine: 2, endLine: 2 },
       return_empty: { startLine: 3, endLine: 3 },
       phase_last: { startLine: 4, endLine: 4 },
+      init_bounds: { startLine: 2, endLine: 4 },
+      calc_mid: { startLine: 2, endLine: 4 },
+      read_mid: { startLine: 2, endLine: 4 },
+      check_equal: { startLine: 2, endLine: 4 },
+      record_candidate: { startLine: 2, endLine: 4 },
+      check_less: { startLine: 2, endLine: 4 },
+      move_low: { startLine: 2, endLine: 4 },
+      move_high: { startLine: 2, endLine: 4 },
+      return_result: { startLine: 2, endLine: 4 },
       materialize_range: { startLine: 6, endLine: 7 },
       return_all: { startLine: 9, endLine: 9 }
     }
@@ -22708,6 +24508,15 @@ var ALL_OCCURRENCES_SOURCES = makeDefs([
       phase_first: { startLine: 2, endLine: 2 },
       return_empty: { startLine: 3, endLine: 3 },
       phase_last: { startLine: 4, endLine: 4 },
+      init_bounds: { startLine: 2, endLine: 4 },
+      calc_mid: { startLine: 2, endLine: 4 },
+      read_mid: { startLine: 2, endLine: 4 },
+      check_equal: { startLine: 2, endLine: 4 },
+      record_candidate: { startLine: 2, endLine: 4 },
+      check_less: { startLine: 2, endLine: 4 },
+      move_low: { startLine: 2, endLine: 4 },
+      move_high: { startLine: 2, endLine: 4 },
+      return_result: { startLine: 2, endLine: 4 },
       materialize_range: { startLine: 6, endLine: 6 },
       return_all: { startLine: 7, endLine: 7 }
     }
@@ -22730,6 +24539,15 @@ var ALL_OCCURRENCES_SOURCES = makeDefs([
       phase_first: { startLine: 2, endLine: 2 },
       return_empty: { startLine: 3, endLine: 3 },
       phase_last: { startLine: 4, endLine: 4 },
+      init_bounds: { startLine: 2, endLine: 4 },
+      calc_mid: { startLine: 2, endLine: 4 },
+      read_mid: { startLine: 2, endLine: 4 },
+      check_equal: { startLine: 2, endLine: 4 },
+      record_candidate: { startLine: 2, endLine: 4 },
+      check_less: { startLine: 2, endLine: 4 },
+      move_low: { startLine: 2, endLine: 4 },
+      move_high: { startLine: 2, endLine: 4 },
+      return_result: { startLine: 2, endLine: 4 },
       materialize_range: { startLine: 6, endLine: 6 },
       return_all: { startLine: 7, endLine: 7 }
     }
@@ -22750,6 +24568,15 @@ var ALL_OCCURRENCES_SOURCES = makeDefs([
       phase_first: { startLine: 2, endLine: 2 },
       return_empty: { startLine: 3, endLine: 4 },
       phase_last: { startLine: 5, endLine: 5 },
+      init_bounds: { startLine: 2, endLine: 5 },
+      calc_mid: { startLine: 2, endLine: 5 },
+      read_mid: { startLine: 2, endLine: 5 },
+      check_equal: { startLine: 2, endLine: 5 },
+      record_candidate: { startLine: 2, endLine: 5 },
+      check_less: { startLine: 2, endLine: 5 },
+      move_low: { startLine: 2, endLine: 5 },
+      move_high: { startLine: 2, endLine: 5 },
+      return_result: { startLine: 2, endLine: 5 },
       materialize_range: { startLine: 6, endLine: 6 },
       return_all: { startLine: 6, endLine: 6 }
     }
@@ -22772,6 +24599,15 @@ var ALL_OCCURRENCES_SOURCES = makeDefs([
       phase_first: { startLine: 2, endLine: 2 },
       return_empty: { startLine: 3, endLine: 3 },
       phase_last: { startLine: 4, endLine: 4 },
+      init_bounds: { startLine: 2, endLine: 4 },
+      calc_mid: { startLine: 2, endLine: 4 },
+      read_mid: { startLine: 2, endLine: 4 },
+      check_equal: { startLine: 2, endLine: 4 },
+      record_candidate: { startLine: 2, endLine: 4 },
+      check_less: { startLine: 2, endLine: 4 },
+      move_low: { startLine: 2, endLine: 4 },
+      move_high: { startLine: 2, endLine: 4 },
+      return_result: { startLine: 2, endLine: 4 },
       materialize_range: { startLine: 6, endLine: 6 },
       return_all: { startLine: 7, endLine: 7 }
     }
@@ -22794,6 +24630,15 @@ var ALL_OCCURRENCES_SOURCES = makeDefs([
       phase_first: { startLine: 2, endLine: 2 },
       return_empty: { startLine: 3, endLine: 3 },
       phase_last: { startLine: 4, endLine: 4 },
+      init_bounds: { startLine: 2, endLine: 4 },
+      calc_mid: { startLine: 2, endLine: 4 },
+      read_mid: { startLine: 2, endLine: 4 },
+      check_equal: { startLine: 2, endLine: 4 },
+      record_candidate: { startLine: 2, endLine: 4 },
+      check_less: { startLine: 2, endLine: 4 },
+      move_low: { startLine: 2, endLine: 4 },
+      move_high: { startLine: 2, endLine: 4 },
+      return_result: { startLine: 2, endLine: 4 },
       materialize_range: { startLine: 6, endLine: 6 },
       return_all: { startLine: 7, endLine: 7 }
     }
@@ -22816,6 +24661,15 @@ var ALL_OCCURRENCES_SOURCES = makeDefs([
       phase_first: { startLine: 2, endLine: 2 },
       return_empty: { startLine: 3, endLine: 3 },
       phase_last: { startLine: 4, endLine: 4 },
+      init_bounds: { startLine: 2, endLine: 4 },
+      calc_mid: { startLine: 2, endLine: 4 },
+      read_mid: { startLine: 2, endLine: 4 },
+      check_equal: { startLine: 2, endLine: 4 },
+      record_candidate: { startLine: 2, endLine: 4 },
+      check_less: { startLine: 2, endLine: 4 },
+      move_low: { startLine: 2, endLine: 4 },
+      move_high: { startLine: 2, endLine: 4 },
+      return_result: { startLine: 2, endLine: 4 },
       materialize_range: { startLine: 6, endLine: 6 },
       return_all: { startLine: 7, endLine: 7 }
     }
@@ -23659,6 +25513,60 @@ var JUMP_SEARCH_SCENARIO_PRESETS = [
     description: "Signed sorted values [-24, -15, -7, -3, 0, 4, 11, 18, 25], target -3.",
     values: [-24, -15, -7, -3, 0, 4, 11, 18, 25],
     target: -3,
+    strategy: "automatic"
+  },
+  {
+    id: "target-middle",
+    presetId: "target-middle",
+    label: "Target in middle",
+    description: "Sorted sequence [4, 9, 15, 22, 29, 36, 44, 52, 60] locating midpoint 29.",
+    values: [4, 9, 15, 22, 29, 36, 44, 52, 60],
+    target: 29,
+    strategy: "automatic"
+  },
+  {
+    id: "multiple-occurrences",
+    presetId: "multiple-occurrences",
+    label: "Multiple occurrences",
+    description: "Sorted duplicate block [2, 5, 5, 5, 8, 12, 16, 20] verifying first-occurrence return.",
+    values: [2, 5, 5, 5, 8, 12, 16, 20],
+    target: 5,
+    strategy: "automatic"
+  },
+  {
+    id: "all-equal",
+    presetId: "all-equal",
+    label: "All equal elements",
+    description: "Uniform [7, 7, 7, 7, 7, 7, 7, 7] stopping immediately at index 0.",
+    values: [7, 7, 7, 7, 7, 7, 7, 7],
+    target: 7,
+    strategy: "automatic"
+  },
+  {
+    id: "empty-array",
+    presetId: "empty-array",
+    label: "Empty array []",
+    description: "Empty input immediately returning -1.",
+    values: [],
+    target: 10,
+    strategy: "automatic"
+  },
+  {
+    id: "single-element",
+    presetId: "single-element",
+    label: "Single element",
+    description: "Singleton [42] matching at index 0.",
+    values: [42],
+    target: 42,
+    strategy: "automatic"
+  },
+  {
+    id: "sorted-random",
+    presetId: "sorted-random",
+    label: "Sorted sample",
+    description: "Sorted array [3, 11, 19, 24, 30, 38, 45, 51, 63] targeting 38.",
+    values: [3, 11, 19, 24, 30, 38, 45, 51, 63],
+    target: 38,
     strategy: "automatic"
   }
 ];
@@ -26918,7 +28826,7 @@ var FIBONACCI_SEARCH_COMPLEXITY = {
   adaptive: false,
   online: false,
   recursive: false,
-  strategy: "Fibonacci partitioning + offset contraction",
+  strategy: "fibonacci-partitioning",
   comparisonModel: "comparison",
   assumptions: [
     "Input array must be sorted in non-decreasing numeric order; validating sortedness ahead of queries costs O(n) comparisons.",
@@ -27946,7 +29854,7 @@ var FIBONACCI_SEARCH_SOURCE_CODE = [
   {
     language: "pseudocode",
     version: 1,
-    executionSupport: "canonical",
+    executionSupport: "synchronized-reference",
     source: `function fibonacciSearch(array, target, mode = "any-match"):
   n <- length(array)
   if n == 0 then return -1
@@ -29767,7 +31675,7 @@ var TERNARY_SEARCH_SOURCE_CODE = [
   {
     language: "pseudocode",
     version: 1,
-    executionSupport: "canonical",
+    executionSupport: "synchronized-reference",
     source: `function ternarySearch(array, target, mode = "any-match"):
   low <- 0
   high <- length(array) - 1
@@ -30328,6 +32236,4580 @@ var ternarySearchAlgorithm = {
   }
 };
 
+// ../../packages/algorithm-engine/src/algorithms/searching/hash-based-search/schema.ts
+import { z as z16 } from "zod";
+var HASH_SEARCH_INPUT_LIMITS = {
+  minArrayLength: 0,
+  maxArrayLength: 128,
+  minValue: -999999,
+  maxValue: 999999,
+  minCapacity: 3,
+  maxCapacity: 64
+};
+var HASH_SEARCH_STRATEGIES = [
+  {
+    id: "separate-chaining",
+    label: "Separate chaining",
+    description: "Append colliding keys to bucket chains so any number of collisions resolves locally inside bucket h(k)."
+  },
+  {
+    id: "linear-probing",
+    label: "Linear probing",
+    description: "Store keys directly in an open-addressed table of slots m >= n, stepping (h(k) + i) mod m on collision."
+  }
+];
+function normalizeHashSearchStrategy(strategy) {
+  return strategy === "linear-probing" ? "linear-probing" : "separate-chaining";
+}
+function resolveHashTableCapacity(elementCount, strategy, requestedCapacity) {
+  const defaultCap = computeDefaultHashCapacity(elementCount);
+  if (typeof requestedCapacity !== "number" || !Number.isFinite(requestedCapacity)) {
+    return defaultCap;
+  }
+  const clamped = Math.max(
+    HASH_SEARCH_INPUT_LIMITS.minCapacity,
+    Math.min(HASH_SEARCH_INPUT_LIMITS.maxCapacity, Math.trunc(requestedCapacity))
+  );
+  return strategy === "linear-probing" ? Math.max(clamped, Math.max(1, elementCount)) : clamped;
+}
+var hashSearchInputSchema = z16.object({
+  values: z16.array(
+    z16.number().finite().int("Elements must be integers.").min(HASH_SEARCH_INPUT_LIMITS.minValue).max(HASH_SEARCH_INPUT_LIMITS.maxValue)
+  ).min(HASH_SEARCH_INPUT_LIMITS.minArrayLength).max(HASH_SEARCH_INPUT_LIMITS.maxArrayLength),
+  target: z16.number().finite().int("Target must be an integer.").min(HASH_SEARCH_INPUT_LIMITS.minValue).max(HASH_SEARCH_INPUT_LIMITS.maxValue),
+  mode: z16.enum(["separate-chaining", "linear-probing"]).default("separate-chaining"),
+  capacity: z16.number().int().min(HASH_SEARCH_INPUT_LIMITS.minCapacity).max(HASH_SEARCH_INPUT_LIMITS.maxCapacity).optional()
+});
+
+// ../../packages/algorithm-engine/src/algorithms/searching/hash-based-search/complexity.ts
+var HASH_SEARCH_COMPLEXITY = {
+  bestTime: "\u0398(1) lookup",
+  averageTime: "\u0398(1 + \u03B1) expected lookup",
+  worstTime: "\u0398(n) lookup under total collision",
+  auxiliarySpace: "\u0398(n + m) table storage",
+  stable: true,
+  inPlace: false,
+  adaptive: false,
+  online: false,
+  recursive: false,
+  strategy: "hash-table-lookup",
+  comparisonModel: "non-comparison",
+  assumptions: [
+    "Lookup complexity assumes the hash table of capacity m with n stored entries is already constructed; construction itself takes \u0398(n) expected insertions (O(n\xB2) worst case under adversarial collisions).",
+    "Expected \u0398(1 + \u03B1) lookup time, where load factor \u03B1 = n / m, relies on simple uniform hashing distributing keys across buckets evenly.",
+    "Building a hash table solely for a single one-off query costs \u0398(n) total work; Hash-based Search excels when amortizing construction across repeated exact-match lookups."
+  ],
+  explanation: "Hash-based Search maps keys through h(k) = ((k mod m) + m) mod m into buckets of capacity m. With load factor \u03B1 = n / m bounded by O(1) and a well-distributed hash function, individual exact-match lookup inspects \u0398(1 + \u03B1) expected entries, while pathological collisions degrade lookup to \u0398(n). Working table storage consumes \u0398(n + m) auxiliary space."
+};
+
+// ../../packages/algorithm-engine/src/algorithms/searching/hash-based-search/presets.ts
+var HASH_SEARCH_CLASSIC_VALUES = [24, 15, 7, 31, 42, 18, 9];
+var HASH_SEARCH_CLASSIC_TARGET = 31;
+var HASH_SEARCH_SCENARIO_PRESETS = [
+  {
+    id: "classic-hash",
+    label: "Classic unsorted hash (m = 7)",
+    description: "Unsorted keys [24, 15, 7, 31, 42, 18, 9] inserted into m = 7 buckets; target 31 hashes to bucket 3.",
+    values: [...HASH_SEARCH_CLASSIC_VALUES],
+    target: HASH_SEARCH_CLASSIC_TARGET,
+    strategy: "separate-chaining",
+    capacity: 7
+  },
+  {
+    id: "collision-cluster",
+    label: "Collision cluster (mod 7)",
+    description: "Keys [7, 14, 21, 28, 10, 17, 3] concentrate onto bucket 0 to demonstrate collision traversal for target 28.",
+    values: [7, 14, 21, 28, 10, 17, 3],
+    target: 28,
+    strategy: "separate-chaining",
+    capacity: 7
+  },
+  {
+    id: "high-load-factor",
+    label: "High load factor (\u03B1 > 1)",
+    description: "10 entries mapped into 7 buckets demonstrating dense chain links (chaining) vs expanded linear probing.",
+    values: [11, 22, 33, 4, 15, 26, 37, 8, 19, 30],
+    target: 37,
+    strategy: "separate-chaining",
+    capacity: 7
+  },
+  {
+    id: "duplicate-keys",
+    label: "Duplicate keys",
+    description: "Repeated keys [12, 7, 19, 7, 25, 12] verifying earliest original index 1 is returned for target 7.",
+    values: [12, 7, 19, 7, 25, 12],
+    target: 7,
+    strategy: "separate-chaining",
+    capacity: 7
+  },
+  {
+    id: "negative-values",
+    label: "Negative keys",
+    description: "Non-negative remainder normalization ((k % m) + m) % m for signed keys [-14, -7, 0, 7, 10, 3].",
+    values: [-14, -7, 0, 7, 10, 3],
+    target: -7,
+    strategy: "separate-chaining",
+    capacity: 7
+  },
+  {
+    id: "target-absent",
+    label: "Missing key in occupied bucket",
+    description: "Target 35 shares bucket 0 with [7, 14, 21] so lookup must scan all chain entries before returning -1.",
+    values: [7, 14, 21, 10, 17, 3],
+    target: 35,
+    strategy: "separate-chaining",
+    capacity: 7
+  },
+  {
+    id: "all-equal",
+    label: "All equal keys",
+    description: "Every element equals 14; lookup immediately matches earliest source index 0.",
+    values: [14, 14, 14, 14, 14],
+    target: 14,
+    strategy: "separate-chaining",
+    capacity: 7
+  },
+  {
+    id: "single-element",
+    label: "Single element",
+    description: "One-element input [42] probing bucket 0 cleanly.",
+    values: [42],
+    target: 42,
+    strategy: "separate-chaining",
+    capacity: 7
+  },
+  {
+    id: "empty-array",
+    label: "Empty array []",
+    description: "Zero elements with empty buckets; lookup inspects one empty bucket and returns -1.",
+    values: [],
+    target: 10,
+    strategy: "separate-chaining",
+    capacity: 7
+  }
+];
+
+// ../../packages/algorithm-engine/src/algorithms/searching/hash-based-search/source-code.ts
+var CHAINING_SOURCES = [
+  {
+    language: "pseudocode",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `function hashSearchChaining(array, target, capacity):
+  buckets <- array of capacity empty lists
+  for i <- 0 to length(array) - 1 do
+    h <- ((array[i] mod capacity) + capacity) mod capacity
+    append (array[i], i) to buckets[h]
+  bucketIndex <- ((target mod capacity) + capacity) mod capacity
+  for (key, sourceIndex) in buckets[bucketIndex] do
+    if key == target then
+      return sourceIndex
+  return -1`,
+    locations: {
+      init_table: { startLine: 2, endLine: 2, label: "Allocate m buckets" },
+      hash_key: { startLine: 4, endLine: 4, label: "Compute bucket hash" },
+      insert_loop: { startLine: 3, endLine: 5, label: "Build hash table" },
+      lookup_hash: { startLine: 6, endLine: 6, label: "Hash lookup target" },
+      probe_bucket: { startLine: 7, endLine: 7, label: "Inspect bucket chain" },
+      check_match: { startLine: 8, endLine: 8, label: "Compare bucket entry key" },
+      return_match: { startLine: 9, endLine: 9, label: "Return earliest matching index" },
+      return_miss: { startLine: 10, endLine: 10, label: "Return -1 on miss" }
+    }
+  },
+  {
+    language: "typescript",
+    version: 1,
+    executionSupport: "canonical",
+    source: `export function hashSearchChaining(
+  array: readonly number[],
+  target: number,
+  capacity: number,
+): number {
+  const buckets: { key: number; index: number }[][] = Array.from(
+    { length: capacity },
+    () => [],
+  )
+  for (let i = 0; i < array.length; i++) {
+    const h = ((array[i]! % capacity) + capacity) % capacity
+    buckets[h]!.push({ key: array[i]!, index: i })
+  }
+  const bucketIndex = ((target % capacity) + capacity) % capacity
+  for (const entry of buckets[bucketIndex]!) {
+    if (entry.key === target) {
+      return entry.index
+    }
+  }
+  return -1
+}`,
+    locations: {
+      init_table: { startLine: 6, endLine: 9, label: "Allocate m buckets" },
+      hash_key: { startLine: 11, endLine: 11, label: "Compute bucket hash" },
+      insert_loop: { startLine: 10, endLine: 13, label: "Build hash table" },
+      lookup_hash: { startLine: 14, endLine: 14, label: "Hash lookup target" },
+      probe_bucket: { startLine: 15, endLine: 15, label: "Traverse bucket chain" },
+      check_match: { startLine: 16, endLine: 16, label: "Compare key equality" },
+      return_match: { startLine: 17, endLine: 17, label: "Return source index" },
+      return_miss: { startLine: 20, endLine: 20, label: "Return -1 on miss" }
+    }
+  },
+  {
+    language: "javascript",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `export function hashSearchChaining(array, target, capacity) {
+  const buckets = Array.from({ length: capacity }, () => []);
+  for (let i = 0; i < array.length; i++) {
+    const h = ((array[i] % capacity) + capacity) % capacity;
+    buckets[h].push({ key: array[i], index: i });
+  }
+  const bucketIndex = ((target % capacity) + capacity) % capacity;
+  for (const entry of buckets[bucketIndex]) {
+    if (entry.key === target) return entry.index;
+  }
+  return -1;
+}`,
+    locations: {
+      init_table: { startLine: 2, endLine: 2, label: "Allocate m buckets" },
+      hash_key: { startLine: 4, endLine: 4, label: "Compute bucket hash" },
+      insert_loop: { startLine: 3, endLine: 6, label: "Build hash table" },
+      lookup_hash: { startLine: 7, endLine: 7, label: "Hash lookup target" },
+      probe_bucket: { startLine: 8, endLine: 8, label: "Traverse bucket chain" },
+      check_match: { startLine: 9, endLine: 9, label: "Compare key equality" },
+      return_match: { startLine: 9, endLine: 9, label: "Return source index" },
+      return_miss: { startLine: 11, endLine: 11, label: "Return -1 on miss" }
+    }
+  },
+  {
+    language: "python",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `def hash_search_chaining(a: list[int], target: int, capacity: int) -> int:
+    buckets: list[list[tuple[int, int]]] = [[] for _ in range(capacity)]
+    for i, val in enumerate(a):
+        h = val % capacity
+        buckets[h].append((val, i))
+    bucket_index = target % capacity
+    for key, source_index in buckets[bucket_index]:
+        if key == target:
+            return source_index
+    return -1`,
+    locations: {
+      init_table: { startLine: 2, endLine: 2, label: "Allocate m buckets" },
+      hash_key: { startLine: 4, endLine: 4, label: "Compute bucket hash" },
+      insert_loop: { startLine: 3, endLine: 5, label: "Build hash table" },
+      lookup_hash: { startLine: 6, endLine: 6, label: "Hash lookup target" },
+      probe_bucket: { startLine: 7, endLine: 7, label: "Traverse bucket chain" },
+      check_match: { startLine: 8, endLine: 8, label: "Compare key equality" },
+      return_match: { startLine: 9, endLine: 9, label: "Return source index" },
+      return_miss: { startLine: 10, endLine: 10, label: "Return -1 on miss" }
+    }
+  },
+  {
+    language: "c",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `int hash_search_chaining(const int a[], int n, int target, int m) {
+    // Conceptual bucket array with linked chains of (key, source_index)
+    for (int i = 0; i < n; i++) {
+        int h = ((a[i] % m) + m) % m;
+        bucket_append(h, a[i], i);
+    }
+    int bucket = ((target % m) + m) % m;
+    for (Node* cur = buckets[bucket]; cur != NULL; cur = cur->next) {
+        if (cur->key == target) return cur->index;
+    }
+    return -1;
+}`,
+    locations: {
+      init_table: { startLine: 2, endLine: 2, label: "Allocate m buckets" },
+      hash_key: { startLine: 4, endLine: 4, label: "Compute bucket hash" },
+      insert_loop: { startLine: 3, endLine: 6, label: "Build hash table" },
+      lookup_hash: { startLine: 7, endLine: 7, label: "Hash lookup target" },
+      probe_bucket: { startLine: 8, endLine: 8, label: "Traverse bucket chain" },
+      check_match: { startLine: 9, endLine: 9, label: "Compare key equality" },
+      return_match: { startLine: 9, endLine: 9, label: "Return source index" },
+      return_miss: { startLine: 11, endLine: 11, label: "Return -1 on miss" }
+    }
+  },
+  {
+    language: "cpp",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `int hashSearchChaining(const std::vector<int>& a, int target, int m) {
+    std::vector<std::vector<std::pair<int, int>>> buckets(m);
+    for (int i = 0; i < static_cast<int>(a.size()); ++i) {
+        int h = ((a[i] % m) + m) % m;
+        buckets[h].push_back({a[i], i});
+    }
+    int bucket = ((target % m) + m) % m;
+    for (const auto& [key, index] : buckets[bucket]) {
+        if (key == target) return index;
+    }
+    return -1;
+}`,
+    locations: {
+      init_table: { startLine: 2, endLine: 2, label: "Allocate m buckets" },
+      hash_key: { startLine: 4, endLine: 4, label: "Compute bucket hash" },
+      insert_loop: { startLine: 3, endLine: 6, label: "Build hash table" },
+      lookup_hash: { startLine: 7, endLine: 7, label: "Hash lookup target" },
+      probe_bucket: { startLine: 8, endLine: 8, label: "Traverse bucket chain" },
+      check_match: { startLine: 9, endLine: 9, label: "Compare key equality" },
+      return_match: { startLine: 9, endLine: 9, label: "Return source index" },
+      return_miss: { startLine: 11, endLine: 11, label: "Return -1 on miss" }
+    }
+  },
+  {
+    language: "java",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `public static int hashSearchChaining(int[] a, int target, int m) {
+    List<List<int[]>> buckets = new ArrayList<>(m);
+    for (int b = 0; b < m; b++) buckets.add(new ArrayList<>());
+    for (int i = 0; i < a.length; i++) {
+        int h = ((a[i] % m) + m) % m;
+        buckets.get(h).add(new int[]{a[i], i});
+    }
+    int bucket = ((target % m) + m) % m;
+    for (int[] entry : buckets.get(bucket)) {
+        if (entry[0] == target) return entry[1];
+    }
+    return -1;
+}`,
+    locations: {
+      init_table: { startLine: 2, endLine: 3, label: "Allocate m buckets" },
+      hash_key: { startLine: 5, endLine: 5, label: "Compute bucket hash" },
+      insert_loop: { startLine: 4, endLine: 7, label: "Build hash table" },
+      lookup_hash: { startLine: 8, endLine: 8, label: "Hash lookup target" },
+      probe_bucket: { startLine: 9, endLine: 9, label: "Traverse bucket chain" },
+      check_match: { startLine: 10, endLine: 10, label: "Compare key equality" },
+      return_match: { startLine: 10, endLine: 10, label: "Return source index" },
+      return_miss: { startLine: 12, endLine: 12, label: "Return -1 on miss" }
+    }
+  }
+];
+var HASH_SEARCH_SOURCE_CODE = CHAINING_SOURCES;
+
+// ../../packages/algorithm-engine/src/algorithms/searching/hash-based-search/execute.ts
+function computeModuloBucketHash(key, capacity) {
+  return (key % capacity + capacity) % capacity;
+}
+function* executeHashSearch(input, context, variant) {
+  const values = [...input.values];
+  const n3 = values.length;
+  const target = input.target;
+  const strategy = normalizeHashSearchStrategy(variant ?? input.mode);
+  const capacity = resolveHashTableCapacity(n3, strategy, input.capacity);
+  const loadFactor = capacity > 0 ? Number((n3 / capacity).toFixed(2)) : 0;
+  yield context.record({
+    type: "execution.started",
+    payload: {
+      inputSummary: n3 <= 12 ? `[${values.join(", ")}] target=${target} (${strategy}, m=${capacity})` : `${n3} keys, target=${target} (${strategy}, m=${capacity})`,
+      elementCount: n3
+    },
+    locationKey: "init_table"
+  });
+  yield context.record({
+    type: "hash.table_initialized",
+    payload: {
+      capacity,
+      elementCount: n3,
+      strategy
+    },
+    metricDeltas: {
+      tableCapacity: capacity,
+      auxiliaryStorageUnits: capacity + n3
+    },
+    locationKey: "init_table"
+  });
+  const buckets = Array.from({ length: capacity }, () => []);
+  const openSlots = Array.from(
+    { length: capacity },
+    () => null
+  );
+  for (let i = 0; i < n3; i++) {
+    context.checkCancelled();
+    const key = values[i];
+    const hash = computeModuloBucketHash(key, capacity);
+    let bucketIndex = hash;
+    let collisions = 0;
+    if (strategy === "separate-chaining") {
+      collisions = buckets[hash].length > 0 ? 1 : 0;
+      buckets[hash].push({ sourceIndex: i, key, hash });
+    } else {
+      while (openSlots[bucketIndex] !== null) {
+        collisions += 1;
+        bucketIndex = (bucketIndex + 1) % capacity;
+      }
+      openSlots[bucketIndex] = { sourceIndex: i, key, hash };
+    }
+    yield context.record({
+      type: "hash.entry_inserted",
+      payload: {
+        sourceIndex: i,
+        key,
+        hash,
+        bucketIndex,
+        collisionCount: collisions
+      },
+      metricDeltas: {
+        reads: 1,
+        hashEvaluations: 1,
+        tableInsertions: 1,
+        collisionProbes: collisions
+      },
+      explanation: {
+        key: "hash.entry_inserted",
+        summary: collisions > 0 ? `Build phase: a[${i}] = ${key} hashed to ${hash}, resolved ${collisions} collision step(s) -> bucket ${bucketIndex}.` : `Build phase: a[${i}] = ${key} hashed cleanly into bucket ${bucketIndex}.`
+      },
+      locationKey: "insert_loop"
+    });
+  }
+  const targetHash = computeModuloBucketHash(target, capacity);
+  yield context.record({
+    type: "hash.lookup_started",
+    payload: {
+      target,
+      hash: targetHash,
+      capacity,
+      loadFactor
+    },
+    metricDeltas: {
+      hashEvaluations: 1
+    },
+    locationKey: "lookup_hash"
+  });
+  let resultIndex = -1;
+  let resultBucket = null;
+  let lookupCollisions = 0;
+  if (strategy === "separate-chaining") {
+    const chain = buckets[targetHash];
+    if (chain.length === 0) {
+      yield context.record({
+        type: "hash.bucket_probed",
+        payload: {
+          bucketIndex: targetHash,
+          slotKey: null,
+          sourceIndex: null,
+          stepCollision: false,
+          matched: false
+        },
+        metricDeltas: { bucketInspections: 1 },
+        locationKey: "probe_bucket"
+      });
+    } else {
+      for (let pos = 0; pos < chain.length; pos++) {
+        context.checkCancelled();
+        const entry = chain[pos];
+        const matched = entry.key === target;
+        const stepCollision = !matched;
+        if (stepCollision) lookupCollisions += 1;
+        yield context.record({
+          type: "hash.bucket_probed",
+          payload: {
+            bucketIndex: targetHash,
+            slotKey: entry.key,
+            sourceIndex: entry.sourceIndex,
+            stepCollision,
+            matched
+          },
+          metricDeltas: {
+            bucketInspections: pos === 0 ? 1 : 0,
+            reads: 1,
+            comparisons: 1,
+            equalityComparisons: 1,
+            collisionProbes: stepCollision ? 1 : 0
+          },
+          locationKey: matched ? "return_match" : "check_match"
+        });
+        if (matched) {
+          resultIndex = entry.sourceIndex;
+          resultBucket = targetHash;
+          break;
+        }
+      }
+    }
+  } else {
+    for (let step = 0; step < capacity; step++) {
+      context.checkCancelled();
+      const probe = (targetHash + step) % capacity;
+      const entry = openSlots[probe];
+      if (!entry) {
+        yield context.record({
+          type: "hash.bucket_probed",
+          payload: {
+            bucketIndex: probe,
+            slotKey: null,
+            sourceIndex: null,
+            stepCollision: false,
+            matched: false
+          },
+          metricDeltas: { bucketInspections: 1 },
+          locationKey: "probe_bucket"
+        });
+        break;
+      }
+      const matched = entry.key === target;
+      const stepCollision = !matched;
+      if (stepCollision) lookupCollisions += 1;
+      yield context.record({
+        type: "hash.bucket_probed",
+        payload: {
+          bucketIndex: probe,
+          slotKey: entry.key,
+          sourceIndex: entry.sourceIndex,
+          stepCollision,
+          matched
+        },
+        metricDeltas: {
+          bucketInspections: 1,
+          reads: 1,
+          comparisons: 1,
+          equalityComparisons: 1,
+          collisionProbes: stepCollision ? 1 : 0
+        },
+        locationKey: matched ? "return_match" : "check_match"
+      });
+      if (matched) {
+        resultIndex = entry.sourceIndex;
+        resultBucket = probe;
+        break;
+      }
+    }
+  }
+  const found = resultIndex >= 0;
+  if (found) {
+    yield context.record({
+      type: "search.match_found",
+      payload: {
+        index: resultIndex,
+        value: values[resultIndex],
+        target,
+        mode: strategy
+      },
+      metricDeltas: { matchesFound: 1, earlyExit: 1, resultWrites: 1 },
+      locationKey: "return_match"
+    });
+  } else {
+    yield context.record({
+      type: "search.range_exhausted",
+      payload: {
+        mode: strategy,
+        visitedCount: n3,
+        matchCount: 0
+      },
+      locationKey: "return_miss"
+    });
+  }
+  yield context.record({
+    type: "hash.lookup_completed",
+    payload: {
+      found,
+      resultIndex,
+      bucketIndex: resultBucket ?? targetHash,
+      totalCollisions: lookupCollisions
+    },
+    locationKey: found ? "return_match" : "return_miss"
+  });
+  yield context.record({
+    type: "search.result_returned",
+    payload: {
+      mode: strategy,
+      target,
+      result: {
+        found,
+        index: resultIndex,
+        bucketIndex: resultBucket ?? targetHash,
+        strategy,
+        collisions: lookupCollisions
+      },
+      comparisons: lookupCollisions + (found ? 1 : 0)
+    },
+    locationKey: found ? "return_match" : "return_miss"
+  });
+  yield context.record({
+    type: "execution.completed",
+    payload: {
+      summary: found ? `Found target ${target} at original index ${resultIndex} via bucket ${resultBucket}.` : `Target ${target} not present in hash table (-1).`,
+      completedIndices: found ? [resultIndex] : []
+    },
+    locationKey: found ? "return_match" : "return_miss"
+  });
+}
+
+// ../../packages/algorithm-engine/src/algorithms/searching/hash-based-search/learning.ts
+var HASH_SEARCH_LEARNING_METADATA = {
+  docArticleKeys: ["cs.algorithms.searching.hash-based-search"],
+  learningObjectives: [
+    "Map integer keys safely into modulo buckets ((k % m) + m) % m across negative and positive values.",
+    "Distinguish O(n) hash table construction from \u0398(1 + \u03B1) expected exact-match lookup.",
+    "Resolve hash collisions deterministically via separate chaining and linear probing while preserving earliest source indices.",
+    "Analyze load factor \u03B1 = n / m and explain why pathological collisions degrade lookup to \u0398(n)."
+  ],
+  relatedAlgorithmIds: [
+    "linear-search",
+    "binary-search",
+    "interpolation-search",
+    "jump-search"
+  ],
+  roadmapNodeIds: ["searching-foundations", "hash-based-search-lookup"],
+  practiceExerciseIds: [
+    "hs-bucket-mapping",
+    "hs-load-factor",
+    "hs-chaining-vs-probing",
+    "hs-build-vs-lookup"
+  ],
+  passiveReplayAwardsXp: false
+};
+
+// ../../packages/algorithm-engine/src/algorithms/searching/hash-based-search/definition.ts
+var hashBasedSearchAlgorithm = {
+  id: "hash-based-search",
+  version: 1,
+  name: "Hash-based Search",
+  category: "searching",
+  description: "Key-value bucket mapping via modulo hash function, separating hash table construction from O(1 + \u03B1) expected exact-match lookup and collision resolution.",
+  difficulty: "intermediate",
+  inputSchema: hashSearchInputSchema,
+  defaultInput: {
+    values: [...HASH_SEARCH_CLASSIC_VALUES],
+    target: HASH_SEARCH_CLASSIC_TARGET,
+    mode: "separate-chaining",
+    capacity: 7
+  },
+  inputFields: [
+    {
+      kind: "array",
+      key: "values",
+      label: "Collection keys (unsorted allowed)",
+      description: "Comma-separated integer keys within [-999999, 999999] (up to 128 elements; no sorting required).",
+      minLength: HASH_SEARCH_INPUT_LIMITS.minArrayLength,
+      maxLength: HASH_SEARCH_INPUT_LIMITS.maxArrayLength,
+      minValue: HASH_SEARCH_INPUT_LIMITS.minValue,
+      maxValue: HASH_SEARCH_INPUT_LIMITS.maxValue
+    },
+    {
+      kind: "integer",
+      key: "target",
+      label: "Target key",
+      description: "Exact integer key to locate via hash function h(k) mod m.",
+      min: HASH_SEARCH_INPUT_LIMITS.minValue,
+      max: HASH_SEARCH_INPUT_LIMITS.maxValue
+    }
+  ],
+  supportedPresets: [
+    "classic-hash",
+    "collision-cluster",
+    "high-load-factor",
+    "duplicate-keys",
+    "negative-values",
+    "target-absent",
+    "all-equal",
+    "single-element",
+    "empty-array",
+    "random"
+  ],
+  rendererId: "hash-search-pipeline",
+  supportedRenderers: ["hash-search-pipeline", "array-cells", "memory"],
+  variants: HASH_SEARCH_STRATEGIES.map((s) => ({
+    id: s.id,
+    label: s.label,
+    description: s.description
+  })),
+  defaultVariant: "separate-chaining",
+  limits: {
+    minArrayLength: HASH_SEARCH_INPUT_LIMITS.minArrayLength,
+    maxArrayLength: HASH_SEARCH_INPUT_LIMITS.maxArrayLength,
+    maxTraceEvents: 8e3,
+    generationTimeoutMs: 4e3
+  },
+  capabilities: {
+    supportsCustomInput: true,
+    supportsRandomInput: true,
+    supportsReversePlayback: true,
+    supportsComparison: true,
+    supportsCodeSynchronization: true,
+    supportsMemoryInspection: true,
+    supportsCallStack: false,
+    supportsGraphInteraction: false,
+    supportsExport: true
+  },
+  metricKeys: [
+    "hashEvaluations",
+    "tableInsertions",
+    "bucketInspections",
+    "collisionProbes",
+    "reads",
+    "comparisons",
+    "equalityComparisons",
+    "tableCapacity",
+    "auxiliaryStorageUnits"
+  ],
+  sourceCode: [...HASH_SEARCH_SOURCE_CODE],
+  complexity: HASH_SEARCH_COMPLEXITY,
+  learning: HASH_SEARCH_LEARNING_METADATA,
+  createInitialState(input, _seed, variant) {
+    const strategy = normalizeHashSearchStrategy(variant ?? input.mode);
+    const capacity = resolveHashTableCapacity(
+      input.values.length,
+      strategy,
+      input.capacity
+    );
+    const state = createInitialArrayState(
+      input.values,
+      `Ready to run Hash-based Search (${strategy}, m=${capacity}) for key ${input.target}.`,
+      strategy
+    );
+    state.hashSearchState = createInitialHashSearchState({
+      target: input.target,
+      strategy,
+      arrayLength: input.values.length,
+      capacity
+    });
+    return state;
+  },
+  execute: executeHashSearch,
+  reduce(state, event) {
+    return applyUniversalEvent(state, event);
+  }
+};
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-traversal/schema.ts
+import { z as z17 } from "zod";
+var ARRAY_TRAVERSAL_INPUT_LIMITS = {
+  minArrayLength: 0,
+  maxArrayLength: 128,
+  minValue: -999999,
+  maxValue: 999999,
+  minStride: 1,
+  maxStride: 128,
+  defaultTarget: 4
+};
+var TRAVERSAL_OPERATIONS = [
+  {
+    id: "sum",
+    label: "Sum elements",
+    description: "Maintain a scalar running total sum += A[i] (returns 0 on empty traversal)."
+  },
+  {
+    id: "visit",
+    label: "Visit only",
+    description: "Inspect each scheduled index sequentially without performing aggregation or comparison."
+  },
+  {
+    id: "count",
+    label: "Count visited",
+    description: "Count scheduled elements visited by the pointer (ceil(n / stride) when n > 0)."
+  },
+  {
+    id: "min",
+    label: "Minimum value",
+    description: "Seed minimum from first visited element and track earliest encounter-order minimum index."
+  },
+  {
+    id: "max",
+    label: "Maximum value",
+    description: "Seed maximum from first visited element and track earliest encounter-order maximum index."
+  },
+  {
+    id: "average",
+    label: "Average value",
+    description: "Accumulate sum and count during scan, executing one floating-point division when count > 0."
+  },
+  {
+    id: "count-matching",
+    label: "Count matching value",
+    description: "Compare every scheduled element against target without early exit (unlike Linear Search)."
+  }
+];
+function normalizeTraversalDirection(raw) {
+  return raw === "reverse" ? "reverse" : "forward";
+}
+function normalizeTraversalOperation(raw) {
+  switch (raw) {
+    case "visit":
+    case "sum":
+    case "count":
+    case "min":
+    case "max":
+    case "average":
+    case "count-matching":
+      return raw;
+    default:
+      return "sum";
+  }
+}
+var arrayTraversalInputSchema = z17.object({
+  values: z17.array(
+    z17.number().finite("Elements must be finite numbers.").int("Elements must be integers.").min(ARRAY_TRAVERSAL_INPUT_LIMITS.minValue).max(ARRAY_TRAVERSAL_INPUT_LIMITS.maxValue)
+  ).min(ARRAY_TRAVERSAL_INPUT_LIMITS.minArrayLength).max(ARRAY_TRAVERSAL_INPUT_LIMITS.maxArrayLength),
+  direction: z17.enum(["forward", "reverse"]).default("forward"),
+  stride: z17.number().finite("Stride must be finite.").int("Stride must be a positive integer.").min(ARRAY_TRAVERSAL_INPUT_LIMITS.minStride, "Stride must be >= 1.").max(ARRAY_TRAVERSAL_INPUT_LIMITS.maxStride, "Stride must be <= 128.").default(1),
+  operation: z17.enum([
+    "visit",
+    "sum",
+    "count",
+    "min",
+    "max",
+    "average",
+    "count-matching"
+  ]).default("sum"),
+  target: z17.number().finite("Target must be finite.").int("Target must be an integer.").min(ARRAY_TRAVERSAL_INPUT_LIMITS.minValue).max(ARRAY_TRAVERSAL_INPUT_LIMITS.maxValue).optional()
+});
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-traversal/traversal-schedule.ts
+function computeTraversalSchedule(length, direction = "forward", stride = 1) {
+  const safeLength = Math.max(0, Math.trunc(length));
+  const safeStride = Math.max(1, Math.trunc(stride));
+  const scheduledIndices = [];
+  if (direction === "forward") {
+    for (let i = 0; i < safeLength; i += safeStride) {
+      scheduledIndices.push(i);
+    }
+  } else {
+    for (let i = safeLength - 1; i >= 0; i -= safeStride) {
+      scheduledIndices.push(i);
+    }
+  }
+  const visitedSet = new Set(scheduledIndices);
+  const skippedIndices = [];
+  for (let i = 0; i < safeLength; i++) {
+    if (!visitedSet.has(i)) {
+      skippedIndices.push(i);
+    }
+  }
+  const visitedCount = scheduledIndices.length;
+  return {
+    length: safeLength,
+    direction,
+    stride: safeStride,
+    scheduledIndices,
+    skippedIndices,
+    visitedCount,
+    skippedCount: skippedIndices.length,
+    coverageRatio: safeLength === 0 ? 0 : visitedCount / safeLength
+  };
+}
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-traversal/accumulators.ts
+function computeReferenceTraversalResult(values, direction, stride, operation, target = 0) {
+  const schedule = computeTraversalSchedule(values.length, direction, stride);
+  const visitedIndices = [...schedule.scheduledIndices];
+  const visitedValues = visitedIndices.map((idx) => values[idx]);
+  switch (operation) {
+    case "visit":
+      return {
+        operation: "visit",
+        visitedCount: visitedValues.length,
+        visitedIndices,
+        visitedValues
+      };
+    case "sum":
+      return {
+        operation: "sum",
+        sum: visitedValues.reduce((acc, v) => acc + v, 0),
+        visitedCount: visitedValues.length,
+        visitedIndices,
+        visitedValues
+      };
+    case "count":
+      return {
+        operation: "count",
+        count: visitedValues.length,
+        visitedIndices,
+        visitedValues
+      };
+    case "min": {
+      if (visitedValues.length === 0) {
+        return {
+          operation: "min",
+          minimum: null,
+          minIndex: null,
+          visitedCount: 0,
+          visitedIndices,
+          visitedValues
+        };
+      }
+      let minimum = visitedValues[0];
+      let minIndex = visitedIndices[0];
+      for (let j = 1; j < visitedValues.length; j++) {
+        if (visitedValues[j] < minimum) {
+          minimum = visitedValues[j];
+          minIndex = visitedIndices[j];
+        }
+      }
+      return {
+        operation: "min",
+        minimum,
+        minIndex,
+        visitedCount: visitedValues.length,
+        visitedIndices,
+        visitedValues
+      };
+    }
+    case "max": {
+      if (visitedValues.length === 0) {
+        return {
+          operation: "max",
+          maximum: null,
+          maxIndex: null,
+          visitedCount: 0,
+          visitedIndices,
+          visitedValues
+        };
+      }
+      let maximum = visitedValues[0];
+      let maxIndex = visitedIndices[0];
+      for (let j = 1; j < visitedValues.length; j++) {
+        if (visitedValues[j] > maximum) {
+          maximum = visitedValues[j];
+          maxIndex = visitedIndices[j];
+        }
+      }
+      return {
+        operation: "max",
+        maximum,
+        maxIndex,
+        visitedCount: visitedValues.length,
+        visitedIndices,
+        visitedValues
+      };
+    }
+    case "average": {
+      if (visitedValues.length === 0) {
+        return {
+          operation: "average",
+          average: null,
+          sum: 0,
+          count: 0,
+          visitedIndices,
+          visitedValues
+        };
+      }
+      const sum = visitedValues.reduce((acc, v) => acc + v, 0);
+      return {
+        operation: "average",
+        average: sum / visitedValues.length,
+        sum,
+        count: visitedValues.length,
+        visitedIndices,
+        visitedValues
+      };
+    }
+    case "count-matching": {
+      const matchingIndices = [];
+      for (let j = 0; j < visitedValues.length; j++) {
+        if (visitedValues[j] === target) {
+          matchingIndices.push(visitedIndices[j]);
+        }
+      }
+      return {
+        operation: "count-matching",
+        target,
+        matchCount: matchingIndices.length,
+        matchingIndices,
+        visitedCount: visitedValues.length,
+        visitedIndices,
+        visitedValues
+      };
+    }
+  }
+}
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-traversal/presets.ts
+var ARRAY_TRAVERSAL_CLASSIC_VALUES = [12, 7, 25, 9, 18, 4];
+var ARRAY_TRAVERSAL_DUPLICATES_VALUES = [4, 2, 4, 7, 4, 9];
+var ARRAY_TRAVERSAL_SCENARIO_PRESETS = [
+  {
+    id: "traversal-basic",
+    label: "Basic [12, 7, 25, 9, 18, 4]",
+    description: "Six-element classic sequence summing to 75 forward or 55 with stride 2.",
+    values: [...ARRAY_TRAVERSAL_CLASSIC_VALUES],
+    direction: "forward",
+    stride: 1,
+    operation: "sum"
+  },
+  {
+    id: "ascending",
+    label: "Sorted [2, 4, 6, 8, 10, 12]",
+    description: "Increasing six-element integer sequence.",
+    values: [2, 4, 6, 8, 10, 12],
+    direction: "forward",
+    stride: 1,
+    operation: "sum"
+  },
+  {
+    id: "descending",
+    label: "Reverse sorted [12, 10, 8, 6, 4, 2]",
+    description: "Decreasing six-element integer sequence.",
+    values: [12, 10, 8, 6, 4, 2],
+    direction: "reverse",
+    stride: 1,
+    operation: "min"
+  },
+  {
+    id: "negative-values",
+    label: "Negatives [-8, -3, -12, -1, -6]",
+    description: "All-negative signed values verifying minimum/maximum never initialize to zero.",
+    values: [-8, -3, -12, -1, -6],
+    direction: "forward",
+    stride: 1,
+    operation: "max"
+  },
+  {
+    id: "mixed",
+    label: "Mixed [-5, 0, 8, -2, 14, 3]",
+    description: "Signed sequence containing negative, zero, and positive values.",
+    values: [-5, 0, 8, -2, 14, 3],
+    direction: "forward",
+    stride: 1,
+    operation: "average"
+  },
+  {
+    id: "duplicates-array",
+    label: "Duplicates [4, 2, 4, 7, 4, 9]",
+    description: "Repeated key 4 matching indices 0, 2, 4 (match count = 3).",
+    values: [...ARRAY_TRAVERSAL_DUPLICATES_VALUES],
+    direction: "forward",
+    stride: 1,
+    operation: "count-matching",
+    target: 4
+  },
+  {
+    id: "all-equal",
+    label: "All equal [5, 5, 5, 5, 5]",
+    description: "Uniform ties confirming encounter-order minimum/maximum index preservation.",
+    values: [5, 5, 5, 5, 5],
+    direction: "forward",
+    stride: 1,
+    operation: "min"
+  },
+  {
+    id: "single-element",
+    label: "Singleton [42]",
+    description: "Single-element boundary array with 1 read and 0 min/max comparisons.",
+    values: [42],
+    direction: "forward",
+    stride: 1,
+    operation: "min"
+  },
+  {
+    id: "empty-array",
+    label: "Empty []",
+    description: "Zero elements yielding 0 sum/count and null minimum, maximum, and average.",
+    values: [],
+    direction: "forward",
+    stride: 1,
+    operation: "average"
+  }
+];
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-traversal/complexity.ts
+var ARRAY_TRAVERSAL_COMPLEXITY = {
+  bestTime: "\u0398(1) (empty) \xB7 \u0398(\u2308n / s\u2309) non-empty",
+  averageTime: "\u0398(n) full \xB7 \u0398(1 + \u2308n / s\u2309) strided",
+  worstTime: "\u0398(n) full \xB7 \u0398(1 + \u2308n / s\u2309) strided",
+  auxiliarySpace: "\u0398(1) kernel",
+  stable: true,
+  inPlace: true,
+  adaptive: false,
+  online: true,
+  recursive: false,
+  strategy: "sequential-stride-traversal",
+  comparisonModel: "non-comparison",
+  assumptions: [
+    "Iterative traversal kernel inspects k = ceil(n / s) elements in O(1) auxiliary variables; trace history stores O(k) UI snapshots.",
+    "Visit-only, sum, count, and average perform 0 key comparisons; min/max perform max(0, k - 1) comparisons; count-matching performs k equality comparisons.",
+    "Input array remains strictly immutable across forward, reverse, and strided scans (0 array writes)."
+  ],
+  explanation: "Full traversal inspects all n elements once in T(n) = c\u2080 + c\u2081n = \u0398(n) time and \u0398(1) kernel auxiliary space. Using positive stride s >= 1 inspects k = ceil(n / s) elements in \u0398(1 + ceil(n / s)) time without altering the asymptotic complexity of full coverage."
+};
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-traversal/explanations.ts
+function explainTraversalStart(n3, direction, stride, operation) {
+  return `Starting ${direction} array traversal (n = ${n3}, stride = ${stride}, operation = ${operation}).`;
+}
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-traversal/source-code.ts
+function makeDefs5(defs) {
+  return defs.map((d2) => ({ ...d2, version: 1 }));
+}
+function getArrayTraversalSourceCode(operation = "sum", direction = "forward") {
+  const isReverse = direction === "reverse";
+  const loopPs = isReverse ? "  for i <- n - 1 downto 0 step -stride do" : "  for i <- 0 to n - 1 step stride do";
+  const loopTs = isReverse ? "  for (let i = n - 1; i >= 0; i -= stride) {" : "  for (let i = 0; i < n; i += stride) {";
+  const loopPy = isReverse ? "    for i in range(len(array) - 1, -1, -stride):" : "    for i in range(0, len(array), stride):";
+  const loopC = isReverse ? "    for (int i = n - 1; i >= 0; i -= stride) {" : "    for (int i = 0; i < n; i += stride) {";
+  const initPs = operation === "sum" || operation === "average" ? operation === "average" ? "  sum <- 0; count <- 0" : "  sum <- 0" : operation === "count" ? "  count <- 0" : operation === "min" ? "  minVal <- null; minIdx <- -1" : operation === "max" ? "  maxVal <- null; maxIdx <- -1" : operation === "count-matching" ? "  matches <- 0" : "  visited <- []";
+  const stepPs = operation === "sum" ? "    sum <- sum + value" : operation === "count" ? "    count <- count + 1" : operation === "min" ? "    if minVal == null or value < minVal then minVal <- value; minIdx <- i" : operation === "max" ? "    if maxVal == null or value > maxVal then maxVal <- value; maxIdx <- i" : operation === "average" ? "    sum <- sum + value; count <- count + 1" : operation === "count-matching" ? "    if value == target then matches <- matches + 1" : "    append (i, value) to visited";
+  const retPs = operation === "sum" ? "  return sum" : operation === "count" ? "  return count" : operation === "min" ? "  return (minVal, minIdx)" : operation === "max" ? "  return (maxVal, maxIdx)" : operation === "average" ? "  return count > 0 ? sum / count : null" : operation === "count-matching" ? "  return matches" : "  return visited";
+  const commonLocs = {
+    signature: { startLine: 1, endLine: 1, label: "Function signature" },
+    init_accumulator: { startLine: 3, endLine: 3, label: "Initialize accumulator" },
+    loop_cond: { startLine: 4, endLine: 4, label: "Advance pointer & check bounds" },
+    read_element: { startLine: 5, endLine: 5, label: "Read A[i]" },
+    compare_element: { startLine: 6, endLine: 6, label: "Evaluate key condition" },
+    update_accumulator: { startLine: 6, endLine: 6, label: "Update accumulator" },
+    advance_index: { startLine: 4, endLine: 4, label: "Step by positive stride" },
+    finalize_result: { startLine: 8, endLine: 8, label: "Finalize traversal result" }
+  };
+  return makeDefs5([
+    {
+      language: "pseudocode",
+      executionSupport: "synchronized-reference",
+      source: [
+        `function traverseArray(array, stride${operation === "count-matching" ? ", target" : ""}):`,
+        "  n <- length(array)",
+        initPs,
+        loopPs,
+        "    value <- array[i]",
+        stepPs,
+        "  end for",
+        retPs
+      ].join("\n"),
+      locations: commonLocs
+    },
+    {
+      language: "typescript",
+      executionSupport: "canonical",
+      source: [
+        `export function traverseArray(`,
+        `  array: readonly number[],`,
+        `  direction: "forward" | "reverse" = "${direction}",`,
+        `  stride = 1,`,
+        operation === "count-matching" ? `  target = 0,` : `): number | null {`,
+        ...operation === "count-matching" ? [`): number {`] : [],
+        "  if (!Number.isInteger(stride) || stride < 1) throw new RangeError('stride >= 1')",
+        "  const n = array.length",
+        "  let acc = 0, count = 0, best: number | null = null",
+        loopTs,
+        "    const value = array[i]!",
+        operation === "sum" ? "    acc += value" : operation === "average" ? "    acc += value; count += 1" : operation === "min" ? "    if (best === null || value < best) best = value" : operation === "max" ? "    if (best === null || value > best) best = value" : operation === "count-matching" ? "    if (value === target) count += 1" : "    count += 1",
+        "  }",
+        operation === "average" ? "  return count > 0 ? acc / count : null" : operation === "min" || operation === "max" ? "  return best" : operation === "sum" ? "  return acc" : "  return count",
+        "}"
+      ].join("\n"),
+      locations: {
+        signature: { startLine: 1, endLine: 6, label: "Canonical kernel" },
+        init_accumulator: { startLine: 8, endLine: 9, label: "Initialize accumulator" },
+        loop_cond: { startLine: 10, endLine: 10, label: "Loop condition & pointer" },
+        read_element: { startLine: 11, endLine: 11, label: "Read element" },
+        compare_element: { startLine: 12, endLine: 12, label: "Compare key" },
+        update_accumulator: { startLine: 12, endLine: 12, label: "Update scalar state" },
+        advance_index: { startLine: 10, endLine: 10, label: "Step stride" },
+        finalize_result: { startLine: 14, endLine: 14, label: "Return result" }
+      }
+    },
+    {
+      language: "javascript",
+      executionSupport: "synchronized-reference",
+      source: [
+        `export function traverseArray(array, stride = 1${operation === "count-matching" ? ", target = 0" : ""}) {`,
+        "  const n = array.length;",
+        operation === "sum" || operation === "average" ? "  let sum = 0, count = 0;" : operation === "min" || operation === "max" ? "  let best = null;" : "  let count = 0;",
+        loopTs,
+        "    const value = array[i];",
+        operation === "sum" ? "    sum += value;" : operation === "average" ? "    sum += value; count += 1;" : operation === "min" ? "    if (best === null || value < best) best = value;" : operation === "max" ? "    if (best === null || value > best) best = value;" : operation === "count-matching" ? "    if (value === target) count += 1;" : "    count += 1;",
+        "  }",
+        operation === "average" ? "  return count > 0 ? sum / count : null;" : operation === "min" || operation === "max" ? "  return best;" : operation === "sum" ? "  return sum;" : "  return count;",
+        "}"
+      ].join("\n"),
+      locations: commonLocs
+    },
+    {
+      language: "python",
+      executionSupport: "synchronized-reference",
+      source: [
+        `def traverse_array(array: list[int], stride: int = 1${operation === "count-matching" ? ", target: int = 0" : ""}):`,
+        "    if stride < 1: raise ValueError('stride >= 1')",
+        operation === "sum" || operation === "average" ? "    total, count = 0, 0" : operation === "min" || operation === "max" ? "    best = None" : "    count = 0",
+        loopPy,
+        "        value = array[i]",
+        operation === "sum" ? "        total += value" : operation === "average" ? "        total += value; count += 1" : operation === "min" ? "        if best is None or value < best: best = value" : operation === "max" ? "        if best is None or value > best: best = value" : operation === "count-matching" ? "        if value == target: count += 1" : "        count += 1",
+        operation === "average" ? "    return total / count if count > 0 else None" : operation === "min" || operation === "max" ? "    return best" : operation === "sum" ? "    return total" : "    return count"
+      ].join("\n"),
+      locations: {
+        ...commonLocs,
+        finalize_result: { startLine: 7, endLine: 7, label: "Return result" }
+      }
+    },
+    {
+      language: "c",
+      executionSupport: "synchronized-reference",
+      source: [
+        "// Use signed `int i` so `i >= 0` avoids unsigned reverse-loop underflow.",
+        `long long traverse_array(const int a[], int n, int stride${operation === "count-matching" ? ", int target" : ""}) {`,
+        operation === "min" || operation === "max" ? "    int has_best = 0, best = 0;" : "    long long acc = 0, count = 0;",
+        loopC,
+        "        int value = a[i];",
+        operation === "sum" || operation === "average" ? "        acc += value; count++;" : operation === "min" ? "        if (!has_best || value < best) { best = value; has_best = 1; }" : operation === "max" ? "        if (!has_best || value > best) { best = value; has_best = 1; }" : operation === "count-matching" ? "        if (value == target) count++;" : "        count++;",
+        "    }",
+        operation === "sum" ? "    return acc;" : operation === "min" || operation === "max" ? "    return has_best ? best : 0;" : "    return count;",
+        "}"
+      ].join("\n"),
+      locations: {
+        ...commonLocs,
+        signature: { startLine: 2, endLine: 2, label: "Signed-index signature" },
+        loop_cond: { startLine: 4, endLine: 4, label: "Loop condition & bounds" },
+        read_element: { startLine: 5, endLine: 5, label: "Read a[i]" },
+        compare_element: { startLine: 6, endLine: 6, label: "Evaluate key" },
+        update_accumulator: { startLine: 6, endLine: 6, label: "Update accumulator" }
+      }
+    },
+    {
+      language: "cpp",
+      executionSupport: "synchronized-reference",
+      source: [
+        "#include <vector>",
+        `std::optional<double> traverseArray(const std::vector<int>& a, int stride${operation === "count-matching" ? ", int target" : ""}) {`,
+        "    const int n = static_cast<int>(a.size());",
+        "    long long acc = 0, count = 0; std::optional<int> best;",
+        `    ${loopC.trim()}`,
+        "        int value = a[i];",
+        operation === "min" ? "        if (!best || value < *best) best = value;" : operation === "max" ? "        if (!best || value > *best) best = value;" : operation === "sum" || operation === "average" ? "        acc += value; ++count;" : operation === "count-matching" ? "        if (value == target) ++count;" : "        ++count;",
+        "    }",
+        operation === "average" ? "    return count > 0 ? std::optional<double>(static_cast<double>(acc) / count) : std::nullopt;" : operation === "min" || operation === "max" ? "    return best ? std::optional<double>(*best) : std::nullopt;" : operation === "sum" ? "    return static_cast<double>(acc);" : "    return static_cast<double>(count);",
+        "}"
+      ].join("\n"),
+      locations: {
+        ...commonLocs,
+        signature: { startLine: 2, endLine: 2, label: "Safe signed loop" },
+        init_accumulator: { startLine: 4, endLine: 4, label: "Initialize accumulator" },
+        loop_cond: { startLine: 5, endLine: 5, label: "Loop condition" },
+        read_element: { startLine: 6, endLine: 6, label: "Read a[i]" },
+        compare_element: { startLine: 7, endLine: 7, label: "Compare key" },
+        update_accumulator: { startLine: 7, endLine: 7, label: "Update accumulator" },
+        finalize_result: { startLine: 9, endLine: 9, label: "Return result" }
+      }
+    },
+    {
+      language: "java",
+      executionSupport: "synchronized-reference",
+      source: [
+        `public static Double traverseArray(int[] a, int stride${operation === "count-matching" ? ", int target" : ""}) {`,
+        "    int n = a.length;",
+        "    long acc = 0; int count = 0; Integer best = null;",
+        loopC,
+        "        int value = a[i];",
+        operation === "min" ? "        if (best == null || value < best) best = value;" : operation === "max" ? "        if (best == null || value > best) best = value;" : operation === "sum" || operation === "average" ? "        acc += value; count++;" : operation === "count-matching" ? "        if (value == target) count++;" : "        count++;",
+        "    }",
+        operation === "average" ? "    return count > 0 ? (double) acc / count : null;" : operation === "min" || operation === "max" ? "    return best != null ? best.doubleValue() : null;" : operation === "sum" ? "    return (double) acc;" : "    return (double) count;",
+        "}"
+      ].join("\n"),
+      locations: commonLocs
+    }
+  ]);
+}
+var ARRAY_TRAVERSAL_SOURCE_CODE = getArrayTraversalSourceCode("sum", "forward");
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-traversal/learning.ts
+var ARRAY_TRAVERSAL_LEARNING = {
+  summary: "Array Traversal sequentially visits scheduled array indices forward (0 -> n - 1) or reverse (n - 1 -> 0) by positive stride s without mutating input elements.",
+  objectives: [
+    "Trace zero-based forward, reverse, and strided traversal paths without out-of-bounds access",
+    "Compute running accumulators (sum, count, min, max, average, count-matching) accurately including signed negatives and empty arrays",
+    "Calculate simulated linear addresses Address(A[i]) = B + i * w while understanding abstraction differences in JavaScript",
+    "Contrast read-only Array Traversal against early-exiting Linear Search and mutating Array Reversal"
+  ],
+  knowledgeChecks: [
+    {
+      id: "at-q1",
+      prompt: "For array [12, 7, 25, 9, 18, 4] with direction = reverse and stride = 2, which indices and values are visited?",
+      options: [
+        "Indices [5, 3, 1] with values [4, 9, 7]",
+        "Indices [4, 2, 0] with values [18, 25, 12]",
+        "Indices [5, 4, 3, 2, 1, 0] with values [4, 18, 9, 25, 7, 12]",
+        "Indices [0, 2, 4] with values [12, 25, 18]"
+      ],
+      correctIndex: 0,
+      explanation: "Reverse traversal starts at n - 1 = 5 and decrements by stride 2: 5 -> 3 -> 1 -> -1 (terminates)."
+    },
+    {
+      id: "at-q2",
+      prompt: "Why must Minimum Traversal on [-8, -3, -12, -1, -6] NEVER initialize minimum to 0?",
+      options: [
+        "Every element is negative, so initializing to 0 would falsely report 0 instead of -12.",
+        "Initializing to 0 causes array writes.",
+        "Zero causes integer division overflow.",
+        "Minimum requires sorting the array first."
+      ],
+      correctIndex: 0,
+      explanation: "Minimum and maximum must seed from the first visited element (and return null when zero elements are visited)."
+    }
+  ]
+};
+var ARRAY_TRAVERSAL_LEARNING_METADATA = {
+  docArticleKeys: ["cs.algorithms.arrays.array-traversal"],
+  learningObjectives: [...ARRAY_TRAVERSAL_LEARNING.objectives],
+  relatedAlgorithmIds: ["linear-search"],
+  roadmapNodeIds: ["arrays-foundations"],
+  practiceExerciseIds: [
+    "array-traversal-reverse-stride",
+    "array-traversal-signed-minimum",
+    "array-traversal-count-matching"
+  ],
+  passiveReplayAwardsXp: false
+};
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-traversal/execute.ts
+function* executeArrayTraversal(rawInput, context) {
+  const parsed = arrayTraversalInputSchema.parse(rawInput);
+  const values = [...parsed.values];
+  const n3 = values.length;
+  const direction = parsed.direction;
+  const stride = parsed.stride;
+  const operation = parsed.operation;
+  const target = parsed.target ?? ARRAY_TRAVERSAL_INPUT_LIMITS.defaultTarget;
+  const schedule = computeTraversalSchedule(n3, direction, stride);
+  const scheduled = schedule.scheduledIndices;
+  yield context.record({
+    type: "execution.started",
+    locationKey: "signature",
+    payload: {
+      inputSummary: `[${values.join(", ")}], dir=${direction}, stride=${stride}, op=${operation}${operation === "count-matching" ? `, target=${target}` : ""}`,
+      elementCount: n3
+    },
+    explanation: {
+      key: "execution.started",
+      summary: explainTraversalStart(n3, direction, stride, operation)
+    }
+  });
+  yield context.record({
+    type: "traversal.initialized",
+    locationKey: "init_accumulator",
+    payload: {
+      direction,
+      stride,
+      operation,
+      ...operation === "count-matching" ? { target } : {},
+      elementCount: n3,
+      scheduledIndices: scheduled,
+      skippedIndices: schedule.skippedIndices
+    }
+  });
+  let sum = 0;
+  let count = 0;
+  let minimum = null;
+  let minIndex = null;
+  let maximum = null;
+  let maxIndex = null;
+  let matchCount = 0;
+  const matchingIndices = [];
+  if (operation === "sum") {
+    const acc = { operation: "sum", sum: 0, additions: 0 };
+    yield context.record({
+      type: "accumulator.initialized",
+      locationKey: "init_accumulator",
+      metricDeltas: { accumulatorAssignments: 1 },
+      payload: {
+        operation,
+        accumulator: acc,
+        formula: "sum = 0",
+        detail: "Initialized running sum = 0."
+      }
+    });
+  } else if (operation === "count") {
+    const acc = { operation: "count", count: 0 };
+    yield context.record({
+      type: "accumulator.initialized",
+      locationKey: "init_accumulator",
+      metricDeltas: { accumulatorAssignments: 1 },
+      payload: {
+        operation,
+        accumulator: acc,
+        formula: "count = 0",
+        detail: "Initialized visited counter = 0."
+      }
+    });
+  } else if (operation === "average") {
+    const acc = {
+      operation: "average",
+      sum: 0,
+      count: 0,
+      average: null,
+      additions: 0,
+      divided: false
+    };
+    yield context.record({
+      type: "accumulator.initialized",
+      locationKey: "init_accumulator",
+      metricDeltas: { accumulatorAssignments: 1 },
+      payload: {
+        operation,
+        accumulator: acc,
+        formula: "sum = 0, count = 0",
+        detail: "Initialized running sum = 0 and count = 0 for average calculation."
+      }
+    });
+  } else if (operation === "count-matching") {
+    const acc = {
+      operation: "count-matching",
+      target,
+      matchCount: 0,
+      matchingIndices: []
+    };
+    yield context.record({
+      type: "accumulator.initialized",
+      locationKey: "init_accumulator",
+      metricDeltas: { accumulatorAssignments: 1 },
+      payload: {
+        operation,
+        accumulator: acc,
+        formula: `matches = 0 (target = ${target})`,
+        detail: `Initialized match counter = 0 looking for target ${target}.`
+      }
+    });
+  } else if ((operation === "min" || operation === "max") && n3 === 0) {
+    const acc = operation === "min" ? { operation: "min", minimum: null, minIndex: null, candidateCount: 0 } : { operation: "max", maximum: null, maxIndex: null, candidateCount: 0 };
+    yield context.record({
+      type: "accumulator.initialized",
+      locationKey: "init_accumulator",
+      payload: {
+        operation,
+        accumulator: acc,
+        formula: `${operation} = null`,
+        detail: `Empty traversal: ${operation} remains null.`
+      }
+    });
+  }
+  for (let visitOrder = 0; visitOrder < scheduled.length; visitOrder++) {
+    const i = scheduled[visitOrder];
+    const val = values[i];
+    yield context.record({
+      type: "pointer.move",
+      locationKey: visitOrder === 0 ? "loop_cond" : "advance_index",
+      metricDeltas: { pointerAdvances: 1 },
+      payload: {
+        name: "i",
+        index: i,
+        role: "primary"
+      },
+      explanation: {
+        key: "pointer.move",
+        summary: `Advance pointer i -> [${i}] (${direction}, stride ${stride}).`
+      }
+    });
+    yield context.record({
+      type: "element.read",
+      locationKey: "read_element",
+      metricDeltas: { reads: 1, visitedElements: 1 },
+      payload: {
+        index: i,
+        value: val
+      },
+      explanation: {
+        key: "element.read",
+        summary: `Read A[${i}] = ${val}.`
+      }
+    });
+    if (operation === "sum") {
+      const prevSum = sum;
+      sum = prevSum + val;
+      const acc = {
+        operation: "sum",
+        sum,
+        additions: visitOrder + 1
+      };
+      yield context.record({
+        type: "accumulator.updated",
+        locationKey: "update_accumulator",
+        metricDeltas: { accumulatorAdditions: 1, accumulatorAssignments: 1 },
+        payload: {
+          operation,
+          index: i,
+          value: val,
+          accumulator: acc,
+          label: "Running sum updated",
+          formula: `sum = ${prevSum} + (${val}) = ${sum}`,
+          detail: `Added A[${i}] = ${val} to ${prevSum}; sum = ${sum}.`,
+          previousValue: String(prevSum),
+          currentValue: String(val),
+          nextValue: String(sum)
+        }
+      });
+    } else if (operation === "count") {
+      const prevCount = count;
+      count = prevCount + 1;
+      const acc = { operation: "count", count };
+      yield context.record({
+        type: "accumulator.updated",
+        locationKey: "update_accumulator",
+        metricDeltas: { countIncrements: 1, accumulatorAssignments: 1 },
+        payload: {
+          operation,
+          index: i,
+          value: val,
+          accumulator: acc,
+          label: "Visited count incremented",
+          formula: `count = ${prevCount} + 1 = ${count}`,
+          detail: `Incremented visited count from ${prevCount} to ${count}.`,
+          previousValue: String(prevCount),
+          currentValue: String(val),
+          nextValue: String(count)
+        }
+      });
+    } else if (operation === "min") {
+      if (minimum === null || minIndex === null) {
+        minimum = val;
+        minIndex = i;
+        const acc = {
+          operation: "min",
+          minimum,
+          minIndex,
+          candidateCount: 1
+        };
+        yield context.record({
+          type: "accumulator.initialized",
+          locationKey: "update_accumulator",
+          metricDeltas: { accumulatorAssignments: 1 },
+          payload: {
+            operation,
+            accumulator: acc,
+            formula: `minimum = A[${i}] = ${minimum}`,
+            detail: `Seeded minimum from first visited element A[${i}] = ${minimum} (0 comparisons).`
+          }
+        });
+      } else {
+        const outcome = val < minimum ? "lt" : val > minimum ? "gt" : "eq";
+        yield context.record({
+          type: "element.compare",
+          locationKey: "compare_element",
+          metricDeltas: { comparisons: 1 },
+          payload: {
+            leftIndex: i,
+            rightIndex: minIndex,
+            leftValue: val,
+            rightValue: minimum,
+            outcome
+          },
+          explanation: {
+            key: "element.compare",
+            summary: `Compare A[${i}] (${val}) < minimum (${minimum}) -> ${val < minimum ? "True" : "False"}.`
+          }
+        });
+        if (val < minimum) {
+          const prevMin = minimum;
+          minimum = val;
+          minIndex = i;
+          const acc = {
+            operation: "min",
+            minimum,
+            minIndex,
+            candidateCount: visitOrder + 1
+          };
+          yield context.record({
+            type: "accumulator.updated",
+            locationKey: "update_accumulator",
+            metricDeltas: { accumulatorAssignments: 1 },
+            payload: {
+              operation,
+              index: i,
+              value: val,
+              accumulator: acc,
+              label: "New minimum candidate",
+              formula: `${val} < ${prevMin} -> True; minimum = ${minimum} (@${minIndex})`,
+              detail: `Updated minimum from ${prevMin} to ${minimum} at index ${minIndex}.`,
+              previousValue: String(prevMin),
+              currentValue: String(val),
+              nextValue: String(minimum)
+            }
+          });
+        } else {
+          const acc = {
+            operation: "min",
+            minimum,
+            minIndex,
+            candidateCount: visitOrder + 1
+          };
+          yield context.record({
+            type: "accumulator.updated",
+            locationKey: "compare_element",
+            payload: {
+              operation,
+              index: i,
+              value: val,
+              accumulator: acc,
+              label: "Minimum unchanged",
+              formula: `${val} < ${minimum} -> False`,
+              detail: `Minimum remains ${minimum} (@${minIndex}).`,
+              previousValue: String(minimum),
+              currentValue: String(val),
+              nextValue: String(minimum)
+            }
+          });
+        }
+      }
+    } else if (operation === "max") {
+      if (maximum === null || maxIndex === null) {
+        maximum = val;
+        maxIndex = i;
+        const acc = {
+          operation: "max",
+          maximum,
+          maxIndex,
+          candidateCount: 1
+        };
+        yield context.record({
+          type: "accumulator.initialized",
+          locationKey: "update_accumulator",
+          metricDeltas: { accumulatorAssignments: 1 },
+          payload: {
+            operation,
+            accumulator: acc,
+            formula: `maximum = A[${i}] = ${maximum}`,
+            detail: `Seeded maximum from first visited element A[${i}] = ${maximum} (0 comparisons).`
+          }
+        });
+      } else {
+        const outcome = val < maximum ? "lt" : val > maximum ? "gt" : "eq";
+        yield context.record({
+          type: "element.compare",
+          locationKey: "compare_element",
+          metricDeltas: { comparisons: 1 },
+          payload: {
+            leftIndex: i,
+            rightIndex: maxIndex,
+            leftValue: val,
+            rightValue: maximum,
+            outcome
+          },
+          explanation: {
+            key: "element.compare",
+            summary: `Compare A[${i}] (${val}) > maximum (${maximum}) -> ${val > maximum ? "True" : "False"}.`
+          }
+        });
+        if (val > maximum) {
+          const prevMax = maximum;
+          maximum = val;
+          maxIndex = i;
+          const acc = {
+            operation: "max",
+            maximum,
+            maxIndex,
+            candidateCount: visitOrder + 1
+          };
+          yield context.record({
+            type: "accumulator.updated",
+            locationKey: "update_accumulator",
+            metricDeltas: { accumulatorAssignments: 1 },
+            payload: {
+              operation,
+              index: i,
+              value: val,
+              accumulator: acc,
+              label: "New maximum candidate",
+              formula: `${val} > ${prevMax} -> True; maximum = ${maximum} (@${maxIndex})`,
+              detail: `Updated maximum from ${prevMax} to ${maximum} at index ${maxIndex}.`,
+              previousValue: String(prevMax),
+              currentValue: String(maximum),
+              nextValue: String(maximum)
+            }
+          });
+        } else {
+          const acc = {
+            operation: "max",
+            maximum,
+            maxIndex,
+            candidateCount: visitOrder + 1
+          };
+          yield context.record({
+            type: "accumulator.updated",
+            locationKey: "compare_element",
+            payload: {
+              operation,
+              index: i,
+              value: val,
+              accumulator: acc,
+              label: "Maximum unchanged",
+              formula: `${val} > ${maximum} -> False`,
+              detail: `Maximum remains ${maximum} (@${maxIndex}).`,
+              previousValue: String(maximum),
+              currentValue: String(val),
+              nextValue: String(maximum)
+            }
+          });
+        }
+      }
+    } else if (operation === "average") {
+      const prevSum = sum;
+      sum = prevSum + val;
+      count += 1;
+      const acc = {
+        operation: "average",
+        sum,
+        count,
+        average: null,
+        additions: visitOrder + 1,
+        divided: false
+      };
+      yield context.record({
+        type: "accumulator.updated",
+        locationKey: "update_accumulator",
+        metricDeltas: {
+          accumulatorAdditions: 1,
+          countIncrements: 1,
+          accumulatorAssignments: 1
+        },
+        payload: {
+          operation,
+          index: i,
+          value: val,
+          accumulator: acc,
+          label: "Running sum & count updated",
+          formula: `sum = ${prevSum} + (${val}) = ${sum}, count = ${count}`,
+          detail: `Running sum = ${sum}, processed count = ${count}; final average pending.`,
+          previousValue: String(prevSum),
+          currentValue: String(val),
+          nextValue: `${sum} / ${count}`
+        }
+      });
+    } else if (operation === "count-matching") {
+      const matched = val === target;
+      yield context.record({
+        type: "element.compare",
+        locationKey: "compare_element",
+        metricDeltas: { comparisons: 1 },
+        payload: {
+          leftIndex: i,
+          rightIndex: -1,
+          leftValue: val,
+          rightValue: target,
+          outcome: val < target ? "lt" : val > target ? "gt" : "eq"
+        },
+        explanation: {
+          key: "element.compare",
+          summary: `Compare A[${i}] (${val}) == target (${target}) -> ${matched ? "True" : "False"}.`
+        }
+      });
+      if (matched) {
+        matchCount += 1;
+        matchingIndices.push(i);
+        const acc = {
+          operation: "count-matching",
+          target,
+          matchCount,
+          matchingIndices: [...matchingIndices]
+        };
+        yield context.record({
+          type: "accumulator.updated",
+          locationKey: "update_accumulator",
+          metricDeltas: {
+            countIncrements: 1,
+            accumulatorAssignments: 1,
+            matchesFound: 1
+          },
+          payload: {
+            operation,
+            index: i,
+            value: val,
+            accumulator: acc,
+            label: "Matching element recorded",
+            formula: `${val} == ${target} -> True; matchCount = ${matchCount}`,
+            detail: `A[${i}] = ${val} matches target ${target}; matchCount = ${matchCount}.`,
+            previousValue: String(matchCount - 1),
+            currentValue: String(val),
+            nextValue: String(matchCount)
+          }
+        });
+      }
+    }
+    yield context.record({
+      type: "traversal.element.completed",
+      locationKey: "advance_index",
+      payload: {
+        index: i,
+        value: val,
+        visitedCount: visitOrder + 1,
+        scheduledTotal: scheduled.length
+      }
+    });
+  }
+  if (operation === "average" && count > 0) {
+    const avg = sum / count;
+    const acc = {
+      operation: "average",
+      sum,
+      count,
+      average: avg,
+      additions: count,
+      divided: true
+    };
+    yield context.record({
+      type: "accumulator.updated",
+      locationKey: "finalize_result",
+      metricDeltas: { finalDivisions: 1, accumulatorAssignments: 1 },
+      payload: {
+        operation,
+        index: scheduled[scheduled.length - 1] ?? 0,
+        value: sum,
+        accumulator: acc,
+        label: "Final average computed",
+        formula: `average = ${sum} / ${count} = ${avg}`,
+        detail: `Computed final average = ${sum} / ${count} = ${avg}.`,
+        previousValue: `${sum} / ${count}`,
+        currentValue: String(count),
+        nextValue: String(avg)
+      }
+    });
+  }
+  const finalResult = computeReferenceTraversalResult(
+    values,
+    direction,
+    stride,
+    operation,
+    target
+  );
+  yield context.record({
+    type: "traversal.result",
+    locationKey: "finalize_result",
+    payload: {
+      direction,
+      stride,
+      operation,
+      result: finalResult,
+      inputUnchanged: true
+    }
+  });
+  yield context.record({
+    type: "execution.completed",
+    locationKey: "finalize_result",
+    payload: {
+      summary: `Completed ${direction} array traversal (${operation}, stride ${stride}) across ${scheduled.length} visited element(s). Input array unchanged.`,
+      completedIndices: scheduled
+    }
+  });
+}
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-traversal/definition.ts
+var arrayTraversalAlgorithm = {
+  id: "array-traversal",
+  version: 1,
+  name: "Array Traversal",
+  category: "arrays",
+  description: "Sequential and strided read-only array traversal supporting forward and reverse directions, running accumulators, and simulated contiguous memory inspection.",
+  difficulty: "beginner",
+  inputSchema: arrayTraversalInputSchema,
+  defaultInput: {
+    values: [...ARRAY_TRAVERSAL_CLASSIC_VALUES],
+    direction: "forward",
+    stride: 1,
+    operation: "sum"
+  },
+  inputFields: [
+    {
+      kind: "array",
+      key: "values",
+      label: "Array elements",
+      description: "Comma-separated signed integers in [-999999, 999999] (up to 128 elements; empty array [] allowed).",
+      minLength: ARRAY_TRAVERSAL_INPUT_LIMITS.minArrayLength,
+      maxLength: ARRAY_TRAVERSAL_INPUT_LIMITS.maxArrayLength,
+      minValue: ARRAY_TRAVERSAL_INPUT_LIMITS.minValue,
+      maxValue: ARRAY_TRAVERSAL_INPUT_LIMITS.maxValue
+    },
+    {
+      kind: "integer",
+      key: "stride",
+      label: "Stride",
+      description: "Positive integer index increment s >= 1 (1..128).",
+      min: ARRAY_TRAVERSAL_INPUT_LIMITS.minStride,
+      max: ARRAY_TRAVERSAL_INPUT_LIMITS.maxStride
+    },
+    {
+      kind: "integer",
+      key: "target",
+      label: "Target value",
+      description: "Target value counted when operation is count-matching.",
+      min: ARRAY_TRAVERSAL_INPUT_LIMITS.minValue,
+      max: ARRAY_TRAVERSAL_INPUT_LIMITS.maxValue
+    }
+  ],
+  supportedPresets: [
+    "traversal-basic",
+    "ascending",
+    "descending",
+    "negative-values",
+    "mixed",
+    "duplicates-array",
+    "all-equal",
+    "single-element",
+    "empty-array",
+    "random"
+  ],
+  rendererId: "array-cells",
+  supportedRenderers: ["array-cells", "array-memory", "array-bars"],
+  variants: TRAVERSAL_OPERATIONS.map((op) => ({
+    id: op.id,
+    label: op.label,
+    description: op.description
+  })),
+  defaultVariant: "sum",
+  limits: {
+    minArrayLength: ARRAY_TRAVERSAL_INPUT_LIMITS.minArrayLength,
+    maxArrayLength: ARRAY_TRAVERSAL_INPUT_LIMITS.maxArrayLength,
+    maxTraceEvents: 8e3,
+    generationTimeoutMs: 4e3
+  },
+  capabilities: {
+    supportsCustomInput: true,
+    supportsRandomInput: true,
+    supportsReversePlayback: true,
+    supportsComparison: true,
+    supportsCodeSynchronization: true,
+    supportsMemoryInspection: true,
+    supportsCallStack: false,
+    supportsGraphInteraction: false,
+    supportsExport: true
+  },
+  metricKeys: [
+    "reads",
+    "visitedElements",
+    "writes",
+    "comparisons",
+    "accumulatorAdditions",
+    "countIncrements",
+    "accumulatorAssignments",
+    "pointerAdvances",
+    "finalDivisions"
+  ],
+  sourceCode: [...ARRAY_TRAVERSAL_SOURCE_CODE],
+  complexity: ARRAY_TRAVERSAL_COMPLEXITY,
+  learning: ARRAY_TRAVERSAL_LEARNING_METADATA,
+  createInitialState(input, _seed, variant) {
+    const direction = normalizeTraversalDirection(input.direction);
+    const operation = normalizeTraversalOperation(variant ?? input.operation);
+    const stride = Math.max(1, Math.trunc(input.stride ?? 1));
+    const state = createInitialArrayState(
+      input.values,
+      `Ready to traverse ${input.values.length} element(s) (${direction}, stride ${stride}, operation ${operation}).`,
+      operation
+    );
+    state.arrayTraversalState = createInitialArrayTraversalState(
+      input.values,
+      direction,
+      stride,
+      operation,
+      input.target
+    );
+    return state;
+  },
+  execute: executeArrayTraversal,
+  reduce(state, event) {
+    return applyUniversalEvent(state, event);
+  }
+};
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-insertion/schema.ts
+import { z as z18 } from "zod";
+var ARRAY_INSERTION_INPUT_LIMITS = {
+  ...ARRAY_STORAGE_LIMITS,
+  defaultCapacity: 8,
+  defaultInsertionIndex: 2,
+  defaultInsertionValue: 35
+};
+function normalizeStorageMode(raw) {
+  return raw === "dynamic" ? "dynamic" : "fixed";
+}
+var arrayInsertionInputSchema = z18.object({
+  values: z18.array(
+    z18.number().finite("Elements must be finite numbers.").int("Elements must be integers.").min(ARRAY_INSERTION_INPUT_LIMITS.minValue).max(ARRAY_INSERTION_INPUT_LIMITS.maxValue)
+  ).min(ARRAY_INSERTION_INPUT_LIMITS.minArrayLength).max(ARRAY_INSERTION_INPUT_LIMITS.maxArrayLength),
+  capacity: z18.number().finite("Capacity must be finite.").int("Capacity must be an integer.").min(0, "Capacity cannot be negative.").max(
+    ARRAY_INSERTION_INPUT_LIMITS.maxCapacity,
+    `Capacity cannot exceed ${ARRAY_INSERTION_INPUT_LIMITS.maxCapacity}.`
+  ).default(ARRAY_INSERTION_INPUT_LIMITS.defaultCapacity),
+  insertionIndex: z18.number().finite("Insertion index must be finite.").int("Insertion index must be an integer.").min(0, "Insertion index cannot be negative.").max(ARRAY_INSERTION_INPUT_LIMITS.maxArrayLength).default(ARRAY_INSERTION_INPUT_LIMITS.defaultInsertionIndex),
+  insertionValue: z18.number().finite("Insertion value must be finite.").int("Insertion value must be an integer.").min(ARRAY_INSERTION_INPUT_LIMITS.minValue).max(ARRAY_INSERTION_INPUT_LIMITS.maxValue).default(ARRAY_INSERTION_INPUT_LIMITS.defaultInsertionValue),
+  storageMode: z18.enum(["fixed", "dynamic"]).default("fixed")
+}).superRefine((data, ctx) => {
+  if (data.capacity < data.values.length) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["capacity"],
+      message: `Allocated capacity (${data.capacity}) must be at least equal to logical length (${data.values.length}).`
+    });
+  }
+  if (data.insertionIndex < 0 || data.insertionIndex > data.values.length) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["insertionIndex"],
+      message: `Insertion index (${data.insertionIndex}) must satisfy 0 <= index <= ${data.values.length}.`
+    });
+  }
+});
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-insertion/capacity-policy.ts
+function evaluateCapacityForInsertion(logicalLength, capacity, storageMode) {
+  if (logicalLength < capacity) {
+    return {
+      fitsDirectly: true,
+      needsExpansion: false,
+      canInsert: true,
+      oldCapacity: capacity,
+      targetCapacity: capacity,
+      growthFactor: 1
+    };
+  }
+  if (storageMode === "fixed") {
+    return {
+      fitsDirectly: false,
+      needsExpansion: false,
+      canInsert: false,
+      oldCapacity: capacity,
+      targetCapacity: capacity,
+      growthFactor: 1,
+      reason: `Fixed-capacity array is full (logical length ${logicalLength} equals capacity ${capacity}).`
+    };
+  }
+  const expansion = computeGeometricExpansionCapacity(
+    capacity,
+    logicalLength + 1,
+    ARRAY_STORAGE_LIMITS.maxCapacity
+  );
+  if (!expansion.ok) {
+    return {
+      fitsDirectly: false,
+      needsExpansion: true,
+      canInsert: false,
+      oldCapacity: capacity,
+      targetCapacity: capacity,
+      growthFactor: 1,
+      reason: expansion.reason
+    };
+  }
+  return {
+    fitsDirectly: false,
+    needsExpansion: true,
+    canInsert: true,
+    oldCapacity: capacity,
+    targetCapacity: expansion.newCapacity,
+    growthFactor: expansion.growthFactor
+  };
+}
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-insertion/presets.ts
+var ARRAY_INSERTION_CLASSIC_VALUES = [10, 20, 30, 40, 50];
+var ARRAY_INSERTION_CLASSIC_CAPACITY = 8;
+var ARRAY_INSERTION_CLASSIC_INDEX = 2;
+var ARRAY_INSERTION_CLASSIC_VALUE = 35;
+var ARRAY_INSERTION_SCENARIO_PRESETS = [
+  {
+    id: "insertion-basic",
+    label: "Basic [10, 20, 30, 40, 50] (Cap 8)",
+    description: "Insert 35 at middle index 2 requiring 3 right shifts.",
+    values: [...ARRAY_INSERTION_CLASSIC_VALUES],
+    capacity: 8,
+    insertionIndex: 2,
+    insertionValue: 35,
+    storageMode: "fixed"
+  },
+  {
+    id: "fixed-full",
+    label: "Full [10, 20, 30, 40] (Cap 4, Fixed)",
+    description: "Fixed-capacity full array demonstrating safe overflow rejection.",
+    values: [10, 20, 30, 40],
+    capacity: 4,
+    insertionIndex: 2,
+    insertionValue: 25,
+    storageMode: "fixed"
+  },
+  {
+    id: "dynamic-full",
+    label: "Dynamic Full [10, 20, 30, 40] (Cap 4)",
+    description: "Dynamic 2x capacity expansion to 8 slots, relocation copy, and middle insertion.",
+    values: [10, 20, 30, 40],
+    capacity: 4,
+    insertionIndex: 2,
+    insertionValue: 25,
+    storageMode: "dynamic"
+  },
+  {
+    id: "duplicates-array",
+    label: "Duplicates [4, 2, 4, 7, 4] (Cap 8)",
+    description: "Insert duplicate 4 at index 1 while preserving stable original IDs.",
+    values: [4, 2, 4, 7, 4],
+    capacity: 8,
+    insertionIndex: 1,
+    insertionValue: 4,
+    storageMode: "fixed"
+  },
+  {
+    id: "negative-values",
+    label: "Negatives [-10, -5, -2, -1] (Cap 8)",
+    description: "Insert -7 at index 1 across negative signed values.",
+    values: [-10, -5, -2, -1],
+    capacity: 8,
+    insertionIndex: 1,
+    insertionValue: -7,
+    storageMode: "fixed"
+  },
+  {
+    id: "mixed",
+    label: "Mixed [-5, 0, 8, -2, 14] (Cap 8)",
+    description: "Signed sequence verifying 0 is treated as a value, never an empty slot.",
+    values: [-5, 0, 8, -2, 14],
+    capacity: 8,
+    insertionIndex: 1,
+    insertionValue: 0,
+    storageMode: "fixed"
+  },
+  {
+    id: "single-element",
+    label: "Singleton [42] (Cap 2)",
+    description: "Insert 99 at beginning (index 0) before [42].",
+    values: [42],
+    capacity: 2,
+    insertionIndex: 0,
+    insertionValue: 99,
+    storageMode: "fixed"
+  },
+  {
+    id: "empty-array",
+    label: "Empty [] (Cap 4)",
+    description: "Zero-shift direct write at index 0 into pre-allocated capacity 4.",
+    values: [],
+    capacity: 4,
+    insertionIndex: 0,
+    insertionValue: 42,
+    storageMode: "fixed"
+  },
+  {
+    id: "empty-zero-cap",
+    label: "Zero capacity [] (Cap 0, Dynamic)",
+    description: "Expands empty zero-capacity dynamic buffer to capacity 1 on first append.",
+    values: [],
+    capacity: 0,
+    insertionIndex: 0,
+    insertionValue: 42,
+    storageMode: "dynamic"
+  }
+];
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-insertion/complexity.ts
+var ARRAY_INSERTION_COMPLEXITY = {
+  bestTime: "\u0398(1) (end with spare capacity)",
+  averageTime: "\u0398(n + 1)",
+  worstTime: "\u0398(n + 1) (beginning or resizing)",
+  auxiliarySpace: "\u0398(1) spare \xB7 \u0398(C') resize",
+  inPlace: true,
+  stable: true,
+  adaptive: false,
+  recursive: false,
+  online: false,
+  comparisonModel: "non-comparison",
+  strategy: "right-shift-capacity-insertion"
+};
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-insertion/learning.ts
+var ARRAY_INSERTION_LEARNING = {
+  summary: "Array Insertion distinguishes logical length n from backing capacity C, shifts suffix [p..n-1] right-to-left into [p+1..n] to preserve uncopied elements, and performs geometric 2x allocation + relocation in dynamic-capacity mode when n == C.",
+  objectives: [
+    "Distinguish logical length n, allocated capacity C, occupied slots [0, n), and unused slots [n, C).",
+    "Explain why right-to-left shifting (i from n down to p + 1) prevents overwriting uncopied values.",
+    "Trace two-stage dynamic expansion (allocate C', copy n elements, commit buffer, then shift and insert).",
+    "Compare \u0398(1) spare-capacity end insertion, \u0398(n + 1) arbitrary/beginning insertion, and \u0398(1) amortized append analysis."
+  ],
+  knowledgeChecks: [
+    {
+      id: "ai-q1",
+      prompt: "For array [10, 20, 30, 40, 50] in capacity 8, how many right shifts and element writes occur when inserting 35 at index 2?",
+      options: [
+        "3 shifts (A[5]<-A[4], A[4]<-A[3], A[3]<-A[2]) and 4 writes total",
+        "2 shifts and 3 writes total",
+        "5 shifts and 6 writes total",
+        "0 shifts and 1 write total"
+      ],
+      correctIndex: 0,
+      explanation: "With n = 5 and p = 2, suffix length s = n - p = 3 elements shift rightward one slot, followed by 1 write at A[2], yielding 3 shifts, 3 reads, and 4 writes."
+    },
+    {
+      id: "ai-q2",
+      prompt: "Why must elements shift from right to left (from n down to p + 1) instead of left to right?",
+      options: [
+        "Left-to-right copying overwrites A[p + 1] before its original value is saved rightward, duplicating A[p] across the suffix.",
+        "JavaScript throws a TypeError on ascending for-loops.",
+        "Right-to-left loops reduce asymptotic space complexity to O(log n).",
+        "Reverse loops automatically sort duplicate keys."
+      ],
+      correctIndex: 0,
+      explanation: "Copying A[p+1] = A[p] first destroys A[p+1] before it can move to A[p+2]. Starting at unused slot A[n] guarantees each destination slot is either empty or already copied rightward."
+    },
+    {
+      id: "ai-q3",
+      prompt: "When [10, 20, 30, 40] (length 4, capacity 4) dynamically doubles to capacity 8 and inserts 25 at index 2, how many relocation copies, shifts, and element writes occur?",
+      options: [
+        "4 relocation copies, 2 shifts, 6 reads, and 7 element writes",
+        "8 relocation copies, 4 shifts, and 12 writes",
+        "0 relocation copies and 2 shifts",
+        "4 relocation copies, 3 shifts, and 7 reads"
+      ],
+      correctIndex: 0,
+      explanation: "Dynamic expansion allocates 8 slots (empty initialization excluded from writes), copies all n = 4 original elements (4 reads + 4 writes), then shifts s = 4 - 2 = 2 elements (2 reads + 2 writes) + 1 insertion write = 7 writes total."
+    }
+  ]
+};
+var ARRAY_INSERTION_LEARNING_METADATA = {
+  docArticleKeys: ["cs.algorithms.arrays.array-insertion"],
+  learningObjectives: [...ARRAY_INSERTION_LEARNING.objectives],
+  relatedAlgorithmIds: ["array-traversal"],
+  roadmapNodeIds: ["arrays-foundations"],
+  practiceExerciseIds: [
+    "array-insertion-middle-shifts",
+    "array-insertion-dynamic-doubling",
+    "array-insertion-fixed-overflow"
+  ],
+  passiveReplayAwardsXp: false
+};
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-insertion/source-code.ts
+function getArrayInsertionSourceCode(storageMode = "fixed") {
+  const isDynamic = storageMode === "dynamic";
+  return [
+    {
+      language: "pseudocode",
+      version: 1,
+      executionSupport: "canonical",
+      source: isDynamic ? [
+        "function insertDynamic(storage, length, capacity, index, value):",
+        "  if index < 0 or index > length then error('Invalid index')",
+        "  if length == capacity then",
+        "    newCap <- min(256, max(1, 2 * capacity))",
+        "    if newCap < length + 1 then return OVERFLOW",
+        "    newStorage <- allocateEmptySlots(newCap)",
+        "    for k <- 0 to length - 1 do",
+        "      newStorage[k] <- storage[k]",
+        "    storage <- newStorage; capacity <- newCap",
+        "  end if",
+        "  for i <- length downto index + 1 do",
+        "    tmp <- storage[i - 1]",
+        "    storage[i] <- tmp",
+        "  end for",
+        "  storage[index] <- value",
+        "  length <- length + 1",
+        "  return (storage, length, capacity)"
+      ].join("\n") : [
+        "function insertFixed(storage, length, capacity, index, value):",
+        "  if index < 0 or index > length then error('Invalid index')",
+        "  if length >= capacity then",
+        "    return CAPACITY_EXCEEDED",
+        "  end if",
+        "  for i <- length downto index + 1 do",
+        "    tmp <- storage[i - 1]",
+        "    storage[i] <- tmp",
+        "  end for",
+        "  storage[index] <- value",
+        "  length <- length + 1",
+        "  return (storage, length, capacity)"
+      ].join("\n"),
+      locations: isDynamic ? {
+        "validate.index": { startLine: 1, endLine: 2, label: "Validate insertion bounds" },
+        "check.capacity": { startLine: 3, endLine: 5, label: "Check capacity & max cap" },
+        "allocate.storage": { startLine: 6, endLine: 6, label: "Allocate 2x storage" },
+        "copy.element": { startLine: 7, endLine: 8, label: "Relocate existing elements" },
+        "commit.storage": { startLine: 9, endLine: 9, label: "Commit new storage" },
+        "shift.read": { startLine: 11, endLine: 12, label: "Read suffix element right-to-left" },
+        "shift.write": { startLine: 13, endLine: 13, label: "Write shifted copy right" },
+        "insert.value": { startLine: 15, endLine: 15, label: "Write incoming value" },
+        "update.length": { startLine: 16, endLine: 16, label: "Increment logical length" },
+        "return.result": { startLine: 17, endLine: 17, label: "Return result" }
+      } : {
+        "validate.index": { startLine: 1, endLine: 2, label: "Validate insertion bounds" },
+        "check.capacity": { startLine: 3, endLine: 5, label: "Check fixed capacity" },
+        "shift.read": { startLine: 6, endLine: 7, label: "Read suffix element right-to-left" },
+        "shift.write": { startLine: 8, endLine: 8, label: "Write shifted copy right" },
+        "insert.value": { startLine: 10, endLine: 10, label: "Write incoming value" },
+        "update.length": { startLine: 11, endLine: 11, label: "Increment logical length" },
+        "return.result": { startLine: 12, endLine: 12, label: "Return result" }
+      }
+    },
+    {
+      language: "typescript",
+      version: 1,
+      executionSupport: "canonical",
+      source: [
+        `// Educational ${storageMode}-capacity model over explicit slot buffer`,
+        "export function insertAt(",
+        "  slots: (number | null)[],",
+        "  length: number,",
+        "  index: number,",
+        "  value: number,",
+        "): { slots: (number | null)[]; length: number; status: 'inserted' | 'capacity-exceeded' } {",
+        "  if (index < 0 || index > length) throw new RangeError('Invalid insertion index');",
+        ...isDynamic ? [
+          "  if (length >= slots.length) {",
+          "    const newCap = Math.min(256, Math.max(1, 2 * slots.length));",
+          "    if (newCap < length + 1) return { slots, length, status: 'capacity-exceeded' };",
+          "    const nextSlots: (number | null)[] = Array(newCap).fill(null);",
+          "    for (let k = 0; k < length; k++) nextSlots[k] = slots[k] ?? null;",
+          "    slots = nextSlots;",
+          "  }"
+        ] : [
+          "  if (length >= slots.length) {",
+          "    return { slots, length, status: 'capacity-exceeded' };",
+          "  }"
+        ],
+        "  for (let i = length; i > index; i--) {",
+        "    const source = slots[i - 1]!;",
+        "    slots[i] = source;",
+        "  }",
+        "  slots[index] = value;",
+        "  return { slots, length: length + 1, status: 'inserted' };",
+        "}"
+      ].join("\n"),
+      locations: isDynamic ? {
+        "validate.index": { startLine: 2, endLine: 8, label: "Validate insertion bounds" },
+        "check.capacity": { startLine: 9, endLine: 11, label: "Check capacity & max cap" },
+        "allocate.storage": { startLine: 12, endLine: 12, label: "Allocate 2x slots" },
+        "copy.element": { startLine: 13, endLine: 13, label: "Relocate element" },
+        "commit.storage": { startLine: 14, endLine: 14, label: "Commit new storage" },
+        "shift.read": { startLine: 16, endLine: 17, label: "Read A[i - 1]" },
+        "shift.write": { startLine: 18, endLine: 18, label: "Write A[i]" },
+        "insert.value": { startLine: 20, endLine: 20, label: "Assign A[index] = value" },
+        "update.length": { startLine: 21, endLine: 21, label: "Update logical length" },
+        "return.result": { startLine: 21, endLine: 22, label: "Return result" }
+      } : {
+        "validate.index": { startLine: 2, endLine: 8, label: "Validate insertion bounds" },
+        "check.capacity": { startLine: 9, endLine: 11, label: "Check fixed capacity" },
+        "shift.read": { startLine: 12, endLine: 13, label: "Read A[i - 1]" },
+        "shift.write": { startLine: 14, endLine: 14, label: "Write A[i]" },
+        "insert.value": { startLine: 16, endLine: 16, label: "Assign A[index] = value" },
+        "update.length": { startLine: 17, endLine: 17, label: "Update logical length" },
+        "return.result": { startLine: 17, endLine: 18, label: "Return result" }
+      }
+    },
+    {
+      language: "javascript",
+      version: 1,
+      executionSupport: "synchronized-reference",
+      source: [
+        `// Simulated ${storageMode}-capacity slot array (JS native Arrays resize dynamically)`,
+        "export function insertAt(slots, length, index, value) {",
+        "  if (index < 0 || index > length) throw new RangeError('Invalid index');",
+        isDynamic ? "  if (length >= slots.length) { const nextCap = Math.min(256, Math.max(1, slots.length * 2)); if (nextCap < length + 1) return { status: 'capacity-exceeded', length }; const next = new Array(nextCap).fill(null); for (let k = 0; k < length; k++) next[k] = slots[k]; slots = next; }" : "  if (length >= slots.length) return { status: 'capacity-exceeded', length };",
+        "  for (let i = length; i > index; i--) {",
+        "    const val = slots[i - 1];",
+        "    slots[i] = val;",
+        "  }",
+        "  slots[index] = value;",
+        "  return { status: 'inserted', slots, length: length + 1 };",
+        "}"
+      ].join("\n"),
+      locations: {
+        "validate.index": { startLine: 2, endLine: 3, label: "Validate index" },
+        "check.capacity": { startLine: 4, endLine: 4, label: "Capacity guard" },
+        "allocate.storage": { startLine: 4, endLine: 4, label: "Allocate buffer" },
+        "copy.element": { startLine: 4, endLine: 4, label: "Relocate elements" },
+        "commit.storage": { startLine: 4, endLine: 4, label: "Commit buffer" },
+        "shift.read": { startLine: 5, endLine: 6, label: "Read source slot" },
+        "shift.write": { startLine: 7, endLine: 7, label: "Write destination slot" },
+        "insert.value": { startLine: 9, endLine: 9, label: "Write target value" },
+        "update.length": { startLine: 10, endLine: 10, label: "Return incremented length" },
+        "return.result": { startLine: 10, endLine: 11, label: "Return result" }
+      }
+    },
+    {
+      language: "python",
+      version: 1,
+      executionSupport: "synchronized-reference",
+      source: [
+        `# Simulated fixed-slot educational model (mode = ${storageMode}; Python list grows dynamically under the hood)`,
+        "def insert_at(slots: list[int | None], length: int, index: int, value: int):",
+        "    if index < 0 or index > length:",
+        "        raise IndexError('Invalid insertion index')",
+        ...isDynamic ? [
+          "    if length >= len(slots):",
+          "        new_cap = min(256, max(1, len(slots) * 2))",
+          "        if new_cap < length + 1:",
+          "            return slots, length, False",
+          "        new_slots = [None] * new_cap",
+          "        for k in range(length):",
+          "            new_slots[k] = slots[k]",
+          "        slots = new_slots"
+        ] : [
+          "    if length >= len(slots):",
+          "        return slots, length, False"
+        ],
+        "    for i in range(length, index, -1):",
+        "        src = slots[i - 1]",
+        "        slots[i] = src",
+        "    slots[index] = value",
+        "    return slots, length + 1, True"
+      ].join("\n"),
+      locations: isDynamic ? {
+        "validate.index": { startLine: 2, endLine: 4, label: "Validate index" },
+        "check.capacity": { startLine: 5, endLine: 8, label: "Check capacity" },
+        "allocate.storage": { startLine: 9, endLine: 9, label: "Allocate slots" },
+        "copy.element": { startLine: 10, endLine: 11, label: "Copy elements" },
+        "commit.storage": { startLine: 12, endLine: 12, label: "Commit new list" },
+        "shift.read": { startLine: 13, endLine: 14, label: "Read A[i - 1]" },
+        "shift.write": { startLine: 15, endLine: 15, label: "Write A[i]" },
+        "insert.value": { startLine: 16, endLine: 16, label: "Insert value" },
+        "update.length": { startLine: 17, endLine: 17, label: "Increment length" },
+        "return.result": { startLine: 17, endLine: 17, label: "Return result" }
+      } : {
+        "validate.index": { startLine: 2, endLine: 4, label: "Validate index" },
+        "check.capacity": { startLine: 5, endLine: 6, label: "Fixed capacity check" },
+        "shift.read": { startLine: 7, endLine: 8, label: "Read A[i - 1]" },
+        "shift.write": { startLine: 9, endLine: 9, label: "Write A[i]" },
+        "insert.value": { startLine: 10, endLine: 10, label: "Insert value" },
+        "update.length": { startLine: 11, endLine: 11, label: "Increment length" },
+        "return.result": { startLine: 11, endLine: 11, label: "Return result" }
+      }
+    },
+    {
+      language: "c",
+      version: 1,
+      executionSupport: "synchronized-reference",
+      source: [
+        "#include <stdbool.h>",
+        "#include <stddef.h>",
+        "#include <stdlib.h>",
+        "",
+        "bool insert_int(int **buf, size_t *len, size_t *cap, size_t index, int value, bool dynamic_mode) {",
+        "  if (index > *len) return false;",
+        "  if (*len >= *cap) {",
+        "    if (!dynamic_mode) return false;",
+        "    size_t next_cap = (*cap == 0) ? 1 : (*cap * 2);",
+        "    if (next_cap > 256) next_cap = 256;",
+        "    if (next_cap < *len + 1) return false;",
+        "    int *next_buf = (int *)malloc(next_cap * sizeof(int));",
+        "    if (!next_buf) return false;",
+        "    for (size_t k = 0; k < *len; k++) next_buf[k] = (*buf)[k];",
+        "    free(*buf); *buf = next_buf; *cap = next_cap;",
+        "  }",
+        "  for (size_t i = *len; i > index; i--) {",
+        "    int src = (*buf)[i - 1];",
+        "    (*buf)[i] = src;",
+        "  }",
+        "  (*buf)[index] = value;",
+        "  *len += 1;",
+        "  return true;",
+        "}"
+      ].join("\n"),
+      locations: {
+        "validate.index": { startLine: 5, endLine: 6, label: "Bounds guard" },
+        "check.capacity": { startLine: 7, endLine: 11, label: "Capacity & overflow guard" },
+        "allocate.storage": { startLine: 12, endLine: 13, label: "malloc & NULL guard" },
+        "copy.element": { startLine: 14, endLine: 14, label: "Copy elements" },
+        "commit.storage": { startLine: 15, endLine: 15, label: "free(old) & commit pointer" },
+        "shift.read": { startLine: 17, endLine: 18, label: "Read (*buf)[i - 1]" },
+        "shift.write": { startLine: 19, endLine: 19, label: "Write (*buf)[i]" },
+        "insert.value": { startLine: 21, endLine: 21, label: "Write target slot" },
+        "update.length": { startLine: 22, endLine: 22, label: "Increment length" },
+        "return.result": { startLine: 23, endLine: 24, label: "Return status" }
+      }
+    },
+    {
+      language: "cpp",
+      version: 1,
+      executionSupport: "synchronized-reference",
+      source: [
+        "#include <algorithm>",
+        "#include <memory>",
+        "#include <stdexcept>",
+        "",
+        "bool insert_buffer(std::unique_ptr<int[]> &buf, size_t &len, size_t &cap, size_t index, int value, bool dynamic_mode) {",
+        '  if (index > len) throw std::out_of_range("index");',
+        "  if (len >= cap) {",
+        "    if (!dynamic_mode) return false;",
+        "    const size_t next_cap = std::min<size_t>(256, std::max<size_t>(1, cap * 2));",
+        "    if (next_cap < len + 1) return false;",
+        "    auto next_buf = std::make_unique<int[]>(next_cap);",
+        "    for (size_t k = 0; k < len; k++) next_buf[k] = buf[k];",
+        "    buf = std::move(next_buf); cap = next_cap;",
+        "  }",
+        "  for (size_t i = len; i > index; i--) {",
+        "    const int src = buf[i - 1];",
+        "    buf[i] = src;",
+        "  }",
+        "  buf[index] = value;",
+        "  ++len;",
+        "  return true;",
+        "}"
+      ].join("\n"),
+      locations: {
+        "validate.index": { startLine: 5, endLine: 6, label: "Bounds check" },
+        "check.capacity": { startLine: 7, endLine: 10, label: "Capacity check" },
+        "allocate.storage": { startLine: 11, endLine: 11, label: "make_unique allocation" },
+        "copy.element": { startLine: 12, endLine: 12, label: "Copy elements" },
+        "commit.storage": { startLine: 13, endLine: 13, label: "Commit unique_ptr ownership" },
+        "shift.read": { startLine: 15, endLine: 16, label: "Read buf[i - 1]" },
+        "shift.write": { startLine: 17, endLine: 17, label: "Write buf[i]" },
+        "insert.value": { startLine: 19, endLine: 19, label: "Assign buf[index]" },
+        "update.length": { startLine: 20, endLine: 20, label: "Increment len" },
+        "return.result": { startLine: 21, endLine: 22, label: "Return status" }
+      }
+    },
+    {
+      language: "java",
+      version: 1,
+      executionSupport: "synchronized-reference",
+      source: [
+        "public final class ArrayInsertion {",
+        "  public int[] buf; public int length; public int capacity;",
+        "  public boolean insert(int index, int value, boolean dynamicMode) {",
+        "    if (index < 0 || index > length) throw new IndexOutOfBoundsException(index);",
+        "    if (length >= capacity) {",
+        "      if (!dynamicMode) return false;",
+        "      int nextCap = Math.min(256, Math.max(1, capacity * 2));",
+        "      if (nextCap < length + 1) return false;",
+        "      int[] next = new int[nextCap];",
+        "      for (int k = 0; k < length; k++) next[k] = buf[k];",
+        "      buf = next; capacity = nextCap;",
+        "    }",
+        "    for (int i = length; i > index; i--) {",
+        "      int src = buf[i - 1];",
+        "      buf[i] = src;",
+        "    }",
+        "    buf[index] = value;",
+        "    length += 1;",
+        "    return true;",
+        "  }",
+        "}"
+      ].join("\n"),
+      locations: {
+        "validate.index": { startLine: 3, endLine: 4, label: "Bounds validation" },
+        "check.capacity": { startLine: 5, endLine: 8, label: "Capacity check" },
+        "allocate.storage": { startLine: 9, endLine: 9, label: "Allocate new int[]" },
+        "copy.element": { startLine: 10, endLine: 10, label: "Relocate elements" },
+        "commit.storage": { startLine: 11, endLine: 11, label: "Commit array reference" },
+        "shift.read": { startLine: 13, endLine: 14, label: "Read buf[i - 1]" },
+        "shift.write": { startLine: 15, endLine: 15, label: "Write buf[i]" },
+        "insert.value": { startLine: 17, endLine: 17, label: "Write incoming value" },
+        "update.length": { startLine: 18, endLine: 18, label: "Update logical length" },
+        "return.result": { startLine: 19, endLine: 20, label: "Return result" }
+      }
+    }
+  ];
+}
+var ARRAY_INSERTION_SOURCE_CODE = getArrayInsertionSourceCode("fixed");
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-insertion/execute.ts
+function* executeArrayInsertion(rawInput, context) {
+  const parsed = arrayInsertionInputSchema.parse(rawInput);
+  const values = [...parsed.values];
+  const n3 = values.length;
+  let capacity = parsed.capacity;
+  const originalCapacity = parsed.capacity;
+  const insertionIndex = parsed.insertionIndex;
+  const insertionValue = parsed.insertionValue;
+  const storageMode = parsed.storageMode;
+  let workingSlots = createOccupiedStorage(values, capacity, "el");
+  const incomingElement = {
+    id: `el-insert-${n3}`,
+    value: insertionValue,
+    initialIndex: insertionIndex
+  };
+  let totalReads = 0;
+  let totalWrites = 0;
+  let totalShifts = 0;
+  let relocationCopies = 0;
+  let allocationCount = 0;
+  yield context.record({
+    type: "execution.started",
+    locationKey: "validate.index",
+    payload: {
+      inputSummary: `[${values.join(", ")}] | cap=${capacity} | insert ${insertionValue} @ [${insertionIndex}] (${storageMode})`,
+      elementCount: n3
+    },
+    explanation: {
+      key: "execution.started",
+      summary: `Validated insertion of ${insertionValue} at index [${insertionIndex}] (n=${n3}, C=${capacity}, ${storageMode}).`
+    }
+  });
+  yield context.record({
+    type: "insertion.initialized",
+    locationKey: "validate.index",
+    metricDeltas: { peakStorageSlots: capacity },
+    payload: {
+      values: [...values],
+      originalLength: n3,
+      capacity,
+      insertionIndex,
+      insertionValue,
+      incomingElement,
+      storageMode
+    }
+  });
+  const decision = evaluateCapacityForInsertion(n3, capacity, storageMode);
+  yield context.record({
+    type: "capacity.checked",
+    locationKey: "check.capacity",
+    metricDeltas: { capacityChecks: 1 },
+    payload: {
+      logicalLength: n3,
+      capacity,
+      storageMode,
+      fits: decision.fitsDirectly,
+      needsExpansion: decision.needsExpansion,
+      exceeded: !decision.canInsert
+    }
+  });
+  if (!decision.canInsert) {
+    const failedResult = {
+      status: "capacity-exceeded",
+      reason: decision.reason ?? "Insufficient capacity.",
+      updatedArray: [...values],
+      logicalLength: n3,
+      capacity,
+      attemptedIndex: insertionIndex,
+      attemptedValue: insertionValue,
+      originalLength: n3,
+      originalCapacity,
+      storageMode
+    };
+    yield context.record({
+      type: "insertion.result",
+      locationKey: "check.capacity",
+      payload: { result: failedResult }
+    });
+    yield context.record({
+      type: "execution.completed",
+      locationKey: "check.capacity",
+      payload: {
+        summary: `Capacity exceeded: array remained unchanged at [${values.join(", ")}].`,
+        completedIndices: Array.from({ length: n3 }, (_, idx) => idx)
+      }
+    });
+    return;
+  }
+  if (decision.needsExpansion) {
+    const newCapacity = decision.targetCapacity;
+    allocationCount += 1;
+    yield context.record({
+      type: "memory.allocated",
+      locationKey: "allocate.storage",
+      metricDeltas: {
+        allocationCount: 1,
+        allocatedSlotCount: newCapacity,
+        capacityUpdates: 1,
+        peakStorageSlots: capacity + newCapacity
+      },
+      payload: {
+        oldCapacity: capacity,
+        newCapacity,
+        growthFactor: decision.growthFactor
+      }
+    });
+    const nextSlots = createEmptySlots(newCapacity);
+    for (let k = 0; k < n3; k++) {
+      const slot = workingSlots[k];
+      if (slot && slot.kind === "occupied") {
+        totalReads += 1;
+        yield context.record({
+          type: "element.read",
+          locationKey: "copy.element",
+          metricDeltas: { reads: 1 },
+          payload: {
+            index: k,
+            value: slot.element.value
+          },
+          explanation: {
+            key: "element.read",
+            summary: `Read OldStorage[${k}] = ${slot.element.value} for relocation.`
+          }
+        });
+        nextSlots[k] = cloneArraySlot(slot);
+        relocationCopies += 1;
+        totalWrites += 1;
+        yield context.record({
+          type: "element.relocated",
+          locationKey: "copy.element",
+          metricDeltas: {
+            relocationCopies: 1,
+            writes: 1
+          },
+          payload: {
+            sourceIndex: k,
+            destinationIndex: k,
+            element: { ...slot.element }
+          }
+        });
+      }
+    }
+    workingSlots = nextSlots;
+    const oldCap = capacity;
+    capacity = newCapacity;
+    yield context.record({
+      type: "storage.committed",
+      locationKey: "commit.storage",
+      payload: {
+        oldCapacity: oldCap,
+        newCapacity: capacity,
+        logicalLength: n3
+      }
+    });
+  }
+  for (let i = n3; i > insertionIndex; i--) {
+    const srcIdx = i - 1;
+    const srcSlot = workingSlots[srcIdx];
+    if (!srcSlot || srcSlot.kind !== "occupied") {
+      throw new Error(`Expected occupied slot at index ${srcIdx}.`);
+    }
+    const val = srcSlot.element.value;
+    const elemSnapshot = { ...srcSlot.element };
+    yield context.record({
+      type: "pointer.move",
+      locationKey: "shift.read",
+      payload: {
+        name: "i",
+        index: srcIdx,
+        role: "primary"
+      },
+      explanation: {
+        key: "pointer.move",
+        summary: `Prepare shift A[${i}] <- A[${srcIdx}].`
+      }
+    });
+    totalReads += 1;
+    yield context.record({
+      type: "element.read",
+      locationKey: "shift.read",
+      metricDeltas: { reads: 1 },
+      payload: {
+        index: srcIdx,
+        value: val
+      },
+      explanation: {
+        key: "element.read",
+        summary: `Read A[${srcIdx}] = ${val} before copying to A[${i}].`
+      }
+    });
+    const prevDestSlot = workingSlots[i];
+    const prevDestVal = prevDestSlot && prevDestSlot.kind === "occupied" ? prevDestSlot.element.value : 0;
+    workingSlots[i] = cloneArraySlot(srcSlot);
+    totalWrites += 1;
+    yield context.record({
+      type: "element.write",
+      locationKey: "shift.write",
+      metricDeltas: { writes: 1 },
+      payload: {
+        index: i,
+        previousValue: prevDestVal,
+        nextValue: val,
+        itemId: elemSnapshot.id,
+        initialIndex: elemSnapshot.initialIndex
+      },
+      explanation: {
+        key: "element.write",
+        summary: `Write A[${i}] <- ${val} (retaining identity ${elemSnapshot.id}).`
+      }
+    });
+    totalShifts += 1;
+    yield context.record({
+      type: "element.shifted",
+      locationKey: "shift.write",
+      metricDeltas: { shifts: 1 },
+      payload: {
+        fromIndex: srcIdx,
+        toIndex: i,
+        value: val,
+        element: elemSnapshot,
+        remainingShifts: i - 1 - insertionIndex
+      }
+    });
+  }
+  workingSlots[insertionIndex] = {
+    kind: "occupied",
+    element: { ...incomingElement }
+  };
+  totalWrites += 1;
+  yield context.record({
+    type: "insertion.value.written",
+    locationKey: "insert.value",
+    metricDeltas: { writes: 1, insertions: 1 },
+    payload: {
+      index: insertionIndex,
+      element: { ...incomingElement }
+    }
+  });
+  const newLength = n3 + 1;
+  yield context.record({
+    type: "array.length.updated",
+    locationKey: "update.length",
+    metricDeltas: { lengthUpdates: 1 },
+    payload: {
+      previousLength: n3,
+      nextLength: newLength,
+      capacity
+    }
+  });
+  const updatedArray = slotsToLogicalArray(workingSlots, newLength);
+  const successResult = {
+    status: "inserted",
+    updatedArray,
+    logicalLength: newLength,
+    capacity,
+    insertedIndex: insertionIndex,
+    insertedValue: insertionValue,
+    originalLength: n3,
+    originalCapacity,
+    totalShifts,
+    totalReads,
+    totalWrites,
+    relocationCopies,
+    allocationCount
+  };
+  yield context.record({
+    type: "insertion.result",
+    locationKey: "return.result",
+    payload: { result: successResult }
+  });
+  yield context.record({
+    type: "execution.completed",
+    locationKey: "return.result",
+    payload: {
+      summary: `Inserted ${insertionValue} at [${insertionIndex}]; result [${updatedArray.join(", ")}] (len=${newLength}/${capacity}).`,
+      completedIndices: Array.from({ length: newLength }, (_, idx) => idx)
+    }
+  });
+}
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-insertion/definition.ts
+var arrayInsertionAlgorithm = {
+  id: "array-insertion",
+  version: 1,
+  name: "Array Insertion",
+  category: "arrays",
+  description: "Capacity-aware array insertion demonstrating logical length vs. capacity, right-to-left copy shifting, fixed-capacity overflow, and geometric 2x dynamic relocation.",
+  difficulty: "beginner",
+  inputSchema: arrayInsertionInputSchema,
+  defaultInput: {
+    values: [...ARRAY_INSERTION_CLASSIC_VALUES],
+    capacity: ARRAY_INSERTION_CLASSIC_CAPACITY,
+    insertionIndex: ARRAY_INSERTION_CLASSIC_INDEX,
+    insertionValue: ARRAY_INSERTION_CLASSIC_VALUE,
+    storageMode: "fixed"
+  },
+  inputFields: [
+    {
+      kind: "array",
+      key: "values",
+      label: "Array values",
+      minLength: ARRAY_INSERTION_INPUT_LIMITS.minArrayLength,
+      maxLength: ARRAY_INSERTION_INPUT_LIMITS.maxArrayLength,
+      minValue: ARRAY_INSERTION_INPUT_LIMITS.minValue,
+      maxValue: ARRAY_INSERTION_INPUT_LIMITS.maxValue
+    },
+    {
+      kind: "enum",
+      key: "storageMode",
+      label: "Storage mode",
+      description: "Choose fixed-capacity rejection or geometric 2x dynamic allocation.",
+      options: STORAGE_MODES.map((m3) => ({
+        value: m3.id,
+        label: m3.label
+      }))
+    },
+    {
+      kind: "integer",
+      key: "insertionValue",
+      label: "Insert value",
+      min: ARRAY_INSERTION_INPUT_LIMITS.minValue,
+      max: ARRAY_INSERTION_INPUT_LIMITS.maxValue
+    },
+    {
+      kind: "integer",
+      key: "insertionIndex",
+      label: "Insertion index",
+      min: 0,
+      max: ARRAY_INSERTION_INPUT_LIMITS.maxArrayLength
+    },
+    {
+      kind: "integer",
+      key: "capacity",
+      label: "Capacity",
+      min: 0,
+      max: ARRAY_INSERTION_INPUT_LIMITS.maxCapacity
+    }
+  ],
+  supportedPresets: [
+    "insertion-basic",
+    "fixed-full",
+    "dynamic-full",
+    "duplicates-array",
+    "negative-values",
+    "mixed",
+    "single-element",
+    "empty-array",
+    "empty-zero-cap",
+    "random"
+  ],
+  defaultVariant: "fixed",
+  variants: STORAGE_MODES.map((m3) => ({
+    id: m3.id,
+    label: m3.label,
+    description: m3.description
+  })),
+  limits: {
+    minArrayLength: ARRAY_INSERTION_INPUT_LIMITS.minArrayLength,
+    maxArrayLength: ARRAY_INSERTION_INPUT_LIMITS.maxArrayLength
+  },
+  rendererId: "array-memory",
+  supportedRenderers: ["array-memory", "array-cells"],
+  capabilities: {
+    supportsCustomInput: true,
+    supportsRandomInput: true,
+    supportsReversePlayback: true,
+    supportsComparison: false,
+    supportsCodeSynchronization: true,
+    supportsMemoryInspection: true,
+    supportsCallStack: false,
+    supportsGraphInteraction: false,
+    supportsExport: true
+  },
+  metricKeys: [
+    "shifts",
+    "reads",
+    "writes",
+    "insertions",
+    "relocationCopies",
+    "allocationCount",
+    "lengthUpdates",
+    "capacityChecks",
+    "peakStorageSlots"
+  ],
+  sourceCode: [...ARRAY_INSERTION_SOURCE_CODE],
+  complexity: ARRAY_INSERTION_COMPLEXITY,
+  learning: ARRAY_INSERTION_LEARNING_METADATA,
+  createInitialState(input, _seed, variant) {
+    const storageMode = normalizeStorageMode(variant ?? input.storageMode);
+    const n3 = input.values.length;
+    const capacity = typeof input.capacity === "number" && Number.isInteger(input.capacity) ? Math.max(n3, Math.min(ARRAY_INSERTION_INPUT_LIMITS.maxCapacity, input.capacity)) : Math.max(ARRAY_INSERTION_CLASSIC_CAPACITY, n3);
+    const insertionIndex = typeof input.insertionIndex === "number" && Number.isInteger(input.insertionIndex) ? Math.max(0, Math.min(n3, input.insertionIndex)) : Math.min(n3, ARRAY_INSERTION_CLASSIC_INDEX);
+    const insertionValue = typeof input.insertionValue === "number" && Number.isInteger(input.insertionValue) ? input.insertionValue : ARRAY_INSERTION_CLASSIC_VALUE;
+    const state = createInitialArrayState(
+      input.values,
+      `Ready to insert ${insertionValue} at [${insertionIndex}] (n=${n3}, C=${capacity}, ${storageMode}).`,
+      storageMode
+    );
+    const insState = createInitialArrayInsertionState({
+      values: input.values,
+      capacity,
+      insertionIndex,
+      insertionValue,
+      storageMode
+    });
+    state.arrayInsertionState = insState;
+    state.slots = slotsToNullableItems(insState.storage);
+    state.insertionIndex = insertionIndex;
+    state.variables = {
+      length: { name: "length", value: n3, valueType: "number", scope: "array" },
+      capacity: {
+        name: "capacity",
+        value: capacity,
+        valueType: "number",
+        scope: "array"
+      },
+      insertionIndex: {
+        name: "insertionIndex",
+        value: insertionIndex,
+        valueType: "number",
+        scope: "array"
+      },
+      insertionValue: {
+        name: "insertionValue",
+        value: insertionValue,
+        valueType: "number",
+        scope: "array"
+      }
+    };
+    return state;
+  },
+  execute: executeArrayInsertion,
+  reduce: applyUniversalEvent
+};
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-deletion/schema.ts
+import { z as z19 } from "zod";
+var ARRAY_DELETION_INPUT_LIMITS = {
+  ...ARRAY_STORAGE_LIMITS,
+  defaultCapacity: 8,
+  defaultDeletionIndex: 2,
+  defaultTargetValue: 30
+};
+function normalizeDeletionStorageMode(raw) {
+  return raw === "dynamic" ? "dynamic" : "fixed";
+}
+function normalizeShrinkPolicy(raw) {
+  return raw === "quarter-full" ? "quarter-full" : "disabled";
+}
+var deletionOperationSchema = z19.discriminatedUnion("kind", [
+  z19.object({
+    kind: z19.literal("index"),
+    index: z19.number().finite("Deletion index must be finite.").int("Deletion index must be an integer.").min(0, "Deletion index cannot be negative.").max(ARRAY_DELETION_INPUT_LIMITS.maxArrayLength - 1)
+  }),
+  z19.object({
+    kind: z19.literal("value"),
+    value: z19.number().finite("Target value must be finite.").int("Target value must be an integer.").min(ARRAY_DELETION_INPUT_LIMITS.minValue).max(ARRAY_DELETION_INPUT_LIMITS.maxValue),
+    occurrence: z19.enum(["first", "all"])
+  })
+]);
+var arrayDeletionInputSchema = z19.object({
+  values: z19.array(
+    z19.number().finite("Elements must be finite numbers.").int("Elements must be integers.").min(ARRAY_DELETION_INPUT_LIMITS.minValue).max(ARRAY_DELETION_INPUT_LIMITS.maxValue)
+  ).min(ARRAY_DELETION_INPUT_LIMITS.minArrayLength).max(ARRAY_DELETION_INPUT_LIMITS.maxArrayLength),
+  capacity: z19.number().finite("Capacity must be finite.").int("Capacity must be an integer.").min(0, "Capacity cannot be negative.").max(
+    ARRAY_DELETION_INPUT_LIMITS.maxCapacity,
+    `Capacity cannot exceed ${ARRAY_DELETION_INPUT_LIMITS.maxCapacity}.`
+  ).default(ARRAY_DELETION_INPUT_LIMITS.defaultCapacity),
+  storageMode: z19.enum(["fixed", "dynamic"]).default("fixed"),
+  shrinkPolicy: z19.enum(["disabled", "quarter-full"]).default("disabled"),
+  operation: deletionOperationSchema.default({
+    kind: "index",
+    index: ARRAY_DELETION_INPUT_LIMITS.defaultDeletionIndex
+  })
+}).superRefine((data, ctx) => {
+  if (data.capacity < data.values.length) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["capacity"],
+      message: `Allocated capacity (${data.capacity}) must be at least equal to logical length (${data.values.length}).`
+    });
+  }
+  if (data.operation.kind === "index") {
+    if (data.values.length === 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["operation", "index"],
+        message: "Indexed deletion requires a non-empty array (0 <= index <= n - 1). Switch to deletion by value for an empty array."
+      });
+    } else if (data.operation.index < 0 || data.operation.index >= data.values.length) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["operation", "index"],
+        message: `Deletion index (${data.operation.index}) must satisfy 0 <= index <= ${data.values.length - 1}.`
+      });
+    }
+  }
+});
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-deletion/presets.ts
+var ARRAY_DELETION_CLASSIC_VALUES = [10, 20, 30, 40, 50];
+var ARRAY_DELETION_CLASSIC_CAPACITY = 8;
+var ARRAY_DELETION_CLASSIC_INDEX = 2;
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-deletion/deletion-kernel.ts
+function* runIndexedDeletionKernel(workingSlots, length, index, mode, context) {
+  if (!Number.isInteger(index) || index < 0 || index >= length) {
+    throw new RangeError(`Invalid deletion index: ${index} for length ${length}`);
+  }
+  const targetSlot = workingSlots[index];
+  if (!targetSlot || targetSlot.kind !== "occupied") {
+    throw new Error(`Expected occupied slot at deletion index [${index}].`);
+  }
+  const removedElem = { ...targetSlot.element };
+  yield context.record({
+    type: "pointer.move",
+    locationKey: "remove.capture",
+    payload: {
+      name: "p",
+      index,
+      role: "primary"
+    },
+    explanation: {
+      key: "pointer.move",
+      summary: `Focus target deletion slot p = [${index}].`
+    }
+  });
+  yield context.record({
+    type: "element.read",
+    locationKey: "remove.capture",
+    metricDeltas: { reads: 1, removedElementReads: 1 },
+    payload: {
+      index,
+      value: removedElem.value
+    },
+    explanation: {
+      key: "element.read",
+      summary: `Read removed element A[${index}] = ${removedElem.value} (${removedElem.id}).`
+    }
+  });
+  const removedEvent = context.record({
+    type: "deletion.element.removed",
+    locationKey: "remove.capture",
+    metricDeltas: { removedElements: 1 },
+    payload: {
+      index,
+      element: removedElem,
+      mode,
+      removedCount: 1
+    }
+  });
+  yield removedEvent;
+  const removedRecord = {
+    element: removedElem,
+    originalIndex: index,
+    removedAtStep: removedEvent.stepIndex
+  };
+  let shiftReads = 0;
+  let shiftWrites = 0;
+  let shifts = 0;
+  for (let i = index; i < length - 1; i++) {
+    context.checkCancelled();
+    const srcIdx = i + 1;
+    const srcSlot = workingSlots[srcIdx];
+    if (!srcSlot || srcSlot.kind !== "occupied") {
+      throw new Error(`Expected occupied slot at source index [${srcIdx}].`);
+    }
+    const srcElem = { ...srcSlot.element };
+    yield context.record({
+      type: "pointer.move",
+      locationKey: "shift.read",
+      payload: {
+        name: "i",
+        index: srcIdx,
+        role: "primary"
+      },
+      explanation: {
+        key: "pointer.move",
+        summary: `Prepare left shift A[${i}] <- A[${srcIdx}].`
+      }
+    });
+    shiftReads += 1;
+    yield context.record({
+      type: "element.read",
+      locationKey: "shift.read",
+      metricDeltas: { reads: 1, shiftReads: 1 },
+      payload: {
+        index: srcIdx,
+        value: srcElem.value
+      },
+      explanation: {
+        key: "element.read",
+        summary: `Read A[${srcIdx}] = ${srcElem.value} before copying left to A[${i}].`
+      }
+    });
+    const prevDestSlot = workingSlots[i];
+    const prevDestVal = prevDestSlot && prevDestSlot.kind === "occupied" ? prevDestSlot.element.value : 0;
+    workingSlots[i] = cloneArraySlot(srcSlot);
+    shiftWrites += 1;
+    yield context.record({
+      type: "element.write",
+      locationKey: "shift.write",
+      metricDeltas: { writes: 1, shiftWrites: 1 },
+      payload: {
+        index: i,
+        previousValue: prevDestVal,
+        nextValue: srcElem.value,
+        itemId: srcElem.id,
+        initialIndex: srcElem.initialIndex
+      },
+      explanation: {
+        key: "element.write",
+        summary: `Write A[${i}] <- ${srcElem.value} (retaining identity ${srcElem.id}).`
+      }
+    });
+    shifts += 1;
+    yield context.record({
+      type: "element.shifted",
+      locationKey: "shift.write",
+      metricDeltas: { shifts: 1 },
+      payload: {
+        fromIndex: srcIdx,
+        toIndex: i,
+        value: srcElem.value,
+        element: srcElem,
+        remainingShifts: length - 2 - i
+      },
+      explanation: {
+        key: "element.shifted",
+        summary: `Copy element ${srcElem.value} left from [${srcIdx}] into [${i}].`
+      }
+    });
+  }
+  const clearIdx = length - 1;
+  const oldTail = workingSlots[clearIdx];
+  const prevTailValue = oldTail && oldTail.kind === "occupied" ? oldTail.element.value : null;
+  const prevTailId = oldTail && oldTail.kind === "occupied" ? oldTail.element.id : null;
+  workingSlots[clearIdx] = { kind: "empty" };
+  yield context.record({
+    type: "slot.cleared",
+    locationKey: "clear.slot",
+    metricDeltas: { slotClears: 1 },
+    payload: {
+      index: clearIdx,
+      previousValue: prevTailValue,
+      previousId: prevTailId,
+      remainingToClear: 0
+    },
+    explanation: {
+      key: "slot.cleared",
+      summary: `Clear former final occupied slot A[${clearIdx}] to EMPTY.`
+    }
+  });
+  const nextLength = length - 1;
+  yield context.record({
+    type: "array.length.updated",
+    locationKey: "update.length",
+    metricDeltas: { lengthUpdates: 1 },
+    payload: {
+      previousLength: length,
+      nextLength,
+      capacity: workingSlots.length
+    }
+  });
+  return {
+    removedElementRead: 1,
+    shiftReads,
+    shiftWrites,
+    shifts,
+    slotClears: 1,
+    lengthUpdates: 1,
+    removedRecord,
+    nextLength
+  };
+}
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-deletion/stable-compaction.ts
+function* runStableCompactionKernel(workingSlots, length, target, context) {
+  let write = 0;
+  let reads = 0;
+  let comparisons = 0;
+  let compactionWrites = 0;
+  const removedRecords = [];
+  yield context.record({
+    type: "pointer.move",
+    locationKey: "compact.read",
+    payload: {
+      name: "write",
+      index: 0,
+      role: "secondary"
+    },
+    explanation: {
+      key: "pointer.move",
+      summary: "Initialize write pointer W = 0 for stable compaction."
+    }
+  });
+  for (let read = 0; read < length; read++) {
+    context.checkCancelled();
+    const slot = workingSlots[read];
+    if (!slot || slot.kind !== "occupied") {
+      throw new Error(`Expected occupied slot at read index [${read}].`);
+    }
+    const element = { ...slot.element };
+    yield context.record({
+      type: "pointer.move",
+      locationKey: "compact.read",
+      payload: {
+        name: "read",
+        index: read,
+        role: "primary"
+      },
+      explanation: {
+        key: "pointer.move",
+        summary: `Advance read pointer R = ${read} (W = ${write}).`
+      }
+    });
+    reads += 1;
+    yield context.record({
+      type: "element.read",
+      locationKey: "compact.read",
+      metricDeltas: { reads: 1, compactionReads: 1 },
+      payload: {
+        index: read,
+        value: element.value
+      },
+      explanation: {
+        key: "element.read",
+        summary: `Read A[${read}] = ${element.value} (${element.id}).`
+      }
+    });
+    comparisons += 1;
+    const matched = element.value === target;
+    const outcome = matched ? "eq" : element.value < target ? "lt" : "gt";
+    yield context.record({
+      type: "element.compare",
+      locationKey: "compact.compare",
+      metricDeltas: { comparisons: 1 },
+      payload: {
+        leftIndex: read,
+        rightIndex: read,
+        leftValue: element.value,
+        rightValue: target,
+        outcome
+      },
+      explanation: {
+        key: "element.compare",
+        summary: matched ? `A[${read}] (${element.value}) == ${target} -> mark for removal; hold W = ${write}.` : `A[${read}] (${element.value}) != ${target} -> retain at destination W = ${write}.`
+      }
+    });
+    if (matched) {
+      const removedEvt = context.record({
+        type: "deletion.element.removed",
+        locationKey: "compact.compare",
+        metricDeltas: { removedElements: 1 },
+        payload: {
+          index: read,
+          element,
+          mode: "all",
+          removedCount: removedRecords.length + 1
+        }
+      });
+      yield removedEvt;
+      removedRecords.push({
+        element,
+        originalIndex: read,
+        removedAtStep: removedEvt.stepIndex
+      });
+      continue;
+    }
+    if (write !== read) {
+      const prevDestSlot = workingSlots[write];
+      const prevDestVal = prevDestSlot && prevDestSlot.kind === "occupied" ? prevDestSlot.element.value : 0;
+      workingSlots[write] = cloneArraySlot(slot);
+      compactionWrites += 1;
+      yield context.record({
+        type: "element.write",
+        locationKey: "compact.write",
+        metricDeltas: { writes: 1, compactionWrites: 1 },
+        payload: {
+          index: write,
+          previousValue: prevDestVal,
+          nextValue: element.value,
+          itemId: element.id,
+          initialIndex: element.initialIndex
+        },
+        explanation: {
+          key: "element.write",
+          summary: `Write retained A[${write}] <- ${element.value} (preserving ${element.id}).`
+        }
+      });
+    }
+    const nextWrite = write + 1;
+    yield context.record({
+      type: "element.compacted",
+      locationKey: "compact.advance",
+      payload: {
+        fromIndex: read,
+        toIndex: write,
+        element,
+        writePointerAfter: nextWrite
+      },
+      explanation: {
+        key: "element.compacted",
+        summary: write === read ? `Retain ${element.value} in place at [${write}] (W == R, zero write) and advance W -> ${nextWrite}.` : `Compacted ${element.value} into [${write}] and advance W -> ${nextWrite}.`
+      }
+    });
+    write = nextWrite;
+    yield context.record({
+      type: "pointer.move",
+      locationKey: "compact.advance",
+      payload: {
+        name: "write",
+        index: write,
+        role: "secondary"
+      },
+      explanation: {
+        key: "pointer.move",
+        summary: `Write pointer W = ${write}.`
+      }
+    });
+  }
+  let slotClears = 0;
+  let lengthUpdates = 0;
+  if (write < length) {
+    for (let i = write; i < length; i++) {
+      context.checkCancelled();
+      const slot = workingSlots[i];
+      const prevVal = slot && slot.kind === "occupied" ? slot.element.value : null;
+      const prevId = slot && slot.kind === "occupied" ? slot.element.id : null;
+      workingSlots[i] = { kind: "empty" };
+      slotClears += 1;
+      yield context.record({
+        type: "slot.cleared",
+        locationKey: "clear.slot",
+        metricDeltas: { slotClears: 1 },
+        payload: {
+          index: i,
+          previousValue: prevVal,
+          previousId: prevId,
+          remainingToClear: length - 1 - i
+        },
+        explanation: {
+          key: "slot.cleared",
+          summary: `Clear trailing slot A[${i}] = EMPTY (${i - write + 1}/${length - write}).`
+        }
+      });
+    }
+    lengthUpdates = 1;
+    yield context.record({
+      type: "array.length.updated",
+      locationKey: "update.length",
+      metricDeltas: { lengthUpdates: 1 },
+      payload: {
+        previousLength: length,
+        nextLength: write,
+        capacity: workingSlots.length
+      }
+    });
+  }
+  return {
+    reads,
+    comparisons,
+    compactionWrites,
+    slotClears,
+    lengthUpdates,
+    removedRecords,
+    nextLength: write
+  };
+}
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-deletion/complexity.ts
+var ARRAY_DELETION_COMPLEXITY = {
+  bestTime: "\u0398(1) end deletion (p = n - 1, no resize)",
+  averageTime: "\u0398(n) \xB7 E[S] = (n - 1) / 2 shifts",
+  worstTime: "\u0398(n) \xB7 S = n - 1 at index 0 (\u0398(C' + k) with shrink)",
+  auxiliarySpace: "\u0398(1) kernel (\u0398(r) removed output, \u0398(C') optional shrink)",
+  stable: true,
+  inPlace: true,
+  adaptive: true,
+  recursive: false,
+  strategy: "left-shift-compaction-shrinking",
+  comparisonModel: "non-comparison",
+  assumptions: [
+    "Valid indexed deletion satisfies 0 <= p <= n - 1 inside allocated capacity C >= n.",
+    "Left-shift copying executes A[i] <- A[i + 1] for i = p..n - 2, then clears A[n - 1] = EMPTY and updates logical length to n - 1.",
+    "First-occurrence value deletion runs Linear Search (reads = p + 1, comparisons = p + 1) followed by indexed deletion (removed read 1, shifts = n - p - 1), yielding total reads n + 1 when present.",
+    "All-occurrences value deletion runs single-pass \u0398(n) read/write compaction preserving original relative order and element identities.",
+    "Optional quarter-full shrinking runs at most once per deletion when C > 1 and 4 * n <= C, resizing to newCapacity = max(1, n, floor(C / 2)) in \u0398(C' + k) time."
+  ],
+  explanation: "Deleting from the end (p = n - 1) avoids shifting cleanly in \u0398(1) without resizing. Arbitrary indexed deletion shifts n - p - 1 suffix elements left (average (n - 1) / 2 shifts). Deleting all occurrences uses two pointers (read and write) to compact surviving elements in a single \u0398(n) pass rather than O(n^2) repeated shifting."
+};
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-deletion/learning.ts
+var ARRAY_DELETION_LEARNING = {
+  summary: "Array Deletion maintains n <= C across indexed left shifting (A[i] <- A[i + 1] from p to n - 2), sequential search + indexed removal for first occurrence, single-pass \u0398(n) read/write stable compaction for all occurrences, trailing slot clearing, and optional quarter-full shrinking.",
+  objectives: [
+    "Trace indexed deletion left shifting (i from p up to n - 2), trailing EMPTY slot clearing, and logical length updates.",
+    "Contrast left-to-right deletion shifting against buggy right-to-left copying and understand temporary duplicate element references.",
+    "Trace two-pointer read/write stable compaction in \u0398(n) time instead of quadratic \u0398(n^2) repeated indexed deletion.",
+    "Apply quarter-full shrinking (4n <= C -> max(1, n, floor(C / 2))) with dual-buffer relocation and resize hysteresis."
+  ],
+  knowledgeChecks: [
+    {
+      id: "ad-q1",
+      prompt: "Given [10, 20, 30, 40, 50] in capacity 8, how many left shifts and slot clears occur when deleting index 2 (value 30)?",
+      options: [
+        "2 shifts, 1 slot clear",
+        "3 shifts, 1 slot clear",
+        "2 shifts, 2 slot clears",
+        "5 shifts, 0 slot clears"
+      ],
+      correctIndex: 0,
+      explanation: "Only suffix elements [3] (40) and [4] (50) shift left into [2] and [3]: S = n - p - 1 = 5 - 2 - 1 = 2 shifts, followed by clearing A[4] = EMPTY (1 clear)."
+    },
+    {
+      id: "ad-q2",
+      prompt: "Why does stable all-occurrences deletion use read and write pointers instead of calling indexed deletion in a loop?",
+      options: [
+        "Repeated indexed deletion can perform \u0398(n^2) total shifts, whereas read/write compaction finishes in \u0398(n) single-pass linear time.",
+        "Read/write compaction avoids tracking logical length.",
+        "Repeated indexed deletion cannot preserve relative element order.",
+        "Read/write compaction always shrinks capacity to n."
+      ],
+      correctIndex: 0,
+      explanation: "Repeatedly shifting left on matching prefixes moves remaining items up to O(n) times each (sum = n(n-1)/2 = \u0398(n^2)). Compaction examines each slot once and moves each kept item at most once."
+    },
+    {
+      id: "ad-q3",
+      prompt: "Under the quarter-full policy (C > 1 and 4n <= C), why do dynamic arrays wait until 25% occupancy before halving capacity?",
+      options: [
+        "To create resize hysteresis so alternating append/delete operations near half capacity do not trigger repeated O(n) reallocations.",
+        "Because allocating half capacity is forbidden above 25% occupancy in TypeScript.",
+        "So empty arrays keep zero capacity at all times.",
+        "Because slot clears only execute when occupancy reaches 25%."
+      ],
+      correctIndex: 0,
+      explanation: "Since growth doubles capacity when full (putting occupancy at 50%), shrinking immediately at 50% lets a single delete then append re-trigger full reallocation every time. Waiting for 25% creates a safe hysteresis band."
+    }
+  ]
+};
+var ARRAY_DELETION_LEARNING_METADATA = {
+  docArticleKeys: ["cs.algorithms.arrays.array-deletion"],
+  learningObjectives: [...ARRAY_DELETION_LEARNING.objectives],
+  relatedAlgorithmIds: ["array-traversal", "array-insertion", "linear-search"],
+  roadmapNodeIds: ["arrays-foundations"],
+  practiceExerciseIds: [
+    "array-deletion-left-shifts",
+    "array-deletion-stable-compaction",
+    "array-deletion-quarter-full-shrink"
+  ],
+  passiveReplayAwardsXp: false
+};
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-deletion/source-code.ts
+var ARRAY_DELETION_SOURCE_CODE = [
+  {
+    language: "pseudocode",
+    version: 1,
+    executionSupport: "canonical",
+    source: `function deleteArray(slots, length, capacity, op, dynamic, shrink):
+  if op.kind == "index":
+    if op.index < 0 or op.index >= length then error("Invalid index")
+    removed <- slots[op.index]
+    for i <- op.index to length - 2 do
+      tmp <- slots[i + 1]
+      slots[i] <- tmp
+    end for
+    slots[length - 1] <- EMPTY
+    length <- length - 1
+  else if op.occurrence == "first":
+    found <- -1
+    for i <- 0 to length - 1 do
+      cur <- slots[i]
+      if cur.value == op.value then
+        found <- i; break
+    if found == -1 then return NOT_FOUND(slots, length, capacity)
+    runIndexedDeletion(slots, length, found)
+  else: // Stable all-occurrences compaction
+    write <- 0
+    for read <- 0 to length - 1 do
+      cur <- slots[read]
+      if cur.value == op.value then recordRemoved(cur, read); continue
+      if write != read then slots[write] <- cur
+      write <- write + 1
+    end for
+    for i <- write to length - 1 do slots[i] <- EMPTY
+    length <- write
+  if dynamic and shrink == "quarter-full" and capacity > 1 and 4 * length <= capacity:
+    newCap <- max(1, length, floor(capacity / 2))
+    nextSlots <- allocate(newCap)
+    for k <- 0 to length - 1 do nextSlots[k] <- slots[k]
+    slots <- nextSlots; capacity <- newCap
+  return DELETED(slots, length, capacity)`,
+    locations: {
+      "validate.index": { startLine: 1, endLine: 3, label: "Validate bounds & op" },
+      "remove.capture": { startLine: 4, endLine: 4, label: "Capture removed element" },
+      "shift.read": { startLine: 5, endLine: 6, label: "Read suffix item" },
+      "shift.write": { startLine: 7, endLine: 8, label: "Shift item left" },
+      "clear.slot": { startLine: 9, endLine: 9, label: "Clear trailing slot" },
+      "update.length": { startLine: 10, endLine: 10, label: "Update logical length" },
+      "search.read": { startLine: 13, endLine: 14, label: "Read element in scan" },
+      "search.compare": { startLine: 15, endLine: 17, label: "Compare target value" },
+      "compact.read": { startLine: 20, endLine: 22, label: "Read compaction item" },
+      "compact.compare": { startLine: 23, endLine: 23, label: "Filter match / retain" },
+      "compact.write": { startLine: 24, endLine: 24, label: "Compact retained item" },
+      "compact.advance": { startLine: 25, endLine: 26, label: "Advance write pointer" },
+      "check.shrink": { startLine: 29, endLine: 29, label: "Evaluate 4n <= C" },
+      "allocate.storage": { startLine: 30, endLine: 31, label: "Allocate C' slots" },
+      "relocate.element": { startLine: 32, endLine: 32, label: "Copy surviving items" },
+      "commit.storage": { startLine: 33, endLine: 33, label: "Commit new storage" },
+      "return.result": { startLine: 34, endLine: 34, label: "Return deletion result" }
+    }
+  },
+  {
+    language: "typescript",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `export function deleteArray(
+  slots: (number | null)[],
+  length: number,
+  op: { kind: "index"; index: number } | { kind: "value"; value: number; occurrence: "first" | "all" },
+  shrinkQuarterFull = false,
+): { slots: (number | null)[]; length: number; capacity: number } {
+  let capacity = slots.length
+  if (op.kind === "index") {
+    if (op.index < 0 || op.index >= length) throw new RangeError("Invalid deletion index")
+    const removed = slots[op.index]
+    for (let i = op.index; i < length - 1; i++) {
+      const next = slots[i + 1]!
+      slots[i] = next
+    }
+    slots[length - 1] = null
+    length -= 1
+  } else if (op.occurrence === "first") {
+    let found = -1
+    for (let i = 0; i < length; i++) {
+      const cur = slots[i]!
+      if (cur === op.value) { found = i; break }
+    }
+    if (found === -1) return { slots, length, capacity }
+    for (let i = found; i < length - 1; i++) slots[i] = slots[i + 1]!
+    slots[length - 1] = null
+    length -= 1
+  } else {
+    let write = 0
+    for (let read = 0; read < length; read++) {
+      const cur = slots[read]!
+      if (cur === op.value) continue
+      if (write !== read) slots[write] = cur
+      write += 1
+    }
+    for (let i = write; i < length; i++) slots[i] = null
+    if (write === length) return { slots, length, capacity }
+    length = write
+  }
+  if (shrinkQuarterFull && capacity > 1 && 4 * length <= capacity) {
+    const nextCap = Math.max(1, length, Math.floor(capacity / 2))
+    const nextSlots: (number | null)[] = Array(nextCap).fill(null)
+    for (let k = 0; k < length; k++) nextSlots[k] = slots[k]!
+    slots = nextSlots
+    capacity = nextCap
+  }
+  return { slots, length, capacity }
+}`,
+    locations: {
+      "validate.index": { startLine: 7, endLine: 9, label: "Validate bounds" },
+      "remove.capture": { startLine: 10, endLine: 10, label: "Read removed value" },
+      "shift.read": { startLine: 11, endLine: 12, label: "Read A[i + 1]" },
+      "shift.write": { startLine: 13, endLine: 14, label: "Write A[i] <- A[i + 1]" },
+      "clear.slot": { startLine: 15, endLine: 15, label: "Clear tail slot" },
+      "update.length": { startLine: 16, endLine: 16, label: "Decrement length" },
+      "search.read": { startLine: 19, endLine: 20, label: "Scan slots[i]" },
+      "search.compare": { startLine: 21, endLine: 23, label: "Compare target" },
+      "compact.read": { startLine: 28, endLine: 30, label: "Read compaction slot" },
+      "compact.compare": { startLine: 31, endLine: 31, label: "Compare with target" },
+      "compact.write": { startLine: 32, endLine: 32, label: "Write retained element" },
+      "compact.advance": { startLine: 33, endLine: 34, label: "Advance write pointer" },
+      "check.shrink": { startLine: 39, endLine: 40, label: "Check quarter-full" },
+      "allocate.storage": { startLine: 41, endLine: 41, label: "Allocate C' slots" },
+      "relocate.element": { startLine: 42, endLine: 42, label: "Relocate surviving items" },
+      "commit.storage": { startLine: 43, endLine: 44, label: "Commit replacement buffer" },
+      "return.result": { startLine: 46, endLine: 46, label: "Return updated state" }
+    }
+  },
+  {
+    language: "javascript",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `// Educational fixed-capacity slot array (distinct from JS dynamic Array.splice)
+function deleteArray(slots, length, op, shrinkQuarterFull = false) {
+  let capacity = slots.length
+  if (op.kind === "index") {
+    if (!Number.isInteger(op.index) || op.index < 0 || op.index >= length) throw new RangeError("Invalid index")
+    const removed = slots[op.index]
+    for (let i = op.index; i < length - 1; i++) {
+      const next = slots[i + 1]
+      slots[i] = next
+    }
+    slots[length - 1] = null
+    length -= 1
+  } else if (op.occurrence === "first") {
+    let found = -1
+    for (let i = 0; i < length; i++) {
+      const cur = slots[i]
+      if (cur === op.value) { found = i; break }
+    }
+    if (found === -1) return { slots, length, capacity }
+    for (let i = found; i < length - 1; i++) slots[i] = slots[i + 1]
+    slots[length - 1] = null
+    length -= 1
+  } else {
+    let write = 0
+    for (let read = 0; read < length; read++) {
+      const cur = slots[read]
+      if (cur === op.value) continue
+      if (write !== read) slots[write] = cur
+      write += 1
+    }
+    for (let i = write; i < length; i++) slots[i] = null
+    if (write === length) return { slots, length, capacity }
+    length = write
+  }
+  if (shrinkQuarterFull && capacity > 1 && 4 * length <= capacity) {
+    const nextCap = Math.max(1, length, Math.floor(capacity / 2))
+    const nextSlots = new Array(nextCap).fill(null)
+    for (let k = 0; k < length; k++) nextSlots[k] = slots[k]
+    slots = nextSlots; capacity = nextCap
+  }
+  return { slots, length, capacity }
+}`,
+    locations: {
+      "validate.index": { startLine: 4, endLine: 5, label: "Validate index" },
+      "remove.capture": { startLine: 6, endLine: 6, label: "Read removed value" },
+      "shift.read": { startLine: 7, endLine: 8, label: "Read A[i + 1]" },
+      "shift.write": { startLine: 9, endLine: 10, label: "Write A[i] <- A[i + 1]" },
+      "clear.slot": { startLine: 11, endLine: 11, label: "Clear tail slot" },
+      "update.length": { startLine: 12, endLine: 12, label: "Update length" },
+      "search.read": { startLine: 15, endLine: 16, label: "Scan slots[i]" },
+      "search.compare": { startLine: 17, endLine: 19, label: "Compare target" },
+      "compact.read": { startLine: 24, endLine: 26, label: "Read compaction item" },
+      "compact.compare": { startLine: 27, endLine: 27, label: "Match vs retain" },
+      "compact.write": { startLine: 28, endLine: 28, label: "Write retained item" },
+      "compact.advance": { startLine: 29, endLine: 30, label: "Advance write cursor" },
+      "check.shrink": { startLine: 35, endLine: 36, label: "Check 4n <= C" },
+      "allocate.storage": { startLine: 37, endLine: 37, label: "Allocate C' slots" },
+      "relocate.element": { startLine: 38, endLine: 38, label: "Copy survivors" },
+      "commit.storage": { startLine: 39, endLine: 39, label: "Commit new buffer" },
+      "return.result": { startLine: 41, endLine: 41, label: "Return result" }
+    }
+  },
+  {
+    language: "python",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `# Explicit fixed-capacity buffer model (contrasted with native list.pop/remove)
+def delete_array(slots: list[int | None], length: int, kind: str, param: int, occurrence: str = "first", shrink: bool = False):
+    capacity = len(slots)
+    if kind == "index":
+        if param < 0 or param >= length: raise IndexError("Invalid deletion index")
+        removed = slots[param]
+        for i in range(param, length - 1):
+            nxt = slots[i + 1]
+            slots[i] = nxt
+        slots[length - 1] = None
+        length -= 1
+    elif occurrence == "first":
+        found = -1
+        for i in range(length):
+            if slots[i] == param: found = i; break
+        if found == -1: return slots, length, capacity
+        for i in range(found, length - 1): slots[i] = slots[i + 1]
+        slots[length - 1] = None
+        length -= 1
+    else:
+        write = 0
+        for read in range(length):
+            cur = slots[read]
+            if cur == param: continue
+            if write != read: slots[write] = cur
+            write += 1
+        for i in range(write, length): slots[i] = None
+        if write == length: return slots, length, capacity
+        length = write
+    if shrink and capacity > 1 and 4 * length <= capacity:
+        next_cap = max(1, length, capacity // 2)
+        next_slots = [None] * next_cap
+        for k in range(length): next_slots[k] = slots[k]
+        slots, capacity = next_slots, next_cap
+    return slots, length, capacity`,
+    locations: {
+      "validate.index": { startLine: 4, endLine: 5, label: "Validate bounds" },
+      "remove.capture": { startLine: 6, endLine: 6, label: "Read removed value" },
+      "shift.read": { startLine: 7, endLine: 8, label: "Read slots[i + 1]" },
+      "shift.write": { startLine: 9, endLine: 9, label: "Assign slots[i]" },
+      "clear.slot": { startLine: 10, endLine: 10, label: "Clear trailing None" },
+      "update.length": { startLine: 11, endLine: 11, label: "Update length" },
+      "search.read": { startLine: 14, endLine: 15, label: "Scan slots[i]" },
+      "search.compare": { startLine: 15, endLine: 16, label: "Compare target" },
+      "compact.read": { startLine: 21, endLine: 23, label: "Read slots[read]" },
+      "compact.compare": { startLine: 24, endLine: 24, label: "Check match" },
+      "compact.write": { startLine: 25, endLine: 25, label: "Compact element" },
+      "compact.advance": { startLine: 26, endLine: 26, label: "Advance write" },
+      "check.shrink": { startLine: 30, endLine: 31, label: "Quarter-full check" },
+      "allocate.storage": { startLine: 32, endLine: 32, label: "Allocate C' list" },
+      "relocate.element": { startLine: 33, endLine: 33, label: "Relocate items" },
+      "commit.storage": { startLine: 34, endLine: 34, label: "Commit new list" },
+      "return.result": { startLine: 35, endLine: 35, label: "Return state" }
+    }
+  },
+  {
+    language: "c",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `#include <stdbool.h>
+#include <stdlib.h>
+
+typedef struct { int *slots; size_t length; size_t capacity; } IntBuffer;
+
+bool delete_at(IntBuffer *buf, size_t index, bool shrink_quarter) {
+  if (!buf || index >= buf->length) return false;
+  int removed = buf->slots[index]; (void)removed;
+  for (size_t i = index; i + 1 < buf->length; ++i) {
+    int nxt = buf->slots[i + 1];
+    buf->slots[i] = nxt;
+  }
+  buf->slots[buf->length - 1] = 0; // clear logical slot (length tracks occupancy)
+  buf->length -= 1;
+  if (shrink_quarter && buf->capacity > 1 && 4 * buf->length <= buf->capacity) {
+    size_t half = buf->capacity / 2;
+    size_t next_cap = buf->length > half ? buf->length : (half > 1 ? half : 1);
+    int *next = (int *)calloc(next_cap, sizeof(int));
+    if (next) {
+      for (size_t k = 0; k < buf->length; ++k) next[k] = buf->slots[k];
+      free(buf->slots); buf->slots = next; buf->capacity = next_cap;
+    }
+  }
+  return true;
+}`,
+    locations: {
+      "validate.index": { startLine: 6, endLine: 7, label: "Bounds check" },
+      "remove.capture": { startLine: 8, endLine: 8, label: "Capture removed int" },
+      "shift.read": { startLine: 9, endLine: 10, label: "Read slots[i + 1]" },
+      "shift.write": { startLine: 11, endLine: 12, label: "Write slots[i]" },
+      "clear.slot": { startLine: 13, endLine: 13, label: "Clear trailing slot" },
+      "update.length": { startLine: 14, endLine: 14, label: "Update length" },
+      "search.read": { startLine: 9, endLine: 10, label: "Read slot" },
+      "search.compare": { startLine: 9, endLine: 10, label: "Inspect element" },
+      "compact.read": { startLine: 9, endLine: 10, label: "Read slot" },
+      "compact.compare": { startLine: 9, endLine: 10, label: "Evaluate item" },
+      "compact.write": { startLine: 11, endLine: 12, label: "Write item" },
+      "compact.advance": { startLine: 11, endLine: 12, label: "Advance cursor" },
+      "check.shrink": { startLine: 15, endLine: 17, label: "Check 4n <= C" },
+      "allocate.storage": { startLine: 18, endLine: 19, label: "calloc replacement" },
+      "relocate.element": { startLine: 20, endLine: 20, label: "Copy survivors" },
+      "commit.storage": { startLine: 21, endLine: 21, label: "Free old & swap" },
+      "return.result": { startLine: 24, endLine: 24, label: "Return success" }
+    }
+  },
+  {
+    language: "cpp",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `#include <algorithm>
+#include <memory>
+#include <optional>
+
+struct DynamicBuffer {
+  std::unique_ptr<std::optional<int>[]> slots;
+  std::size_t length{0};
+  std::size_t capacity{0};
+
+  std::size_t compact_value(int target, bool shrink_quarter) {
+    std::size_t write = 0;
+    for (std::size_t read = 0; read < length; ++read) {
+      auto cur = slots[read];
+      if (cur && *cur == target) continue;
+      if (write != read) slots[write] = cur;
+      ++write;
+    }
+    for (std::size_t i = write; i < length; ++i) slots[i] = std::nullopt;
+    std::size_t removed = length - write;
+    length = write;
+    if (shrink_quarter && removed > 0 && capacity > 1 && 4 * length <= capacity) {
+      std::size_t next_cap = std::max<std::size_t>({1, length, capacity / 2});
+      auto next = std::make_unique<std::optional<int>[]>(next_cap);
+      for (std::size_t k = 0; k < length; ++k) next[k] = slots[k];
+      slots = std::move(next); capacity = next_cap;
+    }
+    return removed;
+  }
+};`,
+    locations: {
+      "validate.index": { startLine: 10, endLine: 11, label: "Validate state" },
+      "remove.capture": { startLine: 13, endLine: 14, label: "Capture element" },
+      "shift.read": { startLine: 12, endLine: 13, label: "Read source slot" },
+      "shift.write": { startLine: 15, endLine: 15, label: "Shift left" },
+      "search.read": { startLine: 12, endLine: 13, label: "Read slot" },
+      "search.compare": { startLine: 14, endLine: 14, label: "Compare target" },
+      "compact.read": { startLine: 12, endLine: 13, label: "Read slots[read]" },
+      "compact.compare": { startLine: 14, endLine: 14, label: "Filter match" },
+      "compact.write": { startLine: 15, endLine: 15, label: "Write compacted" },
+      "compact.advance": { startLine: 16, endLine: 16, label: "Advance write" },
+      "clear.slot": { startLine: 18, endLine: 18, label: "Clear std::nullopt" },
+      "update.length": { startLine: 20, endLine: 20, label: "Update length" },
+      "check.shrink": { startLine: 21, endLine: 22, label: "Check quarter-full" },
+      "allocate.storage": { startLine: 23, endLine: 23, label: "Allocate unique_ptr" },
+      "relocate.element": { startLine: 24, endLine: 24, label: "Copy surviving elements" },
+      "commit.storage": { startLine: 25, endLine: 25, label: "std::move commit" },
+      "return.result": { startLine: 27, endLine: 27, label: "Return removed count" }
+    }
+  },
+  {
+    language: "java",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `public final class ArrayDeletion {
+  public static int deleteAt(Integer[] slots, int length, int index) {
+    if (index < 0 || index >= length) throw new IndexOutOfBoundsException(index);
+    Integer removed = slots[index];
+    for (int i = index; i < length - 1; i++) {
+      Integer nxt = slots[i + 1];
+      slots[i] = nxt;
+    }
+    slots[length - 1] = null; // allow GC on vacated slot
+    return length - 1;
+  }
+
+  public static int compactValue(Integer[] slots, int length, int target) {
+    int write = 0;
+    for (int read = 0; read < length; read++) {
+      Integer cur = slots[read];
+      if (cur != null && cur == target) continue;
+      if (write != read) slots[write] = cur;
+      write++;
+    }
+    for (int i = write; i < length; i++) slots[i] = null;
+    return write;
+  }
+}`,
+    locations: {
+      "validate.index": { startLine: 2, endLine: 3, label: "Validate bounds" },
+      "remove.capture": { startLine: 4, endLine: 4, label: "Capture removed" },
+      "shift.read": { startLine: 5, endLine: 6, label: "Read slots[i + 1]" },
+      "shift.write": { startLine: 7, endLine: 7, label: "Write slots[i]" },
+      "clear.slot": { startLine: 9, endLine: 9, label: "Set tail null for GC" },
+      "update.length": { startLine: 10, endLine: 10, label: "Return length - 1" },
+      "search.read": { startLine: 15, endLine: 16, label: "Read slots[read]" },
+      "search.compare": { startLine: 17, endLine: 17, label: "Compare target" },
+      "compact.read": { startLine: 15, endLine: 16, label: "Read compaction slot" },
+      "compact.compare": { startLine: 17, endLine: 17, label: "Check equality" },
+      "compact.write": { startLine: 18, endLine: 18, label: "Copy retained item" },
+      "compact.advance": { startLine: 19, endLine: 19, label: "Increment write" },
+      "check.shrink": { startLine: 21, endLine: 21, label: "Clear tail" },
+      "allocate.storage": { startLine: 21, endLine: 21, label: "Trailing release" },
+      "relocate.element": { startLine: 21, endLine: 21, label: "Slot cleanup" },
+      "commit.storage": { startLine: 21, endLine: 21, label: "Commit length" },
+      "return.result": { startLine: 22, endLine: 22, label: "Return new length" }
+    }
+  }
+];
+
+// ../../packages/algorithm-engine/src/structures/arrays/array-capacity-policy.ts
+function evaluateDeletionShrinkPolicy(logicalLength, capacity, storageMode, shrinkPolicy) {
+  return computeQuarterFullShrinkCapacity(
+    logicalLength,
+    capacity,
+    storageMode,
+    shrinkPolicy,
+    1
+  );
+}
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-deletion/execute.ts
+function* executeArrayDeletion(rawInput, context, variant, executionOptions) {
+  const parsed = arrayDeletionInputSchema.parse(rawInput);
+  const values = [...parsed.values];
+  const n3 = values.length;
+  let capacity = parsed.capacity;
+  const originalCapacity = parsed.capacity;
+  const storageMode = variant === "dynamic" ? "dynamic" : variant === "fixed" ? "fixed" : parsed.storageMode;
+  const effectiveShrinkPolicy = storageMode === "dynamic" ? parsed.shrinkPolicy : "disabled";
+  const operation = { ...parsed.operation };
+  let workingSlots = createOccupiedStorage(values, capacity, "el");
+  let searchReads = 0;
+  let removedElementReads = 0;
+  let shiftReads = 0;
+  let compactionReads = 0;
+  let relocationReads = 0;
+  let comparisons = 0;
+  let shiftWrites = 0;
+  let compactionWrites = 0;
+  let relocationWrites = 0;
+  let shifts = 0;
+  let slotClears = 0;
+  let relocationCopies = 0;
+  let allocationCount = 0;
+  let lengthUpdates = 0;
+  let capacityUpdates = 0;
+  const opSummary = operation.kind === "index" ? `delete @ [${operation.index}]` : `delete ${operation.occurrence} ${operation.value}`;
+  yield context.record({
+    type: "execution.started",
+    locationKey: "validate.index",
+    payload: {
+      inputSummary: `[${values.join(", ")}] | cap=${capacity} | ${opSummary} (${storageMode}, shrink=${effectiveShrinkPolicy})`,
+      elementCount: n3
+    },
+    explanation: {
+      key: "execution.started",
+      summary: `Validated array deletion (${opSummary}; n=${n3}, C=${capacity}, ${storageMode}, shrink=${effectiveShrinkPolicy}).`
+    }
+  });
+  yield context.record({
+    type: "deletion.initialized",
+    locationKey: "validate.index",
+    metricDeltas: { peakStorageSlots: capacity },
+    payload: {
+      values: [...values],
+      originalLength: n3,
+      capacity,
+      operation,
+      storageMode,
+      shrinkPolicy: effectiveShrinkPolicy
+    }
+  });
+  let newLength = n3;
+  let removedRecords = [];
+  let didDelete = false;
+  if (operation.kind === "index") {
+    const res = yield* runIndexedDeletionKernel(
+      workingSlots,
+      n3,
+      operation.index,
+      "index",
+      context
+    );
+    removedElementReads = res.removedElementRead;
+    shiftReads = res.shiftReads;
+    shiftWrites = res.shiftWrites;
+    shifts = res.shifts;
+    slotClears = res.slotClears;
+    lengthUpdates = res.lengthUpdates;
+    removedRecords = [res.removedRecord];
+    newLength = res.nextLength;
+    didDelete = true;
+  } else if (operation.occurrence === "first") {
+    let foundIndex = -1;
+    let foundElement = null;
+    for (let i = 0; i < n3; i++) {
+      context.checkCancelled();
+      const slot = workingSlots[i];
+      if (!slot || slot.kind !== "occupied") {
+        throw new Error(`Expected occupied slot at index [${i}] during search.`);
+      }
+      const element = { ...slot.element };
+      yield context.record({
+        type: "pointer.move",
+        locationKey: "search.read",
+        payload: {
+          name: "i",
+          index: i,
+          role: "primary"
+        },
+        explanation: {
+          key: "pointer.move",
+          summary: `Inspect candidate index i = ${i} for value ${operation.value}.`
+        }
+      });
+      searchReads += 1;
+      yield context.record({
+        type: "element.read",
+        locationKey: "search.read",
+        metricDeltas: { reads: 1, searchReads: 1 },
+        payload: {
+          index: i,
+          value: element.value
+        },
+        explanation: {
+          key: "element.read",
+          summary: `Read A[${i}] = ${element.value} during Linear Search.`
+        }
+      });
+      comparisons += 1;
+      const matched = element.value === operation.value;
+      const outcome = matched ? "eq" : element.value < operation.value ? "lt" : "gt";
+      yield context.record({
+        type: "element.compare",
+        locationKey: "search.compare",
+        metricDeltas: { comparisons: 1 },
+        payload: {
+          leftIndex: i,
+          rightIndex: i,
+          leftValue: element.value,
+          rightValue: operation.value,
+          outcome
+        },
+        explanation: {
+          key: "element.compare",
+          summary: matched ? `A[${i}] (${element.value}) == ${operation.value} -> match found.` : `A[${i}] (${element.value}) != ${operation.value} -> continue search.`
+        }
+      });
+      if (matched) {
+        foundIndex = i;
+        foundElement = element;
+        break;
+      }
+    }
+    if (foundIndex === -1 || !foundElement) {
+      const totalReads2 = searchReads;
+      const notFoundResult = {
+        status: "not-found",
+        updatedArray: [...values],
+        removedElements: [],
+        removedValues: [],
+        originalRemovedIndices: [],
+        removedCount: 0,
+        logicalLength: n3,
+        capacity,
+        originalLength: n3,
+        originalCapacity,
+        operation,
+        storageMode,
+        shrinkPolicy: effectiveShrinkPolicy,
+        shrinkStatus: "not-applicable",
+        shrinkReason: "Target value not found; array and capacity remained unchanged.",
+        totalReads: totalReads2,
+        searchReads,
+        removedElementReads: 0,
+        shiftReads: 0,
+        compactionReads: 0,
+        relocationReads: 0,
+        comparisons,
+        totalWrites: 0,
+        shiftWrites: 0,
+        compactionWrites: 0,
+        relocationWrites: 0,
+        shifts: 0,
+        slotClears: 0,
+        relocationCopies: 0,
+        allocationCount: 0,
+        lengthUpdates: 0,
+        capacityUpdates: 0
+      };
+      yield context.record({
+        type: "deletion.result",
+        locationKey: "return.result",
+        payload: { result: notFoundResult }
+      });
+      yield context.record({
+        type: "execution.completed",
+        locationKey: "return.result",
+        payload: {
+          summary: `Target ${operation.value} not found in [${values.join(", ")}]; array unchanged.`,
+          completedIndices: Array.from({ length: n3 }, (_, idx) => idx)
+        }
+      });
+      return;
+    }
+    yield context.record({
+      type: "deletion.target.found",
+      locationKey: "search.compare",
+      payload: {
+        index: foundIndex,
+        value: foundElement.value,
+        element: foundElement,
+        occurrence: "first"
+      }
+    });
+    const res = yield* runIndexedDeletionKernel(
+      workingSlots,
+      n3,
+      foundIndex,
+      "first",
+      context
+    );
+    removedElementReads = res.removedElementRead;
+    shiftReads = res.shiftReads;
+    shiftWrites = res.shiftWrites;
+    shifts = res.shifts;
+    slotClears = res.slotClears;
+    lengthUpdates = res.lengthUpdates;
+    removedRecords = [res.removedRecord];
+    newLength = res.nextLength;
+    didDelete = true;
+  } else {
+    const compactRes = yield* runStableCompactionKernel(
+      workingSlots,
+      n3,
+      operation.value,
+      context
+    );
+    compactionReads = compactRes.reads;
+    comparisons = compactRes.comparisons;
+    compactionWrites = compactRes.compactionWrites;
+    slotClears = compactRes.slotClears;
+    lengthUpdates = compactRes.lengthUpdates;
+    removedRecords = compactRes.removedRecords;
+    newLength = compactRes.nextLength;
+    didDelete = removedRecords.length > 0;
+    if (!didDelete) {
+      const notFoundResult = {
+        status: "not-found",
+        updatedArray: [...values],
+        removedElements: [],
+        removedValues: [],
+        originalRemovedIndices: [],
+        removedCount: 0,
+        logicalLength: n3,
+        capacity,
+        originalLength: n3,
+        originalCapacity,
+        operation,
+        storageMode,
+        shrinkPolicy: effectiveShrinkPolicy,
+        shrinkStatus: "not-applicable",
+        shrinkReason: "Target value not found; array and capacity remained unchanged.",
+        totalReads: compactionReads,
+        searchReads: 0,
+        removedElementReads: 0,
+        shiftReads: 0,
+        compactionReads,
+        relocationReads: 0,
+        comparisons,
+        totalWrites: 0,
+        shiftWrites: 0,
+        compactionWrites: 0,
+        relocationWrites: 0,
+        shifts: 0,
+        slotClears: 0,
+        relocationCopies: 0,
+        allocationCount: 0,
+        lengthUpdates: 0,
+        capacityUpdates: 0
+      };
+      yield context.record({
+        type: "deletion.result",
+        locationKey: "return.result",
+        payload: { result: notFoundResult }
+      });
+      yield context.record({
+        type: "execution.completed",
+        locationKey: "return.result",
+        payload: {
+          summary: `No occurrences of ${operation.value} found; array unchanged.`,
+          completedIndices: Array.from({ length: n3 }, (_, idx) => idx)
+        }
+      });
+      return;
+    }
+  }
+  let shrinkStatus = storageMode === "fixed" ? "not-applicable" : "disabled";
+  let shrinkReason;
+  const shrinkDecision = evaluateDeletionShrinkPolicy(
+    newLength,
+    capacity,
+    storageMode,
+    effectiveShrinkPolicy
+  );
+  shrinkStatus = shrinkDecision.status;
+  shrinkReason = shrinkDecision.reason;
+  yield context.record({
+    type: "capacity.checked",
+    locationKey: "check.shrink",
+    metricDeltas: { capacityChecks: 1 },
+    payload: {
+      logicalLength: newLength,
+      capacity,
+      storageMode,
+      fits: true,
+      needsExpansion: false,
+      exceeded: false,
+      checkKind: "shrink",
+      shouldShrink: shrinkDecision.shouldShrink,
+      shrinkPolicy: effectiveShrinkPolicy
+    },
+    explanation: {
+      key: "capacity.checked",
+      summary: shrinkDecision.reason
+    }
+  });
+  if (!shrinkDecision.shouldShrink) {
+    yield context.record({
+      type: "deletion.shrink.skipped",
+      locationKey: "check.shrink",
+      payload: {
+        status: shrinkDecision.status === "shrunk" ? "above-threshold" : shrinkDecision.status,
+        logicalLength: newLength,
+        capacity,
+        reason: shrinkDecision.reason
+      }
+    });
+  } else if (executionOptions?.simulateShrinkAllocationFailure) {
+    shrinkStatus = "failed";
+    shrinkReason = `Optional shrink allocation to capacity ${shrinkDecision.newCapacity} failed; valid post-deletion storage (${capacity} slots) preserved.`;
+    yield context.record({
+      type: "deletion.shrink.skipped",
+      locationKey: "allocate.storage",
+      payload: {
+        status: "failed",
+        logicalLength: newLength,
+        capacity,
+        reason: shrinkReason
+      }
+    });
+  } else {
+    const newCapacity = shrinkDecision.newCapacity;
+    allocationCount += 1;
+    yield context.record({
+      type: "memory.allocated",
+      locationKey: "allocate.storage",
+      metricDeltas: {
+        allocationCount: 1,
+        allocatedSlotCount: newCapacity,
+        capacityUpdates: 1,
+        peakStorageSlots: capacity + newCapacity
+      },
+      payload: {
+        oldCapacity: capacity,
+        newCapacity,
+        growthFactor: shrinkDecision.shrinkFactor,
+        reason: "shrink"
+      },
+      explanation: {
+        key: "memory.allocated",
+        summary: `Allocated shrunken buffer of capacity ${newCapacity} (halved from ${capacity}).`
+      }
+    });
+    const nextSlots = createEmptySlots(newCapacity);
+    for (let k = 0; k < newLength; k++) {
+      context.checkCancelled();
+      const slot = workingSlots[k];
+      if (slot && slot.kind === "occupied") {
+        relocationReads += 1;
+        yield context.record({
+          type: "element.read",
+          locationKey: "relocate.element",
+          metricDeltas: { reads: 1, relocationReads: 1 },
+          payload: {
+            index: k,
+            value: slot.element.value
+          },
+          explanation: {
+            key: "element.read",
+            summary: `Read OldStorage[${k}] = ${slot.element.value} for shrinking relocation.`
+          }
+        });
+        nextSlots[k] = cloneArraySlot(slot);
+        relocationCopies += 1;
+        relocationWrites += 1;
+        yield context.record({
+          type: "element.relocated",
+          locationKey: "relocate.element",
+          metricDeltas: {
+            relocationCopies: 1,
+            writes: 1,
+            relocationWrites: 1
+          },
+          payload: {
+            sourceIndex: k,
+            destinationIndex: k,
+            element: { ...slot.element }
+          }
+        });
+      }
+    }
+    const oldCap = capacity;
+    workingSlots = nextSlots;
+    capacity = newCapacity;
+    capacityUpdates += 1;
+    yield context.record({
+      type: "storage.committed",
+      locationKey: "commit.storage",
+      payload: {
+        oldCapacity: oldCap,
+        newCapacity: capacity,
+        logicalLength: newLength
+      }
+    });
+    yield context.record({
+      type: "capacity.updated",
+      locationKey: "commit.storage",
+      payload: {
+        previousCapacity: oldCap,
+        nextCapacity: capacity,
+        reason: "shrink"
+      }
+    });
+  }
+  const updatedArray = slotsToLogicalArray(workingSlots, newLength);
+  const totalReads = searchReads + removedElementReads + shiftReads + compactionReads + relocationReads;
+  const totalWrites = shiftWrites + compactionWrites + relocationWrites;
+  const finalResult = {
+    status: "deleted",
+    updatedArray,
+    removedElements: removedRecords,
+    removedValues: removedRecords.map((r) => r.element.value),
+    originalRemovedIndices: removedRecords.map((r) => r.originalIndex),
+    removedCount: removedRecords.length,
+    logicalLength: newLength,
+    capacity,
+    originalLength: n3,
+    originalCapacity,
+    operation,
+    storageMode,
+    shrinkPolicy: effectiveShrinkPolicy,
+    shrinkStatus,
+    shrinkReason,
+    totalReads,
+    searchReads,
+    removedElementReads,
+    shiftReads,
+    compactionReads,
+    relocationReads,
+    comparisons,
+    totalWrites,
+    shiftWrites,
+    compactionWrites,
+    relocationWrites,
+    shifts,
+    slotClears,
+    relocationCopies,
+    allocationCount,
+    lengthUpdates,
+    capacityUpdates
+  };
+  yield context.record({
+    type: "deletion.result",
+    locationKey: "return.result",
+    payload: { result: finalResult }
+  });
+  yield context.record({
+    type: "execution.completed",
+    locationKey: "return.result",
+    payload: {
+      summary: `Deleted ${finalResult.removedCount} element(s); result [${updatedArray.join(", ")}] (len=${newLength}/${capacity}).`,
+      completedIndices: Array.from({ length: newLength }, (_, idx) => idx)
+    }
+  });
+}
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-deletion/definition.ts
+var arrayDeletionAlgorithm = {
+  id: "array-deletion",
+  version: 1,
+  name: "Array Deletion",
+  category: "arrays",
+  description: "Capacity-aware array deletion covering left-shift indexed removal, sequential search first-occurrence deletion, two-pointer stable compaction, trailing-slot clearing, and optional quarter-full shrinking.",
+  difficulty: "beginner",
+  inputSchema: arrayDeletionInputSchema,
+  defaultInput: {
+    values: [...ARRAY_DELETION_CLASSIC_VALUES],
+    capacity: ARRAY_DELETION_CLASSIC_CAPACITY,
+    storageMode: "fixed",
+    shrinkPolicy: "disabled",
+    operation: {
+      kind: "index",
+      index: ARRAY_DELETION_CLASSIC_INDEX
+    }
+  },
+  inputFields: [
+    {
+      kind: "array",
+      key: "values",
+      label: "Array values",
+      minLength: ARRAY_DELETION_INPUT_LIMITS.minArrayLength,
+      maxLength: ARRAY_DELETION_INPUT_LIMITS.maxArrayLength,
+      minValue: ARRAY_DELETION_INPUT_LIMITS.minValue,
+      maxValue: ARRAY_DELETION_INPUT_LIMITS.maxValue
+    },
+    {
+      kind: "enum",
+      key: "storageMode",
+      label: "Storage mode",
+      description: "Choose fixed-capacity storage or dynamic storage with optional quarter-full shrinking.",
+      options: [
+        { value: "fixed", label: "Fixed capacity" },
+        { value: "dynamic", label: "Dynamic capacity" }
+      ]
+    },
+    {
+      kind: "enum",
+      key: "shrinkPolicy",
+      label: "Shrink policy",
+      description: "Keep capacity fixed or shrink once at quarter occupancy (4n <= C).",
+      options: [
+        { value: "disabled", label: "Shrink disabled" },
+        { value: "quarter-full", label: "Quarter-full shrinking" }
+      ]
+    },
+    {
+      kind: "integer",
+      key: "capacity",
+      label: "Capacity",
+      min: 0,
+      max: ARRAY_DELETION_INPUT_LIMITS.maxCapacity
+    }
+  ],
+  supportedPresets: [
+    "deletion-basic",
+    "deletion-duplicates",
+    "deletion-all-matching",
+    "deletion-no-matching",
+    "negative-values",
+    "mixed",
+    "deletion-shrink-threshold",
+    "single-element",
+    "empty-array",
+    "random"
+  ],
+  defaultVariant: "fixed",
+  variants: [
+    {
+      id: "fixed",
+      label: "Fixed capacity",
+      description: "Removes elements in-place, clears unused trailing slots, and keeps allocated capacity constant."
+    },
+    {
+      id: "dynamic",
+      label: "Dynamic capacity",
+      description: "Supports optional quarter-full shrinking with dual-buffer relocation when occupancy falls to 4n <= C."
+    }
+  ],
+  limits: {
+    minArrayLength: ARRAY_DELETION_INPUT_LIMITS.minArrayLength,
+    maxArrayLength: ARRAY_DELETION_INPUT_LIMITS.maxArrayLength
+  },
+  rendererId: "array-memory",
+  supportedRenderers: ["array-memory", "array-cells"],
+  capabilities: {
+    supportsCustomInput: true,
+    supportsRandomInput: true,
+    supportsReversePlayback: true,
+    supportsComparison: true,
+    supportsCodeSynchronization: true,
+    supportsMemoryInspection: true,
+    supportsCallStack: false,
+    supportsGraphInteraction: false,
+    supportsExport: true
+  },
+  metricKeys: [
+    "reads",
+    "writes",
+    "shifts",
+    "slotClears",
+    "removedElements",
+    "comparisons",
+    "relocationCopies",
+    "allocationCount",
+    "lengthUpdates",
+    "capacityUpdates",
+    "peakStorageSlots"
+  ],
+  createInitialState(input, _seed, variant) {
+    const parsed = arrayDeletionInputSchema.safeParse(input);
+    const fallback2 = this.defaultInput;
+    const values = parsed.success ? parsed.data.values : fallback2.values;
+    const capacity = parsed.success ? parsed.data.capacity : Math.max(fallback2.capacity, values.length);
+    const operation = parsed.success ? parsed.data.operation : values.length > 0 ? {
+      kind: "index",
+      index: Math.min(fallback2.operation.kind === "index" ? fallback2.operation.index : 0, values.length - 1)
+    } : {
+      kind: "value",
+      value: ARRAY_DELETION_INPUT_LIMITS.defaultTargetValue,
+      occurrence: "first"
+    };
+    const storageMode = normalizeDeletionStorageMode(
+      variant ?? (parsed.success ? parsed.data.storageMode : fallback2.storageMode)
+    );
+    const shrinkPolicy = storageMode === "dynamic" ? normalizeShrinkPolicy(
+      parsed.success ? parsed.data.shrinkPolicy : fallback2.shrinkPolicy
+    ) : "disabled";
+    const base = createInitialArrayState(
+      values,
+      `Initialized array deletion (${storageMode} capacity, cap=${capacity}).`,
+      storageMode
+    );
+    const delState = createInitialArrayDeletionState({
+      values,
+      capacity,
+      operation,
+      storageMode,
+      shrinkPolicy
+    });
+    base.arrayDeletionState = delState;
+    base.slots = slotsToNullableItems(delState.storage);
+    base.variables = {
+      length: {
+        name: "length",
+        value: values.length,
+        valueType: "number",
+        scope: "array",
+        changedAtStep: -1
+      },
+      capacity: {
+        name: "capacity",
+        value: capacity,
+        valueType: "number",
+        scope: "array",
+        changedAtStep: -1
+      },
+      mode: {
+        name: "mode",
+        value: operation.kind === "index" ? `index[${operation.index}]` : `${operation.occurrence}(${operation.value})`,
+        valueType: "string",
+        scope: "array",
+        changedAtStep: -1
+      },
+      shrinkPolicy: {
+        name: "shrinkPolicy",
+        value: shrinkPolicy,
+        valueType: "string",
+        scope: "array",
+        changedAtStep: -1
+      }
+    };
+    return base;
+  },
+  execute(input, context, variant) {
+    return executeArrayDeletion(input, context, variant);
+  },
+  reduce(state, event) {
+    return applyUniversalEvent(state, event);
+  },
+  complexity: ARRAY_DELETION_COMPLEXITY,
+  sourceCode: ARRAY_DELETION_SOURCE_CODE,
+  learning: ARRAY_DELETION_LEARNING_METADATA
+};
+
 // ../../packages/algorithm-engine/src/core/events.ts
 var EXECUTION_EVENT_TYPES = [
   "execution.started",
@@ -30545,6 +37027,33 @@ var EXECUTION_EVENT_TYPES = [
   "ternary.second_probe_skipped",
   "ternary.partition_selected",
   "ternary.iteration_completed",
+  "hash.table_initialized",
+  "hash.entry_inserted",
+  "hash.lookup_started",
+  "hash.bucket_probed",
+  "hash.lookup_completed",
+  "traversal.initialized",
+  "accumulator.initialized",
+  "accumulator.updated",
+  "traversal.element.completed",
+  "traversal.result",
+  "insertion.initialized",
+  "capacity.checked",
+  "memory.allocated",
+  "element.relocated",
+  "storage.committed",
+  "element.shifted",
+  "insertion.value.written",
+  "array.length.updated",
+  "insertion.result",
+  "deletion.initialized",
+  "deletion.target.found",
+  "deletion.element.removed",
+  "element.compacted",
+  "slot.cleared",
+  "capacity.updated",
+  "deletion.shrink.skipped",
+  "deletion.result",
   "checkpoint.created"
 ];
 function buildDeterministicExplanation(draft) {
@@ -31640,6 +38149,141 @@ function buildDeterministicExplanation(draft) {
         key: "ternary.iteration_completed",
         summary: `Iteration ${draft.payload.iteration} complete: next bounds [${draft.payload.low}, ${draft.payload.high}].`
       };
+    case "hash.table_initialized":
+      return {
+        key: "hash.table_initialized",
+        summary: `Allocated hash table of capacity m = ${draft.payload.capacity} (${draft.payload.strategy}).`
+      };
+    case "hash.entry_inserted":
+      return {
+        key: "hash.entry_inserted",
+        summary: `Inserted a[${draft.payload.sourceIndex}] = ${draft.payload.key} into bucket ${draft.payload.bucketIndex} (h=${draft.payload.hash}).`
+      };
+    case "hash.lookup_started":
+      return {
+        key: "hash.lookup_started",
+        summary: `Lookup h(${draft.payload.target}) mod ${draft.payload.capacity} = ${draft.payload.hash} (\u03B1 = ${draft.payload.loadFactor.toFixed(2)}).`
+      };
+    case "hash.bucket_probed":
+      return {
+        key: "hash.bucket_probed",
+        summary: draft.payload.slotKey === null ? `Bucket ${draft.payload.bucketIndex} is empty: target absent.` : draft.payload.matched ? `Matched key ${draft.payload.slotKey} at bucket ${draft.payload.bucketIndex} (index ${draft.payload.sourceIndex}).` : `Bucket ${draft.payload.bucketIndex} holds ${draft.payload.slotKey}: continue collision probe.`
+      };
+    case "hash.lookup_completed":
+      return {
+        key: "hash.lookup_completed",
+        summary: draft.payload.found ? `Lookup succeeded: source index ${draft.payload.resultIndex} in bucket ${draft.payload.bucketIndex}.` : `Lookup exhausted bucket chain: target not found (-1).`
+      };
+    case "traversal.initialized":
+      return {
+        key: "traversal.initialized",
+        summary: `Scheduled ${draft.payload.direction} traversal (stride ${draft.payload.stride}, operation ${draft.payload.operation}) across ${draft.payload.scheduledIndices.length} / ${draft.payload.elementCount} elements.`
+      };
+    case "accumulator.initialized":
+      return {
+        key: "accumulator.initialized",
+        summary: draft.payload.detail
+      };
+    case "accumulator.updated":
+      return {
+        key: "accumulator.updated",
+        summary: draft.payload.detail
+      };
+    case "traversal.element.completed":
+      return {
+        key: "traversal.element.completed",
+        summary: `Completed A[${draft.payload.index}] = ${draft.payload.value} (${draft.payload.visitedCount}/${draft.payload.scheduledTotal}).`
+      };
+    case "traversal.result":
+      return {
+        key: "traversal.result",
+        summary: `Finished ${draft.payload.direction} traversal (${draft.payload.operation}, stride ${draft.payload.stride}): input array unchanged.`
+      };
+    case "insertion.initialized":
+      return {
+        key: "insertion.initialized",
+        summary: `Initialized ${draft.payload.storageMode}-capacity storage (n=${draft.payload.originalLength}, C=${draft.payload.capacity}) to insert ${draft.payload.insertionValue} at [${draft.payload.insertionIndex}].`
+      };
+    case "capacity.checked":
+      return {
+        key: "capacity.checked",
+        summary: draft.payload.fits ? `Capacity check passed (${draft.payload.logicalLength} < ${draft.payload.capacity}).` : draft.payload.needsExpansion ? `Storage full (${draft.payload.logicalLength} == ${draft.payload.capacity}): dynamic expansion required.` : `Capacity exceeded (${draft.payload.logicalLength} == ${draft.payload.capacity} in ${draft.payload.storageMode} mode).`
+      };
+    case "memory.allocated":
+      return {
+        key: "memory.allocated",
+        summary: `Allocated new storage of capacity ${draft.payload.newCapacity} (up from ${draft.payload.oldCapacity}).`
+      };
+    case "element.relocated":
+      return {
+        key: "element.relocated",
+        summary: `Relocated element ${draft.payload.element.value} from Old[${draft.payload.sourceIndex}] to New[${draft.payload.destinationIndex}].`
+      };
+    case "storage.committed":
+      return {
+        key: "storage.committed",
+        summary: `Committed new storage buffer (capacity ${draft.payload.newCapacity}, logical length ${draft.payload.logicalLength}).`
+      };
+    case "element.shifted":
+      return {
+        key: "element.shifted",
+        summary: `Shifted A[${draft.payload.fromIndex}] = ${draft.payload.value} right into A[${draft.payload.toIndex}].`
+      };
+    case "insertion.value.written":
+      return {
+        key: "insertion.value.written",
+        summary: `Inserted value ${draft.payload.element.value} into target slot A[${draft.payload.index}].`
+      };
+    case "array.length.updated":
+      return {
+        key: "array.length.updated",
+        summary: `Updated logical array length from ${draft.payload.previousLength} to ${draft.payload.nextLength}.`
+      };
+    case "insertion.result":
+      return {
+        key: "insertion.result",
+        summary: draft.payload.result.status === "inserted" ? `Inserted ${draft.payload.result.insertedValue} at [${draft.payload.result.insertedIndex}]; length = ${draft.payload.result.logicalLength}/${draft.payload.result.capacity}.` : draft.payload.result.reason
+      };
+    case "deletion.initialized":
+      return {
+        key: "deletion.initialized",
+        summary: `Initialized ${draft.payload.storageMode}-capacity storage (n=${draft.payload.originalLength}, C=${draft.payload.capacity}, shrink=${draft.payload.shrinkPolicy}).`
+      };
+    case "deletion.target.found":
+      return {
+        key: "deletion.target.found",
+        summary: `Found first occurrence of ${draft.payload.value} at index [${draft.payload.index}].`
+      };
+    case "deletion.element.removed":
+      return {
+        key: "deletion.element.removed",
+        summary: `Removed ${draft.payload.element.value} (id ${draft.payload.element.id}) from original index [${draft.payload.index}].`
+      };
+    case "element.compacted":
+      return {
+        key: "element.compacted",
+        summary: draft.payload.fromIndex === draft.payload.toIndex ? `Retained ${draft.payload.element.value} in place at index [${draft.payload.toIndex}] (no write needed).` : `Compacted ${draft.payload.element.value} from [${draft.payload.fromIndex}] to [${draft.payload.toIndex}].`
+      };
+    case "slot.cleared":
+      return {
+        key: "slot.cleared",
+        summary: `Cleared trailing slot [${draft.payload.index}] to EMPTY.`
+      };
+    case "capacity.updated":
+      return {
+        key: "capacity.updated",
+        summary: `Updated allocated capacity from ${draft.payload.previousCapacity} to ${draft.payload.nextCapacity} (${draft.payload.reason}).`
+      };
+    case "deletion.shrink.skipped":
+      return {
+        key: "deletion.shrink.skipped",
+        summary: draft.payload.reason
+      };
+    case "deletion.result":
+      return {
+        key: "deletion.result",
+        summary: draft.payload.result.status === "deleted" ? `Deleted ${draft.payload.result.removedCount} element(s); result [${draft.payload.result.updatedArray.join(", ")}] (len=${draft.payload.result.logicalLength}/${draft.payload.result.capacity}).` : `Target not found; array remained unchanged at [${draft.payload.result.updatedArray.join(", ")}].`
+      };
     case "checkpoint.created":
       return {
         key: "checkpoint.created",
@@ -31861,6 +38505,13 @@ var RENDERER_REGISTRY = {
     id: "array-cells",
     label: "Array cells",
     description: "Indexed contiguous memory cells with range brackets, swap transitions, and pointer markers.",
+    implemented: true,
+    supportsPanZoom: true
+  },
+  "array-memory": {
+    id: "array-memory",
+    label: "Logical memory",
+    description: "Educational contiguous slot layout showing zero-based indices, traversal state, and optional simulated addresses B + i * w.",
     implemented: true,
     supportsPanZoom: true
   },
@@ -32165,6 +38816,13 @@ var RENDERER_REGISTRY = {
     implemented: true,
     supportsPanZoom: false
   },
+  "hash-search-pipeline": {
+    id: "hash-search-pipeline",
+    label: "Hash-based search canvas",
+    description: "Hash table bucket matrix showing hash computation h(k), construction vs lookup phases, load factor \u03B1 = n/m, and collision resolution.",
+    implemented: true,
+    supportsPanZoom: false
+  },
   "recursion-tree": {
     id: "recursion-tree",
     label: "Recursion tree",
@@ -32293,26 +38951,26 @@ function getAlgorithmPaths(algorithmId, category = "sorting", options) {
 }
 
 // ../../packages/algorithm-engine/src/workers/protocol.ts
-import { z as z16 } from "zod";
-var workerRequestSchema = z16.discriminatedUnion("type", [
-  z16.object({
-    type: z16.literal("execute"),
-    requestId: z16.string().min(1),
-    algorithmId: z16.string().min(1),
-    allowFixtures: z16.boolean().optional(),
-    variant: z16.string().optional(),
-    input: z16.unknown(),
-    seed: z16.number().int().optional(),
-    checkpointInterval: z16.number().int().optional(),
-    limits: z16.object({
-      maxTraceEvents: z16.number().int().positive().optional(),
-      maxTraceMemoryBytes: z16.number().int().positive().optional(),
-      generationTimeoutMs: z16.number().int().positive().optional()
+import { z as z20 } from "zod";
+var workerRequestSchema = z20.discriminatedUnion("type", [
+  z20.object({
+    type: z20.literal("execute"),
+    requestId: z20.string().min(1),
+    algorithmId: z20.string().min(1),
+    allowFixtures: z20.boolean().optional(),
+    variant: z20.string().optional(),
+    input: z20.unknown(),
+    seed: z20.number().int().optional(),
+    checkpointInterval: z20.number().int().optional(),
+    limits: z20.object({
+      maxTraceEvents: z20.number().int().positive().optional(),
+      maxTraceMemoryBytes: z20.number().int().positive().optional(),
+      generationTimeoutMs: z20.number().int().positive().optional()
     }).optional()
   }),
-  z16.object({
-    type: z16.literal("cancel"),
-    requestId: z16.string().min(1)
+  z20.object({
+    type: z20.literal("cancel"),
+    requestId: z20.string().min(1)
   })
 ]);
 
@@ -32849,6 +39507,10 @@ function createDefaultAlgorithmRegistry(options = {}) {
   registry.registerProduction(exponentialSearchAlgorithm);
   registry.registerProduction(fibonacciSearchAlgorithm);
   registry.registerProduction(ternarySearchAlgorithm);
+  registry.registerProduction(hashBasedSearchAlgorithm);
+  registry.registerProduction(arrayTraversalAlgorithm);
+  registry.registerProduction(arrayInsertionAlgorithm);
+  registry.registerProduction(arrayDeletionAlgorithm);
   if (options.includeDevFixtures) {
     registry.registerFixture(arrayEngineProbeFixture);
     registry.registerFixture(largeTraceStressFixture);
@@ -32857,15 +39519,15 @@ function createDefaultAlgorithmRegistry(options = {}) {
 }
 
 // ../../packages/mcp-core/src/capabilities/algorithms.ts
-import { z as z19 } from "zod";
+import { z as z23 } from "zod";
 
 // ../../packages/foundation/src/contracts.ts
-import { z as z17 } from "zod";
-var operationId = z17.string().regex(/^[a-z][a-z0-9.-]{0,63}$/);
-var pagination = z17.object({
-  page: z17.coerce.number().int().min(1).max(1e5).default(1),
-  limit: z17.coerce.number().int().min(1).max(100).default(12),
-  search: z17.string().trim().max(120).default("")
+import { z as z21 } from "zod";
+var operationId = z21.string().regex(/^[a-z][a-z0-9.-]{0,63}$/);
+var pagination = z21.object({
+  page: z21.coerce.number().int().min(1).max(1e5).default(1),
+  limit: z21.coerce.number().int().min(1).max(100).default(12),
+  search: z21.string().trim().max(120).default("")
 });
 var errorMessages = {
   VALIDATION_ERROR: "Check the information and try again.",
@@ -32886,17 +39548,17 @@ var errorMessages = {
 function appError(code, details = {}) {
   return { ...details, code, message: errorMessages[code] };
 }
-var fieldErrors = z17.record(
-  z17.string().max(120).regex(/^[a-z\d_-]+(?:\.[a-z\d_-]+)*$/i).refine(
+var fieldErrors = z21.record(
+  z21.string().max(120).regex(/^[a-z\d_-]+(?:\.[a-z\d_-]+)*$/i).refine(
     (path3) => !path3.split(".").some(
       (part) => ["__proto__", "constructor", "prototype"].includes(part)
     )
   ),
-  z17.array(z17.string().max(240)).max(4)
+  z21.array(z21.string().max(240)).max(4)
 );
 
 // ../../packages/mcp-core/src/contracts.ts
-import { z as z18 } from "zod";
+import { z as z22 } from "zod";
 var MCP_PRODUCT_NAME = "Rabit MCP";
 var MCP_SERVER_NAME = "rabit";
 var MCP_SERVER_VERSION = "1.0.0";
@@ -33432,7 +40094,7 @@ function normalizeMcpError(error, requestId) {
       status: error.status
     };
   }
-  if (error instanceof z18.ZodError) {
+  if (error instanceof z22.ZodError) {
     return {
       code: "VALIDATION_ERROR",
       message: `${error.issues[0]?.message ?? "Validation failed."} (request: ${requestId})`,
@@ -33486,20 +40148,20 @@ function registerAlgorithmCapabilities(capabilityRegistry, algorithmRegistry = c
     policy: algorithmReadPolicy,
     annotations: { readOnlyHint: true },
     available: hasProductionAlgorithms,
-    inputSchema: z19.strictObject({
-      category: z19.string().optional()
+    inputSchema: z23.strictObject({
+      category: z23.string().optional()
     }),
-    outputSchema: z19.strictObject({
-      algorithms: z19.array(
-        z19.object({
-          id: z19.string(),
-          version: z19.number(),
-          name: z19.string(),
-          category: z19.string(),
-          difficulty: z19.string(),
-          rendererId: z19.string(),
-          documentationPath: z19.string(),
-          visualizationPath: z19.string()
+    outputSchema: z23.strictObject({
+      algorithms: z23.array(
+        z23.object({
+          id: z23.string(),
+          version: z23.number(),
+          name: z23.string(),
+          category: z23.string(),
+          difficulty: z23.string(),
+          rendererId: z23.string(),
+          documentationPath: z23.string(),
+          visualizationPath: z23.string()
         })
       )
     }),
@@ -33530,20 +40192,20 @@ function registerAlgorithmCapabilities(capabilityRegistry, algorithmRegistry = c
     policy: algorithmReadPolicy,
     annotations: { readOnlyHint: true },
     available: hasProductionAlgorithms,
-    inputSchema: z19.strictObject({
-      algorithmId: z19.string().min(1)
+    inputSchema: z23.strictObject({
+      algorithmId: z23.string().min(1)
     }),
-    outputSchema: z19.strictObject({
-      id: z19.string(),
-      version: z19.number(),
-      name: z19.string(),
-      category: z19.string(),
-      description: z19.string(),
-      difficulty: z19.string(),
-      rendererId: z19.string(),
-      documentationPath: z19.string(),
-      visualizationPath: z19.string(),
-      capabilities: z19.record(z19.string(), z19.boolean())
+    outputSchema: z23.strictObject({
+      id: z23.string(),
+      version: z23.number(),
+      name: z23.string(),
+      category: z23.string(),
+      description: z23.string(),
+      difficulty: z23.string(),
+      rendererId: z23.string(),
+      documentationPath: z23.string(),
+      visualizationPath: z23.string(),
+      capabilities: z23.record(z23.string(), z23.boolean())
     }),
     handler: async (input) => {
       const algo = algorithmRegistry.getProduction(input.algorithmId);
@@ -33577,12 +40239,12 @@ function registerAlgorithmCapabilities(capabilityRegistry, algorithmRegistry = c
     policy: algorithmReadPolicy,
     annotations: { readOnlyHint: true },
     available: hasProductionAlgorithms,
-    inputSchema: z19.strictObject({
-      algorithmId: z19.string().min(1)
+    inputSchema: z23.strictObject({
+      algorithmId: z23.string().min(1)
     }),
-    outputSchema: z19.strictObject({
-      algorithmId: z19.string(),
-      complexity: z19.record(z19.string(), z19.unknown())
+    outputSchema: z23.strictObject({
+      algorithmId: z23.string(),
+      complexity: z23.record(z23.string(), z23.unknown())
     }),
     handler: async (input) => {
       const algo = algorithmRegistry.getProduction(input.algorithmId);
@@ -33607,18 +40269,18 @@ function registerAlgorithmCapabilities(capabilityRegistry, algorithmRegistry = c
     policy: algorithmReadPolicy,
     annotations: { readOnlyHint: true },
     available: hasProductionAlgorithms,
-    inputSchema: z19.strictObject({
-      algorithmId: z19.string().min(1),
-      language: z19.string().optional()
+    inputSchema: z23.strictObject({
+      algorithmId: z23.string().min(1),
+      language: z23.string().optional()
     }),
-    outputSchema: z19.strictObject({
-      algorithmId: z19.string(),
-      sources: z19.array(
-        z19.object({
-          language: z19.string(),
-          version: z19.number(),
-          executionSupport: z19.string(),
-          source: z19.string()
+    outputSchema: z23.strictObject({
+      algorithmId: z23.string(),
+      sources: z23.array(
+        z23.object({
+          language: z23.string(),
+          version: z23.number(),
+          executionSupport: z23.string(),
+          source: z23.string()
         })
       )
     }),
@@ -33651,21 +40313,21 @@ function registerAlgorithmCapabilities(capabilityRegistry, algorithmRegistry = c
     policy: algorithmReadPolicy,
     annotations: { readOnlyHint: true },
     available: hasProductionAlgorithms,
-    inputSchema: z19.strictObject({
-      algorithmId: z19.string().min(1),
-      variant: z19.string().optional(),
-      seed: z19.number().int().optional(),
-      options: z19.object({
-        partition_scheme: z19.string().optional(),
-        pivot_strategy: z19.string().optional(),
-        heap_mode: z19.string().optional(),
-        gap_strategy: z19.string().optional(),
-        gaps: z19.array(z19.number().int()).optional(),
-        shrink_factor: z19.number().optional(),
-        jump_strategy: z19.enum(["automatic", "custom"]).optional(),
-        jump_size: z19.number().int().optional(),
-        target: z19.number().optional(),
-        mode: z19.enum([
+    inputSchema: z23.strictObject({
+      algorithmId: z23.string().min(1),
+      variant: z23.string().optional(),
+      seed: z23.number().int().optional(),
+      options: z23.object({
+        partition_scheme: z23.string().optional(),
+        pivot_strategy: z23.string().optional(),
+        heap_mode: z23.string().optional(),
+        gap_strategy: z23.string().optional(),
+        gaps: z23.array(z23.number().int()).optional(),
+        shrink_factor: z23.number().optional(),
+        jump_strategy: z23.enum(["automatic", "custom"]).optional(),
+        jump_size: z23.number().int().optional(),
+        target: z23.number().optional(),
+        mode: z23.enum([
           "standard",
           "first",
           "last",
@@ -33673,31 +40335,52 @@ function registerAlgorithmCapabilities(capabilityRegistry, algorithmRegistry = c
           "lower-bound",
           "upper-bound",
           "any-match",
-          "first-occurrence"
+          "first-occurrence",
+          "separate-chaining",
+          "linear-probing"
         ]).optional(),
-        implementation: z19.enum(["iterative", "recursive"]).optional(),
-        base: z19.union([z19.number().int(), z19.string()]).optional(),
-        bucket_count: z19.number().int().optional(),
-        local_sorter: z19.string().optional(),
-        construction: z19.string().optional(),
-        sift_down: z19.string().optional(),
-        variant: z19.string().optional(),
-        order: z19.string().optional(),
-        seed: z19.number().int().optional()
+        strategy: z23.enum(["separate-chaining", "linear-probing"]).optional(),
+        capacity: z23.number().int().min(0).max(256).optional(),
+        insertion_index: z23.number().int().min(0).max(128).optional(),
+        insertion_value: z23.number().int().min(-999999).max(999999).optional(),
+        deletion_index: z23.number().int().min(0).max(127).optional(),
+        occurrence: z23.enum(["first", "all"]).optional(),
+        shrink_policy: z23.enum(["disabled", "quarter-full"]).optional(),
+        storage_mode: z23.enum(["fixed", "dynamic"]).optional(),
+        implementation: z23.enum(["iterative", "recursive"]).optional(),
+        direction: z23.enum(["forward", "reverse"]).optional(),
+        stride: z23.number().int().min(1).max(128).optional(),
+        operation: z23.enum([
+          "visit",
+          "sum",
+          "count",
+          "min",
+          "max",
+          "average",
+          "count-matching"
+        ]).optional(),
+        base: z23.union([z23.number().int(), z23.string()]).optional(),
+        bucket_count: z23.number().int().optional(),
+        local_sorter: z23.string().optional(),
+        construction: z23.string().optional(),
+        sift_down: z23.string().optional(),
+        variant: z23.string().optional(),
+        order: z23.string().optional(),
+        seed: z23.number().int().optional()
       }).optional(),
-      input: z19.unknown(),
-      maxReturnedEvents: z19.number().int().min(1).max(500).default(150)
+      input: z23.unknown(),
+      maxReturnedEvents: z23.number().int().min(1).max(500).default(150)
     }),
-    outputSchema: z19.strictObject({
-      algorithmId: z19.string(),
-      totalEvents: z19.number(),
-      truncated: z19.boolean(),
-      finalMetrics: z19.record(z19.string(), z19.number()),
-      events: z19.array(
-        z19.object({
-          stepIndex: z19.number(),
-          type: z19.string(),
-          summary: z19.string()
+    outputSchema: z23.strictObject({
+      algorithmId: z23.string(),
+      totalEvents: z23.number(),
+      truncated: z23.boolean(),
+      finalMetrics: z23.record(z23.string(), z23.number()),
+      events: z23.array(
+        z23.object({
+          stepIndex: z23.number(),
+          type: z23.string(),
+          summary: z23.string()
         })
       )
     }),
@@ -33721,10 +40404,29 @@ function registerAlgorithmCapabilities(capabilityRegistry, algorithmRegistry = c
         ...input.options?.jump_size !== void 0 ? { customJumpSize: input.options.jump_size } : {},
         ...input.options?.target !== void 0 ? { target: input.options.target } : {},
         ...input.options?.mode !== void 0 ? { mode: input.options.mode } : {},
-        ...input.options?.implementation !== void 0 ? { implementation: input.options.implementation } : {}
+        ...input.options?.strategy !== void 0 && algo.id === "hash-based-search" ? { mode: input.options.strategy } : {},
+        ...input.options?.capacity !== void 0 ? { capacity: input.options.capacity } : {},
+        ...input.options?.implementation !== void 0 ? { implementation: input.options.implementation } : {},
+        ...input.options?.direction !== void 0 ? { direction: input.options.direction } : {},
+        ...input.options?.stride !== void 0 ? { stride: input.options.stride } : {},
+        ...input.options?.operation !== void 0 ? { operation: input.options.operation } : {},
+        ...input.options?.insertion_index !== void 0 ? { insertionIndex: input.options.insertion_index } : {},
+        ...input.options?.insertion_value !== void 0 ? { insertionValue: input.options.insertion_value } : {},
+        ...input.options?.shrink_policy !== void 0 ? { shrinkPolicy: input.options.shrink_policy } : {},
+        ...algo.id === "array-deletion" && (input.options?.deletion_index !== void 0 || input.options?.target !== void 0 || input.options?.occurrence !== void 0) ? {
+          operation: input.options?.deletion_index !== void 0 ? {
+            kind: "index",
+            index: input.options.deletion_index
+          } : {
+            kind: "value",
+            value: input.options?.target ?? 0,
+            occurrence: input.options?.occurrence ?? "first"
+          }
+        } : {},
+        ...input.options?.storage_mode !== void 0 ? { storageMode: input.options.storage_mode } : {}
       } : input.input;
       const outcome = generateExecutionTrace(algo, normalizedInput, {
-        variant: input.variant ?? bucketVariant ?? baseVariant ?? input.options?.mode ?? input.options?.gap_strategy ?? input.options?.heap_mode ?? input.options?.pivot_strategy ?? input.options?.variant,
+        variant: input.variant ?? bucketVariant ?? baseVariant ?? input.options?.storage_mode ?? input.options?.operation ?? input.options?.strategy ?? input.options?.mode ?? input.options?.gap_strategy ?? input.options?.heap_mode ?? input.options?.pivot_strategy ?? input.options?.variant,
         seed: input.seed ?? input.options?.seed,
         limits: { maxTraceEvents: 1e4 }
       });
@@ -33753,18 +40455,18 @@ function registerAlgorithmCapabilities(capabilityRegistry, algorithmRegistry = c
     policy: algorithmReadPolicy,
     annotations: { readOnlyHint: true },
     available: () => algorithmRegistry.listProduction().length >= 2,
-    inputSchema: z19.strictObject({
-      leftAlgorithmId: z19.string().min(1),
-      rightAlgorithmId: z19.string().min(1),
-      input: z19.unknown()
+    inputSchema: z23.strictObject({
+      leftAlgorithmId: z23.string().min(1),
+      rightAlgorithmId: z23.string().min(1),
+      input: z23.unknown()
     }),
-    outputSchema: z19.strictObject({
-      comparisons: z19.array(
-        z19.object({
-          algorithmId: z19.string(),
-          totalEvents: z19.number(),
-          metrics: z19.record(z19.string(), z19.number()),
-          finalItems: z19.array(z19.number())
+    outputSchema: z23.strictObject({
+      comparisons: z23.array(
+        z23.object({
+          algorithmId: z23.string(),
+          totalEvents: z23.number(),
+          metrics: z23.record(z23.string(), z23.number()),
+          finalItems: z23.array(z23.number())
         })
       )
     }),
@@ -34675,16 +41377,16 @@ function findAptitudeLesson(lessonIdOrSlug) {
 }
 
 // ../../packages/aptitude-engine/src/topics/time-speed-distance/schema.ts
-import { z as z20 } from "zod";
-var distanceUnitSchema = z20.enum(["mm", "cm", "m", "km", "mi"]);
-var timeUnitSchema = z20.enum(["s", "min", "h", "day"]);
-var speedUnitSchema = z20.enum(["mps", "kmph", "mph"]);
-var finiteQuantityInputSchema = z20.union([
-  z20.number().finite(),
-  z20.string().trim().min(1).max(64)
+import { z as z24 } from "zod";
+var distanceUnitSchema = z24.enum(["mm", "cm", "m", "km", "mi"]);
+var timeUnitSchema = z24.enum(["s", "min", "h", "day"]);
+var speedUnitSchema = z24.enum(["mps", "kmph", "mph"]);
+var finiteQuantityInputSchema = z24.union([
+  z24.number().finite(),
+  z24.string().trim().min(1).max(64)
 ]);
-var solveForUnknownSchema = z20.object({
-  solveFor: z20.enum(["distance", "speed", "time"]),
+var solveForUnknownSchema = z24.object({
+  solveFor: z24.enum(["distance", "speed", "time"]),
   distance: finiteQuantityInputSchema.optional(),
   distanceUnit: distanceUnitSchema.default("km"),
   speed: finiteQuantityInputSchema.optional(),
@@ -34692,9 +41394,9 @@ var solveForUnknownSchema = z20.object({
   time: finiteQuantityInputSchema.optional(),
   timeUnit: timeUnitSchema.default("h")
 });
-var journeySegmentSchema = z20.object({
-  id: z20.string().min(1),
-  kind: z20.enum(["travel", "rest"]).default("travel"),
+var journeySegmentSchema = z24.object({
+  id: z24.string().min(1),
+  kind: z24.enum(["travel", "rest"]).default("travel"),
   distance: finiteQuantityInputSchema.optional(),
   distanceUnit: distanceUnitSchema.default("km"),
   speed: finiteQuantityInputSchema.optional(),
@@ -34702,8 +41404,8 @@ var journeySegmentSchema = z20.object({
   restDuration: finiteQuantityInputSchema.optional(),
   restDurationUnit: timeUnitSchema.default("min")
 });
-var relativeMotionInputSchema = z20.object({
-  scenario: z20.enum([
+var relativeMotionInputSchema = z24.object({
+  scenario: z24.enum([
     "toward",
     "away",
     "pursuit",
@@ -34717,8 +41419,8 @@ var relativeMotionInputSchema = z20.object({
   distanceUnit: distanceUnitSchema.default("km"),
   delayBHours: finiteQuantityInputSchema.default(0)
 });
-var trainCrossingInputSchema = z20.object({
-  scenario: z20.enum([
+var trainCrossingInputSchema = z24.object({
+  scenario: z24.enum([
     "pole",
     "platform",
     "two-trains-opposite",
@@ -34732,15 +41434,15 @@ var trainCrossingInputSchema = z20.object({
   speedUnit: speedUnitSchema.default("kmph"),
   initialGapMeters: finiteQuantityInputSchema.default(0)
 });
-var boatStreamInputSchema = z20.object({
+var boatStreamInputSchema = z24.object({
   boatSpeed: finiteQuantityInputSchema,
   streamSpeed: finiteQuantityInputSchema,
   speedUnit: speedUnitSchema.default("kmph"),
   distance: finiteQuantityInputSchema,
   distanceUnit: distanceUnitSchema.default("km"),
-  direction: z20.enum(["downstream", "upstream", "both"]).default("both")
+  direction: z24.enum(["downstream", "upstream", "both"]).default("both")
 });
-var linearRaceInputSchema = z20.object({
+var linearRaceInputSchema = z24.object({
   raceLength: finiteQuantityInputSchema,
   distanceUnit: distanceUnitSchema.default("m"),
   speedA: finiteQuantityInputSchema,
@@ -34749,13 +41451,13 @@ var linearRaceInputSchema = z20.object({
   headStartA: finiteQuantityInputSchema.default(0),
   headStartB: finiteQuantityInputSchema.default(0)
 });
-var circularTrackInputSchema = z20.object({
+var circularTrackInputSchema = z24.object({
   circumference: finiteQuantityInputSchema,
   distanceUnit: distanceUnitSchema.default("m"),
   speedA: finiteQuantityInputSchema,
   speedB: finiteQuantityInputSchema,
   speedUnit: speedUnitSchema.default("mps"),
-  direction: z20.enum(["same", "opposite"]),
+  direction: z24.enum(["same", "opposite"]),
   startA: finiteQuantityInputSchema.default(0),
   startB: finiteQuantityInputSchema.default(0)
 });
@@ -38430,7 +45132,7 @@ function filterTsdQuestions(options) {
 }
 
 // ../../packages/mcp-core/src/capabilities/aptitude.ts
-import { z as z21 } from "zod";
+import { z as z25 } from "zod";
 
 // ../../packages/mcp-core/src/capabilities/learning/adapter.ts
 function requireLearningActor(adapter, ctx) {
@@ -38473,14 +45175,14 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
     domain: "learning",
     policy: aptitudePublicReadPolicy,
     annotations: { readOnlyHint: true },
-    inputSchema: z21.strictObject({}),
-    outputSchema: z21.strictObject({
-      categories: z21.array(
-        z21.object({
-          id: z21.string(),
-          title: z21.string(),
-          description: z21.string(),
-          publishedTopicCount: z21.number()
+    inputSchema: z25.strictObject({}),
+    outputSchema: z25.strictObject({
+      categories: z25.array(
+        z25.object({
+          id: z25.string(),
+          title: z25.string(),
+          description: z25.string(),
+          publishedTopicCount: z25.number()
         })
       )
     }),
@@ -38500,19 +45202,19 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
     domain: "learning",
     policy: aptitudePublicReadPolicy,
     annotations: { readOnlyHint: true },
-    inputSchema: z21.strictObject({
-      category: z21.enum(["verbal", "non-verbal", "reasoning"]).optional()
+    inputSchema: z25.strictObject({
+      category: z25.enum(["verbal", "non-verbal", "reasoning"]).optional()
     }),
-    outputSchema: z21.strictObject({
-      topics: z21.array(
-        z21.object({
-          id: z21.string(),
-          title: z21.string(),
-          description: z21.string(),
-          category: z21.string(),
-          subcategory: z21.string().nullable(),
-          href: z21.string(),
-          lessonCount: z21.number()
+    outputSchema: z25.strictObject({
+      topics: z25.array(
+        z25.object({
+          id: z25.string(),
+          title: z25.string(),
+          description: z25.string(),
+          category: z25.string(),
+          subcategory: z25.string().nullable(),
+          href: z25.string(),
+          lessonCount: z25.number()
         })
       )
     }),
@@ -38535,22 +45237,22 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
     domain: "learning",
     policy: aptitudePublicReadPolicy,
     annotations: { readOnlyHint: true },
-    inputSchema: z21.strictObject({
-      topicId: z21.string().trim().min(1).max(64)
+    inputSchema: z25.strictObject({
+      topicId: z25.string().trim().min(1).max(64)
     }),
-    outputSchema: z21.strictObject({
-      id: z21.string(),
-      title: z21.string(),
-      description: z21.string(),
-      href: z21.string(),
-      lessons: z21.array(
-        z21.object({
-          id: z21.string(),
-          title: z21.string(),
-          order: z21.number(),
-          difficulty: z21.string(),
-          estimatedMinutes: z21.number(),
-          href: z21.string()
+    outputSchema: z25.strictObject({
+      id: z25.string(),
+      title: z25.string(),
+      description: z25.string(),
+      href: z25.string(),
+      lessons: z25.array(
+        z25.object({
+          id: z25.string(),
+          title: z25.string(),
+          order: z25.number(),
+          difficulty: z25.string(),
+          estimatedMinutes: z25.number(),
+          href: z25.string()
         })
       )
     }),
@@ -38585,19 +45287,19 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
     domain: "learning",
     policy: aptitudePublicReadPolicy,
     annotations: { readOnlyHint: true },
-    inputSchema: z21.strictObject({
-      lessonId: z21.string().trim().min(1).max(80)
+    inputSchema: z25.strictObject({
+      lessonId: z25.string().trim().min(1).max(80)
     }),
-    outputSchema: z21.strictObject({
-      id: z21.string(),
-      topicId: z21.string(),
-      articleKey: z21.string(),
-      title: z21.string(),
-      order: z21.number(),
-      difficulty: z21.string(),
-      estimatedMinutes: z21.number(),
-      href: z21.string(),
-      objectives: z21.array(z21.string())
+    outputSchema: z25.strictObject({
+      id: z25.string(),
+      topicId: z25.string(),
+      articleKey: z25.string(),
+      title: z25.string(),
+      order: z25.number(),
+      difficulty: z25.string(),
+      estimatedMinutes: z25.number(),
+      href: z25.string(),
+      objectives: z25.array(z25.string())
     }),
     handler: async (input) => {
       const lesson = findAptitudeLesson(input.lessonId);
@@ -38627,19 +45329,19 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
     domain: "learning",
     policy: aptitudePublicReadPolicy,
     annotations: { readOnlyHint: true },
-    inputSchema: z21.strictObject({
-      topicId: z21.string().trim().optional(),
-      query: z21.string().trim().max(80).optional()
+    inputSchema: z25.strictObject({
+      topicId: z25.string().trim().optional(),
+      query: z25.string().trim().max(80).optional()
     }),
-    outputSchema: z21.strictObject({
-      formulas: z21.array(
-        z21.object({
-          id: z21.string(),
-          topicId: z21.string(),
-          title: z21.string(),
-          latex: z21.string(),
-          conditionSummary: z21.string(),
-          difficulty: z21.string()
+    outputSchema: z25.strictObject({
+      formulas: z25.array(
+        z25.object({
+          id: z25.string(),
+          topicId: z25.string(),
+          title: z25.string(),
+          latex: z25.string(),
+          conditionSummary: z25.string(),
+          difficulty: z25.string()
         })
       )
     }),
@@ -38667,20 +45369,20 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
     domain: "learning",
     policy: aptitudePublicReadPolicy,
     annotations: { readOnlyHint: true },
-    inputSchema: z21.strictObject({
-      formulaId: z21.string().trim().min(1).max(64)
+    inputSchema: z25.strictObject({
+      formulaId: z25.string().trim().min(1).max(64)
     }),
-    outputSchema: z21.strictObject({
-      id: z21.string(),
-      title: z21.string(),
-      latex: z21.string(),
-      conditionSummary: z21.string(),
-      assumptions: z21.array(z21.string()),
-      derivationSteps: z21.array(
-        z21.object({
-          title: z21.string(),
-          explanation: z21.string(),
-          latex: z21.string().nullable()
+    outputSchema: z25.strictObject({
+      id: z25.string(),
+      title: z25.string(),
+      latex: z25.string(),
+      conditionSummary: z25.string(),
+      assumptions: z25.array(z25.string()),
+      derivationSteps: z25.array(
+        z25.object({
+          title: z25.string(),
+          explanation: z25.string(),
+          latex: z25.string().nullable()
         })
       )
     }),
@@ -38710,8 +45412,8 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
     domain: "learning",
     policy: aptitudePublicReadPolicy,
     annotations: { readOnlyHint: true },
-    inputSchema: z21.strictObject({
-      problemType: z21.enum([
+    inputSchema: z25.strictObject({
+      problemType: z25.enum([
         "basic-distance",
         "basic-speed",
         "basic-time",
@@ -38724,20 +45426,20 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
         "circular-opposite",
         "early-late"
       ]),
-      a: z21.number().finite(),
-      b: z21.number().finite(),
-      c: z21.number().finite().optional(),
-      d: z21.number().finite().optional()
+      a: z25.number().finite(),
+      b: z25.number().finite(),
+      c: z25.number().finite().optional(),
+      d: z25.number().finite().optional()
     }),
-    outputSchema: z21.strictObject({
-      status: z21.string(),
-      message: z21.string(),
-      formattedAnswer: z21.string().nullable(),
-      exactAnswer: z21.string().nullable(),
-      steps: z21.array(
-        z21.object({
-          title: z21.string(),
-          explanation: z21.string()
+    outputSchema: z25.strictObject({
+      status: z25.string(),
+      message: z25.string(),
+      formattedAnswer: z25.string().nullable(),
+      exactAnswer: z25.string().nullable(),
+      steps: z25.array(
+        z25.object({
+          title: z25.string(),
+          explanation: z25.string()
         })
       )
     }),
@@ -38821,21 +45523,21 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
     domain: "learning",
     policy: aptitudePublicReadPolicy,
     annotations: { readOnlyHint: true },
-    inputSchema: z21.strictObject({
-      lessonId: z21.string().trim().optional(),
-      difficulty: z21.enum(["beginner", "intermediate", "advanced"]).optional(),
-      count: z21.number().int().min(1).max(20).default(5),
-      seed: z21.number().int().min(1).max(2147483647).default(2026)
+    inputSchema: z25.strictObject({
+      lessonId: z25.string().trim().optional(),
+      difficulty: z25.enum(["beginner", "intermediate", "advanced"]).optional(),
+      count: z25.number().int().min(1).max(20).default(5),
+      seed: z25.number().int().min(1).max(2147483647).default(2026)
     }),
-    outputSchema: z21.strictObject({
-      questions: z21.array(
-        z21.object({
-          id: z21.string(),
-          lessonId: z21.string(),
-          difficulty: z21.string(),
-          type: z21.string(),
-          statement: z21.string(),
-          options: z21.array(z21.object({ id: z21.string(), label: z21.string() })).optional()
+    outputSchema: z25.strictObject({
+      questions: z25.array(
+        z25.object({
+          id: z25.string(),
+          lessonId: z25.string(),
+          difficulty: z25.string(),
+          type: z25.string(),
+          statement: z25.string(),
+          options: z25.array(z25.object({ id: z25.string(), label: z25.string() })).optional()
         })
       )
     }),
@@ -38867,13 +45569,13 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
       policy: aptitudeAuthReadPolicy,
       annotations: { readOnlyHint: true },
       available: () => learningAdapter.isConfigured(),
-      inputSchema: z21.strictObject({}),
-      outputSchema: z21.strictObject({
-        totalLevel: z21.number(),
-        totalXp: z21.number(),
-        aptitudeRoadmapsCount: z21.number(),
-        completedLessonsCount: z21.number(),
-        publishedLessonsCount: z21.number()
+      inputSchema: z25.strictObject({}),
+      outputSchema: z25.strictObject({
+        totalLevel: z25.number(),
+        totalXp: z25.number(),
+        aptitudeRoadmapsCount: z25.number(),
+        completedLessonsCount: z25.number(),
+        publishedLessonsCount: z25.number()
       }),
       handler: async (_input, ctx) => {
         const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
@@ -38897,7 +45599,7 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
 }
 
 // ../../packages/mcp-core/src/capabilities/account.ts
-import { z as z22 } from "zod";
+import { z as z26 } from "zod";
 function registerAccountCapabilities(registry, accountAdapter) {
   const isAvailable = () => Boolean(accountAdapter?.isConfigured());
   registry.registerTool({
@@ -38917,14 +45619,14 @@ function registerAccountCapabilities(registry, accountAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z22.object({}),
-    outputSchema: z22.object({
-      username: z22.string().nullable(),
-      displayName: z22.string(),
-      bio: z22.string().nullable(),
-      experience: z22.string().nullable(),
-      avatarPublicId: z22.string(),
-      avatarVersion: z22.number().int().nullable()
+    inputSchema: z26.object({}),
+    outputSchema: z26.object({
+      username: z26.string().nullable(),
+      displayName: z26.string(),
+      bio: z26.string().nullable(),
+      experience: z26.string().nullable(),
+      avatarPublicId: z26.string(),
+      avatarVersion: z26.number().int().nullable()
     }),
     handler: async (_input, ctx) => {
       if (!accountAdapter || !ctx.request.principal.userId) {
@@ -39054,10 +45756,10 @@ function dot3(a2, b3) {
 function multiply_v3_m3x3(input, matrix, out = [0, 0, 0]) {
   const x = dot3(input, matrix[0]);
   const y = dot3(input, matrix[1]);
-  const z40 = dot3(input, matrix[2]);
+  const z44 = dot3(input, matrix[2]);
   out[0] = x;
   out[1] = y;
-  out[2] = z40;
+  out[2] = z44;
   return out;
 }
 
@@ -45486,8 +52188,8 @@ var fontRoles = {
 };
 
 // ../../packages/theme/src/schema.ts
-import { z as z23 } from "zod";
-var appearanceSchema = z23.enum(["light", "dark"]);
+import { z as z27 } from "zod";
+var appearanceSchema = z27.enum(["light", "dark"]);
 var keys = (object) => Object.keys(object);
 var colorInput = /^(?:#[0-9a-f]{3,8}|(?:rgba?|hsla?|oklch)\([\d\w.%+\-/\s,]+\))$/i;
 function normalizeColor(value) {
@@ -45505,48 +52207,48 @@ function normalizeColor(value) {
     return void 0;
   }
 }
-var bounded = (min, max2) => z23.number().min(min).max(max2);
-var id = z23.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/);
-var name = z23.string().trim().min(1).max(64).refine(
+var bounded = (min, max2) => z27.number().min(min).max(max2);
+var id = z27.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/);
+var name = z27.string().trim().min(1).max(64).refine(
   (value) => Array.from(value).every(
     (character) => character.charCodeAt(0) >= 32 && character !== "<" && character !== ">"
   ),
   "Enter a theme name without markup or control characters."
 );
-var color = z23.string().max(96).transform((value, context) => {
+var color = z27.string().max(96).transform((value, context) => {
   const normalized = normalizeColor(value);
   if (normalized) return normalized;
   context.addIssue({
     code: "custom",
     message: "Enter a valid HEX, RGB, HSL, or OKLCH color."
   });
-  return z23.NEVER;
+  return z27.NEVER;
 });
-var colors = (values) => z23.partialRecord(z23.enum(values), color);
+var colors = (values) => z27.partialRecord(z27.enum(values), color);
 function fontSlot(role) {
   const [, min, max2] = fontRoles[role];
-  return z23.strictObject({
+  return z27.strictObject({
     family: id.optional(),
     size: bounded(min, max2).optional(),
     weight: bounded(100, 900).optional(),
     lineHeight: bounded(1.2, 2.2).optional(),
     letterSpacing: bounded(-1.2, 2).optional(),
-    ligatures: z23.boolean().optional()
+    ligatures: z27.boolean().optional()
   }).optional();
 }
 var fontSlots = Object.fromEntries(
   keys(fontRoles).map((role) => [role, fontSlot(role)])
 );
-var themeSchema = z23.strictObject({
-  $schema: z23.literal("rabit-theme-v1"),
-  version: z23.literal(1),
+var themeSchema = z27.strictObject({
+  $schema: z27.literal("rabit-theme-v1"),
+  version: z27.literal(1),
   id,
   name,
   appearance: appearanceSchema,
   baseTheme: id,
   colors: colors(keys(colorTokens)).optional(),
-  fonts: z23.strictObject(fontSlots).optional(),
-  syntaxPreset: z23.enum([
+  fonts: z27.strictObject(fontSlots).optional(),
+  syntaxPreset: z27.enum([
     "rabit",
     "nord",
     "dracula",
@@ -45556,50 +52258,50 @@ var themeSchema = z23.strictObject({
   ]).optional(),
   syntax: colors(keys(syntaxScopes)).optional(),
   diagrams: colors(keys(diagramTokens)).optional(),
-  surfaces: z23.strictObject({
+  surfaces: z27.strictObject({
     radius: bounded(0, 24).optional(),
     borderWidth: bounded(0, 3).optional(),
     bevelIntensity: bounded(0, 1).optional(),
     depth: bounded(0, 1).optional()
   }).optional(),
-  backgrounds: z23.strictObject({
-    grid: z23.strictObject({
-      enabled: z23.boolean().optional(),
+  backgrounds: z27.strictObject({
+    grid: z27.strictObject({
+      enabled: z27.boolean().optional(),
       size: bounded(12, 72).optional(),
       opacity: bounded(0, 1).optional(),
       color: color.optional(),
       fade: bounded(0, 1).optional()
     }).optional(),
-    dots: z23.strictObject({
-      enabled: z23.boolean().optional(),
+    dots: z27.strictObject({
+      enabled: z27.boolean().optional(),
       spacing: bounded(8, 48).optional(),
       radius: bounded(0.5, 3).optional(),
       opacity: bounded(0, 1).optional(),
       color: color.optional()
     }).optional(),
-    mesh: z23.strictObject({
-      enabled: z23.boolean().optional(),
+    mesh: z27.strictObject({
+      enabled: z27.boolean().optional(),
       opacity: bounded(0, 1).optional(),
       color: color.optional(),
-      animated: z23.boolean().optional()
+      animated: z27.boolean().optional()
     }).optional(),
-    glow: z23.strictObject({
-      enabled: z23.boolean().optional(),
+    glow: z27.strictObject({
+      enabled: z27.boolean().optional(),
       intensity: bounded(0, 0.7).optional(),
       color: color.optional(),
       position: bounded(0, 100).optional()
     }).optional()
   }).optional(),
-  mascot: z23.strictObject({
+  mascot: z27.strictObject({
     fill: color.optional(),
     outline: color.optional(),
     ear: color.optional(),
     accessory: color.optional(),
     environment: color.optional(),
     shadow: color.optional(),
-    idle: z23.boolean().optional()
+    idle: z27.boolean().optional()
   }).optional(),
-  particles: z23.strictObject({
+  particles: z27.strictObject({
     background: color.optional(),
     primary: color.optional(),
     secondary: color.optional(),
@@ -45609,7 +52311,7 @@ var themeSchema = z23.strictObject({
     pointer: bounded(0, 1).optional(),
     glow: bounded(0, 1).optional()
   }).optional(),
-  scrollbar: z23.strictObject({
+  scrollbar: z27.strictObject({
     width: bounded(3, 14).optional(),
     radius: bounded(0, 14).optional(),
     track: color.optional(),
@@ -45617,22 +52319,22 @@ var themeSchema = z23.strictObject({
     hover: color.optional(),
     active: color.optional(),
     border: color.optional(),
-    mascot: z23.boolean().optional(),
-    showTrack: z23.boolean().optional()
+    mascot: z27.boolean().optional(),
+    showTrack: z27.boolean().optional()
   }).optional(),
-  cursor: z23.strictObject({
-    enabled: z23.boolean().optional(),
+  cursor: z27.strictObject({
+    enabled: z27.boolean().optional(),
     color: color.optional(),
     size: bounded(12, 44).optional(),
     opacity: bounded(0.1, 1).optional(),
     spotlight: color.optional(),
     spotlightRadius: bounded(40, 320).optional(),
     spotlightIntensity: bounded(0, 1).optional(),
-    magnet: z23.boolean().optional(),
+    magnet: z27.boolean().optional(),
     magnetIntensity: bounded(0, 1).optional()
   }).optional(),
-  motion: z23.strictObject({
-    preset: z23.enum([
+  motion: z27.strictObject({
+    preset: z27.enum([
       "system",
       "reduced",
       "subtle",
@@ -45643,12 +52345,12 @@ var themeSchema = z23.strictObject({
     duration: bounded(80, 380).optional(),
     reveal: bounded(100, 900).optional(),
     spring: bounded(0.4, 1.6).optional(),
-    background: z23.boolean().optional(),
-    carousel: z23.boolean().optional(),
-    particles: z23.boolean().optional()
+    background: z27.boolean().optional(),
+    carousel: z27.boolean().optional(),
+    particles: z27.boolean().optional()
   }).optional(),
-  layout: z23.strictObject({
-    density: z23.enum(["compact", "comfortable", "spacious"]).optional(),
+  layout: z27.strictObject({
+    density: z27.enum(["compact", "comfortable", "spacious"]).optional(),
     readingWidth: bounded(560, 1120).optional(),
     sidebarWidth: bounded(200, 360).optional(),
     tocWidth: bounded(155, 290).optional(),
@@ -45669,7 +52371,7 @@ function validateTheme(value) {
 function themeJson(theme) {
   return JSON.stringify(theme, null, 2);
 }
-var editorSchema = z23.toJSONSchema(themeSchema, {
+var editorSchema = z27.toJSONSchema(themeSchema, {
   io: "input",
   unrepresentable: "any"
 });
@@ -48306,7 +55008,7 @@ function generateThemePaletteByIntention(input) {
 }
 
 // ../../packages/theme/src/proposals.ts
-import { z as z24 } from "zod";
+import { z as z28 } from "zod";
 var blockedInputFragments = [
   "url(",
   "expression(",
@@ -48336,9 +55038,9 @@ function assertSafeAppearanceInput(raw) {
     }
   }
 }
-var themeTokenPatchSchema = z24.record(
-  z24.string().min(1).max(96),
-  z24.union([z24.string().max(120), z24.number(), z24.boolean(), z24.null()])
+var themeTokenPatchSchema = z28.record(
+  z28.string().min(1).max(96),
+  z28.union([z28.string().max(120), z28.number(), z28.boolean(), z28.null()])
 ).refine(
   (obj) => Object.keys(obj).length <= 120,
   "Too many token overrides in one patch."
@@ -48581,7 +55283,7 @@ function validateThemeStrict(candidate) {
 }
 
 // ../../packages/mcp-core/src/capabilities/themes/management-tools.ts
-import { z as z25 } from "zod";
+import { z as z29 } from "zod";
 
 // ../../packages/mcp-core/src/capabilities/themes/adapter.ts
 function requireActor(adapter, ctx) {
@@ -48799,30 +55501,30 @@ async function submitPolicyControlledChange(params) {
 }
 
 // ../../packages/mcp-core/src/capabilities/themes/management-tools.ts
-var themeChangeOutputSchema = z25.object({
-  path: z25.string(),
-  group: z25.string(),
-  label: z25.string(),
-  operation: z25.enum(["added", "updated", "removed"]),
-  previousValue: z25.unknown(),
-  proposedValue: z25.unknown(),
-  valueType: z25.enum(["color", "number", "boolean", "string", "font"])
+var themeChangeOutputSchema = z29.object({
+  path: z29.string(),
+  group: z29.string(),
+  label: z29.string(),
+  operation: z29.enum(["added", "updated", "removed"]),
+  previousValue: z29.unknown(),
+  proposedValue: z29.unknown(),
+  valueType: z29.enum(["color", "number", "boolean", "string", "font"])
 });
-var changeSummaryOutput = z25.object({
-  status: z25.enum(["pending_approval", "applied"]),
-  proposalId: z25.string().nullable(),
-  themeId: z25.string().nullable(),
-  revision: z25.number().int(),
-  operation: z25.string(),
-  changeCount: z25.number().int(),
-  requiresApproval: z25.boolean(),
-  expiresAt: z25.string().optional(),
-  accessibility: z25.object({
-    passingCount: z25.number().int(),
-    failingCount: z25.number().int(),
-    hasCriticalFailures: z25.boolean()
+var changeSummaryOutput = z29.object({
+  status: z29.enum(["pending_approval", "applied"]),
+  proposalId: z29.string().nullable(),
+  themeId: z29.string().nullable(),
+  revision: z29.number().int(),
+  operation: z29.string(),
+  changeCount: z29.number().int(),
+  requiresApproval: z29.boolean(),
+  expiresAt: z29.string().optional(),
+  accessibility: z29.object({
+    passingCount: z29.number().int(),
+    failingCount: z29.number().int(),
+    hasCriticalFailures: z29.boolean()
   }),
-  changes: z25.array(themeChangeOutputSchema)
+  changes: z29.array(themeChangeOutputSchema)
 });
 function registerThemeManagementTools(registry, themeAdapter) {
   const isAvailable = () => Boolean(themeAdapter?.isConfigured());
@@ -48843,33 +55545,33 @@ function registerThemeManagementTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z25.object({
-      source: z25.enum(["all", "builtin", "custom"]).default("all"),
-      appearance: z25.enum(["all", "dark", "light"]).default("all"),
-      collection: z25.string().max(64).optional(),
-      favoritesOnly: z25.boolean().default(false),
-      accessibilityOnly: z25.boolean().default(false),
-      query: z25.string().max(80).optional(),
-      limit: z25.number().int().min(1).max(100).default(25),
-      offset: z25.number().int().min(0).default(0)
+    inputSchema: z29.object({
+      source: z29.enum(["all", "builtin", "custom"]).default("all"),
+      appearance: z29.enum(["all", "dark", "light"]).default("all"),
+      collection: z29.string().max(64).optional(),
+      favoritesOnly: z29.boolean().default(false),
+      accessibilityOnly: z29.boolean().default(false),
+      query: z29.string().max(80).optional(),
+      limit: z29.number().int().min(1).max(100).default(25),
+      offset: z29.number().int().min(0).default(0)
     }),
-    outputSchema: z25.object({
-      total: z25.number().int(),
-      limit: z25.number().int(),
-      offset: z25.number().int(),
-      themes: z25.array(
-        z25.object({
-          id: z25.string(),
-          name: z25.string(),
-          source: z25.enum(["builtin", "custom"]),
-          appearance: z25.enum(["dark", "light"]),
-          baseTheme: z25.string(),
-          schemaVersion: z25.number().int(),
-          revision: z25.number().int(),
-          active: z25.boolean(),
-          editable: z25.boolean(),
-          favorite: z25.boolean(),
-          updatedAt: z25.string().nullable()
+    outputSchema: z29.object({
+      total: z29.number().int(),
+      limit: z29.number().int(),
+      offset: z29.number().int(),
+      themes: z29.array(
+        z29.object({
+          id: z29.string(),
+          name: z29.string(),
+          source: z29.enum(["builtin", "custom"]),
+          appearance: z29.enum(["dark", "light"]),
+          baseTheme: z29.string(),
+          schemaVersion: z29.number().int(),
+          revision: z29.number().int(),
+          active: z29.boolean(),
+          editable: z29.boolean(),
+          favorite: z29.boolean(),
+          updatedAt: z29.string().nullable()
         })
       )
     }),
@@ -48968,20 +55670,20 @@ function registerThemeManagementTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z25.object({
-      themeId: z25.string().min(1).max(80),
-      includeAccessibility: z25.boolean().default(true)
+    inputSchema: z29.object({
+      themeId: z29.string().min(1).max(80),
+      includeAccessibility: z29.boolean().default(true)
     }),
-    outputSchema: z25.object({
-      id: z25.string(),
-      name: z25.string(),
-      source: z25.enum(["builtin", "custom"]),
-      schemaVersion: z25.number().int(),
-      revision: z25.number().int(),
-      editable: z25.boolean(),
-      configuration: z25.record(z25.string(), z25.unknown()),
-      tokenGroups: z25.array(z25.string()),
-      accessibility: z25.record(z25.string(), z25.unknown()).nullable()
+    outputSchema: z29.object({
+      id: z29.string(),
+      name: z29.string(),
+      source: z29.enum(["builtin", "custom"]),
+      schemaVersion: z29.number().int(),
+      revision: z29.number().int(),
+      editable: z29.boolean(),
+      configuration: z29.record(z29.string(), z29.unknown()),
+      tokenGroups: z29.array(z29.string()),
+      accessibility: z29.record(z29.string(), z29.unknown()).nullable()
     }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
@@ -49049,21 +55751,21 @@ function registerThemeManagementTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z25.object({}),
-    outputSchema: z25.object({
-      appearanceMode: z25.string(),
-      activeCustomThemeId: z25.string().nullable(),
-      builtinThemeKey: z25.string().nullable(),
-      systemLightThemeKey: z25.string(),
-      systemDarkThemeKey: z25.string(),
-      interfaceFontKey: z25.string().nullable(),
-      readingFontKey: z25.string().nullable(),
-      codeFontKey: z25.string().nullable(),
-      density: z25.string(),
-      surfaceDepth: z25.number().nullable(),
-      revision: z25.number().int(),
-      resolvedTheme: z25.record(z25.string(), z25.unknown()),
-      draftNotice: z25.string()
+    inputSchema: z29.object({}),
+    outputSchema: z29.object({
+      appearanceMode: z29.string(),
+      activeCustomThemeId: z29.string().nullable(),
+      builtinThemeKey: z29.string().nullable(),
+      systemLightThemeKey: z29.string(),
+      systemDarkThemeKey: z29.string(),
+      interfaceFontKey: z29.string().nullable(),
+      readingFontKey: z29.string().nullable(),
+      codeFontKey: z29.string().nullable(),
+      density: z29.string(),
+      surfaceDepth: z29.number().nullable(),
+      revision: z29.number().int(),
+      resolvedTheme: z29.record(z29.string(), z29.unknown()),
+      draftNotice: z29.string()
     }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
@@ -49105,12 +55807,12 @@ function registerThemeManagementTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z25.object({
-      name: z25.string().trim().min(1).max(64),
-      baseTheme: z25.string().min(1).max(64).default("rabit-black"),
-      appearance: z25.enum(["dark", "light"]).optional(),
+    inputSchema: z29.object({
+      name: z29.string().trim().min(1).max(64),
+      baseTheme: z29.string().min(1).max(64).default("rabit-black"),
+      appearance: z29.enum(["dark", "light"]).optional(),
       overrides: themeTokenPatchSchema.optional(),
-      idempotencyKey: z25.string().max(128).optional()
+      idempotencyKey: z29.string().max(128).optional()
     }),
     outputSchema: changeSummaryOutput,
     handler: async (input, ctx) => {
@@ -49166,12 +55868,12 @@ function registerThemeManagementTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z25.object({
-      themeId: z25.string().min(1).max(80),
-      expectedRevision: z25.number().int().min(1),
-      name: z25.string().trim().min(1).max(64).optional(),
+    inputSchema: z29.object({
+      themeId: z29.string().min(1).max(80),
+      expectedRevision: z29.number().int().min(1),
+      name: z29.string().trim().min(1).max(64).optional(),
       overrides: themeTokenPatchSchema,
-      idempotencyKey: z25.string().max(128).optional()
+      idempotencyKey: z29.string().max(128).optional()
     }),
     outputSchema: changeSummaryOutput,
     handler: async (input, ctx) => {
@@ -49224,10 +55926,10 @@ function registerThemeManagementTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z25.object({
-      sourceThemeId: z25.string().min(1).max(80),
-      newName: z25.string().trim().min(1).max(64),
-      idempotencyKey: z25.string().max(128).optional()
+    inputSchema: z29.object({
+      sourceThemeId: z29.string().min(1).max(80),
+      newName: z29.string().trim().min(1).max(64),
+      idempotencyKey: z29.string().max(128).optional()
     }),
     outputSchema: changeSummaryOutput,
     handler: async (input, ctx) => {
@@ -49273,10 +55975,10 @@ function registerThemeManagementTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z25.object({
-      themeId: z25.string().min(1).max(80),
-      expectedRevision: z25.number().int().min(1),
-      replacementThemeId: z25.string().min(1).max(80).optional()
+    inputSchema: z29.object({
+      themeId: z29.string().min(1).max(80),
+      expectedRevision: z29.number().int().min(1),
+      replacementThemeId: z29.string().min(1).max(80).optional()
     }),
     outputSchema: changeSummaryOutput,
     handler: async (input, ctx) => {
@@ -49340,12 +56042,12 @@ function registerThemeManagementTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z25.object({
-      themeId: z25.string().min(1).max(80).optional(),
-      appearanceMode: z25.enum(["dark", "light", "system"]).optional(),
-      systemLightThemeKey: z25.string().min(1).max(64).optional(),
-      systemDarkThemeKey: z25.string().min(1).max(64).optional(),
-      expectedRevision: z25.number().int().min(1).optional()
+    inputSchema: z29.object({
+      themeId: z29.string().min(1).max(80).optional(),
+      appearanceMode: z29.enum(["dark", "light", "system"]).optional(),
+      systemLightThemeKey: z29.string().min(1).max(64).optional(),
+      systemDarkThemeKey: z29.string().min(1).max(64).optional(),
+      expectedRevision: z29.number().int().min(1).optional()
     }),
     outputSchema: changeSummaryOutput,
     handler: async (input, ctx) => {
@@ -49404,15 +56106,15 @@ function registerThemeManagementTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z25.object({
-      themeId: z25.string().min(1).max(80).optional(),
-      format: z25.enum(["rabit_json", "vscode_subset", "css_variables"]).default("rabit_json")
+    inputSchema: z29.object({
+      themeId: z29.string().min(1).max(80).optional(),
+      format: z29.enum(["rabit_json", "vscode_subset", "css_variables"]).default("rabit_json")
     }),
-    outputSchema: z25.object({
-      themeId: z25.string(),
-      format: z25.string(),
-      content: z25.string(),
-      warnings: z25.array(z25.string())
+    outputSchema: z29.object({
+      themeId: z29.string(),
+      format: z29.string(),
+      content: z29.string(),
+      warnings: z29.array(z29.string())
     }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
@@ -49429,7 +56131,7 @@ function registerThemeManagementTools(registry, themeAdapter) {
 }
 
 // ../../packages/mcp-core/src/capabilities/themes/color-typography-tools.ts
-import { z as z26 } from "zod";
+import { z as z30 } from "zod";
 function registerColorAndTypographyTools(registry, themeAdapter) {
   const isAvailable = () => Boolean(themeAdapter?.isConfigured());
   registry.registerTool({
@@ -49449,23 +56151,23 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z26.object({
-      themeId: z26.string().min(1).max(80).optional(),
-      group: z26.string().max(48).optional()
+    inputSchema: z30.object({
+      themeId: z30.string().min(1).max(80).optional(),
+      group: z30.string().max(48).optional()
     }),
-    outputSchema: z26.object({
-      themeId: z26.string(),
-      groups: z26.record(
-        z26.string(),
-        z26.object({
-          description: z26.string(),
-          valueType: z26.string(),
-          tokens: z26.array(
-            z26.object({
-              path: z26.string(),
-              label: z26.string(),
-              cssVar: z26.string().nullable(),
-              value: z26.unknown()
+    outputSchema: z30.object({
+      themeId: z30.string(),
+      groups: z30.record(
+        z30.string(),
+        z30.object({
+          description: z30.string(),
+          valueType: z30.string(),
+          tokens: z30.array(
+            z30.object({
+              path: z30.string(),
+              label: z30.string(),
+              cssVar: z30.string().nullable(),
+              value: z30.unknown()
             })
           )
         })
@@ -49522,13 +56224,13 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z26.object({
-      themeId: z26.string().min(1).max(80).optional(),
-      expectedRevision: z26.number().int().min(1),
-      tokens: z26.record(z26.string().min(1).max(96), z26.string().max(120)),
-      idempotencyKey: z26.string().max(128).optional()
+    inputSchema: z30.object({
+      themeId: z30.string().min(1).max(80).optional(),
+      expectedRevision: z30.number().int().min(1),
+      tokens: z30.record(z30.string().min(1).max(96), z30.string().max(120)),
+      idempotencyKey: z30.string().max(128).optional()
     }),
-    outputSchema: z26.looseObject({}),
+    outputSchema: z30.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -49571,13 +56273,13 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z26.object({
-      intention: z26.enum(paletteIntentions),
-      appearance: z26.enum(["dark", "light"]).optional(),
-      seedColor: z26.string().max(96).optional(),
-      format: z26.enum(colorFormats).default("hex")
+    inputSchema: z30.object({
+      intention: z30.enum(paletteIntentions),
+      appearance: z30.enum(["dark", "light"]).optional(),
+      seedColor: z30.string().max(96).optional(),
+      format: z30.enum(colorFormats).default("hex")
     }),
-    outputSchema: z26.looseObject({}),
+    outputSchema: z30.looseObject({}),
     handler: async (input) => {
       return generateThemePaletteByIntention(input);
     }
@@ -49599,11 +56301,11 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z26.object({
-      tokenPath: z26.string().max(96).optional()
+    inputSchema: z30.object({
+      tokenPath: z30.string().max(96).optional()
     }),
-    outputSchema: z26.object({
-      dependencies: z26.array(z26.record(z26.string(), z26.unknown()))
+    outputSchema: z30.object({
+      dependencies: z30.array(z30.record(z30.string(), z30.unknown()))
     }),
     handler: async (input) => ({
       dependencies: getTokenDependencies(input.tokenPath)
@@ -49627,12 +56329,12 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z26.object({
-      themeId: z26.string().min(1).max(80),
-      expectedRevision: z26.number().int().min(1),
-      tokenPaths: z26.array(z26.string().max(96)).max(80).optional()
+    inputSchema: z30.object({
+      themeId: z30.string().min(1).max(80),
+      expectedRevision: z30.number().int().min(1),
+      tokenPaths: z30.array(z30.string().max(96)).max(80).optional()
     }),
-    outputSchema: z26.looseObject({}),
+    outputSchema: z30.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const existing = await adapter.getUserTheme(userId, input.themeId);
@@ -49685,20 +56387,20 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z26.object({
-      category: z26.enum(["all", "sans", "mono", "serif"]).default("all"),
-      role: z26.string().max(32).optional(),
-      variableOnly: z26.boolean().default(false),
-      ligaturesOnly: z26.boolean().default(false)
+    inputSchema: z30.object({
+      category: z30.enum(["all", "sans", "mono", "serif"]).default("all"),
+      role: z30.string().max(32).optional(),
+      variableOnly: z30.boolean().default(false),
+      ligaturesOnly: z30.boolean().default(false)
     }),
-    outputSchema: z26.object({
-      fonts: z26.array(z26.record(z26.string(), z26.unknown())),
-      pairings: z26.array(
-        z26.object({
-          name: z26.string(),
-          interface: z26.string(),
-          reading: z26.string(),
-          code: z26.string()
+    outputSchema: z30.object({
+      fonts: z30.array(z30.record(z30.string(), z30.unknown())),
+      pairings: z30.array(
+        z30.object({
+          name: z30.string(),
+          interface: z30.string(),
+          reading: z30.string(),
+          code: z30.string()
         })
       )
     }),
@@ -49740,8 +56442,8 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z26.object({}),
-    outputSchema: z26.looseObject({}),
+    inputSchema: z30.object({}),
+    outputSchema: z30.looseObject({}),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId);
@@ -49780,18 +56482,18 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z26.object({
-      expectedRevision: z26.number().int().min(1),
-      themeId: z26.string().min(1).max(80).optional(),
-      interfaceFontKey: z26.string().min(1).max(64).optional(),
-      readingFontKey: z26.string().min(1).max(64).optional(),
-      headingFontKey: z26.string().min(1).max(64).optional(),
-      codeFontKey: z26.string().min(1).max(64).optional(),
-      inlineFontKey: z26.string().min(1).max(64).optional(),
-      terminalFontKey: z26.string().min(1).max(64).optional(),
-      ligatures: z26.boolean().optional()
+    inputSchema: z30.object({
+      expectedRevision: z30.number().int().min(1),
+      themeId: z30.string().min(1).max(80).optional(),
+      interfaceFontKey: z30.string().min(1).max(64).optional(),
+      readingFontKey: z30.string().min(1).max(64).optional(),
+      headingFontKey: z30.string().min(1).max(64).optional(),
+      codeFontKey: z30.string().min(1).max(64).optional(),
+      inlineFontKey: z30.string().min(1).max(64).optional(),
+      terminalFontKey: z30.string().min(1).max(64).optional(),
+      ligatures: z30.boolean().optional()
     }),
-    outputSchema: z26.looseObject({}),
+    outputSchema: z30.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -49877,10 +56579,10 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z26.object({
-      expectedRevision: z26.number().int().min(1),
-      themeId: z26.string().min(1).max(80).optional(),
-      role: z26.enum([
+    inputSchema: z30.object({
+      expectedRevision: z30.number().int().min(1),
+      themeId: z30.string().min(1).max(80).optional(),
+      role: z30.enum([
         "interface",
         "reading",
         "heading",
@@ -49890,13 +56592,13 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
         "terminal",
         "metadata"
       ]),
-      size: z26.number().optional(),
-      weight: z26.number().min(100).max(900).optional(),
-      lineHeight: z26.number().min(1.2).max(2.2).optional(),
-      letterSpacing: z26.number().min(-1.2).max(2).optional(),
-      ligatures: z26.boolean().optional()
+      size: z30.number().optional(),
+      weight: z30.number().min(100).max(900).optional(),
+      lineHeight: z30.number().min(1.2).max(2.2).optional(),
+      letterSpacing: z30.number().min(-1.2).max(2).optional(),
+      ligatures: z30.boolean().optional()
     }),
-    outputSchema: z26.looseObject({}),
+    outputSchema: z30.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -49945,11 +56647,11 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z26.object({
-      expectedRevision: z26.number().int().min(1),
-      themeId: z26.string().min(1).max(80).optional()
+    inputSchema: z30.object({
+      expectedRevision: z30.number().int().min(1),
+      themeId: z30.string().min(1).max(80).optional()
     }),
-    outputSchema: z26.looseObject({}),
+    outputSchema: z30.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -49979,7 +56681,7 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
 }
 
 // ../../packages/mcp-core/src/capabilities/themes/workspace-a11y-tools.ts
-import { z as z27 } from "zod";
+import { z as z31 } from "zod";
 function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
   const isAvailable = () => Boolean(themeAdapter?.isConfigured());
   registry.registerTool({
@@ -49999,8 +56701,8 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z27.object({}),
-    outputSchema: z27.looseObject({}),
+    inputSchema: z31.object({}),
+    outputSchema: z31.looseObject({}),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId);
@@ -50042,18 +56744,18 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z27.object({
-      expectedRevision: z27.number().int().min(1),
-      themeId: z27.string().min(1).max(80).optional(),
-      density: z27.enum(["compact", "comfortable", "spacious"]).optional(),
-      sidebarWidth: z27.number().min(200).max(360).optional(),
-      readingWidth: z27.number().min(560).max(1120).optional(),
-      tocWidth: z27.number().min(155).max(290).optional(),
-      paragraphSpacing: z27.number().min(0.5).max(2).optional(),
-      codePadding: z27.number().min(8).max(28).optional(),
-      cardPadding: z27.number().min(10).max(30).optional()
+    inputSchema: z31.object({
+      expectedRevision: z31.number().int().min(1),
+      themeId: z31.string().min(1).max(80).optional(),
+      density: z31.enum(["compact", "comfortable", "spacious"]).optional(),
+      sidebarWidth: z31.number().min(200).max(360).optional(),
+      readingWidth: z31.number().min(560).max(1120).optional(),
+      tocWidth: z31.number().min(155).max(290).optional(),
+      paragraphSpacing: z31.number().min(0.5).max(2).optional(),
+      codePadding: z31.number().min(8).max(28).optional(),
+      cardPadding: z31.number().min(10).max(30).optional()
     }),
-    outputSchema: z27.looseObject({}),
+    outputSchema: z31.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -50107,15 +56809,15 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z27.object({
-      expectedRevision: z27.number().int().min(1),
-      themeId: z27.string().min(1).max(80).optional(),
-      radius: z27.number().min(0).max(24).optional(),
-      borderWidth: z27.number().min(0).max(3).optional(),
-      bevelIntensity: z27.number().min(0).max(1).optional(),
-      depth: z27.number().min(0).max(1).optional()
+    inputSchema: z31.object({
+      expectedRevision: z31.number().int().min(1),
+      themeId: z31.string().min(1).max(80).optional(),
+      radius: z31.number().min(0).max(24).optional(),
+      borderWidth: z31.number().min(0).max(3).optional(),
+      bevelIntensity: z31.number().min(0).max(1).optional(),
+      depth: z31.number().min(0).max(1).optional()
     }),
-    outputSchema: z27.looseObject({}),
+    outputSchema: z31.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -50160,10 +56862,10 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z27.object({
-      expectedRevision: z27.number().int().min(1),
-      themeId: z27.string().min(1).max(80).optional(),
-      preset: z27.enum([
+    inputSchema: z31.object({
+      expectedRevision: z31.number().int().min(1),
+      themeId: z31.string().min(1).max(80).optional(),
+      preset: z31.enum([
         "system",
         "reduced",
         "subtle",
@@ -50171,12 +56873,12 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
         "expressive",
         "disabled"
       ]).optional(),
-      duration: z27.number().min(80).max(380).optional(),
-      reveal: z27.number().min(100).max(900).optional(),
-      background: z27.boolean().optional(),
-      particles: z27.boolean().optional()
+      duration: z31.number().min(80).max(380).optional(),
+      reveal: z31.number().min(100).max(900).optional(),
+      background: z31.boolean().optional(),
+      particles: z31.boolean().optional()
     }),
-    outputSchema: z27.looseObject({}),
+    outputSchema: z31.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -50223,11 +56925,11 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z27.object({
-      expectedRevision: z27.number().int().min(1),
-      themeId: z27.string().min(1).max(80).optional()
+    inputSchema: z31.object({
+      expectedRevision: z31.number().int().min(1),
+      themeId: z31.string().min(1).max(80).optional()
     }),
-    outputSchema: z27.looseObject({}),
+    outputSchema: z31.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -50270,11 +56972,11 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z27.object({
-      themeId: z27.string().min(1).max(80).optional(),
-      configuration: z27.record(z27.string(), z27.unknown()).optional()
+    inputSchema: z31.object({
+      themeId: z31.string().min(1).max(80).optional(),
+      configuration: z31.record(z31.string(), z31.unknown()).optional()
     }),
-    outputSchema: z27.looseObject({}),
+    outputSchema: z31.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const candidate = input.configuration ? validateThemeStrict(input.configuration) : (await resolveTargetTheme(adapter, userId, input.themeId)).theme;
@@ -50308,11 +57010,11 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z27.object({
-      themeId: z27.string().min(1).max(80).optional(),
-      enhanced: z27.boolean().default(false)
+    inputSchema: z31.object({
+      themeId: z31.string().min(1).max(80).optional(),
+      enhanced: z31.boolean().default(false)
     }),
-    outputSchema: z27.looseObject({}),
+    outputSchema: z31.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -50338,11 +57040,11 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z27.object({
-      themeId: z27.string().min(1).max(80).optional(),
-      enhanced: z27.boolean().default(false)
+    inputSchema: z31.object({
+      themeId: z31.string().min(1).max(80).optional(),
+      enhanced: z31.boolean().default(false)
     }),
-    outputSchema: z27.looseObject({}),
+    outputSchema: z31.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -50368,10 +57070,10 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z27.object({
-      themeId: z27.string().min(1).max(80).optional()
+    inputSchema: z31.object({
+      themeId: z31.string().min(1).max(80).optional()
     }),
-    outputSchema: z27.looseObject({}),
+    outputSchema: z31.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -50381,7 +57083,7 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
 }
 
 // ../../packages/mcp-core/src/capabilities/themes/proposal-revision-tools.ts
-import { z as z28 } from "zod";
+import { z as z32 } from "zod";
 function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
   const isAvailable = () => Boolean(themeAdapter?.isConfigured());
   registry.registerTool({
@@ -50402,14 +57104,14 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z28.object({
-      themeId: z28.string().min(1).max(80).optional(),
-      overrides: z28.record(
-        z28.string().min(1).max(96),
-        z28.union([z28.string().max(120), z28.number(), z28.boolean(), z28.null()])
+    inputSchema: z32.object({
+      themeId: z32.string().min(1).max(80).optional(),
+      overrides: z32.record(
+        z32.string().min(1).max(96),
+        z32.union([z32.string().max(120), z32.number(), z32.boolean(), z32.null()])
       )
     }),
-    outputSchema: z28.looseObject({}),
+    outputSchema: z32.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId, clientId, grantId } = requireActor(
         themeAdapter,
@@ -50478,10 +57180,10 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z28.object({
-      previewId: z28.uuid()
+    inputSchema: z32.object({
+      previewId: z32.uuid()
     }),
-    outputSchema: z28.looseObject({}),
+    outputSchema: z32.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const preview = await adapter.getProposal(userId, input.previewId);
@@ -50509,18 +57211,18 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z28.object({
-      previewId: z28.uuid().optional(),
-      themeId: z28.string().min(1).max(80).optional(),
-      expectedRevision: z28.number().int().min(1).optional(),
-      overrides: z28.record(
-        z28.string().min(1).max(96),
-        z28.union([z28.string().max(120), z28.number(), z28.boolean(), z28.null()])
+    inputSchema: z32.object({
+      previewId: z32.uuid().optional(),
+      themeId: z32.string().min(1).max(80).optional(),
+      expectedRevision: z32.number().int().min(1).optional(),
+      overrides: z32.record(
+        z32.string().min(1).max(96),
+        z32.union([z32.string().max(120), z32.number(), z32.boolean(), z32.null()])
       ).optional(),
-      summary: z28.string().trim().max(180).optional(),
-      idempotencyKey: z28.string().max(128).optional()
+      summary: z32.string().trim().max(180).optional(),
+      idempotencyKey: z32.string().max(128).optional()
     }),
-    outputSchema: z28.looseObject({}),
+    outputSchema: z32.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       if (input.previewId) {
@@ -50593,10 +57295,10 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z28.object({
-      proposalId: z28.uuid()
+    inputSchema: z32.object({
+      proposalId: z32.uuid()
     }),
-    outputSchema: z28.looseObject({}),
+    outputSchema: z32.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const proposal = await adapter.getProposal(userId, input.proposalId);
@@ -50636,12 +57338,12 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z28.object({
-      themeId: z28.uuid().optional(),
-      limit: z28.number().int().min(1).max(50).default(20),
-      offset: z28.number().int().min(0).default(0)
+    inputSchema: z32.object({
+      themeId: z32.uuid().optional(),
+      limit: z32.number().int().min(1).max(50).default(20),
+      offset: z32.number().int().min(0).default(0)
     }),
-    outputSchema: z28.looseObject({}),
+    outputSchema: z32.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       return adapter.listRevisions(userId, input);
@@ -50664,10 +57366,10 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z28.object({
-      revisionId: z28.string().min(1).max(64)
+    inputSchema: z32.object({
+      revisionId: z32.string().min(1).max(64)
     }),
-    outputSchema: z28.looseObject({}),
+    outputSchema: z32.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const revNum = /^\d+$/.test(input.revisionId) ? Number(input.revisionId) : input.revisionId;
@@ -50695,11 +57397,11 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z28.object({
-      fromRevisionId: z28.string().min(1).max(64),
-      toRevisionId: z28.string().min(1).max(64).optional()
+    inputSchema: z32.object({
+      fromRevisionId: z32.string().min(1).max(64),
+      toRevisionId: z32.string().min(1).max(64).optional()
     }),
-    outputSchema: z28.looseObject({}),
+    outputSchema: z32.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const fromKey = /^\d+$/.test(input.fromRevisionId) ? Number(input.fromRevisionId) : input.fromRevisionId;
@@ -50742,11 +57444,11 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z28.object({
-      revisionId: z28.string().min(1).max(64),
-      expectedRevision: z28.number().int().min(1).optional()
+    inputSchema: z32.object({
+      revisionId: z32.string().min(1).max(64),
+      expectedRevision: z32.number().int().min(1).optional()
     }),
-    outputSchema: z28.looseObject({}),
+    outputSchema: z32.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const revKey = /^\d+$/.test(input.revisionId) ? Number(input.revisionId) : input.revisionId;
@@ -50801,7 +57503,7 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
     policy: { visibility: "public", scopes: [], operation: "read" },
     read: async () => ({
       text: JSON.stringify(
-        z28.toJSONSchema(themeSchema, { unrepresentable: "any" }),
+        z32.toJSONSchema(themeSchema, { unrepresentable: "any" }),
         null,
         2
       )
@@ -51033,16 +57735,16 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       "customize_theme",
       "Customize Rabit Workspace Theme",
       "Guide inspecting the active theme, generating bounded overrides, checking WCAG contrast, and submitting a proposal for user approval.",
-      z28.object({ goal: z28.string().max(300) }),
+      z32.object({ goal: z32.string().max(300) }),
       (args) => `Goal: "${args.goal}". First call get_active_theme and get_theme_tokens to inspect committed appearance state (without assuming unsaved browser drafts). Then generate candidate tokens via generate_theme_palette or prepare valid patch keys, validate contrast with check_theme_contrast, and call create_theme_preview or submit_theme_proposal so the user can review and approve changes in Rabit.`
     ],
     [
       "create_monochrome_theme",
       "Create Monochrome Theme",
       "Create a monochrome theme inspired by clean developer workspaces using Rabit's semantic tokens.",
-      z28.object({
-        name: z28.string().max(64).default("Monochrome Studio"),
-        appearance: z28.enum(["dark", "light"]).default("dark")
+      z32.object({
+        name: z32.string().max(64).default("Monochrome Studio"),
+        appearance: z32.enum(["dark", "light"]).default("dark")
       }),
       (args) => `Call generate_theme_palette with intention="graphite" or "monochrome" and appearance="${args.appearance}". Verify all contrast pairs pass, then call create_theme with name="${args.name}" to propose creating the theme for user approval.`
     ],
@@ -51050,44 +57752,44 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       "create_reading_theme",
       "Create Documentation Reading Theme",
       "Optimize documentation typography, paper/low-glare colors, and reading line length.",
-      z28.object({ appearance: z28.enum(["light", "dark"]).default("light") }),
+      z32.object({ appearance: z32.enum(["light", "dark"]).default("light") }),
       (args) => `Inspect available serif & humanist sans fonts with list_fonts, generate a "${args.appearance === "light" ? "paper" : "low_glare"}" palette with generate_theme_palette, verify readability with check_theme_contrast, and propose typography updates via update_fonts / update_typography.`
     ],
     [
       "create_oled_theme",
       "Create OLED Black Theme",
       "Build a true-black OLED workspace theme paired with a supported monospace font.",
-      z28.object({ codeFont: z28.string().max(64).default("jetbrains-mono") }),
+      z32.object({ codeFont: z32.string().max(64).default("jetbrains-mono") }),
       (args) => `Verify "${args.codeFont}" exists via list_fonts, generate an "oled" palette via generate_theme_palette, check contrast with check_theme_contrast, and submit a proposal using create_theme / update_fonts.`
     ],
     [
       "improve_theme_accessibility",
       "Improve Theme Accessibility",
       "Audit the current theme contrast ratios and propose minimal identity-preserving fixes.",
-      z28.object({ themeId: z28.string().max(80).optional() }),
+      z32.object({ themeId: z32.string().max(80).optional() }),
       (args) => `Call get_accessibility_report${args.themeId ? ` for themeId="${args.themeId}"` : ""} and suggest_accessibility_fixes. Present exact failing contrast pairs and propose ONLY the minimal fixes via update_theme_tokens.`
     ],
     [
       "customize_workspace",
       "Customize Workspace Depth & Layout",
       "Tune Solid Bevel surface depth, corner radius, sidebar width, and density safely.",
-      z28.object({ target: z28.string().max(240) }),
+      z32.object({ target: z32.string().max(240) }),
       (args) => `Inspect current values using get_workspace_appearance. Propose bounded edits matching "${args.target}" via update_surface_depth, update_workspace_appearance, or update_motion_preferences.`
     ],
     [
       "optimize_typography",
       "Optimize Reading & Code Typography",
       "Select verified Rabit font pairings and comfortable reading rhythm.",
-      z28.object({ preference: z28.string().max(240).optional() }),
+      z32.object({ preference: z32.string().max(240).optional() }),
       (args) => `Inspect list_fonts and get_typography_settings, then propose font family and sizing updates using update_fonts and update_typography${args.preference ? ` focused on "${args.preference}"` : ""}.`
     ],
     [
       "compare_themes",
       "Compare Themes or Revisions",
       "Compare committed revisions or built-in/custom themes semantically.",
-      z28.object({
-        fromRevisionId: z28.string().max(64),
-        toRevisionId: z28.string().max(64).optional()
+      z32.object({
+        fromRevisionId: z32.string().max(64),
+        toRevisionId: z32.string().max(64).optional()
       }),
       (args) => `Call compare_theme_revisions with fromRevisionId="${args.fromRevisionId}"${args.toRevisionId ? ` and toRevisionId="${args.toRevisionId}"` : ""} and summarize the exact semantic token diffs.`
     ]
@@ -51215,7 +57917,7 @@ function registerThemeCapabilities(registry, themeAdapter) {
 }
 
 // ../../packages/mcp-core/src/capabilities/docs.ts
-import { z as z29 } from "zod";
+import { z as z33 } from "zod";
 function registerDocumentationCapabilities(registry, docs) {
   const isAvailable = () => docs.isAvailable();
   registry.registerTool({
@@ -51235,26 +57937,26 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z29.object({
-      query: z29.string().trim().min(1).max(160),
-      subject: z29.string().trim().max(64).optional(),
-      tags: z29.array(z29.string().trim().max(40)).max(8).optional(),
-      limit: z29.number().int().min(1).max(20).optional(),
-      cursor: z29.string().max(120).optional()
+    inputSchema: z33.object({
+      query: z33.string().trim().min(1).max(160),
+      subject: z33.string().trim().max(64).optional(),
+      tags: z33.array(z33.string().trim().max(40)).max(8).optional(),
+      limit: z33.number().int().min(1).max(20).optional(),
+      cursor: z33.string().max(120).optional()
     }),
-    outputSchema: z29.object({
-      query: z29.string(),
-      totalMatched: z29.number().int(),
-      nextCursor: z29.string().nullable(),
-      results: z29.array(
-        z29.object({
-          articleId: z29.string(),
-          title: z29.string(),
-          excerpt: z29.string(),
-          subject: z29.string(),
-          matchingHeading: z29.string().nullable(),
-          canonicalUrl: z29.string(),
-          tags: z29.array(z29.string())
+    outputSchema: z33.object({
+      query: z33.string(),
+      totalMatched: z33.number().int(),
+      nextCursor: z33.string().nullable(),
+      results: z33.array(
+        z33.object({
+          articleId: z33.string(),
+          title: z33.string(),
+          excerpt: z33.string(),
+          subject: z33.string(),
+          matchingHeading: z33.string().nullable(),
+          canonicalUrl: z33.string(),
+          tags: z33.array(z33.string())
         })
       )
     }),
@@ -51277,32 +57979,32 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z29.object({
-      articleId: z29.string().trim().min(1).max(160),
-      section: z29.string().trim().max(120).optional(),
-      format: z29.enum(["markdown", "structured"]).optional()
+    inputSchema: z33.object({
+      articleId: z33.string().trim().min(1).max(160),
+      section: z33.string().trim().max(120).optional(),
+      format: z33.enum(["markdown", "structured"]).optional()
     }),
-    outputSchema: z29.object({
-      articleId: z29.string(),
-      title: z29.string(),
-      subject: z29.string(),
-      content: z29.string(),
-      truncated: z29.boolean(),
-      canonicalUrl: z29.string(),
-      headings: z29.array(
-        z29.object({
-          level: z29.number().int(),
-          title: z29.string(),
-          anchor: z29.string()
+    outputSchema: z33.object({
+      articleId: z33.string(),
+      title: z33.string(),
+      subject: z33.string(),
+      content: z33.string(),
+      truncated: z33.boolean(),
+      canonicalUrl: z33.string(),
+      headings: z33.array(
+        z33.object({
+          level: z33.number().int(),
+          title: z33.string(),
+          anchor: z33.string()
         })
       ).optional(),
-      metadata: z29.object({
-        sourceVersion: z29.string(),
-        difficulty: z29.string().nullable(),
-        tags: z29.array(z29.string()),
-        lastUpdated: z29.string().nullable()
+      metadata: z33.object({
+        sourceVersion: z33.string(),
+        difficulty: z33.string().nullable(),
+        tags: z33.array(z33.string()),
+        lastUpdated: z33.string().nullable()
       }),
-      contentTrustNotice: z29.string()
+      contentTrustNotice: z33.string()
     }),
     handler: async (input) => {
       const article = docs.getArticle(input);
@@ -51333,16 +58035,16 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z29.object({}),
-    outputSchema: z29.object({
-      sourceVersion: z29.string(),
-      subjects: z29.array(
-        z29.object({
-          id: z29.string(),
-          title: z29.string(),
-          description: z29.string(),
-          href: z29.string(),
-          articleCount: z29.number().int()
+    inputSchema: z33.object({}),
+    outputSchema: z33.object({
+      sourceVersion: z33.string(),
+      subjects: z33.array(
+        z33.object({
+          id: z33.string(),
+          title: z33.string(),
+          description: z33.string(),
+          href: z33.string(),
+          articleCount: z33.number().int()
         })
       )
     }),
@@ -51365,18 +58067,18 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z29.object({
-      subject: z29.string().trim().min(1).max(64)
+    inputSchema: z33.object({
+      subject: z33.string().trim().min(1).max(64)
     }),
-    outputSchema: z29.object({
-      subject: z29.string(),
-      title: z29.string(),
-      chapters: z29.array(
-        z29.object({
-          title: z29.string(),
-          href: z29.string(),
-          articleId: z29.string(),
-          description: z29.string()
+    outputSchema: z33.object({
+      subject: z33.string(),
+      title: z33.string(),
+      chapters: z33.array(
+        z33.object({
+          title: z33.string(),
+          href: z33.string(),
+          articleId: z33.string(),
+          description: z33.string()
         })
       )
     }),
@@ -51405,20 +58107,20 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z29.object({
-      articleId: z29.string().trim().min(1).max(160),
-      language: z29.string().trim().max(40).optional()
+    inputSchema: z33.object({
+      articleId: z33.string().trim().min(1).max(160),
+      language: z33.string().trim().max(40).optional()
     }),
-    outputSchema: z29.object({
-      articleId: z29.string(),
-      title: z29.string(),
-      examples: z29.array(
-        z29.object({
-          id: z29.string(),
-          language: z29.string(),
-          filename: z29.string().nullable(),
-          code: z29.string(),
-          section: z29.string().nullable()
+    outputSchema: z33.object({
+      articleId: z33.string(),
+      title: z33.string(),
+      examples: z33.array(
+        z33.object({
+          id: z33.string(),
+          language: z33.string(),
+          filename: z33.string().nullable(),
+          code: z33.string(),
+          section: z33.string().nullable()
         })
       )
     }),
@@ -51447,17 +58149,17 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z29.object({
-      articleId: z29.string().trim().min(1).max(160)
+    inputSchema: z33.object({
+      articleId: z33.string().trim().min(1).max(160)
     }),
-    outputSchema: z29.object({
-      articleId: z29.string(),
-      related: z29.array(
-        z29.object({
-          articleId: z29.string(),
-          title: z29.string(),
-          subject: z29.string(),
-          canonicalUrl: z29.string()
+    outputSchema: z33.object({
+      articleId: z33.string(),
+      related: z33.array(
+        z33.object({
+          articleId: z33.string(),
+          title: z33.string(),
+          subject: z33.string(),
+          canonicalUrl: z33.string()
         })
       )
     }),
@@ -51486,20 +58188,20 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z29.object({
-      articleId: z29.string().trim().min(1).max(160),
-      diagramId: z29.string().trim().max(180).optional()
+    inputSchema: z33.object({
+      articleId: z33.string().trim().min(1).max(160),
+      diagramId: z33.string().trim().max(180).optional()
     }),
-    outputSchema: z29.object({
-      articleId: z29.string(),
-      title: z29.string(),
-      diagrams: z29.array(
-        z29.object({
-          id: z29.string(),
-          title: z29.string().nullable(),
-          diagramType: z29.literal("mermaid"),
-          source: z29.string(),
-          section: z29.string().nullable()
+    outputSchema: z33.object({
+      articleId: z33.string(),
+      title: z33.string(),
+      diagrams: z33.array(
+        z33.object({
+          id: z33.string(),
+          title: z33.string().nullable(),
+          diagramType: z33.literal("mermaid"),
+          source: z33.string(),
+          section: z33.string().nullable()
         })
       )
     }),
@@ -51528,29 +58230,29 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z29.object({
-      articleId: z29.string().trim().min(1).max(160)
+    inputSchema: z33.object({
+      articleId: z33.string().trim().min(1).max(160)
     }),
-    outputSchema: z29.object({
-      articleId: z29.string(),
-      title: z29.string(),
-      description: z29.string(),
-      subject: z29.string(),
-      canonicalUrl: z29.string(),
-      tags: z29.array(z29.string()),
-      difficulty: z29.string().nullable(),
-      author: z29.string().nullable(),
-      updated: z29.string().nullable(),
-      headings: z29.array(
-        z29.object({
-          level: z29.number().int(),
-          title: z29.string(),
-          anchor: z29.string()
+    outputSchema: z33.object({
+      articleId: z33.string(),
+      title: z33.string(),
+      description: z33.string(),
+      subject: z33.string(),
+      canonicalUrl: z33.string(),
+      tags: z33.array(z33.string()),
+      difficulty: z33.string().nullable(),
+      author: z33.string().nullable(),
+      updated: z33.string().nullable(),
+      headings: z33.array(
+        z33.object({
+          level: z33.number().int(),
+          title: z33.string(),
+          anchor: z33.string()
         })
       ),
-      codeExampleCount: z29.number().int(),
-      diagramCount: z29.number().int(),
-      sourceVersion: z29.string()
+      codeExampleCount: z33.number().int(),
+      diagramCount: z33.number().int(),
+      sourceVersion: z33.string()
     }),
     handler: async (input) => {
       const meta = docs.getArticleMetadata(input.articleId);
@@ -51577,19 +58279,19 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z29.object({
-      articleId: z29.string().trim().min(1).max(160)
+    inputSchema: z33.object({
+      articleId: z33.string().trim().min(1).max(160)
     }),
-    outputSchema: z29.object({
-      articleId: z29.string(),
-      id: z29.string(),
-      prerequisites: z29.array(
-        z29.object({
-          id: z29.string(),
-          articleId: z29.string(),
-          title: z29.string(),
-          subject: z29.string(),
-          canonicalUrl: z29.string()
+    outputSchema: z33.object({
+      articleId: z33.string(),
+      id: z33.string(),
+      prerequisites: z33.array(
+        z33.object({
+          id: z33.string(),
+          articleId: z33.string(),
+          title: z33.string(),
+          subject: z33.string(),
+          canonicalUrl: z33.string()
         })
       )
     }),
@@ -51618,19 +58320,19 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z29.object({
-      articleId: z29.string().trim().min(1).max(160)
+    inputSchema: z33.object({
+      articleId: z33.string().trim().min(1).max(160)
     }),
-    outputSchema: z29.object({
-      articleId: z29.string(),
-      id: z29.string(),
-      title: z29.string(),
-      complexity: z29.object({
-        best: z29.string(),
-        average: z29.string(),
-        worst: z29.string(),
-        space: z29.string(),
-        notes: z29.string().optional()
+    outputSchema: z33.object({
+      articleId: z33.string(),
+      id: z33.string(),
+      title: z33.string(),
+      complexity: z33.object({
+        best: z33.string(),
+        average: z33.string(),
+        worst: z33.string(),
+        space: z33.string(),
+        notes: z33.string().optional()
       }).nullable()
     }),
     handler: async (input) => {
@@ -51757,9 +58459,9 @@ ${found.content}`,
     domain: "docs",
     policy: { visibility: "public", scopes: ["docs:read"], operation: "read" },
     available: isAvailable,
-    argsSchema: z29.object({
-      topic: z29.string().trim().min(1).max(120),
-      level: z29.enum(["beginner", "intermediate", "advanced"]).optional()
+    argsSchema: z33.object({
+      topic: z33.string().trim().min(1).max(120),
+      level: z33.enum(["beginner", "intermediate", "advanced"]).optional()
     }),
     build: async (args) => {
       const matches = await docs.searchDocs({ query: args.topic, limit: 3 });
@@ -51787,8 +58489,8 @@ ${references || "No direct article match found; use general CS fundamentals and 
     domain: "docs",
     policy: { visibility: "public", scopes: ["docs:read"], operation: "read" },
     available: isAvailable,
-    argsSchema: z29.object({
-      algorithm: z29.string().trim().min(1).max(120)
+    argsSchema: z33.object({
+      algorithm: z33.string().trim().min(1).max(120)
     }),
     build: async (args) => ({
       description: `Teaching guide for ${args.algorithm}`,
@@ -51815,9 +58517,9 @@ Check search_docs first for any published Rabit article on "${args.algorithm}" a
     domain: "docs",
     policy: { visibility: "public", scopes: ["docs:read"], operation: "read" },
     available: isAvailable,
-    argsSchema: z29.object({
-      first: z29.string().trim().min(1).max(80),
-      second: z29.string().trim().min(1).max(80)
+    argsSchema: z33.object({
+      first: z33.string().trim().min(1).max(80),
+      second: z33.string().trim().min(1).max(80)
     }),
     build: async (args) => ({
       description: `Comparison between ${args.first} and ${args.second}`,
@@ -51839,8 +58541,8 @@ Check search_docs first for any published Rabit article on "${args.algorithm}" a
     domain: "docs",
     policy: { visibility: "public", scopes: ["docs:read"], operation: "read" },
     available: isAvailable,
-    argsSchema: z29.object({
-      subject: z29.string().trim().min(1).max(80)
+    argsSchema: z33.object({
+      subject: z33.string().trim().min(1).max(80)
     }),
     build: async (args) => ({
       description: `Interview practice plan for ${args.subject}`,
@@ -51862,8 +58564,8 @@ Check search_docs first for any published Rabit article on "${args.algorithm}" a
     domain: "docs",
     policy: { visibility: "public", scopes: ["docs:read"], operation: "read" },
     available: isAvailable,
-    argsSchema: z29.object({
-      system: z29.string().trim().min(1).max(120)
+    argsSchema: z33.object({
+      system: z33.string().trim().min(1).max(120)
     }),
     build: async (args) => ({
       description: `System design walkthrough for ${args.system}`,
@@ -51950,169 +58652,169 @@ var noteRevisionSources = [
 ];
 
 // ../../packages/workspace/src/schemas.ts
-import { z as z30 } from "zod";
-var safeInternalHrefSchema = z30.string().trim().min(1).max(512).refine(
+import { z as z34 } from "zod";
+var safeInternalHrefSchema = z34.string().trim().min(1).max(512).refine(
   (v) => v.startsWith("/") && !v.startsWith("//"),
   "Internal route paths must start with a single slash."
 );
-var workspaceTagSchema = z30.string().trim().min(1).max(40).regex(/^[\w-]+$/i, "Tags may contain letters, numbers, underscores, and hyphens.");
-var notebookCreateSchema = z30.object({
-  name: z30.string().trim().min(1).max(100),
-  description: z30.string().trim().max(400).optional().default(""),
-  iconKey: z30.enum(workspaceIconKeys).optional().default("notebook"),
-  colorKey: z30.enum(workspaceColorKeys).optional().default("graphite")
+var workspaceTagSchema = z34.string().trim().min(1).max(40).regex(/^[\w-]+$/i, "Tags may contain letters, numbers, underscores, and hyphens.");
+var notebookCreateSchema = z34.object({
+  name: z34.string().trim().min(1).max(100),
+  description: z34.string().trim().max(400).optional().default(""),
+  iconKey: z34.enum(workspaceIconKeys).optional().default("notebook"),
+  colorKey: z34.enum(workspaceColorKeys).optional().default("graphite")
 });
-var notebookUpdateSchema = z30.object({
-  name: z30.string().trim().min(1).max(100).optional(),
-  description: z30.string().trim().max(400).optional(),
-  iconKey: z30.enum(workspaceIconKeys).optional(),
-  colorKey: z30.enum(workspaceColorKeys).optional(),
-  isFavorite: z30.boolean().optional(),
-  archived: z30.boolean().optional(),
-  sortOrder: z30.number().int().min(0).max(1e4).optional()
+var notebookUpdateSchema = z34.object({
+  name: z34.string().trim().min(1).max(100).optional(),
+  description: z34.string().trim().max(400).optional(),
+  iconKey: z34.enum(workspaceIconKeys).optional(),
+  colorKey: z34.enum(workspaceColorKeys).optional(),
+  isFavorite: z34.boolean().optional(),
+  archived: z34.boolean().optional(),
+  sortOrder: z34.number().int().min(0).max(1e4).optional()
 }).refine((val) => Object.keys(val).length > 0, "At least one field required.");
-var folderCreateSchema = z30.object({
-  notebookId: z30.string().uuid(),
-  parentFolderId: z30.string().uuid().nullable().optional().default(null),
-  name: z30.string().trim().min(1).max(100),
-  sortOrder: z30.number().int().min(0).max(1e4).optional().default(0)
+var folderCreateSchema = z34.object({
+  notebookId: z34.string().uuid(),
+  parentFolderId: z34.string().uuid().nullable().optional().default(null),
+  name: z34.string().trim().min(1).max(100),
+  sortOrder: z34.number().int().min(0).max(1e4).optional().default(0)
 });
-var folderUpdateSchema = z30.object({
-  name: z30.string().trim().min(1).max(100).optional(),
-  parentFolderId: z30.string().uuid().nullable().optional(),
-  sortOrder: z30.number().int().min(0).max(1e4).optional()
+var folderUpdateSchema = z34.object({
+  name: z34.string().trim().min(1).max(100).optional(),
+  parentFolderId: z34.string().uuid().nullable().optional(),
+  sortOrder: z34.number().int().min(0).max(1e4).optional()
 });
-var noteCreateSchema = z30.object({
-  notebookId: z30.string().uuid().nullable().optional().default(null),
-  folderId: z30.string().uuid().nullable().optional().default(null),
-  title: z30.string().trim().min(1).max(160),
-  bodyMarkdown: z30.string().max(WORKSPACE_MAX_NOTE_MARKDOWN_LENGTH).optional().default(""),
-  tags: z30.array(workspaceTagSchema).max(16).optional().default([]),
-  templateId: z30.string().trim().max(64).optional(),
-  linkedArticleKey: z30.string().trim().max(160).optional()
+var noteCreateSchema = z34.object({
+  notebookId: z34.string().uuid().nullable().optional().default(null),
+  folderId: z34.string().uuid().nullable().optional().default(null),
+  title: z34.string().trim().min(1).max(160),
+  bodyMarkdown: z34.string().max(WORKSPACE_MAX_NOTE_MARKDOWN_LENGTH).optional().default(""),
+  tags: z34.array(workspaceTagSchema).max(16).optional().default([]),
+  templateId: z34.string().trim().max(64).optional(),
+  linkedArticleKey: z34.string().trim().max(160).optional()
 });
-var noteSaveSchema = z30.object({
-  expectedRevision: z30.number().int().min(1),
-  title: z30.string().trim().min(1).max(160),
-  bodyMarkdown: z30.string().max(WORKSPACE_MAX_NOTE_MARKDOWN_LENGTH),
-  tags: z30.array(workspaceTagSchema).max(16).optional(),
-  source: z30.enum(noteRevisionSources).optional().default("manual_save"),
-  changeSummary: z30.string().trim().max(240).optional().default("")
+var noteSaveSchema = z34.object({
+  expectedRevision: z34.number().int().min(1),
+  title: z34.string().trim().min(1).max(160),
+  bodyMarkdown: z34.string().max(WORKSPACE_MAX_NOTE_MARKDOWN_LENGTH),
+  tags: z34.array(workspaceTagSchema).max(16).optional(),
+  source: z34.enum(noteRevisionSources).optional().default("manual_save"),
+  changeSummary: z34.string().trim().max(240).optional().default("")
 });
-var noteMetaUpdateSchema = z30.object({
-  notebookId: z30.string().uuid().nullable().optional(),
-  folderId: z30.string().uuid().nullable().optional(),
-  isFavorite: z30.boolean().optional(),
-  archived: z30.boolean().optional()
+var noteMetaUpdateSchema = z34.object({
+  notebookId: z34.string().uuid().nullable().optional(),
+  folderId: z34.string().uuid().nullable().optional(),
+  isFavorite: z34.boolean().optional(),
+  archived: z34.boolean().optional()
 });
-var bookmarkCreateSchema = z30.object({
-  targetType: z30.enum(bookmarkTargetTypes),
-  targetKey: z30.string().trim().min(1).max(240),
-  title: z30.string().trim().min(1).max(180),
-  subtitle: z30.string().trim().max(280).optional().default(""),
-  subjectKey: z30.string().trim().max(80).nullable().optional().default(null),
+var bookmarkCreateSchema = z34.object({
+  targetType: z34.enum(bookmarkTargetTypes),
+  targetKey: z34.string().trim().min(1).max(240),
+  title: z34.string().trim().min(1).max(180),
+  subtitle: z34.string().trim().max(280).optional().default(""),
+  subjectKey: z34.string().trim().max(80).nullable().optional().default(null),
   href: safeInternalHrefSchema,
-  tags: z30.array(workspaceTagSchema).max(12).optional().default([])
+  tags: z34.array(workspaceTagSchema).max(12).optional().default([])
 });
-var collectionCreateSchema = z30.object({
-  name: z30.string().trim().min(1).max(100),
-  description: z30.string().trim().max(400).optional().default(""),
-  iconKey: z30.enum(workspaceIconKeys).optional().default("collections"),
-  colorKey: z30.enum(workspaceColorKeys).optional().default("graphite"),
-  isPinned: z30.boolean().optional().default(false)
+var collectionCreateSchema = z34.object({
+  name: z34.string().trim().min(1).max(100),
+  description: z34.string().trim().max(400).optional().default(""),
+  iconKey: z34.enum(workspaceIconKeys).optional().default("collections"),
+  colorKey: z34.enum(workspaceColorKeys).optional().default("graphite"),
+  isPinned: z34.boolean().optional().default(false)
 });
-var collectionUpdateSchema = z30.object({
-  name: z30.string().trim().min(1).max(100).optional(),
-  description: z30.string().trim().max(400).optional(),
-  iconKey: z30.enum(workspaceIconKeys).optional(),
-  colorKey: z30.enum(workspaceColorKeys).optional(),
-  isPinned: z30.boolean().optional(),
-  isFavorite: z30.boolean().optional(),
-  archived: z30.boolean().optional()
+var collectionUpdateSchema = z34.object({
+  name: z34.string().trim().min(1).max(100).optional(),
+  description: z34.string().trim().max(400).optional(),
+  iconKey: z34.enum(workspaceIconKeys).optional(),
+  colorKey: z34.enum(workspaceColorKeys).optional(),
+  isPinned: z34.boolean().optional(),
+  isFavorite: z34.boolean().optional(),
+  archived: z34.boolean().optional()
 });
-var collectionItemAddSchema = z30.object({
-  itemType: z30.enum(collectionItemTypes),
-  itemKey: z30.string().trim().min(1).max(240),
-  title: z30.string().trim().min(1).max(180),
-  subtitle: z30.string().trim().max(280).optional().default(""),
+var collectionItemAddSchema = z34.object({
+  itemType: z34.enum(collectionItemTypes),
+  itemKey: z34.string().trim().min(1).max(240),
+  title: z34.string().trim().min(1).max(180),
+  subtitle: z34.string().trim().max(280).optional().default(""),
   href: safeInternalHrefSchema
 });
-var highlightAnchorSchema = z30.object({
-  version: z30.literal(1),
-  articleKey: z30.string().trim().min(1).max(200),
-  headingKey: z30.string().trim().max(160).nullable(),
-  exact: z30.string().min(1).max(2e3),
-  prefix: z30.string().max(160),
-  suffix: z30.string().max(160),
-  startOffset: z30.number().int().min(0),
-  endOffset: z30.number().int().min(1)
+var highlightAnchorSchema = z34.object({
+  version: z34.literal(1),
+  articleKey: z34.string().trim().min(1).max(200),
+  headingKey: z34.string().trim().max(160).nullable(),
+  exact: z34.string().min(1).max(2e3),
+  prefix: z34.string().max(160),
+  suffix: z34.string().max(160),
+  startOffset: z34.number().int().min(0),
+  endOffset: z34.number().int().min(1)
 });
-var highlightCreateSchema = z30.object({
-  articleKey: z30.string().trim().min(1).max(200),
-  headingKey: z30.string().trim().max(160).nullable().optional().default(null),
-  selectedText: z30.string().trim().min(1).max(2e3),
+var highlightCreateSchema = z34.object({
+  articleKey: z34.string().trim().min(1).max(200),
+  headingKey: z34.string().trim().max(160).nullable().optional().default(null),
+  selectedText: z34.string().trim().min(1).max(2e3),
   anchor: highlightAnchorSchema,
-  articleRevision: z30.string().trim().max(64).nullable().optional().default(null),
-  categoryKey: z30.enum(highlightCategoryKeys).optional().default("neutral"),
-  annotation: z30.string().trim().max(2e3).optional().default(""),
-  linkedNoteId: z30.string().uuid().nullable().optional().default(null)
+  articleRevision: z34.string().trim().max(64).nullable().optional().default(null),
+  categoryKey: z34.enum(highlightCategoryKeys).optional().default("neutral"),
+  annotation: z34.string().trim().max(2e3).optional().default(""),
+  linkedNoteId: z34.string().uuid().nullable().optional().default(null)
 });
-var highlightUpdateSchema = z30.object({
-  categoryKey: z30.enum(highlightCategoryKeys).optional(),
-  annotation: z30.string().trim().max(2e3).optional(),
-  linkedNoteId: z30.string().uuid().nullable().optional(),
+var highlightUpdateSchema = z34.object({
+  categoryKey: z34.enum(highlightCategoryKeys).optional(),
+  annotation: z34.string().trim().max(2e3).optional(),
+  linkedNoteId: z34.string().uuid().nullable().optional(),
   anchor: highlightAnchorSchema.optional()
 });
-var readingHistoryRecordSchema = z30.object({
-  articleKey: z30.string().trim().min(1).max(200),
-  headingKey: z30.string().trim().max(160).nullable().optional().default(null),
-  scrollRatio: z30.number().min(0).max(1).optional().default(0)
+var readingHistoryRecordSchema = z34.object({
+  articleKey: z34.string().trim().min(1).max(200),
+  headingKey: z34.string().trim().max(160).nullable().optional().default(null),
+  scrollRatio: z34.number().min(0).max(1).optional().default(0)
 });
-var learningProgressUpdateSchema = z30.object({
-  articleKey: z30.string().trim().min(1).max(200),
-  subjectKey: z30.string().trim().max(80).nullable().optional().default(null),
-  status: z30.enum(learningProgressStates)
+var learningProgressUpdateSchema = z34.object({
+  articleKey: z34.string().trim().min(1).max(200),
+  subjectKey: z34.string().trim().max(80).nullable().optional().default(null),
+  status: z34.enum(learningProgressStates)
 });
-var studySessionStartSchema = z30.object({
-  sessionType: z30.enum(studySessionTypes).optional().default("countdown"),
-  presetMinutes: z30.number().int().min(1).max(180).nullable().optional().default(25),
-  breakMinutes: z30.number().int().min(1).max(60).nullable().optional().default(5),
-  subjectKey: z30.string().trim().max(80).nullable().optional().default(null),
-  articleKey: z30.string().trim().max(200).nullable().optional().default(null),
-  noteId: z30.string().uuid().nullable().optional().default(null)
+var studySessionStartSchema = z34.object({
+  sessionType: z34.enum(studySessionTypes).optional().default("countdown"),
+  presetMinutes: z34.number().int().min(1).max(180).nullable().optional().default(25),
+  breakMinutes: z34.number().int().min(1).max(60).nullable().optional().default(5),
+  subjectKey: z34.string().trim().max(80).nullable().optional().default(null),
+  articleKey: z34.string().trim().max(200).nullable().optional().default(null),
+  noteId: z34.string().uuid().nullable().optional().default(null)
 });
-var studySessionTransitionSchema = z30.object({
-  action: z30.enum(["pause", "resume", "complete", "cancel", "update_meta"]),
-  reflection: z30.string().trim().max(2e3).optional(),
-  overrideDurationSeconds: z30.number().int().min(0).max(86400).optional(),
-  subjectKey: z30.string().trim().max(80).nullable().optional()
+var studySessionTransitionSchema = z34.object({
+  action: z34.enum(["pause", "resume", "complete", "cancel", "update_meta"]),
+  reflection: z34.string().trim().max(2e3).optional(),
+  overrideDurationSeconds: z34.number().int().min(0).max(86400).optional(),
+  subjectKey: z34.string().trim().max(80).nullable().optional()
 });
-var studyTaskCreateSchema = z30.object({
-  title: z30.string().trim().min(1).max(180),
-  description: z30.string().trim().max(800).optional().default(""),
-  subjectKey: z30.string().trim().max(80).nullable().optional().default(null),
-  articleKey: z30.string().trim().max(200).nullable().optional().default(null),
-  noteId: z30.string().uuid().nullable().optional().default(null),
-  plannedDate: z30.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  scheduledAt: z30.string().datetime().nullable().optional().default(null),
-  estimatedMinutes: z30.number().int().min(5).max(480).nullable().optional().default(30),
-  priority: z30.enum(studyTaskPriorities).optional().default("medium")
+var studyTaskCreateSchema = z34.object({
+  title: z34.string().trim().min(1).max(180),
+  description: z34.string().trim().max(800).optional().default(""),
+  subjectKey: z34.string().trim().max(80).nullable().optional().default(null),
+  articleKey: z34.string().trim().max(200).nullable().optional().default(null),
+  noteId: z34.string().uuid().nullable().optional().default(null),
+  plannedDate: z34.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  scheduledAt: z34.string().datetime().nullable().optional().default(null),
+  estimatedMinutes: z34.number().int().min(5).max(480).nullable().optional().default(30),
+  priority: z34.enum(studyTaskPriorities).optional().default("medium")
 });
-var studyTaskUpdateSchema = z30.object({
-  title: z30.string().trim().min(1).max(180).optional(),
-  description: z30.string().trim().max(800).optional(),
-  subjectKey: z30.string().trim().max(80).nullable().optional(),
-  plannedDate: z30.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  scheduledAt: z30.string().datetime().nullable().optional(),
-  estimatedMinutes: z30.number().int().min(5).max(480).nullable().optional(),
-  priority: z30.enum(studyTaskPriorities).optional(),
-  status: z30.enum(studyTaskStatuses).optional()
+var studyTaskUpdateSchema = z34.object({
+  title: z34.string().trim().min(1).max(180).optional(),
+  description: z34.string().trim().max(800).optional(),
+  subjectKey: z34.string().trim().max(80).nullable().optional(),
+  plannedDate: z34.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  scheduledAt: z34.string().datetime().nullable().optional(),
+  estimatedMinutes: z34.number().int().min(5).max(480).nullable().optional(),
+  priority: z34.enum(studyTaskPriorities).optional(),
+  status: z34.enum(studyTaskStatuses).optional()
 });
-var workspacePreferencesUpdateSchema = z30.object({
-  pauseReadingHistory: z30.boolean().optional(),
-  editorMode: z30.enum(noteEditorModes).optional(),
-  localDraftsEnabled: z30.boolean().optional(),
-  weeklyStudyTargetMinutes: z30.number().int().min(0).max(4200).nullable().optional()
+var workspacePreferencesUpdateSchema = z34.object({
+  pauseReadingHistory: z34.boolean().optional(),
+  editorMode: z34.enum(noteEditorModes).optional(),
+  localDraftsEnabled: z34.boolean().optional(),
+  weeklyStudyTargetMinutes: z34.number().int().min(0).max(4200).nullable().optional()
 });
 
 // ../../packages/workspace/src/links.ts
@@ -52455,7 +59157,7 @@ function buildPersonalKnowledgeGraph(options) {
 }
 
 // ../../packages/mcp-core/src/capabilities/workspace/bookmarks-collections-highlights-tools.ts
-import { z as z31 } from "zod";
+import { z as z35 } from "zod";
 
 // ../../packages/mcp-core/src/capabilities/workspace/adapter.ts
 function requireWorkspaceActor(adapter, ctx) {
@@ -52502,11 +59204,11 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z31.object({
-      targetType: z31.enum(bookmarkTargetTypes).optional(),
-      subjectKey: z31.string().max(80).optional()
+    inputSchema: z35.object({
+      targetType: z35.enum(bookmarkTargetTypes).optional(),
+      subjectKey: z35.string().max(80).optional()
     }),
-    outputSchema: z31.object({ bookmarks: z31.array(z31.unknown()) }),
+    outputSchema: z35.object({ bookmarks: z35.array(z35.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const bookmarks = await adapter.listBookmarks(userId, input);
@@ -52530,16 +59232,16 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z31.object({
-      targetType: z31.enum(bookmarkTargetTypes),
-      targetKey: z31.string().trim().min(1).max(240),
-      title: z31.string().trim().min(1).max(180),
-      subtitle: z31.string().trim().max(280).optional(),
-      subjectKey: z31.string().trim().max(80).nullable().optional(),
-      href: z31.string().trim().min(1).max(512).refine((v) => v.startsWith("/") && !v.startsWith("//")),
-      tags: z31.array(workspaceTagSchema).max(12).optional()
+    inputSchema: z35.object({
+      targetType: z35.enum(bookmarkTargetTypes),
+      targetKey: z35.string().trim().min(1).max(240),
+      title: z35.string().trim().min(1).max(180),
+      subtitle: z35.string().trim().max(280).optional(),
+      subjectKey: z35.string().trim().max(80).nullable().optional(),
+      href: z35.string().trim().min(1).max(512).refine((v) => v.startsWith("/") && !v.startsWith("//")),
+      tags: z35.array(workspaceTagSchema).max(12).optional()
     }),
-    outputSchema: z31.object({ bookmark: z31.unknown() }),
+    outputSchema: z35.object({ bookmark: z35.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const bookmark = await adapter.addBookmark(userId, input);
@@ -52564,8 +59266,8 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z31.object({ bookmarkId: z31.string().uuid() }),
-    outputSchema: z31.object({ removed: z31.boolean() }),
+    inputSchema: z35.object({ bookmarkId: z35.string().uuid() }),
+    outputSchema: z35.object({ removed: z35.boolean() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const removed = await adapter.removeBookmark(userId, input.bookmarkId);
@@ -52592,8 +59294,8 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z31.object({}),
-    outputSchema: z31.object({ collections: z31.array(z31.unknown()) }),
+    inputSchema: z35.object({}),
+    outputSchema: z35.object({ collections: z35.array(z35.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const collections = await adapter.listCollections(userId);
@@ -52617,8 +59319,8 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z31.object({ collectionId: z31.string().uuid() }),
-    outputSchema: z31.looseObject({}),
+    inputSchema: z35.object({ collectionId: z35.string().uuid() }),
+    outputSchema: z35.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const detail = await adapter.getCollection(userId, input.collectionId);
@@ -52645,14 +59347,14 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z31.object({
-      name: z31.string().trim().min(1).max(100),
-      description: z31.string().trim().max(400).optional(),
-      iconKey: z31.enum(workspaceIconKeys).optional(),
-      colorKey: z31.enum(workspaceColorKeys).optional(),
-      isPinned: z31.boolean().optional()
+    inputSchema: z35.object({
+      name: z35.string().trim().min(1).max(100),
+      description: z35.string().trim().max(400).optional(),
+      iconKey: z35.enum(workspaceIconKeys).optional(),
+      colorKey: z35.enum(workspaceColorKeys).optional(),
+      isPinned: z35.boolean().optional()
     }),
-    outputSchema: z31.object({ collection: z31.unknown() }),
+    outputSchema: z35.object({ collection: z35.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const collection = await adapter.createCollection(userId, input);
@@ -52676,15 +59378,15 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z31.object({
-      collectionId: z31.string().uuid(),
-      itemType: z31.enum(collectionItemTypes),
-      itemKey: z31.string().trim().min(1).max(240),
-      title: z31.string().trim().min(1).max(180),
-      subtitle: z31.string().trim().max(280).optional(),
-      href: z31.string().trim().min(1).max(512).refine((v) => v.startsWith("/") && !v.startsWith("//"))
+    inputSchema: z35.object({
+      collectionId: z35.string().uuid(),
+      itemType: z35.enum(collectionItemTypes),
+      itemKey: z35.string().trim().min(1).max(240),
+      title: z35.string().trim().min(1).max(180),
+      subtitle: z35.string().trim().max(280).optional(),
+      href: z35.string().trim().min(1).max(512).refine((v) => v.startsWith("/") && !v.startsWith("//"))
     }),
-    outputSchema: z31.object({ item: z31.unknown() }),
+    outputSchema: z35.object({ item: z35.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const item = await adapter.addToCollection(userId, input);
@@ -52708,11 +59410,11 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z31.object({
-      collectionId: z31.string().uuid(),
-      itemId: z31.string().uuid()
+    inputSchema: z35.object({
+      collectionId: z35.string().uuid(),
+      itemId: z35.string().uuid()
     }),
-    outputSchema: z31.object({ removed: z31.boolean() }),
+    outputSchema: z35.object({ removed: z35.boolean() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const removed = await adapter.removeFromCollection(
@@ -52743,11 +59445,11 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z31.object({
-      articleKey: z31.string().max(200).optional(),
-      categoryKey: z31.enum(highlightCategoryKeys).optional()
+    inputSchema: z35.object({
+      articleKey: z35.string().max(200).optional(),
+      categoryKey: z35.enum(highlightCategoryKeys).optional()
     }),
-    outputSchema: z31.object({ highlights: z31.array(z31.unknown()) }),
+    outputSchema: z35.object({ highlights: z35.array(z35.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const highlights = await adapter.listHighlights(userId, input);
@@ -52771,16 +59473,16 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z31.object({
-      articleKey: z31.string().trim().min(1).max(200),
-      headingKey: z31.string().trim().max(160).nullable().optional(),
-      selectedText: z31.string().trim().min(1).max(2e3),
+    inputSchema: z35.object({
+      articleKey: z35.string().trim().min(1).max(200),
+      headingKey: z35.string().trim().max(160).nullable().optional(),
+      selectedText: z35.string().trim().min(1).max(2e3),
       anchor: highlightAnchorSchema,
-      categoryKey: z31.enum(highlightCategoryKeys).optional(),
-      annotation: z31.string().trim().max(2e3).optional(),
-      linkedNoteId: z31.string().uuid().nullable().optional()
+      categoryKey: z35.enum(highlightCategoryKeys).optional(),
+      annotation: z35.string().trim().max(2e3).optional(),
+      linkedNoteId: z35.string().uuid().nullable().optional()
     }),
-    outputSchema: z31.object({ highlight: z31.unknown() }),
+    outputSchema: z35.object({ highlight: z35.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const highlight = await adapter.createHighlight(userId, input);
@@ -52804,13 +59506,13 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z31.object({
-      highlightId: z31.string().uuid(),
-      categoryKey: z31.enum(highlightCategoryKeys).optional(),
-      annotation: z31.string().trim().max(2e3).optional(),
-      linkedNoteId: z31.string().uuid().nullable().optional()
+    inputSchema: z35.object({
+      highlightId: z35.string().uuid(),
+      categoryKey: z35.enum(highlightCategoryKeys).optional(),
+      annotation: z35.string().trim().max(2e3).optional(),
+      linkedNoteId: z35.string().uuid().nullable().optional()
     }),
-    outputSchema: z31.object({ highlight: z31.unknown() }),
+    outputSchema: z35.object({ highlight: z35.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const { highlightId, ...patch } = input;
@@ -52828,7 +59530,7 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
 }
 
 // ../../packages/mcp-core/src/capabilities/workspace/learning-management-tools.ts
-import { z as z32 } from "zod";
+import { z as z36 } from "zod";
 function resolveEligibleCatalog(docsService) {
   if (!docsService) return [];
   const matches = docsService.searchDetailed({ query: "", limit: 100 });
@@ -52860,8 +59562,8 @@ function registerLearningManagementTools(registry, workspaceAdapter, docsService
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z32.object({}),
-    outputSchema: z32.looseObject({}),
+    inputSchema: z36.object({}),
+    outputSchema: z36.looseObject({}),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const progressRecords = await adapter.listLearningProgress(userId);
@@ -52890,11 +59592,11 @@ function registerLearningManagementTools(registry, workspaceAdapter, docsService
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z32.object({
-      articleKey: z32.string().trim().min(1).max(200),
-      subjectKey: z32.string().trim().max(80).nullable().optional()
+    inputSchema: z36.object({
+      articleKey: z36.string().trim().min(1).max(200),
+      subjectKey: z36.string().trim().max(80).nullable().optional()
     }),
-    outputSchema: z32.object({ progress: z32.unknown() }),
+    outputSchema: z36.object({ progress: z36.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const progress = await adapter.upsertLearningProgress(userId, {
@@ -52922,11 +59624,11 @@ function registerLearningManagementTools(registry, workspaceAdapter, docsService
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z32.object({
-      articleKey: z32.string().trim().min(1).max(200),
-      subjectKey: z32.string().trim().max(80).nullable().optional()
+    inputSchema: z36.object({
+      articleKey: z36.string().trim().min(1).max(200),
+      subjectKey: z36.string().trim().max(80).nullable().optional()
     }),
-    outputSchema: z32.object({ progress: z32.unknown() }),
+    outputSchema: z36.object({ progress: z36.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const progress = await adapter.upsertLearningProgress(userId, {
@@ -52954,10 +59656,10 @@ function registerLearningManagementTools(registry, workspaceAdapter, docsService
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z32.object({
-      limit: z32.number().int().min(1).max(100).default(20)
+    inputSchema: z36.object({
+      limit: z36.number().int().min(1).max(100).default(20)
     }),
-    outputSchema: z32.object({ history: z32.array(z32.unknown()) }),
+    outputSchema: z36.object({ history: z36.array(z36.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const history = await adapter.listReadingHistory(userId, input.limit);
@@ -52981,10 +59683,10 @@ function registerLearningManagementTools(registry, workspaceAdapter, docsService
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z32.object({
-      limit: z32.number().int().min(1).max(20).default(6)
+    inputSchema: z36.object({
+      limit: z36.number().int().min(1).max(20).default(6)
     }),
-    outputSchema: z32.object({ items: z32.array(z32.unknown()) }),
+    outputSchema: z36.object({ items: z36.array(z36.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const [progressRecords, readingHistory, tasks, preferredSubjects] = await Promise.all([
@@ -53021,10 +59723,10 @@ function registerLearningManagementTools(registry, workspaceAdapter, docsService
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z32.object({
-      range: z32.enum(["12w", "6m", "12m"]).default("12w")
+    inputSchema: z36.object({
+      range: z36.enum(["12w", "6m", "12m"]).default("12w")
     }),
-    outputSchema: z32.looseObject({}),
+    outputSchema: z36.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       return adapter.getLearningActivity(userId, input.range);
@@ -53047,11 +59749,11 @@ function registerLearningManagementTools(registry, workspaceAdapter, docsService
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z32.object({
-      subjectKey: z32.string().max(80).optional(),
-      limit: z32.number().int().min(1).max(20).default(8)
+    inputSchema: z36.object({
+      subjectKey: z36.string().max(80).optional(),
+      limit: z36.number().int().min(1).max(20).default(8)
     }),
-    outputSchema: z32.object({ recommendations: z32.array(z32.unknown()) }),
+    outputSchema: z36.object({ recommendations: z36.array(z36.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const [progress, preferredSubjects] = await Promise.all([
@@ -53073,7 +59775,7 @@ function registerLearningManagementTools(registry, workspaceAdapter, docsService
 }
 
 // ../../packages/mcp-core/src/capabilities/workspace/notes-notebooks-tools.ts
-import { z as z33 } from "zod";
+import { z as z37 } from "zod";
 function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
   const isAvailable = () => Boolean(workspaceAdapter?.isConfigured());
   registry.registerTool({
@@ -53093,8 +59795,8 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z33.object({}),
-    outputSchema: z33.object({ notebooks: z33.array(z33.unknown()) }),
+    inputSchema: z37.object({}),
+    outputSchema: z37.object({ notebooks: z37.array(z37.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const notebooks = await adapter.listNotebooks(userId);
@@ -53118,8 +59820,8 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z33.object({ notebookId: z33.string().uuid() }),
-    outputSchema: z33.looseObject({}),
+    inputSchema: z37.object({ notebookId: z37.string().uuid() }),
+    outputSchema: z37.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const tree = await adapter.getNotebookTree(userId, input.notebookId);
@@ -53147,13 +59849,13 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z33.object({
-      name: z33.string().trim().min(1).max(100),
-      description: z33.string().trim().max(400).optional(),
-      iconKey: z33.enum(workspaceIconKeys).optional(),
-      colorKey: z33.enum(workspaceColorKeys).optional()
+    inputSchema: z37.object({
+      name: z37.string().trim().min(1).max(100),
+      description: z37.string().trim().max(400).optional(),
+      iconKey: z37.enum(workspaceIconKeys).optional(),
+      colorKey: z37.enum(workspaceColorKeys).optional()
     }),
-    outputSchema: z33.object({ notebook: z33.unknown() }),
+    outputSchema: z37.object({ notebook: z37.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const notebook = await adapter.createNotebook(userId, input);
@@ -53177,15 +59879,15 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z33.object({
-      notebookId: z33.string().uuid(),
-      name: z33.string().trim().min(1).max(100).optional(),
-      description: z33.string().trim().max(400).optional(),
-      iconKey: z33.enum(workspaceIconKeys).optional(),
-      colorKey: z33.enum(workspaceColorKeys).optional(),
-      isFavorite: z33.boolean().optional()
+    inputSchema: z37.object({
+      notebookId: z37.string().uuid(),
+      name: z37.string().trim().min(1).max(100).optional(),
+      description: z37.string().trim().max(400).optional(),
+      iconKey: z37.enum(workspaceIconKeys).optional(),
+      colorKey: z37.enum(workspaceColorKeys).optional(),
+      isFavorite: z37.boolean().optional()
     }),
-    outputSchema: z33.object({ notebook: z33.unknown() }),
+    outputSchema: z37.object({ notebook: z37.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const { notebookId, ...patch } = input;
@@ -53213,12 +59915,12 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z33.object({
-      notebookId: z33.string().uuid(),
-      parentFolderId: z33.string().uuid().nullable().optional(),
-      name: z33.string().trim().min(1).max(100)
+    inputSchema: z37.object({
+      notebookId: z37.string().uuid(),
+      parentFolderId: z37.string().uuid().nullable().optional(),
+      name: z37.string().trim().min(1).max(100)
     }),
-    outputSchema: z33.object({ folder: z33.unknown() }),
+    outputSchema: z37.object({ folder: z37.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const folder = await adapter.createFolder(userId, input);
@@ -53242,11 +59944,11 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z33.object({
-      folderId: z33.string().uuid(),
-      parentFolderId: z33.string().uuid().nullable()
+    inputSchema: z37.object({
+      folderId: z37.string().uuid(),
+      parentFolderId: z37.string().uuid().nullable()
     }),
-    outputSchema: z33.object({ folder: z33.unknown() }),
+    outputSchema: z37.object({ folder: z37.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const folder = await adapter.moveFolder(
@@ -53277,12 +59979,12 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z33.object({
-      notebookId: z33.string().uuid().optional(),
-      favoritesOnly: z33.boolean().optional(),
-      limit: z33.number().int().min(1).max(100).default(25)
+    inputSchema: z37.object({
+      notebookId: z37.string().uuid().optional(),
+      favoritesOnly: z37.boolean().optional(),
+      limit: z37.number().int().min(1).max(100).default(25)
     }),
-    outputSchema: z33.object({ notes: z33.array(z33.unknown()) }),
+    outputSchema: z37.object({ notes: z37.array(z37.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const notes = await adapter.listNotes(userId, input);
@@ -53306,8 +60008,8 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z33.object({ noteId: z33.string().uuid() }),
-    outputSchema: z33.object({ note: z33.unknown() }),
+    inputSchema: z37.object({ noteId: z37.string().uuid() }),
+    outputSchema: z37.object({ note: z37.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const note = await adapter.getNote(userId, input.noteId);
@@ -53334,11 +60036,11 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z33.object({
-      query: z33.string().trim().min(1).max(160),
-      limit: z33.number().int().min(1).max(50).default(20)
+    inputSchema: z37.object({
+      query: z37.string().trim().min(1).max(160),
+      limit: z37.number().int().min(1).max(50).default(20)
     }),
-    outputSchema: z33.object({ hits: z33.array(z33.unknown()) }),
+    outputSchema: z37.object({ hits: z37.array(z37.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const hits = await adapter.searchPrivateNotes(
@@ -53367,14 +60069,14 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z33.object({
-      notebookId: z33.string().uuid().nullable().optional(),
-      folderId: z33.string().uuid().nullable().optional(),
-      title: z33.string().trim().min(1).max(160),
-      bodyMarkdown: z33.string().max(WORKSPACE_MAX_NOTE_MARKDOWN_LENGTH).default(""),
-      tags: z33.array(workspaceTagSchema).max(16).optional()
+    inputSchema: z37.object({
+      notebookId: z37.string().uuid().nullable().optional(),
+      folderId: z37.string().uuid().nullable().optional(),
+      title: z37.string().trim().min(1).max(160),
+      bodyMarkdown: z37.string().max(WORKSPACE_MAX_NOTE_MARKDOWN_LENGTH).default(""),
+      tags: z37.array(workspaceTagSchema).max(16).optional()
     }),
-    outputSchema: z33.object({ note: z33.unknown() }),
+    outputSchema: z37.object({ note: z37.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const note = await adapter.createNote(userId, input);
@@ -53399,16 +60101,16 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z33.object({
-      noteId: z33.string().uuid(),
-      expectedRevision: z33.number().int().min(1),
-      title: z33.string().trim().min(1).max(160),
-      bodyMarkdown: z33.string().max(WORKSPACE_MAX_NOTE_MARKDOWN_LENGTH),
-      tags: z33.array(workspaceTagSchema).max(16).optional(),
-      changeSummary: z33.string().trim().max(240).optional(),
-      proposeApproval: z33.boolean().optional()
+    inputSchema: z37.object({
+      noteId: z37.string().uuid(),
+      expectedRevision: z37.number().int().min(1),
+      title: z37.string().trim().min(1).max(160),
+      bodyMarkdown: z37.string().max(WORKSPACE_MAX_NOTE_MARKDOWN_LENGTH),
+      tags: z37.array(workspaceTagSchema).max(16).optional(),
+      changeSummary: z37.string().trim().max(240).optional(),
+      proposeApproval: z37.boolean().optional()
     }),
-    outputSchema: z33.looseObject({}),
+    outputSchema: z37.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId, grantId, clientId } = requireWorkspaceActor(
         workspaceAdapter,
@@ -53467,12 +60169,12 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z33.object({
-      noteId: z33.string().uuid(),
-      notebookId: z33.string().uuid().nullable(),
-      folderId: z33.string().uuid().nullable()
+    inputSchema: z37.object({
+      noteId: z37.string().uuid(),
+      notebookId: z37.string().uuid().nullable(),
+      folderId: z37.string().uuid().nullable()
     }),
-    outputSchema: z33.object({ note: z33.unknown() }),
+    outputSchema: z37.object({ note: z37.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const note = await adapter.moveNote(
@@ -53504,8 +60206,8 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z33.object({ noteId: z33.string().uuid() }),
-    outputSchema: z33.object({ revisions: z33.array(z33.unknown()) }),
+    inputSchema: z37.object({ noteId: z37.string().uuid() }),
+    outputSchema: z37.object({ revisions: z37.array(z37.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const revisions = await adapter.listNoteRevisions(userId, input.noteId);
@@ -53531,12 +60233,12 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z33.object({
-      noteId: z33.string().uuid(),
-      revisionId: z33.string().uuid(),
-      reason: z33.string().trim().max(240).optional()
+    inputSchema: z37.object({
+      noteId: z37.string().uuid(),
+      revisionId: z37.string().uuid(),
+      reason: z37.string().trim().max(240).optional()
     }),
-    outputSchema: z33.object({ proposal: z33.unknown() }),
+    outputSchema: z37.object({ proposal: z37.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId, grantId, clientId } = requireWorkspaceActor(
         workspaceAdapter,
@@ -53578,8 +60280,8 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z33.object({ noteId: z33.string().uuid() }),
-    outputSchema: z33.looseObject({}),
+    inputSchema: z37.object({ noteId: z37.string().uuid() }),
+    outputSchema: z37.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       return adapter.getNoteBacklinks(userId, input.noteId);
@@ -53588,7 +60290,7 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
 }
 
 // ../../packages/mcp-core/src/capabilities/workspace/resources-prompts.ts
-import { z as z34 } from "zod";
+import { z as z38 } from "zod";
 function registerWorkspaceResourcesAndPrompts(registry, workspaceAdapter) {
   const isAvailable = () => Boolean(workspaceAdapter?.isConfigured());
   const registerJsonResource = (params) => {
@@ -53825,8 +60527,8 @@ ${note.bodyMarkdown}`,
       title: p3.title,
       description: p3.description,
       domain: p3.domain,
-      argsSchema: z34.object({
-        topic: z34.string().max(160).optional()
+      argsSchema: z38.object({
+        topic: z38.string().max(160).optional()
       }),
       policy: {
         visibility: "authenticated",
@@ -53854,7 +60556,7 @@ ${note.bodyMarkdown}`,
 }
 
 // ../../packages/mcp-core/src/capabilities/workspace/study-management-tools.ts
-import { z as z35 } from "zod";
+import { z as z39 } from "zod";
 function registerStudyManagementTools(registry, workspaceAdapter) {
   const isAvailable = () => Boolean(workspaceAdapter?.isConfigured());
   registry.registerTool({
@@ -53874,10 +60576,10 @@ function registerStudyManagementTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z35.object({
-      limit: z35.number().int().min(1).max(100).default(25)
+    inputSchema: z39.object({
+      limit: z39.number().int().min(1).max(100).default(25)
     }),
-    outputSchema: z35.object({ sessions: z35.array(z35.unknown()) }),
+    outputSchema: z39.object({ sessions: z39.array(z39.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const sessions = await adapter.listStudySessions(userId, input.limit);
@@ -53901,15 +60603,15 @@ function registerStudyManagementTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z35.object({
-      sessionType: z35.enum(studySessionTypes).default("countdown"),
-      presetMinutes: z35.number().int().min(1).max(180).nullable().optional(),
-      breakMinutes: z35.number().int().min(1).max(60).nullable().optional(),
-      subjectKey: z35.string().trim().max(80).nullable().optional(),
-      articleKey: z35.string().trim().max(200).nullable().optional(),
-      noteId: z35.string().uuid().nullable().optional()
+    inputSchema: z39.object({
+      sessionType: z39.enum(studySessionTypes).default("countdown"),
+      presetMinutes: z39.number().int().min(1).max(180).nullable().optional(),
+      breakMinutes: z39.number().int().min(1).max(60).nullable().optional(),
+      subjectKey: z39.string().trim().max(80).nullable().optional(),
+      articleKey: z39.string().trim().max(200).nullable().optional(),
+      noteId: z39.string().uuid().nullable().optional()
     }),
-    outputSchema: z35.object({ session: z35.unknown() }),
+    outputSchema: z39.object({ session: z39.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const session = await adapter.startStudySession(userId, input);
@@ -53933,8 +60635,8 @@ function registerStudyManagementTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z35.object({ sessionId: z35.string().uuid() }),
-    outputSchema: z35.object({ session: z35.unknown() }),
+    inputSchema: z39.object({ sessionId: z39.string().uuid() }),
+    outputSchema: z39.object({ session: z39.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const session = await adapter.transitionStudySession(userId, {
@@ -53964,8 +60666,8 @@ function registerStudyManagementTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z35.object({ sessionId: z35.string().uuid() }),
-    outputSchema: z35.object({ session: z35.unknown() }),
+    inputSchema: z39.object({ sessionId: z39.string().uuid() }),
+    outputSchema: z39.object({ session: z39.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const session = await adapter.transitionStudySession(userId, {
@@ -53995,11 +60697,11 @@ function registerStudyManagementTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z35.object({
-      sessionId: z35.string().uuid(),
-      reflection: z35.string().trim().max(2e3).optional()
+    inputSchema: z39.object({
+      sessionId: z39.string().uuid(),
+      reflection: z39.string().trim().max(2e3).optional()
     }),
-    outputSchema: z35.object({ session: z35.unknown() }),
+    outputSchema: z39.object({ session: z39.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const session = await adapter.transitionStudySession(userId, {
@@ -54030,10 +60732,10 @@ function registerStudyManagementTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z35.object({
-      status: z35.enum(studyTaskStatuses).optional()
+    inputSchema: z39.object({
+      status: z39.enum(studyTaskStatuses).optional()
     }),
-    outputSchema: z35.object({ tasks: z35.array(z35.unknown()) }),
+    outputSchema: z39.object({ tasks: z39.array(z39.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const tasks = await adapter.listStudyTasks(userId, input.status);
@@ -54057,17 +60759,17 @@ function registerStudyManagementTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z35.object({
-      title: z35.string().trim().min(1).max(180),
-      description: z35.string().trim().max(800).optional(),
-      subjectKey: z35.string().trim().max(80).nullable().optional(),
-      articleKey: z35.string().trim().max(200).nullable().optional(),
-      noteId: z35.string().uuid().nullable().optional(),
-      plannedDate: z35.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-      estimatedMinutes: z35.number().int().min(5).max(480).default(30),
-      priority: z35.enum(studyTaskPriorities).default("medium")
+    inputSchema: z39.object({
+      title: z39.string().trim().min(1).max(180),
+      description: z39.string().trim().max(800).optional(),
+      subjectKey: z39.string().trim().max(80).nullable().optional(),
+      articleKey: z39.string().trim().max(200).nullable().optional(),
+      noteId: z39.string().uuid().nullable().optional(),
+      plannedDate: z39.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      estimatedMinutes: z39.number().int().min(5).max(480).default(30),
+      priority: z39.enum(studyTaskPriorities).default("medium")
     }),
-    outputSchema: z35.object({ task: z35.unknown() }),
+    outputSchema: z39.object({ task: z39.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const task = await adapter.createStudyTask(userId, input);
@@ -54595,6 +61297,51 @@ var curatedRoadmaps = [
         optional: true,
         x: 560,
         y: 80
+      },
+      {
+        id: "csf-array-traversal",
+        phaseId: "phase-algorithms",
+        articleKey: "cs.algorithms.arrays.array-traversal",
+        articleHref: "/docs/algorithms/arrays/array-traversal",
+        subjectKey: "algorithms",
+        skillKey: "algorithms",
+        title: "Array Traversal",
+        description: "Forward, reverse, and strided read-only sequential scans with simulated addresses.",
+        difficulty: "Beginner",
+        estimatedMinutes: 25,
+        optional: true,
+        x: 120,
+        y: 290
+      },
+      {
+        id: "csf-array-insertion",
+        phaseId: "phase-algorithms",
+        articleKey: "cs.algorithms.arrays.array-insertion",
+        articleHref: "/docs/algorithms/arrays/array-insertion",
+        subjectKey: "algorithms",
+        skillKey: "algorithms",
+        title: "Array Insertion",
+        description: "Right-to-left copy shifting, fixed capacity guards, and 2x dynamic buffer relocation.",
+        difficulty: "Beginner",
+        estimatedMinutes: 30,
+        optional: true,
+        x: 240,
+        y: 290
+      },
+      {
+        id: "csf-array-deletion",
+        phaseId: "phase-algorithms",
+        articleKey: "cs.algorithms.arrays.array-deletion",
+        articleHref: "/docs/algorithms/arrays/array-deletion",
+        subjectKey: "algorithms",
+        skillKey: "algorithms",
+        title: "Array Deletion",
+        description: "Left shifting, single-pass read/write compaction, trailing slot clearing, and quarter-full shrinking.",
+        difficulty: "Beginner",
+        estimatedMinutes: 30,
+        optional: true,
+        x: 360,
+        y: 290
       }
     ],
     edges: [
@@ -54604,7 +61351,10 @@ var curatedRoadmaps = [
       { id: "e-csf-4", fromNodeId: "csf-arrays", toNodeId: "csf-linear-search", required: true },
       { id: "e-csf-5", fromNodeId: "csf-linear-search", toNodeId: "csf-binary-search", required: true },
       { id: "e-csf-6", fromNodeId: "csf-binary-search", toNodeId: "csf-sorting", required: true },
-      { id: "e-csf-7", fromNodeId: "csf-reading", toNodeId: "csf-authoring", required: false }
+      { id: "e-csf-7", fromNodeId: "csf-reading", toNodeId: "csf-authoring", required: false },
+      { id: "e-csf-8", fromNodeId: "csf-arrays", toNodeId: "csf-array-traversal", required: false },
+      { id: "e-csf-9", fromNodeId: "csf-array-traversal", toNodeId: "csf-array-insertion", required: false },
+      { id: "e-csf-10", fromNodeId: "csf-array-insertion", toNodeId: "csf-array-deletion", required: false }
     ],
     milestones: [
       {
@@ -55042,6 +61792,211 @@ var curatedRoadmaps = [
         xpReward: 150
       }
     ]
+  },
+  {
+    id: "searching-algorithms",
+    version: 1,
+    title: "Searching Algorithms Mastery",
+    description: "Master sequential, ordered interval, estimation, Fibonacci, ternary, and hash-based searching with proofs and interactive traces.",
+    subject: "Computer Science",
+    difficulty: "Intermediate",
+    estimatedHours: 5,
+    status: "published",
+    objectives: [
+      "Select the optimal searching algorithm by ordering preconditions, key distribution, and query multiplicity",
+      "Prove O(log n) worst-case vs. O(sqrt(n)), O(log log n) expected, and O(1 + alpha) amortized bounds",
+      "Handle duplicate contracts (first, last, all, lower/upper bounds) and modular hash collisions cleanly"
+    ],
+    phases: [
+      {
+        id: "phase-search-foundations",
+        order: 1,
+        title: "Contracts & Baselines",
+        description: "Preconditions, sequential traversal, and logarithmic interval halving."
+      },
+      {
+        id: "phase-search-ordered",
+        order: 2,
+        title: "Ordered & Specialized Partitioning",
+        description: "Jump blocks, value interpolation, exponential doubling, Fibonacci offsets, and three-way splits."
+      },
+      {
+        id: "phase-search-synthesis",
+        order: 3,
+        title: "Hash Addressing & Synthesis",
+        description: "Direct bucket hashing, head-to-head comparison, architectural selection, and verified drills."
+      }
+    ],
+    nodes: [
+      {
+        id: "srch-fundamentals",
+        phaseId: "phase-search-foundations",
+        articleKey: "cs.algorithms.searching.fundamentals",
+        articleHref: "/docs/algorithms/searching/fundamentals",
+        subjectKey: "algorithms",
+        skillKey: "algorithms",
+        title: "Searching Fundamentals",
+        description: "Return contracts, monotonic elimination invariants, and boundary traps.",
+        difficulty: "Beginner",
+        estimatedMinutes: 15,
+        x: 100,
+        y: 80
+      },
+      {
+        id: "srch-linear",
+        phaseId: "phase-search-foundations",
+        articleKey: "cs.algorithms.searching.linear-search",
+        articleHref: "/docs/algorithms/searching/linear-search",
+        subjectKey: "algorithms",
+        skillKey: "algorithms",
+        title: "Linear Search",
+        description: "Sequential scan for unsorted collections in O(n) time and O(1) space.",
+        difficulty: "Beginner",
+        estimatedMinutes: 20,
+        x: 320,
+        y: 80
+      },
+      {
+        id: "srch-binary",
+        phaseId: "phase-search-foundations",
+        articleKey: "cs.algorithms.searching.binary-search",
+        articleHref: "/docs/algorithms/searching/binary-search",
+        subjectKey: "algorithms",
+        skillKey: "algorithms",
+        title: "Binary Search",
+        description: "Interval halving, first/last bounds, and overflow-safe midpoints.",
+        difficulty: "Intermediate",
+        estimatedMinutes: 30,
+        x: 540,
+        y: 80
+      },
+      {
+        id: "srch-jump",
+        phaseId: "phase-search-ordered",
+        articleKey: "cs.algorithms.searching.jump-search",
+        articleHref: "/docs/algorithms/searching/jump-search",
+        subjectKey: "algorithms",
+        skillKey: "algorithms",
+        title: "Jump Search",
+        description: "Block stepping at sqrt(n) width with strict < endpoint bounds.",
+        difficulty: "Beginner",
+        estimatedMinutes: 18,
+        x: 100,
+        y: 220
+      },
+      {
+        id: "srch-interpolation",
+        phaseId: "phase-search-ordered",
+        articleKey: "cs.algorithms.searching.interpolation-search",
+        articleHref: "/docs/algorithms/searching/interpolation-search",
+        subjectKey: "algorithms",
+        skillKey: "algorithms",
+        title: "Interpolation Search",
+        description: "Distribution-aware secant probing in O(log log n) expected uniform time.",
+        difficulty: "Intermediate",
+        estimatedMinutes: 22,
+        x: 320,
+        y: 220
+      },
+      {
+        id: "srch-exponential",
+        phaseId: "phase-search-ordered",
+        articleKey: "cs.algorithms.searching.exponential-search",
+        articleHref: "/docs/algorithms/searching/exponential-search",
+        subjectKey: "algorithms",
+        skillKey: "algorithms",
+        title: "Exponential Search",
+        description: "Doubling bounds 1 -> 2 -> 4 plus bounded Binary Search in O(log(p + 2)).",
+        difficulty: "Intermediate",
+        estimatedMinutes: 22,
+        x: 540,
+        y: 220
+      },
+      {
+        id: "srch-fibonacci",
+        phaseId: "phase-search-ordered",
+        articleKey: "cs.algorithms.searching.fibonacci-search",
+        articleHref: "/docs/algorithms/searching/fibonacci-search",
+        subjectKey: "algorithms",
+        skillKey: "algorithms",
+        title: "Fibonacci Search",
+        description: "Addition/subtraction Fibonacci offsets and clamped boundary probes.",
+        difficulty: "Intermediate",
+        estimatedMinutes: 24,
+        x: 210,
+        y: 350
+      },
+      {
+        id: "srch-ternary",
+        phaseId: "phase-search-ordered",
+        articleKey: "cs.algorithms.searching.ternary-search",
+        articleHref: "/docs/algorithms/searching/ternary-search",
+        subjectKey: "algorithms",
+        skillKey: "algorithms",
+        title: "Ternary Search",
+        description: "Dual-midpoint three-way partitioning and 4 log_3 n comparison constants.",
+        difficulty: "Intermediate",
+        estimatedMinutes: 22,
+        x: 430,
+        y: 350
+      },
+      {
+        id: "srch-hash",
+        phaseId: "phase-search-synthesis",
+        articleKey: "cs.algorithms.searching.hash-based-search",
+        articleHref: "/docs/algorithms/searching/hash-based-search",
+        subjectKey: "algorithms",
+        skillKey: "algorithms",
+        title: "Hash-based Search",
+        description: "Direct modular bucketing with separate chaining and linear probing.",
+        difficulty: "Intermediate",
+        estimatedMinutes: 25,
+        x: 210,
+        y: 480
+      },
+      {
+        id: "srch-practice",
+        phaseId: "phase-search-synthesis",
+        articleKey: "cs.algorithms.searching.practice",
+        articleHref: "/docs/algorithms/searching/practice",
+        subjectKey: "algorithms",
+        skillKey: "algorithms",
+        title: "Comparison, Selection & Practice",
+        description: "Cross-algorithm decision matrix and deterministic operation drills.",
+        difficulty: "Intermediate",
+        estimatedMinutes: 25,
+        x: 430,
+        y: 480
+      }
+    ],
+    edges: [
+      { id: "e-srch-1", fromNodeId: "srch-fundamentals", toNodeId: "srch-linear", required: true },
+      { id: "e-srch-2", fromNodeId: "srch-linear", toNodeId: "srch-binary", required: true },
+      { id: "e-srch-3", fromNodeId: "srch-binary", toNodeId: "srch-jump", required: false },
+      { id: "e-srch-4", fromNodeId: "srch-binary", toNodeId: "srch-interpolation", required: false },
+      { id: "e-srch-5", fromNodeId: "srch-binary", toNodeId: "srch-exponential", required: true },
+      { id: "e-srch-6", fromNodeId: "srch-binary", toNodeId: "srch-fibonacci", required: false },
+      { id: "e-srch-7", fromNodeId: "srch-binary", toNodeId: "srch-ternary", required: false },
+      { id: "e-srch-8", fromNodeId: "srch-linear", toNodeId: "srch-hash", required: true },
+      { id: "e-srch-9", fromNodeId: "srch-exponential", toNodeId: "srch-practice", required: true },
+      { id: "e-srch-10", fromNodeId: "srch-hash", toNodeId: "srch-practice", required: true }
+    ],
+    milestones: [
+      {
+        key: "srch_milestone_core",
+        title: "Sequential & Logarithmic Core",
+        description: "Complete Searching Fundamentals, Linear Search, and Binary Search.",
+        requiredNodeIds: ["srch-fundamentals", "srch-linear", "srch-binary"],
+        xpReward: 150
+      },
+      {
+        key: "srch_milestone_mastery",
+        title: "Full Searching Spectrum",
+        description: "Finish Exponential Search, Hash-based Search, and Searching Practice.",
+        requiredNodeIds: ["srch-exponential", "srch-hash", "srch-practice"],
+        xpReward: 150
+      }
+    ]
   }
 ];
 function evaluateRoadmapProgress(roadmap, progressByArticle) {
@@ -55140,8 +62095,25 @@ var skillDefinitions = [
     description: "Searching strategies, sorting stability invariants, and complexity bounds.",
     category: "Core CS",
     articleKeys: [
+      "cs.algorithms.searching.index",
+      "cs.algorithms.searching.fundamentals",
+      "cs.algorithms.searching.complexity-analysis",
       "cs.algorithms.searching.linear-search",
       "cs.algorithms.searching.binary-search",
+      "cs.algorithms.searching.jump-search",
+      "cs.algorithms.searching.interpolation-search",
+      "cs.algorithms.searching.exponential-search",
+      "cs.algorithms.searching.fibonacci-search",
+      "cs.algorithms.searching.ternary-search",
+      "cs.algorithms.searching.hash-based-search",
+      "cs.algorithms.arrays.index",
+      "cs.algorithms.arrays.array-traversal",
+      "cs.algorithms.arrays.array-insertion",
+      "cs.algorithms.arrays.array-deletion",
+      "cs.algorithms.searching.comparison-guide",
+      "cs.algorithms.searching.choosing-an-algorithm",
+      "cs.algorithms.searching.interview-questions",
+      "cs.algorithms.searching.practice",
       "cs.algorithms.sorting.fundamentals",
       "cs.algorithms.sorting.complexity-analysis",
       "cs.algorithms.sorting.stability",
@@ -55450,42 +62422,42 @@ function computeNextRevisionSchedule(options) {
 }
 
 // ../../packages/progression/src/schemas.ts
-import { z as z36 } from "zod";
-var roadmapActionSchema = z36.object({
-  roadmapId: z36.string().trim().min(1).max(80),
-  action: z36.enum(["enroll", "pause", "resume", "archive", "restart", "set_target"]),
-  targetDate: z36.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional()
+import { z as z40 } from "zod";
+var roadmapActionSchema = z40.object({
+  roadmapId: z40.string().trim().min(1).max(80),
+  action: z40.enum(["enroll", "pause", "resume", "archive", "restart", "set_target"]),
+  targetDate: z40.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional()
 });
-var revisionCreateSchema = z36.object({
-  articleKey: z36.string().trim().min(1).max(200),
-  subjectKey: z36.string().trim().max(80).nullable().optional().default(null)
+var revisionCreateSchema = z40.object({
+  articleKey: z40.string().trim().min(1).max(200),
+  subjectKey: z40.string().trim().max(80).nullable().optional().default(null)
 });
-var revisionSubmitSchema = z36.object({
-  revisionItemId: z36.string().uuid(),
-  rating: z36.enum(recallRatings),
-  notes: z36.string().trim().max(800).optional().default("")
+var revisionSubmitSchema = z40.object({
+  revisionItemId: z40.string().uuid(),
+  rating: z40.enum(recallRatings),
+  notes: z40.string().trim().max(800).optional().default("")
 });
-var objectiveActionSchema = z36.object({
-  objectiveId: z36.string().uuid(),
-  action: z36.enum(["dismiss"])
+var objectiveActionSchema = z40.object({
+  objectiveId: z40.string().uuid(),
+  action: z40.enum(["dismiss"])
 });
-var streakPreferencesSchema = z36.object({
-  restDays: z36.array(z36.number().int().min(0).max(6)).max(2).describe("Up to 2 planned weekly rest days (0=Sun..6=Sat)")
+var streakPreferencesSchema = z40.object({
+  restDays: z40.array(z40.number().int().min(0).max(6)).max(2).describe("Up to 2 planned weekly rest days (0=Sun..6=Sat)")
 });
-var achievementShowcaseSchema = z36.object({
-  showcasedKeys: z36.array(z36.string().trim().min(1).max(80)).max(6)
+var achievementShowcaseSchema = z40.object({
+  showcasedKeys: z40.array(z40.string().trim().min(1).max(80)).max(6)
 });
-var progressionPreferencesSchema = z36.object({
-  motionPreference: z36.enum(motionPreferences).optional(),
-  publicProfileEnabled: z36.boolean().optional(),
-  publicShowLevel: z36.boolean().optional(),
-  publicShowRank: z36.boolean().optional(),
-  publicShowStreaks: z36.boolean().optional(),
-  publicShowRoadmaps: z36.boolean().optional()
+var progressionPreferencesSchema = z40.object({
+  motionPreference: z40.enum(motionPreferences).optional(),
+  publicProfileEnabled: z40.boolean().optional(),
+  publicShowLevel: z40.boolean().optional(),
+  publicShowRank: z40.boolean().optional(),
+  publicShowStreaks: z40.boolean().optional(),
+  publicShowRoadmaps: z40.boolean().optional()
 });
 
 // ../../packages/mcp-core/src/capabilities/learning/resources-prompts.ts
-import { z as z37 } from "zod";
+import { z as z41 } from "zod";
 function registerLearningResourcesAndPrompts(registry, learningAdapter) {
   const isAvailable = () => Boolean(learningAdapter?.isConfigured());
   const registerJsonResource = (params) => {
@@ -55675,9 +62647,9 @@ function registerLearningResourcesAndPrompts(registry, learningAdapter) {
       name: "explain_roadmap_prerequisites",
       title: "Explain Roadmap Prerequisites",
       description: "Explain why a roadmap node is locked or what it unlocks next.",
-      argsSchema: z37.object({
-        roadmapId: z37.string().trim().min(1).optional(),
-        nodeId: z37.string().trim().min(1).optional()
+      argsSchema: z41.object({
+        roadmapId: z41.string().trim().min(1).optional(),
+        nodeId: z41.string().trim().min(1).optional()
       }),
       promptText: "Use get_roadmap_prerequisites for the requested roadmapId and nodeId and explain the prerequisite dependencies clearly."
     },
@@ -55705,7 +62677,7 @@ function registerLearningResourcesAndPrompts(registry, learningAdapter) {
         scopes: ["learning:read"],
         operation: "read"
       },
-      argsSchema: p3.argsSchema ?? z37.object({}),
+      argsSchema: p3.argsSchema ?? z41.object({}),
       available: isAvailable,
       build: async (args, ctx) => {
         requireLearningActor(learningAdapter, ctx);
@@ -55727,7 +62699,7 @@ Context arguments: ${JSON.stringify(args)}` : "";
 }
 
 // ../../packages/mcp-core/src/capabilities/learning/tools.ts
-import { z as z38 } from "zod";
+import { z as z42 } from "zod";
 function toProgressMap(record) {
   return new Map(Object.entries(record));
 }
@@ -55741,8 +62713,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({}),
-    outputSchema: z38.object({ roadmaps: z38.array(z38.unknown()) }),
+    inputSchema: z42.object({}),
+    outputSchema: z42.object({ roadmaps: z42.array(z42.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -55777,8 +62749,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({ roadmapId: z38.string().trim().min(1) }),
-    outputSchema: z38.looseObject({}),
+    inputSchema: z42.object({ roadmapId: z42.string().trim().min(1) }),
+    outputSchema: z42.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const rm = findRoadmapById(input.roadmapId);
@@ -55800,8 +62772,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({ roadmapId: z38.string().trim().min(1) }),
-    outputSchema: z38.looseObject({}),
+    inputSchema: z42.object({ roadmapId: z42.string().trim().min(1) }),
+    outputSchema: z42.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const rm = findRoadmapById(input.roadmapId);
@@ -55830,8 +62802,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({ roadmapId: z38.string().trim().min(1), nodeId: z38.string().trim().min(1) }),
-    outputSchema: z38.looseObject({}),
+    inputSchema: z42.object({ roadmapId: z42.string().trim().min(1), nodeId: z42.string().trim().min(1) }),
+    outputSchema: z42.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const rm = findRoadmapById(input.roadmapId);
@@ -55851,8 +62823,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({ roadmapId: z38.string().trim().min(1), nodeId: z38.string().trim().min(1) }),
-    outputSchema: z38.looseObject({}),
+    inputSchema: z42.object({ roadmapId: z42.string().trim().min(1), nodeId: z42.string().trim().min(1) }),
+    outputSchema: z42.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const rm = findRoadmapById(input.roadmapId);
@@ -55883,8 +62855,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({ roadmapId: z38.string().trim().min(1) }),
-    outputSchema: z38.object({ milestones: z38.array(z38.unknown()) }),
+    inputSchema: z42.object({ roadmapId: z42.string().trim().min(1) }),
+    outputSchema: z42.object({ milestones: z42.array(z42.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const rm = findRoadmapById(input.roadmapId);
@@ -55912,11 +62884,11 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
       policy: { visibility: "authenticated", scopes: ["learning:write"], operation: "write" },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       available: isAvailable,
-      inputSchema: z38.object({
+      inputSchema: z42.object({
         roadmapId: roadmapActionSchema.shape.roadmapId,
         targetDate: roadmapActionSchema.shape.targetDate
       }),
-      outputSchema: z38.object({ enrollment: z38.unknown() }),
+      outputSchema: z42.object({ enrollment: z42.unknown() }),
       handler: async (input, ctx) => {
         const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
         if (!findRoadmapById(input.roadmapId)) {
@@ -55939,8 +62911,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({ roadmapId: z38.string().trim().optional() }),
-    outputSchema: z38.looseObject({}),
+    inputSchema: z42.object({ roadmapId: z42.string().trim().optional() }),
+    outputSchema: z42.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -55962,8 +62934,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({}),
-    outputSchema: z38.looseObject({}),
+    inputSchema: z42.object({}),
+    outputSchema: z42.looseObject({}),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -55986,12 +62958,12 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({
-      limit: z38.number().int().min(1).max(100).default(25),
-      offset: z38.number().int().min(0).default(0),
-      ruleKey: z38.string().trim().optional()
+    inputSchema: z42.object({
+      limit: z42.number().int().min(1).max(100).default(25),
+      offset: z42.number().int().min(0).default(0),
+      ruleKey: z42.string().trim().optional()
     }),
-    outputSchema: z38.looseObject({}),
+    outputSchema: z42.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       return adapter.listXpTransactions(userId, input);
@@ -56005,8 +62977,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({}),
-    outputSchema: z38.looseObject({}),
+    inputSchema: z42.object({}),
+    outputSchema: z42.looseObject({}),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -56023,8 +62995,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({}),
-    outputSchema: z38.object({ achievements: z38.array(z38.unknown()) }),
+    inputSchema: z42.object({}),
+    outputSchema: z42.object({ achievements: z42.array(z42.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -56057,8 +63029,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({}),
-    outputSchema: z38.object({ progress: z38.array(z38.unknown()) }),
+    inputSchema: z42.object({}),
+    outputSchema: z42.object({ progress: z42.array(z42.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -56086,8 +63058,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({}),
-    outputSchema: z38.looseObject({}),
+    inputSchema: z42.object({}),
+    outputSchema: z42.looseObject({}),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -56108,8 +63080,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({}),
-    outputSchema: z38.looseObject({}),
+    inputSchema: z42.object({}),
+    outputSchema: z42.looseObject({}),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -56135,8 +63107,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({}),
-    outputSchema: z38.object({ skills: z38.array(z38.unknown()) }),
+    inputSchema: z42.object({}),
+    outputSchema: z42.object({ skills: z42.array(z42.unknown()) }),
     handler: async (_input, ctx) => {
       requireLearningActor(learningAdapter, ctx);
       return { skills: [...skillDefinitions] };
@@ -56150,8 +63122,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({}),
-    outputSchema: z38.object({ skills: z38.array(z38.unknown()), disclaimer: z38.string() }),
+    inputSchema: z42.object({}),
+    outputSchema: z42.object({ skills: z42.array(z42.unknown()), disclaimer: z42.string() }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -56172,8 +63144,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({}),
-    outputSchema: z38.looseObject({}),
+    inputSchema: z42.object({}),
+    outputSchema: z42.looseObject({}),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -56195,8 +63167,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({}),
-    outputSchema: z38.object({ recommendations: z38.array(z38.unknown()) }),
+    inputSchema: z42.object({}),
+    outputSchema: z42.object({ recommendations: z42.array(z42.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -56217,8 +63189,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({}),
-    outputSchema: z38.looseObject({}),
+    inputSchema: z42.object({}),
+    outputSchema: z42.looseObject({}),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -56241,8 +63213,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({}),
-    outputSchema: z38.object({ objectives: z38.array(z38.unknown()) }),
+    inputSchema: z42.object({}),
+    outputSchema: z42.object({ objectives: z42.array(z42.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -56261,8 +63233,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({}),
-    outputSchema: z38.object({ objectives: z38.array(z38.unknown()) }),
+    inputSchema: z42.object({}),
+    outputSchema: z42.object({ objectives: z42.array(z42.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -56281,8 +63253,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({}),
-    outputSchema: z38.object({ objectives: z38.array(z38.unknown()) }),
+    inputSchema: z42.object({}),
+    outputSchema: z42.object({ objectives: z42.array(z42.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -56297,8 +63269,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:write"], operation: "write" },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({ objectiveId: z38.string().uuid() }),
-    outputSchema: z38.object({ dismissed: z38.boolean() }),
+    inputSchema: z42.object({ objectiveId: z42.string().uuid() }),
+    outputSchema: z42.object({ dismissed: z42.boolean() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const dismissed = await adapter.dismissObjective(userId, input.objectiveId);
@@ -56313,11 +63285,11 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:write"], operation: "write" },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({
-      dailyStudyMinutes: z38.union([z38.literal(0), z38.literal(15), z38.literal(30), z38.literal(60)]).optional(),
-      restDays: z38.array(z38.number().int().min(0).max(6)).max(2).optional()
+    inputSchema: z42.object({
+      dailyStudyMinutes: z42.union([z42.literal(0), z42.literal(15), z42.literal(30), z42.literal(60)]).optional(),
+      restDays: z42.array(z42.number().int().min(0).max(6)).max(2).optional()
     }),
-    outputSchema: z38.looseObject({}),
+    outputSchema: z42.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       return adapter.updateLearningTargets(userId, input);
@@ -56331,8 +63303,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({}),
-    outputSchema: z38.object({ dueItems: z38.array(z38.unknown()) }),
+    inputSchema: z42.object({}),
+    outputSchema: z42.object({ dueItems: z42.array(z42.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -56350,8 +63322,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({}),
-    outputSchema: z38.object({ items: z38.array(z38.unknown()) }),
+    inputSchema: z42.object({}),
+    outputSchema: z42.object({ items: z42.array(z42.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -56366,8 +63338,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({}),
-    outputSchema: z38.object({ reviews: z38.array(z38.unknown()) }),
+    inputSchema: z42.object({}),
+    outputSchema: z42.object({ reviews: z42.array(z42.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -56382,8 +63354,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({ revisionItemId: z38.string().uuid() }),
-    outputSchema: z38.object({ item: z38.unknown() }),
+    inputSchema: z42.object({ revisionItemId: z42.string().uuid() }),
+    outputSchema: z42.object({ item: z42.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -56400,11 +63372,11 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:write"], operation: "write" },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({
-      articleKey: z38.string().trim().min(1).max(200),
-      subjectKey: z38.string().trim().max(80).nullable().optional()
+    inputSchema: z42.object({
+      articleKey: z42.string().trim().min(1).max(200),
+      subjectKey: z42.string().trim().max(80).nullable().optional()
     }),
-    outputSchema: z38.object({ item: z38.unknown() }),
+    outputSchema: z42.object({ item: z42.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const item = await adapter.createRevisionItem(userId, input);
@@ -56423,13 +63395,13 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z38.object({
-      revisionItemId: z38.string().uuid(),
-      rating: z38.enum(recallRatings),
-      notes: z38.string().trim().max(800).optional(),
-      userConfirmedRecall: z38.literal(true)
+    inputSchema: z42.object({
+      revisionItemId: z42.string().uuid(),
+      rating: z42.enum(recallRatings),
+      notes: z42.string().trim().max(800).optional(),
+      userConfirmedRecall: z42.literal(true)
     }),
-    outputSchema: z38.looseObject({}),
+    outputSchema: z42.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       return adapter.submitRevisionFeedback(userId, input);
@@ -56469,7 +63441,22 @@ var SEARCH_SYNONYM_MAP = {
   shellsort: ["shell sort", "gap sequence", "knuth", "hibbard"],
   combsort: ["comb sort", "shrink factor", "gap reduction"],
   "cocktail": ["cocktail shaker sort", "bidirectional bubble sort", "shaker sort"],
-  "count": ["counting sort", "prefix sum", "histogram"]
+  "count": ["counting sort", "prefix sum", "histogram"],
+  linearsearch: ["linear search", "sequential search", "linear scan"],
+  binarysearch: ["binary search", "half-interval search", "lower bound", "upper bound"],
+  jumpsearch: ["jump search", "block search", "square root search"],
+  interpolationsearch: ["interpolation search", "value estimation", "uniform probe"],
+  exponentialsearch: ["exponential search", "doubling search", "galloping search"],
+  fibonaccisearch: ["fibonacci search", "golden ratio search", "offset search"],
+  ternarysearch: ["ternary search", "three-way search", "dual midpoint search"],
+  hashsearch: ["hash-based search", "hash table", "separate chaining", "linear probing"],
+  hashing: ["hash-based search", "hash bucket", "load factor", "collision resolution"],
+  arraytraversal: ["array traversal", "forward traversal", "reverse traversal", "strided scan", "arrays"],
+  strided: ["array traversal", "stride", "strided traversal", "skip elements"],
+  memoryaddress: ["array traversal", "contiguous memory", "simulated address", "byte offset"],
+  arrayinsertion: ["array insertion", "array insert", "right shift", "array capacity", "logical length"],
+  dynamicarray: ["array insertion", "dynamic capacity", "geometric doubling", "memory relocation", "amortized"],
+  amortized: ["array insertion", "amortized complexity", "array append", "dynamic array"]
 };
 function tokenizeTechnicalSearch(value) {
   const lowered = value.trim().toLowerCase();
@@ -57478,9 +64465,9 @@ var McpMetricsCollector = class {
 // src/config.ts
 import { existsSync as existsSync2 } from "fs";
 import path2 from "path";
-import { z as z39 } from "zod";
+import { z as z43 } from "zod";
 var blankToUndefined = (value) => typeof value === "string" ? value.trim() || void 0 : value;
-var boolFlag = z39.preprocess((value) => {
+var boolFlag = z43.preprocess((value) => {
   if (typeof value === "boolean") return value;
   if (typeof value === "string") {
     const clean = value.trim().toLowerCase();
@@ -57488,48 +64475,48 @@ var boolFlag = z39.preprocess((value) => {
     if (clean === "false" || clean === "0") return false;
   }
   return value;
-}, z39.boolean());
-var configSchema = z39.object({
-  NODE_ENV: z39.preprocess(
+}, z43.boolean());
+var configSchema = z43.object({
+  NODE_ENV: z43.preprocess(
     blankToUndefined,
-    z39.enum(["development", "test", "production"]).default("development")
+    z43.enum(["development", "test", "production"]).default("development")
   ),
-  MCP_PORT: z39.coerce.number().int().min(1).max(65535).default(3100),
-  MCP_HOST: z39.preprocess(blankToUndefined, z39.string().default("127.0.0.1")),
-  MCP_PUBLIC_URL: z39.preprocess(
+  MCP_PORT: z43.coerce.number().int().min(1).max(65535).default(3100),
+  MCP_HOST: z43.preprocess(blankToUndefined, z43.string().default("127.0.0.1")),
+  MCP_PUBLIC_URL: z43.preprocess(
     blankToUndefined,
-    z39.url({ protocol: /^https?$/ }).optional()
+    z43.url({ protocol: /^https?$/ }).optional()
   ),
-  MCP_ALLOWED_ORIGINS: z39.preprocess(blankToUndefined, z39.string().default("")),
-  MCP_ALLOWED_HOSTS: z39.preprocess(blankToUndefined, z39.string().default("")),
+  MCP_ALLOWED_ORIGINS: z43.preprocess(blankToUndefined, z43.string().default("")),
+  MCP_ALLOWED_HOSTS: z43.preprocess(blankToUndefined, z43.string().default("")),
   MCP_TRUST_PROXY: boolFlag.default(false),
-  MCP_REQUEST_TIMEOUT_MS: z39.coerce.number().int().min(1e3).max(6e4).default(15e3),
-  MCP_MAX_REQUEST_BYTES: z39.coerce.number().int().min(4096).max(10485760).default(1048576),
-  MCP_OAUTH_ISSUER: z39.preprocess(
+  MCP_REQUEST_TIMEOUT_MS: z43.coerce.number().int().min(1e3).max(6e4).default(15e3),
+  MCP_MAX_REQUEST_BYTES: z43.coerce.number().int().min(4096).max(10485760).default(1048576),
+  MCP_OAUTH_ISSUER: z43.preprocess(
     blankToUndefined,
-    z39.url({ protocol: /^https?$/ }).optional()
+    z43.url({ protocol: /^https?$/ }).optional()
   ),
-  MCP_OAUTH_AUDIENCE: z39.preprocess(blankToUndefined, z39.string().optional()),
-  MCP_OAUTH_RESOURCE: z39.preprocess(
+  MCP_OAUTH_AUDIENCE: z43.preprocess(blankToUndefined, z43.string().optional()),
+  MCP_OAUTH_RESOURCE: z43.preprocess(
     blankToUndefined,
-    z39.url({ protocol: /^https?$/ }).optional()
+    z43.url({ protocol: /^https?$/ }).optional()
   ),
-  MCP_LOG_LEVEL: z39.preprocess(
+  MCP_LOG_LEVEL: z43.preprocess(
     blankToUndefined,
-    z39.enum(["debug", "info", "warn", "error"]).default("info")
+    z43.enum(["debug", "info", "warn", "error"]).default("info")
   ),
   MCP_ENABLE_STDIO: boolFlag.default(true),
-  MCP_DOCS_DIR: z39.preprocess(blankToUndefined, z39.string().optional()),
-  MCP_DOCS_MANIFEST: z39.preprocess(blankToUndefined, z39.string().optional()),
-  NEXT_PUBLIC_APP_URL: z39.preprocess(
+  MCP_DOCS_DIR: z43.preprocess(blankToUndefined, z43.string().optional()),
+  MCP_DOCS_MANIFEST: z43.preprocess(blankToUndefined, z43.string().optional()),
+  NEXT_PUBLIC_APP_URL: z43.preprocess(
     blankToUndefined,
-    z39.url({ protocol: /^https?$/ }).default("http://localhost:3000")
+    z43.url({ protocol: /^https?$/ }).default("http://localhost:3000")
   ),
-  NEXT_PUBLIC_SUPABASE_URL: z39.preprocess(
+  NEXT_PUBLIC_SUPABASE_URL: z43.preprocess(
     blankToUndefined,
-    z39.url({ protocol: /^https?$/ }).optional()
+    z43.url({ protocol: /^https?$/ }).optional()
   ),
-  SUPABASE_SECRET_KEY: z39.preprocess(blankToUndefined, z39.string().optional())
+  SUPABASE_SECRET_KEY: z43.preprocess(blankToUndefined, z43.string().optional())
 });
 function resolveDefaultDocsDir() {
   const candidates = [

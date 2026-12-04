@@ -1,0 +1,78 @@
+---
+id: "cs.algorithms.searching.comparison-guide"
+title: "Searching Algorithm Comparison Guide"
+description: "Registry-derived matrix and live side-by-side execution comparison across Linear, Binary, Jump, Interpolation, Exponential, Fibonacci, Ternary, and Hash-based Search."
+subject: "algorithms"
+chapter: "searching"
+difficulty: "intermediate"
+status: "published"
+tags: ["Algorithms", "Searching", "Comparison", "Benchmarks", "Trade-offs"]
+prerequisites:
+  - "cs.algorithms.searching.fundamentals"
+  - "cs.algorithms.searching.complexity-analysis"
+objectives:
+  - "Filter and compare all eight searching algorithms by input requirement, time complexity, space, and duplicate behavior"
+  - "Observe identical-input operation counts cleanly across sorted and hash engines"
+  - "Identify exact operational reasons why Binary Search dominates comparison searches in RAM"
+related:
+  - "cs.algorithms.searching.choosing-an-algorithm"
+  - "cs.algorithms.searching.interview-questions"
+references:
+  - title: "Algorithms (4th ed.) — Searching Chapters 3.1 & 3.4"
+    author: "Robert Sedgewick and Kevin Wayne"
+    organization: "Addison-Wesley"
+---
+
+## Filterable searching comparison matrix
+
+Every row below renders dynamically from Rabit's production `@rabit/algorithm-engine` registry so documented complexity bounds stay locked in sync with live labs:
+
+<SearchingComparisonTable />
+
+## Identical-input engine execution comparison
+
+Edit the array or target key below—or pick one of the uniform, clustered, early-match, or missing presets—to execute all eight engines deterministically side by side:
+
+<SearchAlgorithmComparison />
+
+## Key pairwise trade-offs
+
+- **Linear Search vs. Binary Search:** Linear works on unsorted arrays in $\Theta(1)$ space; Binary cuts worst-case checks from $n$ to $\lfloor \log_2 n \rfloor + 1$ but requires sorted random-access memory.
+- **Binary Search vs. Jump Search:** Both use $\Theta(1)$ auxiliary space on sorted random-access arrays, yet $\log_2 n$ shrinks dramatically faster than $\sqrt{n}$ ($10$ vs. $32$ at $n = 1{,}000$; $20$ vs. $1{,}000$ at $n = 10^6$). Jump Search mainly illustrates block skipping when backwards stepping is costly.
+- **Binary Search vs. Interpolation Search:** Interpolation achieves $O(\log \log n)$ only when sorted numeric keys are distributed nearly uniformly *and* any-match suffices; adversarial skewed gaps collapse Interpolation to $\Theta(n)$.
+- **Binary Search vs. Exponential Search:** Exponential wins when the target index $p$ is close to $0$ ($O(\log(p+2))$) or when the effective upper limit $n$ is unknown / conceptually unbounded.
+- **Binary Search vs. Fibonacci Search:** Fibonacci replaces division/bitshift probe math with additions/subtractions and exhibits an asymmetric split ($\approx 38.2\% / 61.8\%$), giving slightly shallower sequential locality jumps at equal $\Theta(\log n)$ asymptotic scaling.
+- **Binary Search vs. Ternary Search:** Although Ternary Search halves intervals by $3$ ($\log_3 n$ steps), evaluating two midpoints doubles worst-case per-iteration comparisons ($4 \log_3 n \approx 2.52 \log_2 n$), making scalar Binary Search faster on CPU branches.
+- **Binary Search vs. Hash-based Search:** Binary Search guarantees worst-case $\Theta(\log n)$ in $\Theta(1)$ space and answers sorted range/bound queries; Hashing trades $\Theta(n + m)$ table memory and ordering guarantees for $\Theta(1 + \alpha)$ expected exact lookup on unsorted keys.
+
+<KnowledgeCheck
+  questions={[
+    {
+      id: "scg-doc-q1",
+      prompt: "For n = 1,000,000 sorted integers, roughly how many worst-case candidate probes separate Jump Search from Binary Search?",
+      options: [
+        "Binary Search takes ~20 probes vs. ~2,000 combined jump+scan probes for Jump Search.",
+        "Jump Search is faster (~10 probes vs. ~1,000).",
+        "Both inspect exactly 1,000 elements.",
+        "Jump Search takes O(log log n) = 5 probes."
+      ],
+      correctIndex: 0,
+      explanation: "log2(10^6) is ~20, whereas sqrt(10^6) = 1,000 block jumps plus up to 1,000 scan probes (~2,000 total)."
+    }
+  ]}
+/>
+
+<References
+  items={[
+    {
+      title: "Algorithms (4th ed.) — Searching",
+      author: "Robert Sedgewick and Kevin Wayne",
+      organization: "Addison-Wesley",
+    },
+    {
+      title: "Introduction to Algorithms (4th ed.)",
+      author: "Cormen, Leiserson, Rivest, and Stein",
+      organization: "MIT Press",
+    },
+  ]}
+/>

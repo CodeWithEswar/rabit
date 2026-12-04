@@ -31,6 +31,7 @@ import type {
   PracticeResultSummary,
 } from "../services/practice.server"
 import { KatexMath } from "../components/aptitude-math"
+import { PracticeScratchpad } from "./practice-scratchpad"
 
 const DIFFICULTIES = [
   { value: "all", label: "All difficulties" },
@@ -69,7 +70,7 @@ interface PracticeWorkspaceProps {
 }
 
 function formatTime(seconds: number) {
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
+  return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`
 }
 
 interface StoredPracticeAttempt {
@@ -127,6 +128,7 @@ export function AptitudePracticeWorkspace({
     Record<string, Record<string, string>>
   >({})
   const [flagged, setFlagged] = useState<Record<string, boolean>>({})
+  const [visited, setVisited] = useState<ReadonlySet<string>>(new Set())
   const [revealedHints, setRevealedHints] = useState<Record<string, number>>({})
   const [learningFeedback, setLearningFeedback] = useState<
     Record<
@@ -138,9 +140,12 @@ export function AptitudePracticeWorkspace({
       }
     >
   >({})
-  const [scratchpadText, setScratchpadText] = useState("")
+  const [notes, setNotes] = useState<Record<string, string>>({})
   const [navSheetOpen, setNavSheetOpen] = useState(false)
-  const [scratchSheetOpen, setScratchSheetOpen] = useState(false)
+  const [scratchOpen, setScratchOpen] = useState(false)
+  const scratchTrigger = useRef<HTMLButtonElement>(null)
+  const paletteTrigger = useRef<HTMLButtonElement>(null)
+  const sessionStartedAt = useRef(0)
   const [submitDialogOpen, setSubmitDialogOpen] = useState(false)
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const [loading, setLoading] = useState(false)
@@ -152,6 +157,7 @@ export function AptitudePracticeWorkspace({
   // Effective timed state: Timed Assessment always enables countdown
   const effectiveTimerActive = mode === "timed-assessment" || timerEnabled
   const limitSec = Math.max(60, (Number(timeLimitMinutes) || 10) * 60)
+  const selectedMode = MODES.find((option) => option.value === mode)
 
   const submitAll = async () => {
     if (questions.length === 0 || submitting.current) return
@@ -171,7 +177,10 @@ export function AptitudePracticeWorkspace({
             response: answers[q.id] ?? "",
             subResponses: subAnswers[q.id],
           })),
-          elapsedSeconds,
+          elapsedSeconds: Math.min(
+            elapsedSeconds,
+            effectiveTimerActive ? limitSec : 14_400,
+          ),
         }),
       })
       const json = (await res.json()) as {
@@ -226,11 +235,16 @@ export function AptitudePracticeWorkspace({
 
   useEffect(() => {
     if (stage !== "active") return
-    const timer = window.setInterval(
-      () => setElapsedSeconds((seconds) => seconds + 1),
-      1000,
-    )
-    return () => window.clearInterval(timer)
+    const updateElapsed = () => {
+      const elapsed = Math.floor((Date.now() - sessionStartedAt.current) / 1000)
+      setElapsedSeconds((previous) => Math.max(previous, elapsed))
+    }
+    const timer = window.setInterval(updateElapsed, 1000)
+    document.addEventListener("visibilitychange", updateElapsed)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener("visibilitychange", updateElapsed)
+    }
   }, [stage])
 
   useEffect(() => {
@@ -267,18 +281,23 @@ export function AptitudePracticeWorkspace({
         questions?: PublicAptitudeQuestion[]
         error?: string
       }
-      if (!res.ok || !json.questions || json.questions.length === 0) {
+      const firstQuestion = json.questions?.[0]
+      if (!res.ok || !json.questions || !firstQuestion) {
         throw new Error(
           json.error ?? "No eligible questions found for selected filters.",
         )
       }
       autoSubmitted.current = false
-      setScratchpadText("")
+      sessionStartedAt.current = Date.now()
+      setNotes({})
+      setScratchOpen(false)
+      setNavSheetOpen(false)
       setQuestions(json.questions)
       setCurrentIdx(0)
       setAnswers({})
       setSubAnswers({})
       setFlagged({})
+      setVisited(new Set([firstQuestion.id]))
       setRevealedHints({})
       setLearningFeedback({})
       setElapsedSeconds(0)
@@ -391,9 +410,43 @@ export function AptitudePracticeWorkspace({
           </div>
         </div>
 
-        <p className="rabit-apt-meta">
-          {MODES.find((option) => option.value === mode)?.description}
-        </p>
+        <aside className="apt-practice-overview" aria-label="Session overview">
+          <h2>
+            <Icon name="task" size={18} /> Session overview
+          </h2>
+          <dl>
+            <div>
+              <dt>Mode</dt>
+              <dd>{selectedMode?.label}</dd>
+            </div>
+            <div>
+              <dt>Question limit</dt>
+              <dd>{questionCount}</dd>
+            </div>
+            {!effectiveTimerActive && (
+              <div>
+                <dt>Timer</dt>
+                <dd>Elapsed time</dd>
+              </div>
+            )}
+          </dl>
+          {effectiveTimerActive && (
+            <div className="apt-practice-field">
+              <span>Time limit</span>
+              <SelectField
+                size="sm"
+                label="Time limit"
+                value={timeLimitMinutes}
+                onValueChange={setTimeLimitMinutes}
+                options={[5, 10, 20, 30].map((minutes) => ({
+                  value: String(minutes),
+                  label: `${minutes} minutes`,
+                }))}
+              />
+            </div>
+          )}
+          <p className="rabit-apt-meta">{selectedMode?.description}</p>
+        </aside>
         {errorMsg && <Alert title="Could not start practice">{errorMsg}</Alert>}
         <div className="apt-practice-setup-footer">
           <Popover
@@ -415,21 +468,6 @@ export function AptitudePracticeWorkspace({
                   disabled={mode === "timed-assessment"}
                 />
               </label>
-              {effectiveTimerActive && (
-                <div className="apt-practice-field">
-                  <span>Time limit</span>
-                  <SelectField
-                    size="sm"
-                    label="Time limit"
-                    value={timeLimitMinutes}
-                    onValueChange={setTimeLimitMinutes}
-                    options={[5, 10, 20, 30].map((minutes) => ({
-                      value: String(minutes),
-                      label: `${minutes} minutes`,
-                    }))}
-                  />
-                </div>
-              )}
               <label className="apt-practice-switch">
                 <span>Retry incorrect ({previouslyIncorrectIds.length})</span>
                 <Switch
@@ -486,7 +524,11 @@ export function AptitudePracticeWorkspace({
     ]
 
     return (
-      <Stack gap={16} data-testid="apt-practice-results">
+      <Stack
+        gap={16}
+        className="apt-practice-results"
+        data-testid="apt-practice-results"
+      >
         <InsetPanel className="rabit-apt-panel apt-practice-setup">
           <header className="apt-practice-heading">
             <span className="rabit-apt-meta">Practice results</span>
@@ -594,12 +636,24 @@ export function AptitudePracticeWorkspace({
   const index = currentIdx + 1
   const remainingTime = Math.max(0, limitSec - elapsedSeconds)
   const displayedTime = effectiveTimerActive ? remainingTime : elapsedSeconds
+  const timeExpired = effectiveTimerActive && remainingTime === 0
+  const answerLocked = loading || timeExpired
   const hintCount = revealedHints[question.id] ?? 0
   const feedback = learningFeedback[question.id]
   const isMarked = Boolean(flagged[question.id])
   const canUseHints = mode !== "timed-assessment"
+  const hasAnswer = Boolean(answers[question.id]?.trim())
+  const hasWorking = Object.values(subAnswers[question.id] ?? {}).some(
+    (value) => value.trim(),
+  )
+  const markedCount = questions.filter(({ id }) => Boolean(flagged[id])).length
   const goToQuestion = (next: number) => {
+    const target = questions[next]
+    if (!target) return
     setCurrentIdx(next)
+    setVisited((previous) =>
+      previous.has(target.id) ? previous : new Set([...previous, target.id]),
+    )
     setNavSheetOpen(false)
   }
   const updateAnswer = (value: string) => {
@@ -613,183 +667,221 @@ export function AptitudePracticeWorkspace({
   }
 
   const navigator = (
-    <div className="rabit-apt-qnav-grid">
-      {questions.map(({ id }, position) => {
-        const current = position === currentIdx
-        const answered = Boolean(answers[id]?.trim())
-        const marked = Boolean(flagged[id])
-        return (
-          <Button
-            key={id}
-            size="sm"
-            variant={current ? "primary" : answered ? "secondary" : "ghost"}
-            className="rabit-apt-qnav-pill"
-            onClick={() => goToQuestion(position)}
-            aria-current={current ? "step" : undefined}
-            aria-label={`Question ${position + 1}, ${answered ? "answered" : "unanswered"}${marked ? ", marked" : ""}`}
-          >
-            {position + 1}
-            {marked && (
-              <Icon name="pin" size={12} className="apt-practice-pin" />
-            )}
-          </Button>
-        )
-      })}
-    </div>
+    <>
+      <div
+        className="rabit-apt-qnav-grid"
+        aria-label="Question palette"
+        role="group"
+      >
+        {questions.map(({ id }, position) => {
+          const current = position === currentIdx
+          const answered = Boolean(answers[id]?.trim())
+          const marked = Boolean(flagged[id])
+          const status = answered
+            ? "answered"
+            : visited.has(id)
+              ? "unanswered"
+              : "unvisited"
+          return (
+            <Button
+              key={id}
+              size="sm"
+              variant={current ? "primary" : "secondary"}
+              className="rabit-apt-qnav-pill"
+              data-question-status={status}
+              data-review={marked || undefined}
+              onClick={() => goToQuestion(position)}
+              aria-current={current ? "step" : undefined}
+              aria-label={`Question ${position + 1}, ${status}${marked ? ", marked for review" : ""}`}
+            >
+              {position + 1}
+              {marked && (
+                <Icon name="pin" size={12} className="apt-practice-pin" />
+              )}
+            </Button>
+          )
+        })}
+      </div>
+      <ul className="apt-practice-palette-legend">
+        <li data-question-status="unvisited">Not visited</li>
+        <li data-question-status="unanswered">Unanswered</li>
+        <li data-question-status="answered">Answered</li>
+        <li data-question-status="marked">For review</li>
+      </ul>
+    </>
   )
 
   return (
     <div className="rabit-apt-practice-shell" data-testid="apt-practice-active">
       <InsetPanel className="rabit-apt-panel apt-practice-question">
-        <div className="apt-practice-session-header">
-          <div className="apt-practice-status">
-            <strong>
-              Question {index} of {questions.length}
-            </strong>
-            <span className="rabit-apt-meta">{answeredCount} answered</span>
-          </div>
-          <div className="apt-practice-tools">
-            <span
-              className="apt-practice-clock"
-              data-urgent={
-                (effectiveTimerActive && remainingTime <= 60) || undefined
-              }
-              aria-label={`${formatTime(displayedTime)} ${effectiveTimerActive ? "remaining" : "elapsed"}`}
-            >
-              <Icon name="clock" size={16} />
-              {formatTime(displayedTime)}
-            </span>
-            {isMarked && (
-              <Icon name="pin" size={12} aria-label="Marked for review" />
-            )}
-            <DropdownMenu
-              align="end"
-              trigger={
-                <IconButton label="Practice tools">
-                  <Icon name="more" size={16} />
-                </IconButton>
-              }
-              actions={[
-                {
-                  id: "questions",
-                  label: "Jump to question",
-                  icon: <Icon name="list" size={16} />,
-                  onSelect: () => setNavSheetOpen(true),
-                },
-                {
-                  id: "scratchpad",
-                  label: "Scratchpad",
-                  icon: <Icon name="note" size={16} />,
-                  onSelect: () => setScratchSheetOpen(true),
-                },
-                {
-                  id: "review",
-                  label: isMarked ? "Remove review mark" : "Mark for review",
-                  icon: <Icon name="pin" size={16} />,
-                  onSelect: () =>
-                    setFlagged((previous) => ({
-                      ...previous,
-                      [question.id]: !isMarked,
-                    })),
-                },
-              ]}
-            />
-          </div>
-        </div>
-
-        <Progress
-          value={answeredCount}
-          max={questions.length}
-          label={`Answered ${answeredCount} of ${questions.length} questions`}
-        />
-
         <div className="apt-practice-prompt">
+          <div className="apt-practice-question-bar">
+            <div className="apt-practice-question-number">
+              <span>
+                Question <strong>{String(index).padStart(2, "0")}</strong>
+              </span>
+              {isMarked && (
+                <span className="apt-practice-review-label">
+                  <Icon name="pin" size={12} /> For review
+                </span>
+              )}
+            </div>
+            <div className="apt-practice-tools">
+              <Button
+                ref={paletteTrigger}
+                variant="ghost"
+                size="sm"
+                className="apt-practice-palette-trigger"
+                onClick={() => setNavSheetOpen(true)}
+                aria-label="Jump to question"
+              >
+                <Icon name="list" size={16} /> <span>Questions</span>
+              </Button>
+              <Button
+                ref={scratchTrigger}
+                variant="ghost"
+                size="sm"
+                onClick={() => setScratchOpen(true)}
+                aria-label="Scratchpad"
+              >
+                <Icon name="note" size={16} /> <span>Scratchpad</span>
+              </Button>
+              <DropdownMenu
+                align="end"
+                modal={false}
+                trigger={
+                  <IconButton label="Practice tools" tooltip={false}>
+                    <Icon name="more" size={16} />
+                  </IconButton>
+                }
+                actions={[
+                  {
+                    id: "review",
+                    label: isMarked ? "Remove review mark" : "Mark for review",
+                    icon: <Icon name="pin" size={16} />,
+                    onSelect: () =>
+                      setFlagged((previous) => ({
+                        ...previous,
+                        [question.id]: !isMarked,
+                      })),
+                  },
+                  {
+                    id: "clear",
+                    label: "Clear answer",
+                    icon: <Icon name="refresh" size={16} />,
+                    disabled: answerLocked || (!hasAnswer && !hasWorking),
+                    onSelect: () => {
+                      updateAnswer("")
+                      setSubAnswers((previous) => ({
+                        ...previous,
+                        [question.id]: {},
+                      }))
+                    },
+                  },
+                ]}
+              />
+            </div>
+          </div>
           <h2 id="apt-practice-question">{question.statement}</h2>
-          {question.options && question.options.length > 0 ? (
-            <RadioGroup
-              aria-labelledby="apt-practice-question"
-              value={answers[question.id] ?? ""}
-              onValueChange={updateAnswer}
-              options={question.options.map((option) => ({
-                value:
-                  question.type === "true-false"
-                    ? String(option.label.toLowerCase() === "true")
-                    : option.id,
-                label: option.label,
-              }))}
-            />
-          ) : (
-            <Stack gap={8}>
-              {question.type === "multi-step-guided" &&
-                guidedFields.length > 0 && (
-                  <Collapsible label="Optional working">
-                    <div className="apt-practice-fields">
-                      {guidedFields.map(({ id, label }) => (
-                        <label key={id} className="apt-practice-field">
-                          <span>{label}</span>
-                          <Input
-                            value={subAnswers[question.id]?.[id] ?? ""}
-                            onChange={(event) =>
-                              setSubAnswers((previous) => ({
-                                ...previous,
-                                [question.id]: {
-                                  ...previous[question.id],
-                                  [id]: event.target.value,
-                                },
-                              }))
-                            }
-                          />
-                        </label>
-                      ))}
-                    </div>
-                  </Collapsible>
+          <div className="apt-practice-response">
+            {question.options && question.options.length > 0 ? (
+              <RadioGroup
+                aria-labelledby="apt-practice-question"
+                disabled={answerLocked}
+                value={answers[question.id] ?? ""}
+                onValueChange={updateAnswer}
+                options={question.options.map((option) => ({
+                  value:
+                    question.type === "true-false"
+                      ? String(option.label.toLowerCase() === "true")
+                      : option.id,
+                  label: option.label,
+                }))}
+              />
+            ) : (
+              <Stack gap={8}>
+                {question.type === "multi-step-guided" &&
+                  guidedFields.length > 0 && (
+                    <Collapsible label="Optional working">
+                      <div className="apt-practice-fields">
+                        {guidedFields.map(({ id, label }) => (
+                          <label key={id} className="apt-practice-field">
+                            <span>{label}</span>
+                            <Input
+                              disabled={answerLocked}
+                              value={subAnswers[question.id]?.[id] ?? ""}
+                              onChange={(event) =>
+                                setSubAnswers((previous) => ({
+                                  ...previous,
+                                  [question.id]: {
+                                    ...previous[question.id],
+                                    [id]: event.target.value,
+                                  },
+                                }))
+                              }
+                            />
+                          </label>
+                        ))}
+                      </div>
+                    </Collapsible>
+                  )}
+                <label className="apt-practice-field apt-practice-answer">
+                  <span>Your answer</span>
+                  <Input
+                    disabled={answerLocked}
+                    value={answers[question.id] ?? ""}
+                    onChange={(event) => updateAnswer(event.target.value)}
+                    placeholder={
+                      question.type === "unit-numeric" ||
+                      question.type === "multi-step-guided"
+                        ? "Include a unit, e.g. 20 m/s"
+                        : "Enter a number or fraction"
+                    }
+                  />
+                </label>
+              </Stack>
+            )}
+            {(mode === "learning" ||
+              (canUseHints && hintCount < question.hints.length)) && (
+              <div className="apt-practice-answer-tools">
+                {canUseHints && hintCount < question.hints.length && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={timeExpired}
+                    onClick={() =>
+                      setRevealedHints((previous) => ({
+                        ...previous,
+                        [question.id]: hintCount + 1,
+                      }))
+                    }
+                  >
+                    <Icon name="help" size={16} />
+                    {hintCount === 0 ? "Show hint" : "Next hint"}
+                  </Button>
                 )}
-              <label className="apt-practice-field">
-                <span>Your answer</span>
-                <Input
-                  value={answers[question.id] ?? ""}
-                  onChange={(event) => updateAnswer(event.target.value)}
-                  placeholder={
-                    question.type === "unit-numeric" ||
-                    question.type === "multi-step-guided"
-                      ? "Include a unit, e.g. 20 m/s"
-                      : "Enter a number or fraction"
-                  }
-                />
-              </label>
-            </Stack>
-          )}
-        </div>
-
-        <div className="apt-practice-actions">
-          {mode === "learning" && (
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={!answers[question.id]?.trim() || loading}
-              onClick={() => void checkCurrentLearning()}
-            >
-              Check answer
-            </Button>
-          )}
-          {canUseHints && hintCount < question.hints.length && (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() =>
-                setRevealedHints((previous) => ({
-                  ...previous,
-                  [question.id]: hintCount + 1,
-                }))
-              }
-            >
-              {hintCount === 0 ? "Show hint" : "Next hint"}
-            </Button>
-          )}
+                {mode === "learning" && (
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    disabled={!hasAnswer || answerLocked}
+                    onClick={() => void checkCurrentLearning()}
+                  >
+                    <Icon name="check" size={16} />
+                    Check answer
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         {canUseHints && hintCount > 0 && (
-          <ul className="apt-practice-hints">
+          <ul
+            className="apt-practice-hints"
+            aria-label="Revealed hints"
+            aria-live="polite"
+          >
             {question.hints.slice(0, hintCount).map((hint, position) => (
               <li key={position}>
                 <strong>Hint {position + 1}:</strong> {hint}
@@ -809,30 +901,42 @@ export function AptitudePracticeWorkspace({
 
         <div className="apt-practice-footer">
           <div
-            className="apt-practice-actions"
+            className="apt-practice-navigation"
             aria-label="Question navigation"
             role="group"
           >
-            <IconButton
-              label="Previous question"
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label="Previous question"
               disabled={index === 1}
               onClick={() => goToQuestion(currentIdx - 1)}
             >
               <Icon name="arrow-left" size={16} />
-            </IconButton>
-            <IconButton
-              label="Next question"
+              <span>Previous</span>
+            </Button>
+            <span
+              className="apt-practice-step"
+              aria-label={`Question ${index} of ${questions.length}`}
+            >
+              {index} / {questions.length}
+            </span>
+            <Button
+              size="sm"
+              variant="secondary"
+              aria-label="Next question"
               disabled={index === questions.length}
               onClick={() => goToQuestion(currentIdx + 1)}
             >
+              <span>Next</span>
               <Icon name="arrow" size={16} />
-            </IconButton>
+            </Button>
           </div>
           <Dialog
             open={submitDialogOpen}
             onOpenChange={setSubmitDialogOpen}
             title="Submit practice answers?"
-            description={`You’ve answered ${answeredCount} of ${questions.length} questions.`}
+            description={`You’ve answered ${answeredCount} of ${questions.length} questions. ${markedCount} marked for review.`}
             trigger={
               <Button
                 variant="primary"
@@ -871,33 +975,91 @@ export function AptitudePracticeWorkspace({
         </div>
       </InsetPanel>
 
-      <InsetPanel className="rabit-apt-panel apt-practice-navigator">
-        <h2>Questions</h2>
-        {navigator}
+      <InsetPanel
+        className="rabit-apt-panel apt-practice-sidebar"
+        role="complementary"
+        aria-label="Session status and question palette"
+      >
+        <div className="apt-practice-session-header">
+          <div className="apt-practice-session-topline">
+            <div className="apt-practice-status">
+              <strong>{selectedMode?.label}</strong>
+              <span className="rabit-apt-meta">
+                {answeredCount} of {questions.length} answered
+              </span>
+            </div>
+            <div
+              className="apt-practice-clock"
+              data-urgent={
+                (effectiveTimerActive && remainingTime <= 60) || undefined
+              }
+              role="timer"
+              aria-label={`${formatTime(displayedTime)} ${effectiveTimerActive ? "remaining" : "elapsed"}`}
+            >
+              <Icon name="clock" size={16} />
+              <span>
+                <small>
+                  {timeExpired
+                    ? "Time up"
+                    : effectiveTimerActive
+                      ? "Time left"
+                      : "Elapsed"}
+                </small>
+                <strong>{formatTime(displayedTime)}</strong>
+              </span>
+              {effectiveTimerActive && (
+                <span className="apt-practice-clock-track" aria-hidden="true">
+                  <span
+                    style={{
+                      inlineSize: `${(remainingTime / limitSec) * 100}%`,
+                    }}
+                  />
+                </span>
+              )}
+            </div>
+          </div>
+          <Progress
+            value={answeredCount}
+            max={questions.length}
+            label={`Answered ${answeredCount} of ${questions.length} questions`}
+          />
+        </div>
+        <section
+          className="apt-practice-navigator"
+          aria-labelledby="apt-practice-palette-heading"
+        >
+          <div className="apt-practice-palette-heading">
+            <h2 id="apt-practice-palette-heading">Question palette</h2>
+            <span className="rabit-apt-meta">
+              {index} of {questions.length}
+            </span>
+          </div>
+          {navigator}
+        </section>
       </InsetPanel>
       <Sheet
         open={navSheetOpen}
         onOpenChange={setNavSheetOpen}
         side="bottom"
         title="Jump to question"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          paletteTrigger.current?.focus()
+        }}
       >
         {navigator}
       </Sheet>
-      <Sheet
-        open={scratchSheetOpen}
-        onOpenChange={setScratchSheetOpen}
-        side="bottom"
-        title="Scratchpad"
-      >
-        <textarea
-          className="apt-practice-scratchpad"
-          aria-label="Practice scratchpad"
-          value={scratchpadText}
-          onChange={(event) => setScratchpadText(event.target.value)}
-          placeholder="Work through the problem here…"
-          rows={6}
-        />
-      </Sheet>
+      <PracticeScratchpad
+        open={scratchOpen}
+        onOpenChange={setScratchOpen}
+        triggerRef={scratchTrigger}
+        questionId={question.id}
+        questionNumber={index}
+        notes={notes}
+        onNoteChange={(key, text) =>
+          setNotes((previous) => ({ ...previous, [key]: text }))
+        }
+      />
     </div>
   )
 }

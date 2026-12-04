@@ -108,7 +108,17 @@ export default async function AlgorithmsOverviewPage({
                       className="rabit-algo-row"
                       style={{ fontSize: "0.74rem", color: "var(--text-secondary)", gap: "0.35rem", flexWrap: "wrap" }}
                     >
-                      <span>{algo.category === "searching" ? (algo.complexity.adaptive ? "Early-exit" : "Full-scan") : algo.complexity.stable ? "Stable" : "Unstable"}</span>
+                      <span>
+                        {algo.category === "arrays"
+                          ? "Sequential scan"
+                          : algo.category === "searching"
+                            ? algo.complexity.adaptive
+                              ? "Early-exit"
+                              : "Full-scan"
+                            : algo.complexity.stable
+                              ? "Stable"
+                              : "Unstable"}
+                      </span>
                       <span>· {algo.complexity.inPlace ? "In-place" : "Out-of-place"}</span>
                       <span>· Space {algo.complexity.auxiliarySpace ?? "—"}</span>
                       <span>· {algo.complexity.adaptive ? "Adaptive" : "Non-adaptive"}</span>

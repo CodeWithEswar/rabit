@@ -37,6 +37,15 @@ describe("@rabit/algorithm-engine — Core & State Reconstruction", () => {
       "comb-sort",
       "linear-search",
       "binary-search",
+      "jump-search",
+      "interpolation-search",
+      "exponential-search",
+      "fibonacci-search",
+      "ternary-search",
+      "hash-based-search",
+      "array-traversal",
+      "array-insertion",
+      "array-deletion",
     ])
     expect(registry.listFixtures()).toHaveLength(2)
     expect(registry.resolve("fixture-array-engine-probe")).toBeUndefined()

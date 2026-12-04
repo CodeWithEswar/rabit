@@ -44,6 +44,27 @@ describe("Phase 20.1.01 & 20.1.02 Bubble Sort + Selection Sort MCP Tools", () =>
     expect(listOut.algorithms.map((a) => a.id)).toEqual([
       "bubble-sort",
       "selection-sort",
+      "insertion-sort",
+      "merge-sort",
+      "quick-sort",
+      "heap-sort",
+      "counting-sort",
+      "radix-sort",
+      "bucket-sort",
+      "shell-sort",
+      "cocktail-shaker-sort",
+      "comb-sort",
+      "linear-search",
+      "binary-search",
+      "jump-search",
+      "interpolation-search",
+      "exponential-search",
+      "fibonacci-search",
+      "ternary-search",
+      "hash-based-search",
+      "array-traversal",
+      "array-insertion",
+      "array-deletion",
     ])
 
     const traceTool = registry.findTool("get_algorithm_execution_trace")!
@@ -93,6 +114,112 @@ describe("Phase 20.1.01 & 20.1.02 Bubble Sort + Selection Sort MCP Tools", () =>
     expect(compareOut.comparisons[0]?.metrics.swaps).toBe(3)
     expect(compareOut.comparisons[1]?.algorithmId).toBe("bubble-sort")
     expect(compareOut.comparisons[1]?.finalItems).toEqual([11, 12, 22, 25, 64])
+
+    const hashTraceOut = (await traceTool.handler(
+      {
+        algorithmId: "hash-based-search",
+        input: { values: [24, 15, 7, 31], target: 31 },
+        options: { strategy: "linear-probing", capacity: 7 },
+        maxReturnedEvents: 100,
+      },
+      ctx,
+    )) as {
+      algorithmId: string
+      finalMetrics: { hashEvaluations: number; bucketInspections: number }
+    }
+    expect(hashTraceOut.algorithmId).toBe("hash-based-search")
+    expect(hashTraceOut.finalMetrics.hashEvaluations).toBe(5)
+    expect(hashTraceOut.finalMetrics.bucketInspections).toBeGreaterThanOrEqual(1)
+
+    const traversalOut = (await traceTool.handler(
+      {
+        algorithmId: "array-traversal",
+        input: { values: [4, 2, 4, 7, 4, 9] },
+        options: {
+          direction: "reverse",
+          stride: 2,
+          operation: "count-matching",
+          target: 4,
+        },
+        maxReturnedEvents: 100,
+      },
+      ctx,
+    )) as {
+      algorithmId: string
+      finalMetrics: {
+        reads: number
+        writes: number
+        visitedElements: number
+        comparisons: number
+      }
+    }
+    expect(traversalOut.algorithmId).toBe("array-traversal")
+    expect(traversalOut.finalMetrics.reads).toBe(3)
+    expect(traversalOut.finalMetrics.writes).toBe(0)
+    expect(traversalOut.finalMetrics.visitedElements).toBe(3)
+    expect(traversalOut.finalMetrics.comparisons).toBe(3)
+
+    const insertionOut = (await traceTool.handler(
+      {
+        algorithmId: "array-insertion",
+        input: { values: [10, 20, 30, 40] },
+        options: {
+          capacity: 4,
+          insertion_index: 2,
+          insertion_value: 25,
+          storage_mode: "dynamic",
+        },
+        maxReturnedEvents: 100,
+      },
+      ctx,
+    )) as {
+      algorithmId: string
+      finalMetrics: {
+        relocationCopies: number
+        shifts: number
+        reads: number
+        writes: number
+        allocationCount: number
+      }
+    }
+    expect(insertionOut.algorithmId).toBe("array-insertion")
+    expect(insertionOut.finalMetrics.allocationCount).toBe(1)
+    expect(insertionOut.finalMetrics.relocationCopies).toBe(4)
+    expect(insertionOut.finalMetrics.shifts).toBe(2)
+    expect(insertionOut.finalMetrics.reads).toBe(6)
+    expect(insertionOut.finalMetrics.writes).toBe(7)
+
+    const deletionOut = (await traceTool.handler(
+      {
+        algorithmId: "array-deletion",
+        input: { values: [10, 20, 30, 40, 50] },
+        options: {
+          capacity: 16,
+          deletion_index: 2,
+          storage_mode: "dynamic",
+          shrink_policy: "quarter-full",
+        },
+        maxReturnedEvents: 100,
+      },
+      ctx,
+    )) as {
+      algorithmId: string
+      finalMetrics: {
+        shifts: number
+        reads: number
+        writes: number
+        slotClears: number
+        relocationCopies: number
+        allocationCount: number
+      }
+    }
+    expect(deletionOut.algorithmId).toBe("array-deletion")
+    expect(deletionOut.finalMetrics.shifts).toBe(2)
+    expect(deletionOut.finalMetrics.reads).toBe(7)
+    expect(deletionOut.finalMetrics.writes).toBe(6)
+    expect(deletionOut.finalMetrics.slotClears).toBe(1)
+    expect(deletionOut.finalMetrics.relocationCopies).toBe(4)
+    expect(deletionOut.finalMetrics.allocationCount).toBe(1)
 
     // Fixtures must never be executable via MCP production tools
     await expect(

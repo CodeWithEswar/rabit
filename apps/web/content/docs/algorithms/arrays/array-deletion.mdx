@@ -1,0 +1,232 @@
+---
+id: "cs.algorithms.arrays.array-deletion"
+title: "Array Deletion"
+description: "Remove elements by index via left shifting, locate and delete a first occurrence via Linear Search, compact all occurrences in a single Θ(n) read/write pass, clear trailing slots, and optionally shrink capacity at quarter occupancy."
+algorithmId: array-deletion
+category: arrays
+subject: algorithms
+chapter: arrays
+order: 3
+difficulty: "beginner"
+status: "published"
+tags: ["Algorithms", "Arrays", "Array Deletion", "Compaction", "Two Pointers", "Dynamic Array", "Shifting"]
+prerequisites:
+  - "cs.algorithms.arrays.array-insertion"
+  - "cs.algorithms.arrays.array-traversal"
+  - "cs.algorithms.searching.linear-search"
+objectives:
+  - "Contrast left-to-right deletion shifting (i = p..n-2) against right-to-left insertion shifting and verify slot clearing"
+  - "Trace first-occurrence deletion using sequential search plus shared indexed deletion (total reads n + 1 when present)"
+  - "Execute single-pass Θ(n) stable compaction with independent read and write pointers instead of quadratic O(n^2) repeated shifting"
+  - "Apply optional quarter-full shrinking (4n <= C -> max(1, n, floor(C / 2))) for resize hysteresis and amortized constant dynamic operations"
+related:
+  - "cs.algorithms.arrays.array-insertion"
+  - "cs.algorithms.arrays.array-traversal"
+  - "cs.algorithms.searching.linear-search"
+complexity:
+  best: "Θ(1) end deletion (p = n - 1, no resize)"
+  average: "Θ(n) · E[S] = (n - 1) / 2 shifts"
+  worst: "Θ(n) · S = n - 1 at index 0 (Θ(C' + k) with shrink)"
+  space: "Θ(1) kernel · Θ(r) removed output · Θ(C') optional shrink"
+  notes: "Trailing vacated slots are cleared explicitly to EMPTY (excluded from element-value writes). Quarter-full shrinking is optional and disabled by default."
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Chapter 16: Amortized Analysis & Dynamic Tables"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+  - title: "Open Data Structures — Chapter 2.1: ArrayStack Fast Operations"
+    author: "Pat Morin"
+    organization: "AU Press"
+---
+
+<AlgorithmHero algorithmId="array-deletion" readingTimeMinutes={16} />
+
+<LearningObjectives
+  items={[
+    "Execute left-shift indexed deletion from beginning, middle, end, and arbitrary valid index 0 <= p <= n - 1",
+    "Distinguish first-occurrence removal (Linear Search + indexed delete) from all-occurrences stable read/write compaction",
+    "Prove why clearing vacated trailing slots is distinct from element writes and why stable IDs survive across mutations",
+    "Analyze fixed-capacity persistence vs. optional quarter-full shrinking (4n <= C) and resize hysteresis against 2x dynamic growth",
+  ]}
+/>
+
+## Interactive guided workspaces
+
+Explore indexed left-shift deletion (`[10, 20, 30, 40, 50]`, deleting index `2` inside capacity `8`) directly below, or open the interactive workspace in full-screen mode to switch between **First occurrence**, **All occurrences compaction**, and **Quarter-full shrinking**.
+
+<AlgorithmEmbed algorithmId="array-deletion" preset="deletion-basic" mode="guided" height={470} />
+
+### Guided three-stage walkthrough (middle deletion `p = 2`)
+
+<AlgorithmStepper
+  algorithmId="array-deletion"
+  preset="deletion-basic"
+  walkthroughId="middle-delete"
+  title="Indexed Left Shifting, Slot Clearing & Length Commit"
+/>
+
+## 1. Array storage fundamentals: logical length vs. capacity
+
+In Rabit's capacity-aware array model, every allocated backing slot has a typed representation distinguishing active values from unallocated capacity:
+
+- **Occupied slot:** `{ kind: "occupied", element: { id, value, initialIndex } }`
+- **Empty slot:** `{ kind: "empty" }` (rendered distinctly as `EMPTY` / `∅` — never confused with numeric zero `0`)
+- **Length invariant:** $0 \le n \le C$, where logical elements inhabit $[0, n)$ and unused capacity occupies $[n, C)$ at stable execution boundaries.
+
+Unlike [Array Insertion](/docs/algorithms/arrays/array-insertion), which checks if `n < C` before adding an item, **Array Deletion** shrinks $n$ by $r \ge 1$ elements when items are removed and explicitly returns indices $[n_{\text{new}}, n_{\text{old}})$ back to `{ kind: "empty" }`. During intermediate copy steps, a shifted element temporarily occupies **both** its old source slot and its new destination slot under the same logical ID (such as `el-3`) until its successor overwrites it or trailing cleanup clears the old end.
+
+## 2. Deletion positions & why left shifting runs from left to right
+
+| Position | Target Index $p$ | Example (`[10, 20, 30, 40, 50]`) | Shifts $S = n - p - 1$ | Reads | Writes | Clears | Complexity (No Shrink) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Beginning** | $0$ | Removes `10` → `[20, 30, 40, 50]` | $4$ | $5$ | $4$ | $1$ | $\Theta(n)$ |
+| **Middle** | $\lfloor n / 2 \rfloor = 2$ | Removes `30` → `[10, 20, 40, 50]` | $2$ | $3$ | $2$ | $1$ | $\Theta(n - p)$ |
+| **End** | $n - 1 = 4$ | Removes `50` → `[10, 20, 30, 40]` | $0$ | $1$ | $0$ | $1$ | $\Theta(1)$ |
+| **Singleton** | $0$ ($n = 1$) | Removes `42` → `[]` ($C = 4$ retained) | $0$ | $1$ | $0$ | $1$ | $\Theta(1)$ |
+
+Notice the symmetry with Array Insertion:
+- **Insertion** copies **right to left** ($i = n$ down to $p + 1$) so rightward neighbors are evacuated before overwritten.
+- **Deletion** copies **left to right** ($i = p$ up to $n - 2$) starting into the freshly captured target index $p$.
+
+If deletion copied from right to left instead, every earlier uncopied element in the suffix would be overwritten by repeated copies of `A[n - 1]`:
+
+<DeletionShiftDirectionComparison />
+
+Explore exact shift, read, write, clear, and optional shrink counts across any array length, index, and capacity:
+
+<DeletionCostExplorer />
+
+## 3. Deletion by value: first occurrence vs. all occurrences
+
+When deleting by target value `v` instead of known index `p`, arrays support empty inputs cleanly (`n = 0` yields `Not found` with zero mutations):
+
+### First-occurrence deletion (`occurrence: "first"`)
+
+First-occurrence deletion integrates [Linear Search](/docs/algorithms/searching/linear-search) directly into the same parent execution trace:
+1. Scan $i = 0, 1, \dots, p$ until $A[p] = v$, halting immediately on the earliest match ($p + 1$ search reads and $p + 1$ equality comparisons).
+2. If absent across all $n$ elements, exit with status `NOT_FOUND` (0 shifts, 0 writes, 0 clears, 0 shrinks).
+3. If found at $p$, invoke the shared **indexed deletion kernel** (`1` removed-element read + $n - p - 1$ shift reads/writes + `1` slot clear):
+
+$$R = (p + 1) + 1 + (n - p - 1) = n + 1, \qquad W = n - p - 1, \qquad \text{Clears} = 1$$
+
+### All-occurrences deletion via stable compaction (`occurrence: "all"`)
+
+Calling indexed deletion repeatedly for every matching value can perform quadratic $\Theta(n^2)$ work! Instead, canonical bulk value deletion executes **single-pass stable in-place compaction** with two independent pointers:
+- **`read` (`R`)**: advances through every original element $0 \dots n - 1$.
+- **`write` (`W`)**: marks the next destination index in the retained prefix $[0, W)$ and advances **only when an element is kept** ($A[R] \neq v$).
+
+Because retained elements before the first match ($i < f$) satisfy `write === read`, zero self-writes execute for that prefix. For $r > 0$ removed items across surviving count $k = n - r$ and first match index $f$:
+
+$$\text{Reads} = n, \qquad \text{Comparisons} = n, \qquad W = k - f = n - r - f, \qquad \text{Clears} = r$$
+
+Experiment with custom arrays and target values using the canonical compaction engine below:
+
+<CompactionExplorer />
+
+Compare naive quadratic repeated indexed deletion against single-pass read/write compaction (with capacity shrinking disabled):
+
+<RepeatedDeletionComparison />
+
+## 4. Dynamic capacity shrinking & resize hysteresis
+
+Deleting elements from fixed-capacity storage leaves `capacity` untouched—removing logical items clears slots without reallocating memory. In **Dynamic capacity** mode with optional **Quarter-full shrinking** enabled:
+
+$$\text{Min capacity} = 1, \qquad \text{If } C > 1 \text{ and } 4n \le C \implies C_{\text{new}} = \max\!\left(1, n, \left\lfloor \frac{C}{2} \right\rfloor\right)$$
+
+1. When occupancy falls to $25\%$ or less (for instance, deleting an element reduces $[10, 20, 30, 40, 50]$ in $C = 16$ from $n = 5$ to $n = 4$, giving $4 / 16 = 25\%$), one replacement buffer of size $C' = 8$ is allocated in a separate simulated heap region.
+2. Surviving elements $[0..n-1]$ are copied with original logical IDs preserved (adding $k$ relocation reads and $k$ relocation writes; peak allocated storage slots during relocation reaches $C + C'$).
+3. Only after all surviving items are safely copied is the smaller buffer committed atomically—if optional allocation fails, valid post-deletion storage and capacity $C$ remain completely intact.
+
+### Why wait for 25% occupancy instead of 50%?
+
+Geometric growth doubles capacity at full occupancy ($n = C \implies C' = 2C$), landing immediately at $50\%$ fullness. If deletion shrank at half occupancy ($\le 50\%$), alternating appends and deletes at a boundary (such as $n = 4 \leftrightarrow 5$ in $C = 8$) would thrash $\Theta(n)$ reallocations on **every operation**. The $25\%$ threshold separates growth ($100\%$) from shrinking ($25\%$) to guarantee amortized constant resizing cost across mixed append/delete workloads.
+
+<CapacityShrinkingExplorer />
+
+## 5. Mathematical derivations, correctness & complexity reference
+
+For indexed deletion at $0 \le p < n$ (without shrinking):
+
+$$S = n - p - 1, \qquad R = n - p, \qquad W = n - p - 1, \qquad \text{Clears} = 1$$
+
+Assuming every valid index $p \in \{0, \dots, n - 1\}$ is selected uniformly at random:
+
+$$E[S] = \frac{1}{n} \sum_{p=0}^{n-1} (n - p - 1) = \frac{1}{n} \sum_{j=0}^{n-1} j = \frac{n(n - 1)}{2n} = \frac{n - 1}{2}$$
+
+| Operation | Time without shrinking | Additional shrink time | Auxiliary kernel workspace | Output / Resize space |
+| --- | --- | --- | --- | --- |
+| Delete beginning ($p = 0$) | $\Theta(n)$ | $\Theta(C' + k)$ | $\Theta(1)$ | $\Theta(1)$ / $\Theta(C')$ |
+| Delete middle | $\Theta(n - p)$ | $\Theta(C' + k)$ | $\Theta(1)$ | $\Theta(1)$ / $\Theta(C')$ |
+| Delete end ($p = n - 1$) | $\Theta(1)$ | $\Theta(C' + k)$ | $\Theta(1)$ | $\Theta(1)$ / $\Theta(C')$ |
+| First-occurrence value delete | $\Theta(n + 1)$ | $\Theta(C' + k)$ | $\Theta(1)$ | $\Theta(1)$ / $\Theta(C')$ |
+| All-occurrences compaction | $\Theta(n + 1)$ | $\Theta(C' + k)$ | $\Theta(1)$ | $\Theta(r)$ removed / $\Theta(C')$ |
+| Naive repeated indexed deletion | $O(n^2)$ | — | $\Theta(1)$ | $\Theta(r)$ |
+
+- **Indexed deletion loop invariant:** Prior to copying into destination slot `i` ($p \le i < n - 1$), prefix `[0, p)` contains original elements unaltered, `[p, i)` holds shifted original `[p + 1, i + 1)`, and `[i + 1, n)` holds original elements still awaiting shift.
+- **Compaction loop invariant:** Prior to inspecting read index $R \in [0, n)$, $0 \le W \le R \le n$ and `[0, W)` contains the exact retained subsequence of original prefix `[0, R)` in order while `[R, n)` remains untouched.
+- **Linked-list deletion comparison:** Removing a known node in a doubly linked list takes $O(1)$ pointer rewiring, **whereas deleting by arbitrary integer index or value from a linked list still takes $\Theta(n)$ traversal first** and sacrifices contiguous cache locality.
+
+## 6. Multi-language reference implementations
+
+<SourceCodeTabs algorithmId="array-deletion" />
+
+## 7. Execution trace snapshot (`deletion-basic`)
+
+<ExecutionTraceTable algorithmId="array-deletion" preset="deletion-basic" maxRows={14} />
+
+## 8. Practice & verification
+
+<PredictionChallenge
+  algorithmId="array-deletion"
+  sampleValues={[10, 20, 30, 40, 50]}
+  capacity={8}
+  deletionIndex={0}
+  storageMode="fixed"
+  shrinkPolicy="disabled"
+  targetMetric="shifts"
+  prompt="Predict exact left-shift operations executed when deleting index [0] from [10, 20, 30, 40, 50] (capacity = 8):"
+/>
+
+<PredictionChallenge
+  algorithmId="array-deletion"
+  sampleValues={[4, 7, 4, 9, 4, 2]}
+  sampleTarget={4}
+  deletionOccurrence="all"
+  capacity={8}
+  storageMode="fixed"
+  shrinkPolicy="disabled"
+  targetMetric="compactionWrites"
+  prompt="Predict exact element-value compaction writes (excluding self-writes and slot clears) when compacting all occurrences of 4 from [4, 7, 4, 9, 4, 2]:"
+/>
+
+<KnowledgeCheck
+  question="Deleting value 4 from [4, 7, 4, 9, 4] via first-occurrence search-then-delete executes how many total element reads (without shrinking)?"
+  choices={[
+    "6 reads (1 search read + 1 removed-element read + 4 shift reads)",
+    "1 read total",
+    "4 reads total",
+    "5 reads total",
+  ]}
+  answer={0}
+  explanation="The Linear Search phase reads index 0 once (1 search read) and locates 4. The shared indexed deletion kernel then reads index 0 as the removed item (1 read) and reads suffix [1..4] during 4 left shifts (4 shift reads): (p + 1) + 1 + (n - p - 1) = n + 1 = 6 reads."
+/>
+
+<AlgorithmLimitations algorithmId="array-deletion" />
+
+<RelatedAlgorithms algorithmId="array-deletion" />
+
+<References
+  items={[
+    {
+      title: "Introduction to Algorithms (4th ed.) — Chapter 16: Amortized Analysis & Dynamic Tables",
+      author: "Cormen, Leiserson, Rivest, and Stein",
+      organization: "MIT Press",
+    },
+    {
+      title: "Open Data Structures — Chapter 2.1: ArrayStack Operations",
+      author: "Pat Morin",
+      organization: "AU Press",
+    },
+  ]}
+/>
+
+<AlgorithmPlaygroundLink algorithmId="array-deletion" preset="deletion-basic" />

@@ -1,6 +1,10 @@
 import "server-only"
 
 import {
+  buildAlgorithmDocMappings,
+  createDefaultAlgorithmRegistry,
+} from "@rabit/algorithm-engine"
+import {
   aptitudeCategories,
   listPublishedAptitudeTopics,
   listPublishedLessonsForTopic,
@@ -17,6 +21,7 @@ import {
   getServerInformation,
   mcpClientCatalog,
   registerAccountCapabilities,
+  registerAlgorithmCapabilities,
   registerAptitudeCapabilities,
   registerDocumentationCapabilities,
   registerThemeCapabilities,
@@ -40,6 +45,7 @@ interface CachedServerSearchIndex {
   docsService: DocumentationService
   designItems: SearchItem[]
   aptitudeItems: SearchItem[]
+  algorithmItems: SearchItem[]
   mcpItems: SearchItem[]
   loadedAt: number
   headingCount: number
@@ -89,6 +95,7 @@ function getServerSearchIndex(): CachedServerSearchIndex {
     docsService,
   )
   registerAptitudeCapabilities(registry)
+  registerAlgorithmCapabilities(registry)
   const serverInfo = getServerInformation(registry, "/mcp")
 
   const designItems: SearchItem[] = []
@@ -358,11 +365,45 @@ function getServerSearchIndex(): CachedServerSearchIndex {
     })),
   ]
 
+  const algoRegistry = createDefaultAlgorithmRegistry({ includeDevFixtures: false })
+  const algorithmItems: SearchItem[] = buildAlgorithmDocMappings(algoRegistry).map(
+    (entry) => {
+      const def = algoRegistry.getProduction(entry.algorithmId)!
+      return {
+        id: `algo-lab:${entry.algorithmId}`,
+        kind: "doc" as const,
+        domain: "docs" as const,
+        title: `${entry.name} Visualizer Lab`,
+        subtitle: `Interactive Algorithm Lab · ${entry.category} · ${entry.strategy}`,
+        description: `${entry.name} interactive execution trace, complexity bounds (${def.complexity.averageTime}), and live step controls.`,
+        href: entry.visualizationPath,
+        breadcrumb: `Algorithm Lab / ${entry.category} / ${entry.name}`,
+        category: "Algorithm Labs",
+        icon: "code" as const,
+        score: 0,
+        sourceWeight: 16,
+        keywords: [
+          entry.name.toLowerCase(),
+          entry.algorithmId,
+          entry.category,
+          entry.strategy.toLowerCase(),
+          "visualizer",
+          "lab",
+        ],
+        preview: {
+          summary: `Interactive ${entry.name} visualizer (${def.complexity.averageTime} avg · ${def.complexity.auxiliarySpace} aux).`,
+          tags: [entry.category, entry.difficulty],
+        },
+      }
+    },
+  )
+
   cachedIndex = {
     docsManifest,
     docsService,
     designItems,
     aptitudeItems,
+    algorithmItems,
     mcpItems,
     loadedAt: now,
     headingCount,
@@ -460,6 +501,14 @@ export function executeServerSearch(params: {
         const s = scoreSearchItem(item, parsed)
         if (s > 0 || parsed.isEmpty) {
           results.push({ ...item, score: parsed.isEmpty ? 15 : s + 10 })
+        }
+      }
+    }
+    if (!params.subject || params.subject === "algorithms") {
+      for (const item of index.algorithmItems) {
+        const s = scoreSearchItem(item, parsed)
+        if (s > 0 || parsed.isEmpty) {
+          results.push({ ...item, score: parsed.isEmpty ? 16 : s + 12 })
         }
       }
     }

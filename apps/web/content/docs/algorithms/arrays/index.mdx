@@ -1,0 +1,105 @@
+---
+id: "cs.algorithms.arrays.index"
+title: "Array Algorithms"
+description: "Master indexed contiguous data structures starting with read-only sequential, reverse, and strided Array Traversal before mutating operations."
+subject: "algorithms"
+chapter: "arrays"
+order: 0
+difficulty: "beginner"
+status: "published"
+tags: ["Algorithms", "Arrays", "Memory Layout", "Traversal", "Indexing"]
+prerequisites:
+  - "cs.data-structures.arrays.introduction"
+objectives:
+  - "Relate elements, zero-based indices, array length, and fixed vs dynamic array capacity"
+  - "Distinguish O(1) indexed random access from O(n) sequential array traversal"
+  - "Compute simulated linear memory offsets Address(A[i]) = B + i * w and separate them from JavaScript heap abstractions"
+related:
+  - "cs.algorithms.arrays.array-traversal"
+  - "cs.algorithms.arrays.array-insertion"
+  - "cs.algorithms.arrays.array-deletion"
+  - "cs.algorithms.searching.linear-search"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Chapter 10: Elementary Data Structures"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+<LearningObjectives
+  items={[
+    "Relate elements, zero-based indices, array length, and fixed vs. dynamic array allocation",
+    "Contrast O(1) direct random access with Θ(n) sequential traversal",
+    "Compute Address(A[i]) = Base + i × ElementSize in decimal and hexadecimal",
+    "Understand why JavaScript Arrays are dynamic objects distinct from C-style contiguous byte buffers",
+  ]}
+/>
+
+## Why array algorithms come first
+
+An **array** stores an ordered collection of `n` elements indexed from `0` through `n - 1`. Nearly every higher-level algorithm—sorting, searching, dynamic programming tables, prefix sums, and adjacency matrices—builds directly on indexed array reads, writes, and index arithmetic.
+
+```mermaid title="Core array properties"
+flowchart LR
+  Arr["Array A of length n"] --> Zero["Valid indices: 0 to n - 1"]
+  Arr --> Direct["Random access A[i] in O(1)"]
+  Arr --> Scan["Sequential traversal in O(n)"]
+  Direct --> Formula["Simulated address B + i x w"]
+```
+
+## Array vocabulary & memory intuition
+
+| Concept | Definition | Example (`[12, 7, 25, 9, 18, 4]`) |
+| --- | --- | --- |
+| **Element** | Individual stored value at a position | `25` |
+| **Index** | Zero-based offset from start | `2` points to `25` |
+| **Length (`n`)** | Count of accessible elements | `6` (valid bounds `[0..5]`) |
+| **Bounds** | Constraint `0 <= i < n` | `i = 6` or `i = -1` is out of bounds |
+| **Fixed vs. Dynamic** | Static fixed length vs. amortized resizable buffer | `Int32Array(6)` vs. JS `Array` |
+| **Random vs. Sequential** | Direct jump via `i` (`O(1)`) vs. loop across `0..n-1` (`Θ(n)`) | `A[4]` vs. summing all `A[i]` |
+
+Explore how simulated linear byte addresses grow uniformly with index `i` below:
+
+<ArrayMemoryAddressExplorer />
+
+> [!IMPORTANT]
+> **JavaScript Array Abstraction:** Educational memory diagrams show fixed-stride contiguous addresses $B + i \cdot w$ (as in C arrays or JavaScript `TypedArray`s such as `Int32Array`). Standard JavaScript `Array` objects are high-level dynamic containers that may use tagged values, hidden classes, or sparse backing stores internally; the addresses shown in Rabit are deterministic **simulated educational addresses**.
+
+## Live interactive topics
+
+- **[Array Traversal](/docs/algorithms/arrays/array-traversal)** — Forward (`0 -> n - 1`), reverse (`n - 1 -> 0`), and strided (`stride s >= 1`) read-only scans supporting seven live accumulators (`visit`, `sum`, `count`, `min`, `max`, `average`, `count-matching`), verified source code, and simulated memory inspection.  
+  [Launch Array Traversal Visualizer →](/algorithms/arrays/array-traversal)
+
+- **[Array Insertion](/docs/algorithms/arrays/array-insertion)** — Capacity-aware insertion contrasting logical length vs. backing capacity, right-to-left copy shifting, fixed-capacity overflow guards, and geometric 2x dynamic buffer relocation.  
+  [Launch Array Insertion Visualizer →](/algorithms/arrays/array-insertion)
+
+- **[Array Deletion](/docs/algorithms/arrays/array-deletion)** — Left-shift indexed deletion, Linear Search + first-occurrence removal, two-pointer read/write stable compaction for all occurrences, trailing slot clearing, and optional quarter-full capacity shrinking.  
+  [Launch Array Deletion Visualizer →](/algorithms/arrays/array-deletion)
+
+## Related foundational docs
+
+- **[Arrays (Data Structures Introduction)](/docs/data-structures/arrays/introduction)** — Conceptual overview of array storage and basic operations.
+- **[Linear Search](/docs/algorithms/searching/linear-search)** — Contrasts early-exiting target lookup against full read-only array traversal.
+
+## Upcoming Array Algorithms curriculum
+
+After mastering **Array Traversal**, **Array Insertion**, and **Array Deletion**, future phases build on the shared `ArrayMemoryView` capacity architecture:
+
+1. **Array Reversal** — In-place two-pointer swaps (`O(n)` time, `O(1)` space).
+2. **Array Rotation** — Cyclic shifts via triple reversal or juggling.
+3. **Prefix Sum**, **Suffix Sum**, & **Difference Array** — Range query & update precomputation.
+4. **Two Pointers**, **Sliding Window**, **Kadane's Algorithm**, & **Dutch National Flag**.
+
+<References
+  items={[
+    {
+      title: "Introduction to Algorithms (4th ed.)",
+      author: "Cormen, Leiserson, Rivest, and Stein",
+      organization: "MIT Press",
+    },
+    {
+      title: "Open Data Structures — Chapter 2: Array-Based Lists",
+      author: "Pat Morin",
+      organization: "AU Press",
+    },
+  ]}
+/>

@@ -10,7 +10,7 @@ export const FIBONACCI_SEARCH_COMPLEXITY: ComplexityDefinition = {
   adaptive: false,
   online: false,
   recursive: false,
-  strategy: "Fibonacci partitioning + offset contraction",
+  strategy: "fibonacci-partitioning",
   comparisonModel: "comparison",
   assumptions: [
     "Input array must be sorted in non-decreasing numeric order; validating sortedness ahead of queries costs O(n) comparisons.",

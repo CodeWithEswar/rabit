@@ -46,6 +46,7 @@ describe("Phase 20.2.02 — Binary Search Web, Docs, Search & UI Integration", (
       "exponential-search",
       "fibonacci-search",
       "ternary-search",
+      "hash-based-search",
     ])
 
     const paths = getAlgorithmPaths("binary-search", "searching")

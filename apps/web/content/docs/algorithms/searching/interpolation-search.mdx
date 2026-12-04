@@ -26,6 +26,12 @@ related:
   - "cs.algorithms.searching.linear-search"
   - "cs.algorithms.searching.binary-search"
   - "cs.algorithms.searching.jump-search"
+complexity:
+  best: "O(1)"
+  average: "O(log log n)"
+  worst: "O(n)"
+  space: "O(1)"
+  notes: "Achieves O(log log n) under uniform value distribution; degrades to O(n) on exponentially skewed keys."
 references:
   - title: "Interpolation Search — A Log Log N Search"
     author: "Yehoshua Perl, Alon Itai, and Haim Avni"
@@ -103,7 +109,7 @@ flowchart TD
   Start["Initialize low = 0, high = n - 1, result = -1"] --> Loop{"low <= high?"}
   Loop -- "false" --> Ret["Return result"]
   Loop -- "true" --> ReadBounds["Read a[low] and a[high]"]
-  ReadBounds --> Range{"target < a[low] or target > a[high]?"}
+  ReadBounds --> Range{"target outside [a[low], a[high]]?"}
   Range -- "true" --> Ret
   Range -- "false" --> Eq{"a[low] == a[high]?"}
   Eq -- "true" --> EqRet["Return low (0 divisions)"]
@@ -111,8 +117,8 @@ flowchart TD
   Est --> Probe{"Compare a[pos] vs target"}
   Probe -- "equal & any-match" --> Match["Return pos"]
   Probe -- "equal & first-occurrence" --> Rec["result = pos; high = pos - 1"]
-  Probe -- "a[pos] < target" --> UpLow["low = pos + 1"]
-  Probe -- "a[pos] > target" --> UpHigh["high = pos - 1"]
+  Probe -- "a[pos] below target" --> UpLow["low = pos + 1"]
+  Probe -- "a[pos] above target" --> UpHigh["high = pos - 1"]
   Rec --> Loop
   UpLow --> Loop
   UpHigh --> Loop
@@ -252,3 +258,18 @@ Execute the live visualizer below on `[10, 20, 30, 40, 50, 60, 70, 80, 90, 100]`
 <AlgorithmPlaygroundLink algorithmId="interpolation-search" />
 
 <RelatedAlgorithms algorithmId="interpolation-search" />
+
+<References
+  items={[
+    {
+      title: "Understanding Interpolation Search",
+      author: "Yehoshua Perl, Alon Itai, and Haim Avni",
+      organization: "Communications of the ACM (1978)",
+    },
+    {
+      title: "The Art of Computer Programming, Vol. 3: Sorting and Searching",
+      author: "Donald E. Knuth",
+      organization: "Addison-Wesley",
+    },
+  ]}
+/>

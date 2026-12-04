@@ -1,0 +1,119 @@
+---
+id: "cs.algorithms.searching.practice"
+title: "Searching Practice & Challenges"
+description: "Verified deterministic operation-count predictions and conceptual invariant quizzes across all eight searching algorithms in Rabit."
+subject: "algorithms"
+chapter: "searching"
+difficulty: "intermediate"
+status: "published"
+tags: ["Algorithms", "Searching", "Practice", "Challenges", "Exercises"]
+prerequisites:
+  - "cs.algorithms.searching.fundamentals"
+  - "cs.algorithms.searching.comparison-guide"
+objectives:
+  - "Predict exact element comparison, probe, and hash inspection counts deterministically against canonical engine traces"
+  - "Verify duplicate-boundary, block-jump, estimation, Fibonacci, and modular hash invariants"
+  - "Jump directly into individual interactive Algorithm Labs to inspect surprising traces"
+related:
+  - "cs.algorithms.searching.interview-questions"
+  - "cs.algorithms.searching.choosing-an-algorithm"
+references:
+  - title: "Algorithms (4th ed.) — Searching Exercises"
+    author: "Robert Sedgewick and Kevin Wayne"
+    organization: "Addison-Wesley"
+---
+
+<Callout tone="information" title="Canonical deterministic trace verification">
+  Every numeric prediction below validates directly against `@rabit/algorithm-engine`'s canonical execution trace. Launch any searching visualizer below whenever you want to inspect the exact step-by-step trace interactively!
+</Callout>
+
+## Drill 1 — Operation counting predictions
+
+<PredictionChallenge
+  algorithmId="linear-search"
+  sampleValues={[24, 15, 7, 31, 42, 18, 9]}
+  sampleTarget={31}
+  variant="first"
+  prompt="Linear Search (first match) on [24, 15, 7, 31, 42, 18, 9] searching for 31: how many element comparisons occur?"
+  targetMetric="comparisons"
+/>
+
+<PredictionChallenge
+  algorithmId="binary-search"
+  sampleValues={[2, 5, 8, 12, 16, 23, 38, 56, 72, 91]}
+  sampleTarget={23}
+  variant="standard"
+  prompt="Iterative standard Binary Search on [2, 5, 8, 12, 16, 23, 38, 56, 72, 91] searching for 23: how many midpoint probes execute?"
+  targetMetric="probes"
+/>
+
+<PredictionChallenge
+  algorithmId="hash-based-search"
+  sampleValues={[24, 15, 7, 31, 42, 18, 9]}
+  sampleTarget={31}
+  variant="separate-chaining"
+  prompt="Hash-based Search (separate chaining, default m = 7) on [24, 15, 7, 31, 42, 18, 9] for target 31: how many total hash evaluations (7 inserts + 1 target lookup) execute?"
+  targetMetric="hashEvaluations"
+/>
+
+## Drill 2 — Conceptual invariant & edge-case checks
+
+<KnowledgeCheck
+  questions={[
+    {
+      id: "sp-doc-q1",
+      prompt: "For sorted array [1, 2, 4, 4, 4, 4, 7, 9], which Binary Search variant returns index 2 (the leftmost 4)?",
+      options: [
+        "First-occurrence (high = mid - 1 after recording candidate 4)",
+        "Last-occurrence (low = mid + 1 after recording candidate 4)",
+        "Standard any-match (stops at midpoint index 3)",
+        "Upper-bound (returns first index strictly > 4)"
+      ],
+      correctIndex: 0,
+      explanation: "Recording mid as a candidate match while setting high = mid - 1 preserves index 2 cleanly when earlier 4s exist."
+    },
+    {
+      id: "sp-doc-q2",
+      prompt: "Which ordered search degrades to Theta(n) on exponentially spaced sorted keys [1, 2, 4, 8, ..., 2^30]?",
+      options: [
+        "Interpolation Search",
+        "Binary Search",
+        "Exponential Search",
+        "Fibonacci Search"
+      ],
+      correctIndex: 0,
+      explanation: "Large skew pins the linear interpolation fraction near low, retreating to sequential-like reduction in the worst case; Binary, Exponential, and Fibonacci remain O(log n)."
+    },
+    {
+      id: "sp-doc-q3",
+      prompt: "Why does Hash-based Search preserve (key, sourceIndex) pairs inside buckets during build?",
+      options: [
+        "To resolve collisions and return the earliest original array index in O(1 + alpha) expected lookup time without losing input positions.",
+        "To keep buckets sorted for Binary Search.",
+        "To sort the original array in place.",
+        "To reduce space complexity from Theta(n + m) to Theta(1)."
+      ],
+      correctIndex: 0,
+      explanation: "Storing sourceIndex alongside key preserves original input positions even though hashing scrambles element placement across buckets."
+    }
+  ]}
+/>
+
+## Open all interactive Searching Labs
+
+<SearchingDirectory />
+
+<References
+  items={[
+    {
+      title: "Algorithms (4th ed.) — Searching",
+      author: "Robert Sedgewick and Kevin Wayne",
+      organization: "Addison-Wesley",
+    },
+    {
+      title: "Introduction to Algorithms (4th ed.)",
+      author: "Cormen, Leiserson, Rivest, and Stein",
+      organization: "MIT Press",
+    },
+  ]}
+/>

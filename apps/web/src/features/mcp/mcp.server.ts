@@ -23,6 +23,7 @@ import {
   McpPolicyError,
   normalizeMcpError,
   registerAccountCapabilities,
+  registerAlgorithmCapabilities,
   registerDocumentationCapabilities,
   registerThemeCapabilities,
   registerWorkspaceCapabilities,
@@ -297,6 +298,7 @@ export async function getConsoleCapabilitiesSummary(userId?: string | null) {
   registerAccountCapabilities(registry, accountAdapter)
   registerThemeCapabilities(registry, createDiscoveryThemeAdapter())
   registerWorkspaceCapabilities(registry, createDiscoveryWorkspaceAdapter(), docs)
+  registerAlgorithmCapabilities(registry)
 
   return {
     registry,

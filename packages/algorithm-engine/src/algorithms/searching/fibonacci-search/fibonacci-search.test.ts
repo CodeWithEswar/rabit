@@ -58,6 +58,7 @@ describe("Phase 20.2.06 — Fibonacci Search Engine", () => {
       "exponential-search",
       "fibonacci-search",
       "ternary-search",
+      "hash-based-search",
     ])
     const def = registry.getProduction("fibonacci-search")
     expect(def?.complexity.worstTime).toBe("Θ(log n)")

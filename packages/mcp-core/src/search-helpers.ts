@@ -20,6 +20,21 @@ export const SEARCH_SYNONYM_MAP: Readonly<Record<string, readonly string[]>> = {
   combsort: ["comb sort", "shrink factor", "gap reduction"],
   "cocktail": ["cocktail shaker sort", "bidirectional bubble sort", "shaker sort"],
   "count": ["counting sort", "prefix sum", "histogram"],
+  linearsearch: ["linear search", "sequential search", "linear scan"],
+  binarysearch: ["binary search", "half-interval search", "lower bound", "upper bound"],
+  jumpsearch: ["jump search", "block search", "square root search"],
+  interpolationsearch: ["interpolation search", "value estimation", "uniform probe"],
+  exponentialsearch: ["exponential search", "doubling search", "galloping search"],
+  fibonaccisearch: ["fibonacci search", "golden ratio search", "offset search"],
+  ternarysearch: ["ternary search", "three-way search", "dual midpoint search"],
+  hashsearch: ["hash-based search", "hash table", "separate chaining", "linear probing"],
+  hashing: ["hash-based search", "hash bucket", "load factor", "collision resolution"],
+  arraytraversal: ["array traversal", "forward traversal", "reverse traversal", "strided scan", "arrays"],
+  strided: ["array traversal", "stride", "strided traversal", "skip elements"],
+  memoryaddress: ["array traversal", "contiguous memory", "simulated address", "byte offset"],
+  arrayinsertion: ["array insertion", "array insert", "right shift", "array capacity", "logical length"],
+  dynamicarray: ["array insertion", "dynamic capacity", "geometric doubling", "memory relocation", "amortized"],
+  amortized: ["array insertion", "amortized complexity", "array append", "dynamic array"],
 }
 
 /**

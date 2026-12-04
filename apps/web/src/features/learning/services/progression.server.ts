@@ -53,6 +53,9 @@ type Tables = Database["public"]["Tables"]
 
 const ALGORITHM_KEYS = new Set([
   "cs.algorithms.complexity.asymptotic-notation",
+  "cs.algorithms.searching.index",
+  "cs.algorithms.searching.fundamentals",
+  "cs.algorithms.searching.complexity-analysis",
   "cs.algorithms.searching.linear-search",
   "cs.algorithms.searching.binary-search",
   "cs.algorithms.searching.jump-search",
@@ -60,6 +63,15 @@ const ALGORITHM_KEYS = new Set([
   "cs.algorithms.searching.exponential-search",
   "cs.algorithms.searching.fibonacci-search",
   "cs.algorithms.searching.ternary-search",
+  "cs.algorithms.searching.hash-based-search",
+  "cs.algorithms.arrays.index",
+  "cs.algorithms.arrays.array-traversal",
+  "cs.algorithms.arrays.array-insertion",
+  "cs.algorithms.arrays.array-deletion",
+  "cs.algorithms.searching.comparison-guide",
+  "cs.algorithms.searching.choosing-an-algorithm",
+  "cs.algorithms.searching.interview-questions",
+  "cs.algorithms.searching.practice",
   "cs.algorithms.sorting.fundamentals",
 ])
 

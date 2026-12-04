@@ -244,9 +244,32 @@ export function registerAlgorithmCapabilities(
               "upper-bound",
               "any-match",
               "first-occurrence",
+              "separate-chaining",
+              "linear-probing",
             ])
             .optional(),
+          strategy: z.enum(["separate-chaining", "linear-probing"]).optional(),
+          capacity: z.number().int().min(0).max(256).optional(),
+          insertion_index: z.number().int().min(0).max(128).optional(),
+          insertion_value: z.number().int().min(-999_999).max(999_999).optional(),
+          deletion_index: z.number().int().min(0).max(127).optional(),
+          occurrence: z.enum(["first", "all"]).optional(),
+          shrink_policy: z.enum(["disabled", "quarter-full"]).optional(),
+          storage_mode: z.enum(["fixed", "dynamic"]).optional(),
           implementation: z.enum(["iterative", "recursive"]).optional(),
+          direction: z.enum(["forward", "reverse"]).optional(),
+          stride: z.number().int().min(1).max(128).optional(),
+          operation: z
+            .enum([
+              "visit",
+              "sum",
+              "count",
+              "min",
+              "max",
+              "average",
+              "count-matching",
+            ])
+            .optional(),
           base: z.union([z.number().int(), z.string()]).optional(),
           bucket_count: z.number().int().optional(),
           local_sorter: z.string().optional(),
@@ -317,8 +340,54 @@ export function registerAlgorithmCapabilities(
               ...(input.options?.mode !== undefined
                 ? { mode: input.options.mode }
                 : {}),
+              ...(input.options?.strategy !== undefined &&
+              algo.id === "hash-based-search"
+                ? { mode: input.options.strategy }
+                : {}),
+              ...(input.options?.capacity !== undefined
+                ? { capacity: input.options.capacity }
+                : {}),
               ...(input.options?.implementation !== undefined
                 ? { implementation: input.options.implementation }
+                : {}),
+              ...(input.options?.direction !== undefined
+                ? { direction: input.options.direction }
+                : {}),
+              ...(input.options?.stride !== undefined
+                ? { stride: input.options.stride }
+                : {}),
+              ...(input.options?.operation !== undefined
+                ? { operation: input.options.operation }
+                : {}),
+              ...(input.options?.insertion_index !== undefined
+                ? { insertionIndex: input.options.insertion_index }
+                : {}),
+              ...(input.options?.insertion_value !== undefined
+                ? { insertionValue: input.options.insertion_value }
+                : {}),
+              ...(input.options?.shrink_policy !== undefined
+                ? { shrinkPolicy: input.options.shrink_policy }
+                : {}),
+              ...(algo.id === "array-deletion" &&
+              (input.options?.deletion_index !== undefined ||
+                input.options?.target !== undefined ||
+                input.options?.occurrence !== undefined)
+                ? {
+                    operation:
+                      input.options?.deletion_index !== undefined
+                        ? {
+                            kind: "index",
+                            index: input.options.deletion_index,
+                          }
+                        : {
+                            kind: "value",
+                            value: input.options?.target ?? 0,
+                            occurrence: input.options?.occurrence ?? "first",
+                          },
+                  }
+                : {}),
+              ...(input.options?.storage_mode !== undefined
+                ? { storageMode: input.options.storage_mode }
                 : {}),
             }
           : input.input
@@ -327,6 +396,9 @@ export function registerAlgorithmCapabilities(
           input.variant ??
           bucketVariant ??
           baseVariant ??
+          input.options?.storage_mode ??
+          input.options?.operation ??
+          input.options?.strategy ??
           input.options?.mode ??
           input.options?.gap_strategy ??
           input.options?.heap_mode ??
