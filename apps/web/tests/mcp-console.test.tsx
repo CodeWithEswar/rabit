@@ -519,7 +519,10 @@ describe("Phase 13 Rabit MCP Console contracts & components", () => {
     expect(docsFolderBtn).toHaveAttribute("aria-expanded", "true")
     expect(profileFolderBtn).toHaveAttribute("aria-expanded", "false")
     expect(
-      screen.getByRole("button", { name: /Allow access \(1\)/i }),
+      screen.getByText("Granting 1 permission across 1 domain."),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: /^Allow$/i }),
     ).toBeInTheDocument()
 
     // Expanding Profile folder reveals its scopes; toggling domain checkbox adds profile:read
@@ -529,7 +532,7 @@ describe("Phase 13 Rabit MCP Console contracts & components", () => {
       screen.getByRole("checkbox", { name: "Select all Profile permissions" }),
     )
     expect(
-      screen.getByRole("button", { name: /Allow access \(2\)/i }),
+      screen.getByText("Granting 2 permissions across 2 domains."),
     ).toBeInTheDocument()
   })
 })

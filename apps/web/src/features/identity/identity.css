@@ -2062,10 +2062,42 @@
 }
 
 .oauth-consent-main {
+  position: relative;
   align-items: start;
+  overflow: hidden;
+}
+
+.oauth-consent-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.oauth-consent-backdrop-glow {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: -8rem;
+  inline-size: min(46rem, 110vw);
+  block-size: 28rem;
+  transform: translateX(-50%);
+  background:
+    radial-gradient(
+      ellipse at 36% 42%,
+      color-mix(in srgb, var(--mcp-client-aura, var(--primary)) 18%, transparent),
+      transparent 64%
+    ),
+    radial-gradient(
+      ellipse at 64% 48%,
+      color-mix(in srgb, var(--primary) 16%, transparent),
+      transparent 64%
+    );
+  filter: blur(28px);
 }
 
 .oauth-consent-card {
+  position: relative;
+  z-index: 1;
   inline-size: min(100%, 36rem);
   margin-inline: auto;
   --frame-radius: 20px;
@@ -2080,17 +2112,34 @@
 }
 
 .oauth-consent-hero {
+  position: relative;
+  overflow: hidden;
   display: grid;
   justify-items: center;
   text-align: center;
   gap: 0.875rem;
-  padding: 0.75rem 0.5rem 0.5rem;
+  padding: 1.125rem 0.75rem 0.875rem;
   border-radius: var(--radius-lg, 14px);
+  border: var(--border-width, 1px) solid var(--border-inner, var(--border));
+  background: var(--surface-recessed, var(--background));
+  box-shadow: inset 0 1px 0 var(--edge-highlight);
+}
+
+.oauth-consent-hero-aura {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   background: radial-gradient(
-    circle at 50% 25%,
-    color-mix(in srgb, var(--mcp-client-aura, var(--primary)) 12%, transparent),
-    transparent 70%
+    circle at 50% 35%,
+    color-mix(in srgb, var(--mcp-client-aura, var(--primary)) 18%, transparent),
+    transparent 68%
   );
+}
+
+.oauth-consent-pair,
+.oauth-consent-heading {
+  position: relative;
+  z-index: 1;
 }
 
 .oauth-consent-pair {
@@ -2396,7 +2445,26 @@
   flex-wrap: wrap;
 }
 
+.oauth-consent-actions > .ui-button {
+  min-block-size: var(--control-md, 38px);
+  white-space: nowrap;
+}
+
+.identity-mobile-header .rabit-mobile-header-trailing .ui-icon-button {
+  --ui-height: var(--mobile-back-button-size, 36px);
+  inline-size: var(--mobile-back-button-size, 36px);
+  block-size: var(--mobile-back-button-size, 36px);
+}
+
 @media (max-width: 34rem) {
+  .identity-mobile-header .rabit-mobile-header-inner {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .identity-mobile-header .rabit-mobile-header-center {
+    justify-items: start;
+    text-align: start;
+  }
   .oauth-consent-card {
     inline-size: 100%;
     --frame-radius: 16px;
@@ -2417,6 +2485,7 @@
 
   .oauth-consent-actions > .ui-button {
     inline-size: 100%;
+    block-size: var(--mobile-control-height, 44px);
     min-block-size: var(--mobile-control-height, 44px);
     justify-content: center;
   }

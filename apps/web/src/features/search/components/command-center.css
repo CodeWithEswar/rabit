@@ -50,11 +50,11 @@
 @media (max-width: 767px) {
   .rabit-cmd-trigger-responsive,
   .ui-button.rabit-cmd-mobile-trigger {
-    --ui-height: 44px;
-    inline-size: 44px;
-    block-size: 44px;
-    min-inline-size: 44px;
-    min-block-size: 44px;
+    --ui-height: var(--mobile-back-button-size, 36px);
+    inline-size: var(--mobile-back-button-size, 36px);
+    block-size: var(--mobile-back-button-size, 36px);
+    min-inline-size: var(--mobile-back-button-size, 36px);
+    min-block-size: var(--mobile-back-button-size, 36px);
     padding-inline: 0;
     justify-content: center;
   }

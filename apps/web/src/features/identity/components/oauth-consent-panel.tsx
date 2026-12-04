@@ -17,6 +17,7 @@ import {
 import { Icon, type IconName } from "@rabit/ui/icons"
 import { useMemo, useState } from "react"
 import { RabitMcpMark } from "@/components/brand"
+import { DotMatrixBackground } from "@/components/dot-matrix-background"
 import { IdentityShell } from "@/features/identity/components/identity-shell"
 import { useIdentityVerificationDialog } from "@/features/identity/components/identity-verification"
 import type { MfaFactorSummary } from "@/features/identity/types"
@@ -196,13 +197,34 @@ export function OAuthConsentPanel({
       mobileTitle="Authorize MCP"
       mobileExplicitBackHref="/docs"
     >
-      <main className="identity-split-main oauth-consent-main">
+      <main
+        className="identity-split-main oauth-consent-main"
+        data-client={clientIconKey}
+      >
+        <div className="oauth-consent-backdrop" aria-hidden="true">
+          <DotMatrixBackground
+            spacing={20}
+            dotRadius={0.85}
+            opacity={0.34}
+            animated={false}
+            edgeFade
+          />
+          <span className="oauth-consent-backdrop-glow" />
+        </div>
         <BevelFrame
           depth="strong"
           className="oauth-consent-card"
           innerClassName="oauth-consent-card-inner"
         >
           <div className="oauth-consent-hero" data-client={clientIconKey}>
+            <DotMatrixBackground
+              spacing={16}
+              dotRadius={0.75}
+              opacity={0.28}
+              animated={false}
+              edgeFade
+            />
+            <span className="oauth-consent-hero-aura" aria-hidden="true" />
             <div className="oauth-consent-pair" aria-hidden="true">
               <McpClientBadge client={clientIconKey} size="lg" />
               <div className="oauth-consent-bridge">
@@ -423,9 +445,7 @@ export function OAuthConsentPanel({
                 loadingText="Authorizing…"
                 onClick={() => void submitDecision("allow")}
               >
-                {selectedScopes.length > 0
-                  ? `Allow access (${selectedScopes.length})`
-                  : "Allow access"}
+                Allow
               </Button>
             </div>
           </div>
