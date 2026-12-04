@@ -48,6 +48,7 @@ import { ResponseViewer } from "@/features/mcp/components/response-viewer"
 import { McpOverviewPanel } from "@/features/mcp/components/mcp-overview-panel"
 import { ClientSetupDetailPanel } from "@/features/mcp/components/client-setup-panel"
 import { PromptExplorerPanel } from "@/features/mcp/components/explorers"
+import { OAuthConsentPanel } from "@/features/identity/components/oauth-consent-panel"
 
 describe("Phase 13 Rabit MCP Console contracts & components", () => {
   it("isolates private query keys per authenticated user identity", () => {
@@ -486,5 +487,49 @@ describe("Phase 13 Rabit MCP Console contracts & components", () => {
     } finally {
       errorSpy.mockRestore()
     }
+  })
+
+  it("renders OAuthConsentPanel with paired client/Rabit icons and collapsible domain folders", () => {
+    render(
+      <OAuthConsentPanel
+        authorizationId="auth-req-1"
+        client={{
+          id: "client-claude-1",
+          name: "Claude",
+          redirectHost: "https://claude.ai",
+          requestedScopes: ["openid", "profile", "email"],
+        }}
+        factors={[]}
+        displayName="Eswar Chinthakayala"
+        username="sriram123"
+        avatarSeed={null}
+        avatarVersion={1}
+        initialError={null}
+      />,
+    )
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Claude wants to access Rabit" }),
+    ).toBeInTheDocument()
+    expect(screen.getByText("https://claude.ai")).toBeInTheDocument()
+
+    // Documentation starts expanded with docs:read selected; Profile starts collapsed
+    const docsFolderBtn = screen.getByRole("button", { name: /Documentation/i })
+    const profileFolderBtn = screen.getByRole("button", { name: /Profile/i })
+    expect(docsFolderBtn).toHaveAttribute("aria-expanded", "true")
+    expect(profileFolderBtn).toHaveAttribute("aria-expanded", "false")
+    expect(
+      screen.getByRole("button", { name: /Allow access \(1\)/i }),
+    ).toBeInTheDocument()
+
+    // Expanding Profile folder reveals its scopes; toggling domain checkbox adds profile:read
+    fireEvent.click(profileFolderBtn)
+    expect(profileFolderBtn).toHaveAttribute("aria-expanded", "true")
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Select all Profile permissions" }),
+    )
+    expect(
+      screen.getByRole("button", { name: /Allow access \(2\)/i }),
+    ).toBeInTheDocument()
   })
 })
