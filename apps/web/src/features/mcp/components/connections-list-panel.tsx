@@ -1,5 +1,6 @@
 "use client"
 
+import "@rabit/foundation/styles.css"
 import type { VerificationChallenge } from "@rabit/auth"
 import { useConfirmation } from "@rabit/foundation/interactions"
 import { DataTable, type ColumnDef } from "@rabit/foundation/table"
