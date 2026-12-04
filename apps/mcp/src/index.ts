@@ -11,6 +11,7 @@ import {
   registerLearningCapabilities,
   registerThemeCapabilities,
   registerWorkspaceCapabilities,
+  type DocsManifest,
 } from "@rabit/mcp-core"
 import { parseMcpConfig } from "./config"
 import { createSupabaseJwtVerifier } from "./auth/token-verifier"
@@ -26,17 +27,20 @@ export { startStdioServer } from "./transports/stdio"
 
 export function buildRabitMcpRuntime(
   rawEnv: Record<string, unknown> = process.env,
+  docsManifest?: DocsManifest,
 ) {
   const config = parseMcpConfig(rawEnv)
   const logger = new McpStructuredLogger("rabit-mcp", config.logLevel)
   const metrics = new McpMetricsCollector()
 
-  const docsManifest = loadDocsManifest({
-    manifestPath: config.docsManifestPath,
-    contentDocsDir: config.docsDir,
-    siteOrigin: config.appUrl,
-  })
-  const docsService = new DocumentationService(docsManifest)
+  const docsService = new DocumentationService(
+    docsManifest ??
+      loadDocsManifest({
+        manifestPath: config.docsManifestPath,
+        contentDocsDir: config.docsDir,
+        siteOrigin: config.appUrl,
+      }),
+  )
   const supabaseBridge = createSupabaseMcpBridge({
     supabaseUrl: config.supabaseUrl,
     supabaseSecretKey: config.supabaseSecretKey,
@@ -72,6 +76,22 @@ export function buildRabitMcpRuntime(
   }
 }
 
+export function buildRabitMcpHttpServer(
+  runtime: ReturnType<typeof buildRabitMcpRuntime>,
+) {
+  return createRabitHttpServer({
+    config: runtime.config,
+    registry: runtime.registry,
+    logger: runtime.logger,
+    metrics: runtime.metrics,
+    docsReady: () => runtime.docsService.isAvailable(),
+    tokenVerifier: runtime.tokenVerifier,
+    rateLimitStore: runtime.supabaseBridge.rateLimitStore,
+    audit: runtime.supabaseBridge.recordSecurityEvent,
+    recordRequestEvent: runtime.supabaseBridge.recordRequestEvent,
+  })
+}
+
 async function main() {
   const useStdio =
     process.argv.includes("--transport=stdio") ||
@@ -99,17 +119,7 @@ async function main() {
     return
   }
 
-  const httpServer = createRabitHttpServer({
-    config: runtime.config,
-    registry: runtime.registry,
-    logger: runtime.logger,
-    metrics: runtime.metrics,
-    docsReady: () => runtime.docsService.isAvailable(),
-    tokenVerifier: runtime.tokenVerifier,
-    rateLimitStore: runtime.supabaseBridge.rateLimitStore,
-    audit: runtime.supabaseBridge.recordSecurityEvent,
-    recordRequestEvent: runtime.supabaseBridge.recordRequestEvent,
-  })
+  const httpServer = buildRabitMcpHttpServer(runtime)
 
   await new Promise<void>((resolve) => {
     httpServer.listen(runtime.config.port, runtime.config.host, () => {
@@ -131,10 +141,6 @@ async function main() {
   process.on("SIGTERM", shutdown)
 }
 
-const isEntrypoint =
-  process.argv[1] &&
-  (process.argv[1].endsWith("index.ts") || process.argv[1].endsWith("index.js"))
-
-if (isEntrypoint) {
+if (import.meta.main) {
   void main()
 }

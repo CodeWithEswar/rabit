@@ -32,3 +32,10 @@
 - **Documented OAuth 2.1 HTTP clients**: Remote connectors (`Claude`, `ChatGPT`, `Cursor`, `VS Code`, `Antigravity`) require a public HTTPS `NEXT_PUBLIC_MCP_URL`; loopback `http://127.0.0.1:3100/mcp` is usable only locally.
 - **Provider scope adjustment**: Supabase OAuth 2.1 does not mutate scopes on an existing grant in-place; changing permissions revokes the grant in Rabit + Supabase so the client re-authorizes via `/oauth/consent`.
 - **Live activity updates**: Uses visibility-aware 15s polling when `/settings/mcp/activity` is visible instead of an unauthenticated realtime channel.
+
+## Deploy the MCP server on Vercel
+
+1. Import the Rabit repository into a second Vercel project with Root Directory `apps/mcp`. Enable access to source files outside the Root Directory so the build can read workspace packages and published docs. The Node.js preset uses `apps/mcp/server.ts` and generates the docs manifest at build time.
+2. In the MCP project's environment variables, set `NEXT_PUBLIC_APP_URL` to `https://rabit1.vercel.app`, `NEXT_PUBLIC_SUPABASE_URL` to Rabit's Supabase project URL, and `SUPABASE_SECRET_KEY` as a sensitive variable. Enable Supabase OAuth 2.1 and use `/oauth/consent` as the authorization path. The MCP server derives the issuer from the Supabase project URL and its public origin from the Vercel deployment. Set `MCP_PUBLIC_URL` to the HTTPS origin if you serve MCP through a specific custom domain.
+3. After the MCP deployment is ready, check that `/health/ready` reports `documentation: ready` and `oauth: configured`. Check that `/.well-known/oauth-protected-resource` advertises the HTTPS `/mcp` URL and the expected Supabase issuer.
+4. Set `NEXT_PUBLIC_MCP_URL` in the Rabit web project's Production environment to the MCP project's HTTPS URL including `/mcp`. Redeploy the web project and confirm the URL appears in **Settings → MCP → Setup**. Connect a client through OAuth and run `search_docs` to verify the connection.

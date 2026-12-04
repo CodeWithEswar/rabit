@@ -182,10 +182,15 @@ export function createRabitHttpServer(options: HttpMcpServerOptions) {
         return
       }
       try {
-        const upstream = await fetch(
-          `${options.config.oauthIssuer}/.well-known/oauth-authorization-server`,
-          { signal: AbortSignal.timeout(5000) },
+        const issuer = new URL(options.config.oauthIssuer)
+        const issuerPath = issuer.pathname.replace(/\/$/, "")
+        const discoveryUrl = new URL(
+          `/.well-known/oauth-authorization-server${issuerPath}`,
+          issuer,
         )
+        const upstream = await fetch(discoveryUrl, {
+          signal: AbortSignal.timeout(5000),
+        })
         const data = (await upstream.json()) as Record<string, unknown>
         writeJson(res, upstream.status, {
           ...data,

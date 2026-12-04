@@ -25,7 +25,7 @@ import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose"
 import { existsSync } from "node:fs"
 import path from "node:path"
 import { performance } from "node:perf_hooks"
-import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import { createSupabaseJwtVerifier } from "../src/auth/token-verifier"
 import { parseMcpConfig } from "../src/config"
 import { createRabitHttpServer } from "../src/transports/http"
@@ -371,6 +371,31 @@ describe("Streamable HTTP, OAuth JWKS AuthZ, Documentation Tools & Performance",
       }),
     })
     expect(oversized.status).toBe(413)
+  })
+
+  it("uses the issuer path when requesting authorization server metadata", async () => {
+    const fetchFromServer = globalThis.fetch
+    const upstream = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json({
+        issuer,
+        authorization_endpoint: `${issuer}/oauth/authorize`,
+      }),
+    )
+    try {
+      const response = await fetchFromServer(
+        `${baseUrl}/.well-known/oauth-authorization-server`,
+      )
+      expect(response.status).toBe(200)
+      expect(await response.json()).toMatchObject({ issuer })
+      expect(upstream).toHaveBeenCalledWith(
+        new URL(
+          "https://auth.rabit.test/.well-known/oauth-authorization-server/auth/v1",
+        ),
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      )
+    } finally {
+      upstream.mockRestore()
+    }
   })
 
   it("discovers and invokes real documentation tools, resources, and prompts over Streamable HTTP", async () => {
