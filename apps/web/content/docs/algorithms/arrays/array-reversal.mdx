@@ -1,0 +1,175 @@
+---
+id: "cs.algorithms.arrays.array-reversal"
+title: "Array Reversal"
+description: "Reverse an entire array or inclusive subrange [start..end] using bidirectional pointers in Θ(n) time and Θ(1) space, or contrast recursive call frames and out-of-place immutable copying."
+subject: "algorithms"
+chapter: "arrays"
+order: 4
+difficulty: "beginner"
+status: "published"
+estimatedMinutes: 20
+prerequisites:
+  - "cs.algorithms.arrays.array-traversal"
+  - "cs.algorithms.arrays.array-insertion"
+  - "cs.algorithms.arrays.array-deletion"
+related:
+  - "cs.algorithms.arrays.index"
+  - "cs.algorithms.arrays.array-deletion"
+  - "cs.algorithms.searching.binary-search"
+references:
+  - title: "Programming Pearls (2nd ed.) — Column 2: Aha! Algorithms (Vector Rotation via Three Reversals)"
+    author: "Jon Bentley"
+    organization: "Addison-Wesley"
+  - title: "Introduction to Algorithms (4th ed.) — Elementary Data Structures & Loop Invariants"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+<AlgorithmHero algorithmId="array-reversal" preset="reversal-even" />
+
+<LearningObjectives
+  items={[
+    "Trace inward left and right pointers through condition checking, three-step temp swapping, and symmetric pair finalization.",
+    "Distinguish even-length pointer crossing (left > right) from odd-length meeting at the self-symmetric center element (left == right).",
+    "Analyze exact swap count floor(m / 2), reads (2 * swaps), writes (2 * swaps), and temporary register assignments.",
+    "Contrast Θ(1)-space iterative reversal with Θ(n)-stack recursive reversal and Θ(n)-buffer out-of-place immutable copying.",
+    "Prove the double-reversal involution reverse(reverse(A)) = A and symmetric reflection src = start + end - i."
+  ]}
+/>
+
+## 1. Interactive Workspace
+
+Launch the live array reversal workspace below. Switch between **Iterative two pointers**, **Recursive reversal**, and **Out-of-place copy**, toggle **Full** vs **Partial `[start..end]`** bounds, and step backward and forward through every temporary-register capture and slot write.
+
+<AlgorithmEmbed
+  algorithmId="array-reversal"
+  preset="reversal-even"
+  mode="full"
+/>
+
+## 2. How Two-Pointer In-Place Reversal Works
+
+To reverse an inclusive subrange $A[\text{start}..\text{end}]$ of length $m = \text{end} - \text{start} + 1$:
+
+1. Initialize boundary pointers `left = start` and `right = end`.
+2. Evaluate the loop guard `left < right`.
+3. Capture `temp = A[left]` in an $O(1)$ register outside the array (`+1` read, `+1` temp assignment).
+4. Read `A[right]` (`+1` read) and overwrite `A[left] = A[right]` (`+1` write — during this instant both slots reference the same logical element identity).
+5. Restore `A[right] = temp` (`+1` write, completing 1 symmetric exchange).
+6. Finalize positions `left` and `right`, increment `left += 1`, and decrement `right -= 1`.
+
+### Even vs. Odd Span Parity
+
+- **Even span ($m = 2k$):** After $k$ swaps, `left` passes `right` (`left = right + 1 > right`). Every element participates in one exchange.
+- **Odd span ($m = 2k + 1$):** After $k$ swaps, both pointers converge on the unique center index $c = (\text{start} + \text{end}) / 2$ (`left == right`). Strict `<` stops immediately and finalizes $A[c]$ with **0 self-swaps**.
+
+<ReversalSwapExplorer />
+
+## 3. Exact Swap Count & Memory Cost Analysis
+
+Let $m = \text{end} - \text{start} + 1$ be the active subrange length (`0` when empty). Each step closes the pointer gap `(right - left)` by `2`:
+
+$$\text{Distance}_k = (\text{end} - \text{start}) - 2k = (m - 1) - 2k$$
+
+The loop stops once $\text{Distance}_k \le 0$, giving exact closed-form operation counts:
+
+- **Completed swaps:** $S(m) = \lfloor m / 2 \rfloor$
+- **Array reads (in-place):** $R(m) = 2 \lfloor m / 2 \rfloor$
+- **Array writes (in-place):** $W(m) = 2 \lfloor m / 2 \rfloor$ (scalar `temp` assignments are not array writes)
+- **Condition checks:** $\lfloor m / 2 \rfloor + 1$ (for $m \ge 1$)
+
+<ReversalMathExplorer />
+
+## 4. Partial-Range Reversal & Symmetric Reflection Mapping
+
+Both in-place pointer convergence and out-of-place indexing satisfy the exact **reflection bijection** on $[\text{start}..\text{end}]$:
+
+$$\text{mirror}(i) = \begin{cases} \text{start} + \text{end} - i & \text{if } \text{start} \le i \le \text{end}, \\ i & \text{otherwise.} \end{cases}$$
+
+Notice that elements outside $[\text{start}..\text{end}]$ stay completely untouched (`[0..start-1]` prefix and `[end+1..n-1]` suffix). This range-parameterized kernel (`reverseRange(A, start, end)`) is directly invoked three times by the **Three-Reversal Array Rotation** algorithm.
+
+<SymmetricMappingExplorer />
+
+## 5. Recursive Call Stack & Out-of-Place Strategies
+
+### Recursive In-Place Reversal
+
+Replacing the `while (left < right)` loop with tail-style recursion `reverseRange(left, right)` exchanges the outer pair and pushes a frame for `(left + 1, right - 1)` until base case `left >= right`:
+
+- Performs the exact same $\lfloor m / 2 \rfloor$ swaps and memory writes as iterative two pointers.
+- Accumulates $\lfloor m / 2 \rfloor + 1 = \Theta(m)$ live activation frames on the call stack (peak depth $\lfloor m / 2 \rfloor + 1$).
+
+<ReversalRecursionExplorer />
+
+### Out-of-Place Immutable Reversal
+
+When callers must preserve the original backing array $A$ unmodified (such as functional pipelines or concurrent snapshot reads), out-of-place reversal allocates an output buffer $B[C]$ and copies:
+
+$$B[i] \leftarrow A[\text{mirror}(i)] \quad \text{for } i = 0..n - 1$$
+
+- Zero in-place swaps (`swaps = 0`), zero main-array mutations (`writes = 0`).
+- Executes $n$ reads from $A$ and $n$ auxiliary writes to $B$, requiring $\Theta(n)$ auxiliary memory.
+
+<ReversalStrategyComparison />
+
+## 6. Involution Proof & Loop Invariant
+
+For any sequence $A$ and valid range $[\text{start}..\text{end}]$:
+
+- **Loop Invariant:** Before iteration $k$ ($0 \le k \le \lfloor m / 2 \rfloor$), indices $[\text{start}..\text{start} + k - 1]$ and $[\text{end} - k + 1..\text{end}]$ already hold their final reflected elements (including stable element IDs), and the middle subrange $[\text{left}..\text{right}]$ contains the exact unvisited original items.
+- **Involution Property:** Since $\text{mirror}(\text{mirror}(i)) = \text{start} + \text{end} - (\text{start} + \text{end} - i) = i$, applying reversal twice restores both every value and every original element identity — even when duplicate values exist.
+
+<DoubleReversalDemo />
+
+## 7. Common Mistakes to Avoid
+
+<ReversalMistakesDemo />
+
+## 8. Implementation Across 7 Languages
+
+<SourceCodeTabs algorithmId="array-reversal" />
+
+## 9. Trace Snapshot (`reversal-even`)
+
+<ExecutionTraceTable algorithmId="array-reversal" preset="reversal-even" maxRows={14} />
+
+## 10. Practice & Verification
+
+<PredictionChallenge
+  algorithmId="array-reversal"
+  sampleValues={[10, 20, 30, 40, 50, 60, 70]}
+  capacity={8}
+  strategy="iterative"
+  targetMetric="swaps"
+  prompt="Predict the exact number of symmetric swaps executed when iteratively reversing the 7-element array [10, 20, 30, 40, 50, 60, 70]:"
+/>
+
+<PredictionChallenge
+  algorithmId="array-reversal"
+  sampleValues={[10, 20, 30, 40, 50, 60]}
+  capacity={8}
+  strategy="recursive"
+  targetMetric="recursiveCalls"
+  prompt="Predict the total number of recursive function calls (including the base-case call) made when reversing [10, 20, 30, 40, 50, 60]:"
+/>
+
+<AlgorithmLimitations algorithmId="array-reversal" />
+
+<RelatedAlgorithms algorithmId="array-reversal" />
+
+<References
+  items={[
+    {
+      title: "Programming Pearls (2nd ed.) — Column 2: Aha! Algorithms",
+      author: "Jon Bentley",
+      organization: "Addison-Wesley",
+    },
+    {
+      title: "Introduction to Algorithms (4th ed.) — Loop Invariants & Elementary Data Structures",
+      author: "Cormen, Leiserson, Rivest, and Stein",
+      organization: "MIT Press",
+    },
+  ]}
+/>
+
+<AlgorithmPlaygroundLink algorithmId="array-reversal" preset="reversal-even" />

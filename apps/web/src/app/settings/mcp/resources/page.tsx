@@ -17,7 +17,7 @@ export default async function McpResourcesPage() {
   const identity = await requireMcpConsoleIdentity("/settings/mcp/resources")
   const userId = identity.user!.id
 
-  const [{ info }, preferences] = await Promise.all([
+  const [{ info, catalog }, preferences] = await Promise.all([
     getConsoleCapabilitiesSummary(userId),
     getMcpPreferences(userId),
   ])
@@ -26,6 +26,7 @@ export default async function McpResourcesPage() {
     <ResourceExplorerPanel
       resources={info.resources}
       preferences={preferences}
+      catalog={catalog}
     />
   )
 }

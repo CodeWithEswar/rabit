@@ -7,7 +7,6 @@ import {
   computeTraversalSchedule,
   normalizeTraversalDirection,
   normalizeTraversalOperation,
-  SIMULATED_ELEMENT_SIZES,
   TRAVERSAL_DIRECTIONS,
   TRAVERSAL_OPERATIONS,
   type ArrayTraversalVisualizationState,
@@ -23,11 +22,8 @@ import {
   CardContent,
   CardHeader,
   InlineMessage,
-  Input,
   InsetPanel,
-  SelectField,
   Stack,
-  StatCard,
   Text,
 } from "@rabit/ui"
 import { useState } from "react"
@@ -37,6 +33,8 @@ import {
   VisualizationViewOptions,
 } from "../../components/visualization-view-options"
 import { useResolvedVisualizationOptions } from "../../stores/algorithm-session-store"
+import { ArrayCostExplorer, arraySizeOptions } from "./array-cost-explorer"
+import { ArrayMemoryControls } from "./array-memory-controls"
 import { ArrayMemoryView } from "./array-memory-view"
 
 function formatAccumulatorSummary(
@@ -284,7 +282,7 @@ export function ArrayTraversalVisualization({
       data-testid="array-traversal-visualization"
     >
       <section
-        className="rabit-algo-card rabit-sort-stage"
+        className="rabit-algo-card rabit-sort-stage rabit-array-stage"
         aria-label="Array Traversal visualization"
       >
         <div className="rabit-sort-stage-heading">
@@ -310,71 +308,14 @@ export function ArrayTraversalVisualization({
         </div>
 
         {(rendererMode === "memory" || viewOptions.showSimulatedAddresses) && (
-          <div
-            className="rabit-memory-config-bar"
-            data-testid="simulated-memory-controls"
-          >
-            <label className="rabit-memory-config-field">
-              <span>Base address B</span>
-              <Input
-                type="number"
-                value={String(baseAddress)}
-                min={0}
-                max={1048576}
-                step={4}
-                onChange={(e) => {
-                  const parsed = Number(e.target.value)
-                  if (Number.isFinite(parsed) && parsed >= 0) {
-                    setBaseAddress(Math.trunc(parsed))
-                  }
-                }}
-                aria-label="Simulated base address"
-              />
-            </label>
-
-            <div className="rabit-memory-config-field">
-              <span>Element size w</span>
-              <SelectField
-                label="Simulated element size"
-                value={String(elementSize)}
-                valueLabel={`${elementSize} byte${elementSize > 1 ? "s" : ""}`}
-                onValueChange={(nextVal) => {
-                  const num = Number(nextVal) as SimulatedElementSize
-                  if (SIMULATED_ELEMENT_SIZES.includes(num)) {
-                    setElementSize(num)
-                  }
-                }}
-                options={SIMULATED_ELEMENT_SIZES.map((sz) => ({
-                  value: String(sz),
-                  label: `${sz} byte${sz > 1 ? "s" : ""}`,
-                }))}
-              />
-            </div>
-
-            <div className="rabit-memory-config-field">
-              <span>Format</span>
-              <div style={{ display: "flex", gap: "0.3rem" }}>
-                <Button
-                  size="xs"
-                  variant={addressFormat === "decimal" ? "primary" : "outline"}
-                  onClick={() => setAddressFormat("decimal")}
-                >
-                  Decimal
-                </Button>
-                <Button
-                  size="xs"
-                  variant={addressFormat === "hex" ? "primary" : "outline"}
-                  onClick={() => setAddressFormat("hex")}
-                >
-                  Hex
-                </Button>
-              </div>
-            </div>
-
-            <div className="rabit-memory-formula-chip">
-              <code>Address(A[i]) = {baseAddress} + i × {elementSize}</code>
-            </div>
-          </div>
+          <ArrayMemoryControls
+            baseAddress={baseAddress}
+            elementSize={elementSize}
+            addressFormat={addressFormat}
+            onBaseAddressChange={setBaseAddress}
+            onElementSizeChange={setElementSize}
+            onAddressFormatChange={setAddressFormat}
+          />
         )}
 
         {rendererMode === "bars" ? (
@@ -596,92 +537,64 @@ export function ArrayTraversalComplexityExplorer({
   const reads = schedule.visitedCount
 
   return (
-    <InsetPanel data-testid="traversal-complexity-explorer">
-      <Stack gap={12}>
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: "0.6rem",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <strong>Traversal Cost &amp; Coverage Explorer</strong>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
-            {[0, 6, 12, 32, 64].map((len) => (
-              <Button
-                key={len}
-                size="xs"
-                variant={n === len ? "primary" : "outline"}
-                onClick={() => setN(len)}
-              >
-                n = {len}
-              </Button>
-            ))}
-            {[1, 2, 3, 4].map((s) => (
-              <Button
-                key={s}
-                size="xs"
-                variant={stride === s ? "primary" : "outline"}
-                onClick={() => setStride(s)}
-              >
-                stride {s}
-              </Button>
-            ))}
-            <Button
-              size="xs"
-              variant={direction === "reverse" ? "primary" : "outline"}
-              onClick={() =>
-                setDirection((d) => (d === "forward" ? "reverse" : "forward"))
-              }
-            >
-              {direction === "forward" ? "Forward" : "Reverse"}
-            </Button>
-          </div>
-        </div>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(125px, 1fr))",
-            gap: "0.5rem",
-          }}
-        >
-          <StatCard
-            label="Visited elements k"
-            value={`${reads}`}
-            description="ceil(n / s)"
-          />
-          <StatCard
-            label="Skipped indices"
-            value={`${schedule.skippedCount}`}
-            description={`${Math.round(schedule.coverageRatio * 100)}% coverage`}
-          />
-          <StatCard
-            label="Array reads / writes"
-            value={`${reads} / 0`}
-            description="Read-only pass"
-          />
-          <StatCard
-            label="Time / Space"
-            value="Θ(ceil(n/s)) / Θ(1)"
-            description="Linear for constant s"
-          />
-        </div>
-        <Text
-          as="p"
-          variant="small"
-          style={{ margin: 0, color: "var(--text-secondary)" }}
-        >
-          First 8 visited indices:{" "}
-          <code>
-            [
-            {schedule.scheduledIndices.slice(0, 8).join(", ")}
-            {schedule.scheduledIndices.length > 8 ? ", …" : ""}]
-          </code>
-        </Text>
-      </Stack>
-    </InsetPanel>
+    <ArrayCostExplorer
+      title="Traversal cost and coverage"
+      testId="traversal-complexity-explorer"
+      controls={[
+        {
+          label: "Length",
+          value: String(n),
+          options: arraySizeOptions(arrayLength, [0, 6, 12, 32, 64]),
+          onValueChange: (value) => setN(Number(value)),
+        },
+        {
+          label: "Stride",
+          value: String(stride),
+          options: arraySizeOptions(1, [2, 3, 4]),
+          onValueChange: (value) => setStride(Number(value)),
+        },
+        {
+          label: "Direction",
+          value: direction,
+          options: [
+            { value: "forward", label: "Forward" },
+            { value: "reverse", label: "Reverse" },
+          ],
+          onValueChange: (value) =>
+            setDirection(value === "reverse" ? "reverse" : "forward"),
+        },
+      ]}
+      metrics={[
+        {
+          label: "Visited elements",
+          value: String(reads),
+          description: "ceil(n / s)",
+        },
+        {
+          label: "Skipped indices",
+          value: String(schedule.skippedCount),
+          description: Math.round(schedule.coverageRatio * 100) + "% coverage",
+        },
+        {
+          label: "Reads / writes",
+          value: reads + " / 0",
+          description: "Read-only pass",
+        },
+        {
+          label: "Time / space",
+          value: "Θ(ceil(n/s)) / Θ(1)",
+          description: "Linear for constant stride",
+        },
+      ]}
+    >
+      <Text as="p" variant="small" className="rabit-array-cost-note">
+        First 8 visited indices:{" "}
+        <code>
+          [{schedule.scheduledIndices.slice(0, 8).join(", ")}
+          {schedule.scheduledIndices.length > 8 ? ", …" : ""}]
+        </code>
+      </Text>
+    </ArrayCostExplorer>
   )
 }
 

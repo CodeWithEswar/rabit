@@ -1,0 +1,102 @@
+---
+id: "cs.algorithms.arrays.practice"
+title: "Array Algorithms Practice Problems (60)"
+description: "60 curated, verified practice problems spanning Array Fundamentals, Traversal, Insertion & Deletion, Reversal & Rotation, Prefix/Suffix Sums, Difference Arrays, Two Pointers, Sliding Window, Kadane, and Dutch National Flag."
+subject: "algorithms"
+chapter: "arrays"
+order: 17
+difficulty: "intermediate"
+status: "published"
+tags:
+  [
+    "Algorithms",
+    "Arrays",
+    "Practice",
+    "Exercises",
+    "Two Pointers",
+    "Sliding Window",
+    "Prefix Sum",
+    "Kadane",
+    "Dutch National Flag",
+  ]
+prerequisites:
+  - "cs.algorithms.arrays.index"
+  - "cs.algorithms.arrays.choosing"
+objectives:
+  - "Solve 60 structured drills spanning all 10 array curriculum topics with explicit constraints and edge cases"
+  - "Predict deterministic operation counts verified directly against live @rabit/algorithm-engine traces"
+  - "Inspect progressive hints, reference solutions, complexity bounds, and launch interactive labs cleanly"
+related:
+  - "cs.algorithms.arrays.interview-preparation"
+  - "cs.algorithms.arrays.comparison"
+references:
+  - title: "Algorithms (4th ed.)"
+    author: "Robert Sedgewick and Kevin Wayne"
+    organization: "Addison-Wesley"
+---
+
+## Live Deterministic Operation Drills
+
+Predict exact operation counts verified dynamically against `@rabit/algorithm-engine` before revealing coding drills below:
+
+<PredictionChallenge
+  algorithmId="prefix-sum"
+  sampleValues={[3, 1, 4, 2, 5, 6]}
+  targetMetric="reads"
+  prompt="On [3, 1, 4, 2, 5, 6] building an exclusive prefix array and executing 1 range query, how many array reads execute in total?"
+/>
+
+<PredictionChallenge
+  algorithmId="dutch-national-flag"
+  sampleValues={[2, 0, 2, 1, 1, 0]}
+  sampleTarget={2}
+  targetMetric="swaps"
+  prompt="On [2, 0, 2, 1, 1, 0] with self-swap skipping, how many physical swaps execute?"
+/>
+
+## Quick Concept Knowledge Check
+
+<KnowledgeCheck
+  questions={[
+    {
+      id: "ap-kc-1",
+      prompt: "Which strategy removes all occurrences of target value x from an array of n items in Θ(n) time and Θ(1) kernel space preserving relative order?",
+      options: [
+        "Same-direction read/write two-pointer compaction",
+        "Repeatedly shifting left from index 0 inside a loop",
+        "Sorting the array first and running Binary Search",
+        "Allocating n separate linked buffers",
+      ],
+      correctIndex: 0,
+      explanation: "Advancing read across 0..n-1 and copying non-matching items cleanly to write++ settles every surviving element in one Θ(n) pass.",
+    },
+    {
+      id: "ap-kc-2",
+      prompt: "On sorted pair sum with negative integers [-4, -1, 0, 3, 5] and target 4, which pair property guarantees Two Pointers completeness?",
+      options: [
+        "Monotonic ascending order ensures A[left] + A[right] > target eliminates every larger right partner with left",
+        "Non-negative values guarantee uniqueness",
+        "Hashing eliminates every element <= 0",
+        "Pivot = 1 partitions left and right halves equally",
+      ],
+      correctIndex: 0,
+      explanation: "Pair-sum monotonicity holds on ascending signed arrays as well because ordering strictly separates sums!",
+    },
+  ]}
+/>
+
+## Full 60-Problem Array Practice Bank
+
+Filter by topic or difficulty below, toggle hints/reference solutions, and inspect verified input/output fixtures (labeled clearly as self-paced exercises with verified reference outputs rather than simulated code execution):
+
+<ArraysPracticeExplorer />
+
+<References
+  items={[
+    {
+      title: "Algorithms (4th ed.)",
+      author: "Robert Sedgewick and Kevin Wayne",
+      organization: "Addison-Wesley",
+    },
+  ]}
+/>

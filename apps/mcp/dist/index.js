@@ -270,6 +270,12 @@ var METRIC_KEYS = [
   "relocationWrites",
   "slotClears",
   "removedElements",
+  "conditionEvaluations",
+  "pointerUpdates",
+  "tempAssignments",
+  "finalizedElements",
+  "recursiveReturns",
+  "outputCopies",
   "baseCases",
   "iterations",
   "passes",
@@ -7457,6 +7463,530 @@ function syncArrayDeletionSharedEvent(state, event) {
   }
 }
 
+// ../../packages/algorithm-engine/src/structures/arrays/array-reversal-reducer.ts
+function createInitialArrayReversalState(params) {
+  const n3 = params.values.length;
+  const storage = createOccupiedStorage(params.values, params.capacity, "el");
+  const originalStorage = cloneArraySlots(storage);
+  const start = params.rangeMode.kind === "full" ? 0 : params.rangeMode.start;
+  const end = params.rangeMode.kind === "full" ? n3 - 1 : params.rangeMode.end;
+  const spanLength = n3 === 0 || end < start ? 0 : end - start + 1;
+  const expectedSwaps = Math.floor(spanLength / 2);
+  return {
+    storage,
+    originalStorage,
+    outputStorage: params.strategy === "out-of-place" ? createEmptySlots(params.capacity) : null,
+    originalValues: [...params.values],
+    logicalLength: n3,
+    capacity: params.capacity,
+    strategy: params.strategy,
+    rangeMode: { ...params.rangeMode },
+    rangeStart: start,
+    rangeEnd: end,
+    spanLength,
+    phase: "INITIALIZATION",
+    leftPointer: n3 > 0 && end >= start ? start : null,
+    rightPointer: n3 > 0 && end >= start ? end : null,
+    activeSourceIndex: null,
+    activeOutputIndex: null,
+    pointersCrossed: false,
+    pointersMet: false,
+    tempItem: null,
+    swapStage: "idle",
+    activePair: n3 > 0 && start < end ? [start, end] : null,
+    duplicateSlotIndices: [],
+    finalizedIndices: [],
+    centerIndex: null,
+    swapArcs: [],
+    completedSwaps: 0,
+    expectedSwaps,
+    lastOperationDetails: {
+      phase: "INITIALIZATION",
+      label: "Array storage initialized",
+      formula: n3 === 0 ? `n = 0, C = ${params.capacity}` : `[${start}..${end}] (m = ${spanLength}, swaps = \u230A${spanLength}/2\u230B = ${expectedSwaps})`,
+      detail: `Ready to execute ${params.strategy} reversal on logical array of length ${n3} within capacity ${params.capacity}.`
+    },
+    history: [],
+    result: null
+  };
+}
+function cloneArrayReversalState(state) {
+  if (!state) return null;
+  return {
+    ...state,
+    storage: cloneArraySlots(state.storage),
+    originalStorage: cloneArraySlots(state.originalStorage),
+    outputStorage: state.outputStorage ? cloneArraySlots(state.outputStorage) : null,
+    originalValues: [...state.originalValues],
+    rangeMode: { ...state.rangeMode },
+    tempItem: state.tempItem ? { ...state.tempItem } : null,
+    activePair: state.activePair ? [state.activePair[0], state.activePair[1]] : null,
+    duplicateSlotIndices: [...state.duplicateSlotIndices],
+    finalizedIndices: [...state.finalizedIndices],
+    swapArcs: state.swapArcs.map((arc) => ({ ...arc })),
+    lastOperationDetails: state.lastOperationDetails ? { ...state.lastOperationDetails } : null,
+    history: state.history.map((row) => ({ ...row })),
+    result: state.result ? {
+      ...state.result,
+      rangeMode: { ...state.result.rangeMode },
+      originalArray: [...state.result.originalArray],
+      reversedArray: [...state.result.reversedArray]
+    } : null
+  };
+}
+function appendHistory(rev, stepIndex, operation, explanation) {
+  rev.history.push({
+    stepIndex,
+    phase: rev.phase,
+    operation,
+    leftPointer: rev.leftPointer !== null ? String(rev.leftPointer) : "\u2014",
+    rightPointer: rev.rightPointer !== null ? String(rev.rightPointer) : "\u2014",
+    tempValue: rev.tempItem ? String(rev.tempItem.value) : "\u2014",
+    activeRange: rev.leftPointer !== null && rev.rightPointer !== null && rev.leftPointer <= rev.rightPointer ? `[${rev.leftPointer}..${rev.rightPointer}]` : "\u2205",
+    explanation
+  });
+}
+function syncBaseArrayFields(next, rev) {
+  next.items = slotsToItems(rev.storage, rev.logicalLength);
+  next.slots = slotsToNullableItems(rev.storage);
+}
+function reduceArrayReversalEvent(next, event) {
+  const rev = next.arrayReversalState;
+  if (!rev) return false;
+  switch (event.type) {
+    case "reversal.initialized": {
+      const { values, capacity, strategy, rangeMode, start, end, expectedSwaps } = event.payload;
+      const nextState = createInitialArrayReversalState({
+        values,
+        capacity,
+        strategy,
+        rangeMode
+      });
+      nextState.rangeStart = start;
+      nextState.rangeEnd = end;
+      nextState.spanLength = values.length === 0 || end < start ? 0 : end - start + 1;
+      nextState.expectedSwaps = expectedSwaps;
+      nextState.phase = "VALIDATING";
+      nextState.lastOperationDetails = {
+        phase: "VALIDATING",
+        label: "Validated reversal bounds",
+        formula: nextState.spanLength === 0 ? "m = 0 -> 0 swaps" : `[${start}..${end}], m = ${nextState.spanLength}, \u230Am/2\u230B = ${expectedSwaps}`,
+        detail: `Strategy ${strategy}; ${rangeMode.kind === "full" ? "full range" : `partial range [${start}..${end}]`}.`
+      };
+      next.arrayReversalState = nextState;
+      syncBaseArrayFields(next, nextState);
+      appendHistory(
+        nextState,
+        event.stepIndex,
+        "Initialize",
+        nextState.lastOperationDetails.detail
+      );
+      return true;
+    }
+    case "condition.evaluated": {
+      const { left, right, holds, kind } = event.payload;
+      rev.phase = "CONDITION_CHECK";
+      rev.leftPointer = left;
+      rev.rightPointer = right;
+      rev.pointersMet = left === right && rev.logicalLength > 0;
+      rev.pointersCrossed = left > right;
+      rev.activePair = holds && left < right ? [left, right] : null;
+      next.activeIndices = holds && left < right ? [left, right] : [];
+      const formula = kind === "base-case-ge" ? `${left} >= ${right} ? ${holds ? "false (swap & recurse)" : "true (base case)"}` : `${left} < ${right} ? ${holds ? "true" : "false"}`;
+      rev.lastOperationDetails = {
+        phase: "CONDITION_CHECK",
+        label: kind === "base-case-ge" ? "Evaluate recursion base case" : "Evaluate loop condition left < right",
+        formula,
+        detail: holds ? `Condition passes (${left} < ${right}); schedule swap for A[${left}] and A[${right}].` : rev.pointersMet ? `Pointers met at center index ${left} (${left} == ${right}); no self-swap needed.` : `Pointers crossed (${left} > ${right}); active subrange exhausted.`,
+        leftIndex: left,
+        rightIndex: right
+      };
+      appendHistory(
+        rev,
+        event.stepIndex,
+        holds ? "Check true" : "Check false",
+        rev.lastOperationDetails.detail
+      );
+      return true;
+    }
+    case "element.swap.completed": {
+      const { leftIndex, rightIndex, leftValue, rightValue, swapNumber, totalSwaps } = event.payload;
+      rev.phase = "SWAP_COMPLETED";
+      rev.tempItem = null;
+      rev.duplicateSlotIndices = [];
+      rev.swapStage = "completed";
+      rev.completedSwaps = swapNumber;
+      rev.activePair = [leftIndex, rightIndex];
+      rev.swapArcs.push({
+        left: leftIndex,
+        right: rightIndex,
+        leftValue,
+        rightValue,
+        completedAtStep: event.stepIndex
+      });
+      rev.lastOperationDetails = {
+        phase: "SWAP_COMPLETED",
+        label: `Swap ${swapNumber}/${totalSwaps} completed`,
+        formula: `A[${leftIndex}] \u2194 A[${rightIndex}]`,
+        detail: `Exchanged positions ${leftIndex} and ${rightIndex}: values are now (${leftValue}, ${rightValue}).`,
+        leftIndex,
+        rightIndex
+      };
+      next.activeIndices = [leftIndex, rightIndex];
+      appendHistory(
+        rev,
+        event.stepIndex,
+        `Swap ${swapNumber}/${totalSwaps}`,
+        rev.lastOperationDetails.detail
+      );
+      return true;
+    }
+    case "range.finalized": {
+      const { leftIndex, rightIndex, finalizedIndices } = event.payload;
+      rev.finalizedIndices = [...finalizedIndices];
+      next.completedIndices = [...finalizedIndices];
+      rev.lastOperationDetails = {
+        phase: rev.phase,
+        label: "Symmetric outer pair finalized",
+        formula: `Finalized {${leftIndex}, ${rightIndex}}`,
+        detail: `Elements at indices ${leftIndex} and ${rightIndex} are now in their final reversed positions.`,
+        leftIndex,
+        rightIndex
+      };
+      return true;
+    }
+    case "reversal.center.finalized": {
+      const { centerIndex, value } = event.payload;
+      rev.phase = "CENTER_FINALIZED";
+      rev.centerIndex = centerIndex;
+      rev.activePair = null;
+      if (!rev.finalizedIndices.includes(centerIndex)) {
+        rev.finalizedIndices = [...rev.finalizedIndices, centerIndex].sort(
+          (a2, b3) => a2 - b3
+        );
+      }
+      next.completedIndices = [...rev.finalizedIndices];
+      next.activeIndices = [centerIndex];
+      rev.lastOperationDetails = {
+        phase: "CENTER_FINALIZED",
+        label: "Odd-length center element finalized",
+        formula: `A[${centerIndex}] = ${value} stays fixed`,
+        detail: `Middle index ${centerIndex} maps symmetrically onto itself; 0 swaps executed.`,
+        leftIndex: centerIndex,
+        rightIndex: centerIndex
+      };
+      appendHistory(
+        rev,
+        event.stepIndex,
+        "Center fixed",
+        rev.lastOperationDetails.detail
+      );
+      return true;
+    }
+    case "function.call": {
+      const { left, right, depth } = event.payload;
+      rev.phase = "RECURSIVE_ENTER";
+      rev.leftPointer = left;
+      rev.rightPointer = right;
+      rev.activePair = left < right ? [left, right] : null;
+      rev.lastOperationDetails = {
+        phase: "RECURSIVE_ENTER",
+        label: `Enter call frame depth ${depth}`,
+        formula: `reverseRange(${left}, ${right})`,
+        detail: `Pushed stack frame reverseRange(left=${left}, right=${right}) at depth ${depth}.`,
+        leftIndex: left,
+        rightIndex: right
+      };
+      appendHistory(
+        rev,
+        event.stepIndex,
+        `Call(${left},${right})`,
+        rev.lastOperationDetails.detail
+      );
+      return true;
+    }
+    case "function.base-case": {
+      const { left, right, depth, reason } = event.payload;
+      rev.phase = "RECURSIVE_BASE_CASE";
+      rev.leftPointer = left;
+      rev.rightPointer = right;
+      rev.pointersMet = left === right && rev.logicalLength > 0;
+      rev.pointersCrossed = left > right;
+      rev.activePair = null;
+      rev.lastOperationDetails = {
+        phase: "RECURSIVE_BASE_CASE",
+        label: `Base case reached at depth ${depth}`,
+        formula: `left (${left}) >= right (${right})`,
+        detail: reason,
+        leftIndex: left,
+        rightIndex: right
+      };
+      appendHistory(
+        rev,
+        event.stepIndex,
+        `Base(${left},${right})`,
+        rev.lastOperationDetails.detail
+      );
+      return true;
+    }
+    case "reversal.output.allocated": {
+      const { capacity, logicalLength } = event.payload;
+      rev.phase = "OUTPUT_ALLOCATED";
+      rev.outputStorage = createEmptySlots(capacity);
+      rev.leftPointer = null;
+      rev.rightPointer = null;
+      rev.activePair = null;
+      rev.lastOperationDetails = {
+        phase: "OUTPUT_ALLOCATED",
+        label: "Allocated auxiliary output buffer B",
+        formula: `B = new Slot[${capacity}] (n = ${logicalLength})`,
+        detail: `Allocated auxiliary output storage B of capacity ${capacity} while keeping input A intact.`
+      };
+      appendHistory(
+        rev,
+        event.stepIndex,
+        "Alloc B",
+        rev.lastOperationDetails.detail
+      );
+      return true;
+    }
+    case "reversal.source.mapped": {
+      const { outputIndex, sourceIndex, inRange, start, end } = event.payload;
+      rev.phase = "OUTPUT_MAPPING";
+      rev.activeOutputIndex = outputIndex;
+      rev.activeSourceIndex = sourceIndex;
+      rev.leftPointer = inRange ? outputIndex : null;
+      rev.rightPointer = inRange ? sourceIndex : null;
+      next.activeIndices = [sourceIndex];
+      rev.lastOperationDetails = {
+        phase: "OUTPUT_MAPPING",
+        label: "Map output position to source index",
+        formula: inRange ? `src = ${start} + ${end} - ${outputIndex} = ${sourceIndex}` : `src = ${outputIndex} (outside [${start}..${end}])`,
+        detail: inRange ? `Output slot B[${outputIndex}] reads reflected element A[${sourceIndex}].` : `Index ${outputIndex} is outside partial range [${start}..${end}]; preserve A[${sourceIndex}].`,
+        sourceIndex,
+        targetIndex: outputIndex
+      };
+      appendHistory(
+        rev,
+        event.stepIndex,
+        `Map B[${outputIndex}]\u2190A[${sourceIndex}]`,
+        rev.lastOperationDetails.detail
+      );
+      return true;
+    }
+    case "reversal.output.written": {
+      const { outputIndex, sourceIndex, element, value } = event.payload;
+      rev.phase = "OUTPUT_WRITING";
+      if (!rev.outputStorage) {
+        rev.outputStorage = createEmptySlots(rev.capacity);
+      }
+      rev.outputStorage[outputIndex] = {
+        kind: "occupied",
+        element: { ...element }
+      };
+      rev.activeOutputIndex = outputIndex;
+      rev.activeSourceIndex = sourceIndex;
+      if (!rev.finalizedIndices.includes(outputIndex)) {
+        rev.finalizedIndices = [...rev.finalizedIndices, outputIndex].sort(
+          (a2, b3) => a2 - b3
+        );
+      }
+      next.completedIndices = [...rev.finalizedIndices];
+      rev.lastOperationDetails = {
+        phase: "OUTPUT_WRITING",
+        label: `Write B[${outputIndex}] <- ${value}`,
+        formula: `B[${outputIndex}] \u2190 A[${sourceIndex}] (${value})`,
+        detail: `Copied element identity ${element.id} (${value}) from A[${sourceIndex}] into B[${outputIndex}].`,
+        sourceIndex,
+        targetIndex: outputIndex,
+        writeIndex: outputIndex,
+        readIndex: sourceIndex
+      };
+      appendHistory(
+        rev,
+        event.stepIndex,
+        `Write B[${outputIndex}]=${value}`,
+        rev.lastOperationDetails.detail
+      );
+      return true;
+    }
+    case "reversal.result": {
+      const { result } = event.payload;
+      rev.result = {
+        ...result,
+        rangeMode: { ...result.rangeMode },
+        originalArray: [...result.originalArray],
+        reversedArray: [...result.reversedArray]
+      };
+      rev.phase = "COMPLETED";
+      rev.activePair = null;
+      rev.activeSourceIndex = null;
+      rev.activeOutputIndex = null;
+      rev.tempItem = null;
+      rev.duplicateSlotIndices = [];
+      const rangeDone = [];
+      if (result.logicalLength > 0 && result.end >= result.start) {
+        for (let i = result.start; i <= result.end; i++) {
+          rangeDone.push(i);
+        }
+      }
+      rev.finalizedIndices = rangeDone;
+      next.completedIndices = [...rangeDone];
+      rev.lastOperationDetails = {
+        phase: "COMPLETED",
+        label: "Reversal completed",
+        formula: `swaps = ${result.swaps}, reads = ${result.reads}, writes = ${result.writes}, auxWrites = ${result.auxiliaryWrites}`,
+        detail: `Result: [${result.reversedArray.join(", ")}] via ${result.strategy} reversal.`
+      };
+      appendHistory(
+        rev,
+        event.stepIndex,
+        "Result",
+        rev.lastOperationDetails.detail
+      );
+      return true;
+    }
+    default:
+      return false;
+  }
+}
+function syncArrayReversalSharedEvent(next, event) {
+  const rev = next.arrayReversalState;
+  if (!rev) return;
+  if (event.type === "pointer.move") {
+    if (event.payload.name === "left") {
+      const prevLeft = rev.leftPointer;
+      rev.leftPointer = event.payload.index;
+      if (prevLeft !== null && prevLeft !== event.payload.index) {
+        rev.phase = "ADVANCING_POINTERS";
+      }
+    } else if (event.payload.name === "right") {
+      const prevRight = rev.rightPointer;
+      rev.rightPointer = event.payload.index;
+      if (prevRight !== null && prevRight !== event.payload.index) {
+        rev.phase = "ADVANCING_POINTERS";
+      }
+    }
+    if (rev.leftPointer !== null && rev.rightPointer !== null) {
+      rev.pointersMet = rev.leftPointer === rev.rightPointer && rev.logicalLength > 0;
+      rev.pointersCrossed = rev.leftPointer > rev.rightPointer;
+      if (rev.leftPointer < rev.rightPointer) {
+        rev.activePair = [rev.leftPointer, rev.rightPointer];
+      } else {
+        rev.activePair = null;
+      }
+      if (rev.phase === "ADVANCING_POINTERS") {
+        rev.lastOperationDetails = {
+          phase: "ADVANCING_POINTERS",
+          label: "Move inward pointers",
+          formula: `left = ${rev.leftPointer}, right = ${rev.rightPointer}`,
+          detail: rev.leftPointer < rev.rightPointer ? `Pointers moved inward to (${rev.leftPointer}, ${rev.rightPointer}).` : rev.pointersMet ? `Pointers met at center index ${rev.leftPointer}.` : `Pointers crossed (${rev.leftPointer} > ${rev.rightPointer}).`,
+          leftIndex: rev.leftPointer,
+          rightIndex: rev.rightPointer
+        };
+      }
+    }
+  } else if (event.type === "element.read") {
+    const idx = event.payload.index;
+    const slot = rev.storage[idx];
+    if (rev.strategy !== "out-of-place") {
+      if (idx === rev.leftPointer) {
+        rev.phase = "SWAP_CAPTURE_TEMP";
+        rev.swapStage = "captured-temp";
+        rev.lastOperationDetails = {
+          phase: "SWAP_CAPTURE_TEMP",
+          label: `Read left slot A[${idx}]`,
+          formula: `temp \u2190 A[${idx}] (${event.payload.value})`,
+          detail: `Reading A[${idx}] = ${event.payload.value} before writing A[${idx}] <- A[${rev.rightPointer ?? "?"}].`,
+          leftIndex: rev.leftPointer,
+          rightIndex: rev.rightPointer,
+          readIndex: idx
+        };
+      } else if (idx === rev.rightPointer) {
+        rev.phase = "SWAP_READ_RIGHT";
+        rev.swapStage = "read-right";
+        rev.lastOperationDetails = {
+          phase: "SWAP_READ_RIGHT",
+          label: `Read right slot A[${idx}]`,
+          formula: `read A[${idx}] = ${event.payload.value}`,
+          detail: `Reading A[${idx}] = ${event.payload.value} to overwrite A[${rev.leftPointer ?? "?"}].`,
+          leftIndex: rev.leftPointer,
+          rightIndex: rev.rightPointer,
+          readIndex: idx,
+          tempValue: rev.tempItem?.value ?? null
+        };
+      }
+    } else if (slot?.kind === "occupied") {
+      rev.activeSourceIndex = idx;
+    }
+    syncBaseArrayFields(next, rev);
+  } else if (event.type === "variable.set" && event.payload.name === "temp") {
+    const leftIdx = rev.leftPointer;
+    const slot = leftIdx !== null ? rev.storage[leftIdx] : void 0;
+    if (slot?.kind === "occupied") {
+      rev.tempItem = { ...slot.element };
+    } else if (typeof event.payload.value === "number") {
+      rev.tempItem = {
+        id: `temp-${event.stepIndex}`,
+        value: event.payload.value,
+        initialIndex: leftIdx ?? -1
+      };
+    }
+    rev.phase = "SWAP_CAPTURE_TEMP";
+    rev.swapStage = "captured-temp";
+    appendHistory(
+      rev,
+      event.stepIndex,
+      `temp=${event.payload.value}`,
+      `Captured ${event.payload.value} into temporary register.`
+    );
+  } else if (event.type === "element.write") {
+    const { index, nextValue, itemId, initialIndex } = event.payload;
+    const fallbackElement = rev.tempItem && rev.tempItem.value === nextValue ? { ...rev.tempItem } : {
+      id: itemId ?? `el-${initialIndex ?? index}`,
+      value: nextValue,
+      initialIndex: initialIndex ?? index
+    };
+    rev.storage[index] = {
+      kind: "occupied",
+      element: itemId ? {
+        id: itemId,
+        value: nextValue,
+        initialIndex: initialIndex ?? index
+      } : fallbackElement
+    };
+    rev.duplicateSlotIndices = findDuplicateIdentityIndices(rev.storage);
+    const isLeftWrite = index === rev.leftPointer;
+    rev.phase = isLeftWrite ? "SWAP_WRITE_LEFT" : "SWAP_WRITE_RIGHT";
+    rev.swapStage = isLeftWrite ? "wrote-left" : "wrote-right";
+    rev.lastOperationDetails = {
+      phase: rev.phase,
+      label: isLeftWrite ? `Write left slot A[${index}]` : `Write right slot A[${index}]`,
+      formula: isLeftWrite ? `A[${index}] \u2190 A[${rev.rightPointer ?? "?"}] (${nextValue})` : `A[${index}] \u2190 temp (${nextValue})`,
+      detail: isLeftWrite ? `A[${index}] receives ${nextValue}; A[${rev.rightPointer ?? "?"}] holds a temporary duplicate reference until A[${rev.rightPointer ?? "?"}] <- temp.` : `Restores captured temp value ${nextValue} into A[${index}].`,
+      leftIndex: rev.leftPointer,
+      rightIndex: rev.rightPointer,
+      writeIndex: index,
+      tempValue: rev.tempItem?.value ?? null
+    };
+    syncBaseArrayFields(next, rev);
+    appendHistory(
+      rev,
+      event.stepIndex,
+      `A[${index}]=${nextValue}`,
+      rev.lastOperationDetails.detail
+    );
+  } else if (event.type === "recursion.returned") {
+    rev.phase = "RECURSIVE_RETURN";
+  } else if (event.type === "execution.completed") {
+    rev.phase = "COMPLETED";
+    rev.activePair = null;
+    rev.tempItem = null;
+    rev.duplicateSlotIndices = [];
+    syncBaseArrayFields(next, rev);
+  }
+}
+
 // ../../packages/algorithm-engine/src/structures/heap/heap-state.ts
 function heapLeftChildIndex(index, heapSize) {
   if (index < 0) return null;
@@ -8409,6 +8939,7 @@ function createInitialArrayState(values, initialSummary = "Ready to execute.", v
     arrayTraversalState: null,
     arrayInsertionState: null,
     arrayDeletionState: null,
+    arrayReversalState: null,
     currentAuxiliarySlots: 0,
     peakAuxiliarySlots: 0,
     cumulativeAuxiliarySlots: 0,
@@ -8523,6 +9054,7 @@ function cloneVisualizationState(state) {
     arrayTraversalState: cloneArrayTraversalState(state.arrayTraversalState),
     arrayInsertionState: cloneArrayInsertionState(state.arrayInsertionState),
     arrayDeletionState: cloneArrayDeletionState(state.arrayDeletionState),
+    arrayReversalState: cloneArrayReversalState(state.arrayReversalState),
     currentAuxiliarySlots: state.currentAuxiliarySlots,
     peakAuxiliarySlots: state.peakAuxiliarySlots,
     cumulativeAuxiliarySlots: state.cumulativeAuxiliarySlots,
@@ -9069,7 +9601,9 @@ function applyUniversalEvent(prevState, event) {
                                         if (!reduceArrayTraversalEvent(next, event)) {
                                           if (!reduceArrayInsertionEvent(next, event)) {
                                             if (!reduceArrayDeletionEvent(next, event)) {
-                                              reduceSearchEvent(next, event);
+                                              if (!reduceArrayReversalEvent(next, event)) {
+                                                reduceSearchEvent(next, event);
+                                              }
                                             }
                                           }
                                         }
@@ -9105,6 +9639,7 @@ function applyUniversalEvent(prevState, event) {
   syncArrayTraversalSharedEvent(next, event);
   syncArrayInsertionSharedEvent(next, event);
   syncArrayDeletionSharedEvent(next, event);
+  syncArrayReversalSharedEvent(next, event);
   syncSearchSharedEvent(next, event);
   if (next.phase !== "completed" && event.type === "execution.completed") {
     next.phase = "completed";
@@ -36810,6 +37345,1770 @@ var arrayDeletionAlgorithm = {
   learning: ARRAY_DELETION_LEARNING_METADATA
 };
 
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-reversal/schema.ts
+import { z as z20 } from "zod";
+var ARRAY_REVERSAL_INPUT_LIMITS = {
+  ...ARRAY_STORAGE_LIMITS,
+  defaultCapacity: 8
+};
+var REVERSAL_STRATEGY_OPTIONS = [
+  {
+    id: "iterative",
+    label: "Iterative two pointers",
+    description: "Swaps inward symmetric pairs in-place using O(1) auxiliary space and O(n) time."
+  },
+  {
+    id: "recursive",
+    label: "Recursive reversal",
+    description: "Swaps outer bounds and recurses inward on [left+1..right-1], allocating O(n) call-stack frames."
+  },
+  {
+    id: "out-of-place",
+    label: "Out-of-place copy",
+    description: "Allocates an auxiliary output buffer B of full capacity C and writes reflected elements while preserving A."
+  }
+];
+function normalizeReversalStrategy(raw) {
+  if (raw === "recursive") return "recursive";
+  if (raw === "out-of-place") return "out-of-place";
+  return "iterative";
+}
+var reversalRangeSchema = z20.discriminatedUnion("kind", [
+  z20.object({
+    kind: z20.literal("full")
+  }),
+  z20.object({
+    kind: z20.literal("partial"),
+    start: z20.number().finite("Range start must be finite.").int("Range start must be an integer.").min(0, "Range start cannot be negative."),
+    end: z20.number().finite("Range end must be finite.").int("Range end must be an integer.").min(0, "Range end cannot be negative.")
+  })
+]);
+var arrayReversalInputSchema = z20.object({
+  values: z20.array(
+    z20.number().finite("Array elements must be finite numbers.").int("Array Reversal expects integer element values.").min(
+      ARRAY_REVERSAL_INPUT_LIMITS.minValue,
+      `Values must be >= ${ARRAY_REVERSAL_INPUT_LIMITS.minValue}.`
+    ).max(
+      ARRAY_REVERSAL_INPUT_LIMITS.maxValue,
+      `Values must be <= ${ARRAY_REVERSAL_INPUT_LIMITS.maxValue}.`
+    )
+  ).min(ARRAY_REVERSAL_INPUT_LIMITS.minArrayLength).max(
+    ARRAY_REVERSAL_INPUT_LIMITS.maxArrayLength,
+    `Logical array length cannot exceed ${ARRAY_REVERSAL_INPUT_LIMITS.maxArrayLength}.`
+  ),
+  capacity: z20.number().finite("Capacity must be finite.").int("Capacity must be an integer.").min(0, "Capacity cannot be negative.").max(
+    ARRAY_REVERSAL_INPUT_LIMITS.maxCapacity,
+    `Capacity cannot exceed ${ARRAY_REVERSAL_INPUT_LIMITS.maxCapacity}.`
+  ).optional(),
+  strategy: z20.enum(["iterative", "recursive", "out-of-place"]).default("iterative"),
+  rangeMode: reversalRangeSchema.default({ kind: "full" })
+}).superRefine((val, ctx) => {
+  const n3 = val.values.length;
+  const capacity = val.capacity ?? Math.max(n3, ARRAY_REVERSAL_INPUT_LIMITS.defaultCapacity);
+  if (capacity < n3) {
+    ctx.addIssue({
+      code: z20.ZodIssueCode.custom,
+      path: ["capacity"],
+      message: `Allocated capacity (${capacity}) cannot be smaller than logical length (${n3}).`
+    });
+  }
+  if (val.rangeMode.kind === "partial") {
+    if (n3 === 0) {
+      ctx.addIssue({
+        code: z20.ZodIssueCode.custom,
+        path: ["rangeMode"],
+        message: "Partial range reversal requires a non-empty array (n >= 1)."
+      });
+      return;
+    }
+    if (val.rangeMode.start < 0 || val.rangeMode.start >= n3) {
+      ctx.addIssue({
+        code: z20.ZodIssueCode.custom,
+        path: ["rangeMode", "start"],
+        message: `Range start (${val.rangeMode.start}) must satisfy 0 <= start < ${n3}.`
+      });
+    }
+    if (val.rangeMode.end < 0 || val.rangeMode.end >= n3) {
+      ctx.addIssue({
+        code: z20.ZodIssueCode.custom,
+        path: ["rangeMode", "end"],
+        message: `Range end (${val.rangeMode.end}) must satisfy 0 <= end < ${n3}.`
+      });
+    }
+    if (val.rangeMode.start > val.rangeMode.end) {
+      ctx.addIssue({
+        code: z20.ZodIssueCode.custom,
+        path: ["rangeMode"],
+        message: `Range start (${val.rangeMode.start}) cannot exceed range end (${val.rangeMode.end}).`
+      });
+    }
+  }
+});
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-reversal/presets.ts
+var ARRAY_REVERSAL_CLASSIC_VALUES = [
+  10,
+  20,
+  30,
+  40,
+  50,
+  60,
+  70,
+  80
+];
+var ARRAY_REVERSAL_CLASSIC_CAPACITY = 8;
+
+// ../../packages/algorithm-engine/src/structures/arrays/swap.ts
+var DEFAULT_SWAP_LOCATION_KEYS = {
+  captureTemp: "swap.capture",
+  readRight: "swap.read-right",
+  writeLeft: "swap.write-left",
+  writeRight: "swap.write-right",
+  complete: "swap.complete"
+};
+function* swapSlotsWithTrace(params) {
+  const {
+    slots,
+    left,
+    right,
+    context,
+    swapNumber,
+    totalSwaps,
+    emitStepEvents = true
+  } = params;
+  const keys2 = {
+    ...DEFAULT_SWAP_LOCATION_KEYS,
+    ...params.locationKeys
+  };
+  if (left === right) {
+    return {
+      swapped: false,
+      reads: 0,
+      writes: 0,
+      tempAssignments: 0,
+      leftValue: null,
+      rightValue: null
+    };
+  }
+  const leftSlot = slots[left];
+  const rightSlot = slots[right];
+  if (leftSlot?.kind !== "occupied" || rightSlot?.kind !== "occupied") {
+    throw new Error(
+      `Cannot swap unoccupied array slots at indices ${left} and ${right}.`
+    );
+  }
+  const leftElement = { ...leftSlot.element };
+  const rightElement = { ...rightSlot.element };
+  if (emitStepEvents) {
+    yield context.record({
+      type: "element.read",
+      locationKey: keys2.captureTemp,
+      metricDeltas: { reads: 1 },
+      payload: {
+        index: left,
+        value: leftElement.value
+      },
+      explanation: {
+        key: "reversal.swap.capture",
+        summary: `Capture A[${left}] = ${leftElement.value} into temp.`,
+        detail: `Read index ${left} before overwriting A[${left}] with A[${right}].`
+      }
+    });
+    yield context.record({
+      type: "variable.set",
+      locationKey: keys2.captureTemp,
+      metricDeltas: { tempAssignments: 1 },
+      payload: {
+        name: "temp",
+        value: leftElement.value,
+        scope: "local"
+      },
+      explanation: {
+        key: "reversal.swap.temp",
+        summary: `temp <- ${leftElement.value} (preserving element identity ${leftElement.id}).`
+      }
+    });
+    yield context.record({
+      type: "element.read",
+      locationKey: keys2.readRight,
+      metricDeltas: { reads: 1 },
+      payload: {
+        index: right,
+        value: rightElement.value
+      },
+      explanation: {
+        key: "reversal.swap.read-right",
+        summary: `Read A[${right}] = ${rightElement.value} for left-slot assignment.`
+      }
+    });
+  }
+  slots[left] = { kind: "occupied", element: { ...rightElement } };
+  if (emitStepEvents) {
+    yield context.record({
+      type: "element.write",
+      locationKey: keys2.writeLeft,
+      metricDeltas: { writes: 1 },
+      payload: {
+        index: left,
+        previousValue: leftElement.value,
+        nextValue: rightElement.value,
+        itemId: rightElement.id,
+        initialIndex: rightElement.initialIndex
+      },
+      explanation: {
+        key: "reversal.swap.write-left",
+        summary: `Write A[${left}] <- A[${right}] (${rightElement.value}).`,
+        detail: `A[${left}] now holds ${rightElement.value}; A[${right}] is temporarily duplicated until temp is stored.`
+      }
+    });
+  }
+  slots[right] = { kind: "occupied", element: { ...leftElement } };
+  if (emitStepEvents) {
+    yield context.record({
+      type: "element.write",
+      locationKey: keys2.writeRight,
+      metricDeltas: { writes: 1 },
+      payload: {
+        index: right,
+        previousValue: rightElement.value,
+        nextValue: leftElement.value,
+        itemId: leftElement.id,
+        initialIndex: leftElement.initialIndex
+      },
+      explanation: {
+        key: "reversal.swap.write-right",
+        summary: `Write A[${right}] <- temp (${leftElement.value}).`,
+        detail: `Completes the exchange of A[${left}] and A[${right}] with stable identities.`
+      }
+    });
+    yield context.record({
+      type: "element.swap.completed",
+      locationKey: keys2.complete,
+      metricDeltas: { swaps: 1 },
+      payload: {
+        leftIndex: left,
+        rightIndex: right,
+        leftValue: rightElement.value,
+        rightValue: leftElement.value,
+        swapNumber,
+        totalSwaps
+      },
+      explanation: {
+        key: "reversal.swap.completed",
+        summary: `Completed swap ${swapNumber}/${totalSwaps}: A[${left}] <-> A[${right}] -> (${rightElement.value}, ${leftElement.value}).`
+      }
+    });
+  } else {
+    yield context.record({
+      type: "element.swap",
+      locationKey: keys2.complete,
+      metricDeltas: { reads: 2, writes: 2, tempAssignments: 1, swaps: 1 },
+      payload: {
+        leftIndex: left,
+        rightIndex: right,
+        leftValue: leftElement.value,
+        rightValue: rightElement.value
+      }
+    });
+  }
+  return {
+    swapped: true,
+    reads: 2,
+    writes: 2,
+    tempAssignments: 1,
+    leftValue: rightElement.value,
+    rightValue: leftElement.value
+  };
+}
+
+// ../../packages/algorithm-engine/src/structures/arrays/reverse-range.ts
+var DEFAULT_RANGE_REVERSAL_LOCATION_KEYS = {
+  ...DEFAULT_SWAP_LOCATION_KEYS,
+  initLeft: "initialize.left",
+  initRight: "initialize.right",
+  checkCondition: "check.condition",
+  advanceLeft: "pointer.advance-left",
+  advanceRight: "pointer.advance-right",
+  recursiveEnter: "recursive.enter",
+  recursiveBaseCase: "recursive.base-case",
+  recursiveCall: "recursive.call",
+  recursiveReturn: "recursive.return",
+  finalizeCenter: "check.condition"
+};
+function resolveReversalRangeBounds(logicalLength, rangeMode) {
+  if (rangeMode.kind === "full") {
+    const start = 0;
+    const end = logicalLength - 1;
+    return {
+      start,
+      end,
+      spanLength: logicalLength
+    };
+  }
+  return {
+    start: rangeMode.start,
+    end: rangeMode.end,
+    spanLength: rangeMode.end >= rangeMode.start ? rangeMode.end - rangeMode.start + 1 : 0
+  };
+}
+function* reverseRangeKernel(params) {
+  const {
+    slots,
+    logicalLength,
+    start,
+    end,
+    strategy = "iterative",
+    context
+  } = params;
+  const keys2 = {
+    ...DEFAULT_RANGE_REVERSAL_LOCATION_KEYS,
+    ...params.locationKeys
+  };
+  const spanLength = logicalLength === 0 || end < start ? 0 : end - start + 1;
+  const expectedSwaps = Math.floor(spanLength / 2);
+  const finalized = /* @__PURE__ */ new Set();
+  if (logicalLength === 0 || spanLength === 0) {
+    if (strategy === "recursive") {
+      const frameId = createRecursionFrameId(
+        "reverseRange",
+        0,
+        start,
+        Math.max(start, end + 1),
+        "root"
+      );
+      yield context.record({
+        type: "recursion.entered",
+        locationKey: keys2.recursiveEnter,
+        payload: {
+          frameId,
+          parentId: null,
+          depth: 0,
+          functionName: "reverseRange",
+          lo: start,
+          hi: end,
+          values: [],
+          side: "root"
+        }
+      });
+      yield context.record({
+        type: "function.call",
+        locationKey: keys2.recursiveEnter,
+        payload: {
+          frameId,
+          parentFrameId: null,
+          functionName: "reverseRange",
+          left: start,
+          right: end,
+          depth: 1
+        }
+      });
+      yield context.record({
+        type: "condition.evaluated",
+        locationKey: keys2.recursiveBaseCase,
+        metricDeltas: { conditionEvaluations: 1 },
+        payload: {
+          left: start,
+          right: end,
+          holds: false,
+          kind: "base-case-ge"
+        }
+      });
+      yield context.record({
+        type: "recursion.base_case",
+        locationKey: keys2.recursiveBaseCase,
+        payload: { frameId, lo: start, hi: end }
+      });
+      yield context.record({
+        type: "function.base-case",
+        locationKey: keys2.recursiveBaseCase,
+        payload: {
+          frameId,
+          left: start,
+          right: end,
+          depth: 1,
+          reason: "Empty range requires zero swaps."
+        }
+      });
+      yield context.record({
+        type: "recursion.returned",
+        locationKey: keys2.recursiveReturn,
+        metricDeltas: { recursiveReturns: 1 },
+        payload: {
+          frameId,
+          parentId: null,
+          lo: start,
+          hi: end + 1,
+          depth: 0,
+          sortedValues: []
+        }
+      });
+      return {
+        start,
+        end,
+        spanLength: 0,
+        swaps: 0,
+        reads: 0,
+        writes: 0,
+        tempAssignments: 0,
+        conditionEvaluations: 1,
+        pointerUpdates: 0,
+        finalizedIndices: [],
+        recursiveCalls: 1,
+        maxRecursionDepth: 1
+      };
+    }
+    yield context.record({
+      type: "pointer.move",
+      locationKey: keys2.initLeft,
+      metricDeltas: { pointerUpdates: 1 },
+      payload: { name: "left", index: start, role: "primary" }
+    });
+    yield context.record({
+      type: "pointer.move",
+      locationKey: keys2.initRight,
+      metricDeltas: { pointerUpdates: 1 },
+      payload: { name: "right", index: end, role: "secondary" }
+    });
+    yield context.record({
+      type: "condition.evaluated",
+      locationKey: keys2.checkCondition,
+      metricDeltas: { conditionEvaluations: 1 },
+      payload: {
+        left: start,
+        right: end,
+        holds: false,
+        kind: "while-left-lt-right"
+      }
+    });
+    return {
+      start,
+      end,
+      spanLength: 0,
+      swaps: 0,
+      reads: 0,
+      writes: 0,
+      tempAssignments: 0,
+      conditionEvaluations: 1,
+      pointerUpdates: 2,
+      finalizedIndices: [],
+      recursiveCalls: 0,
+      maxRecursionDepth: 0
+    };
+  }
+  let swaps = 0;
+  let reads = 0;
+  let writes = 0;
+  let tempAssignments = 0;
+  let conditionEvaluations = 0;
+  let pointerUpdates = 0;
+  let recursiveCalls = 0;
+  let maxRecursionDepth = 0;
+  if (strategy === "iterative") {
+    let left = start;
+    let right = end;
+    yield context.record({
+      type: "pointer.move",
+      locationKey: keys2.initLeft,
+      metricDeltas: { pointerUpdates: 1 },
+      payload: { name: "left", index: left, role: "primary" }
+    });
+    yield context.record({
+      type: "variable.set",
+      locationKey: keys2.initLeft,
+      payload: { name: "left", value: left, scope: "local" }
+    });
+    pointerUpdates += 1;
+    yield context.record({
+      type: "pointer.move",
+      locationKey: keys2.initRight,
+      metricDeltas: { pointerUpdates: 1 },
+      payload: { name: "right", index: right, role: "secondary" }
+    });
+    yield context.record({
+      type: "variable.set",
+      locationKey: keys2.initRight,
+      payload: { name: "right", value: right, scope: "local" }
+    });
+    pointerUpdates += 1;
+    let iteration = 0;
+    while (left < right) {
+      iteration += 1;
+      conditionEvaluations += 1;
+      yield context.record({
+        type: "condition.evaluated",
+        locationKey: keys2.checkCondition,
+        metricDeltas: { conditionEvaluations: 1 },
+        payload: {
+          left,
+          right,
+          holds: true,
+          kind: "while-left-lt-right",
+          iteration
+        },
+        explanation: {
+          key: "reversal.condition.true",
+          summary: `Condition left (${left}) < right (${right}) holds; proceed to swap pair #${swaps + 1}.`
+        }
+      });
+      const stepRes = yield* swapSlotsWithTrace({
+        slots,
+        left,
+        right,
+        context,
+        swapNumber: swaps + 1,
+        totalSwaps: expectedSwaps,
+        locationKeys: keys2
+      });
+      swaps += 1;
+      reads += stepRes.reads;
+      writes += stepRes.writes;
+      tempAssignments += stepRes.tempAssignments;
+      finalized.add(left);
+      finalized.add(right);
+      yield context.record({
+        type: "range.finalized",
+        locationKey: keys2.complete,
+        metricDeltas: { finalizedElements: 2 },
+        payload: {
+          leftIndex: left,
+          rightIndex: right,
+          rangeStart: start,
+          rangeEnd: end,
+          finalizedIndices: Array.from(finalized).sort((a2, b3) => a2 - b3)
+        },
+        explanation: {
+          key: "reversal.range.finalized",
+          summary: `Finalized symmetric pair A[${left}] and A[${right}].`
+        }
+      });
+      left += 1;
+      pointerUpdates += 1;
+      yield context.record({
+        type: "pointer.move",
+        locationKey: keys2.advanceLeft,
+        metricDeltas: { pointerUpdates: 1 },
+        payload: { name: "left", index: left, role: "primary" }
+      });
+      yield context.record({
+        type: "variable.set",
+        locationKey: keys2.advanceLeft,
+        payload: { name: "left", value: left, scope: "local" }
+      });
+      right -= 1;
+      pointerUpdates += 1;
+      yield context.record({
+        type: "pointer.move",
+        locationKey: keys2.advanceRight,
+        metricDeltas: { pointerUpdates: 1 },
+        payload: { name: "right", index: right, role: "secondary" }
+      });
+      yield context.record({
+        type: "variable.set",
+        locationKey: keys2.advanceRight,
+        payload: { name: "right", value: right, scope: "local" }
+      });
+    }
+    conditionEvaluations += 1;
+    yield context.record({
+      type: "condition.evaluated",
+      locationKey: keys2.checkCondition,
+      metricDeltas: { conditionEvaluations: 1 },
+      payload: {
+        left,
+        right,
+        holds: false,
+        kind: "while-left-lt-right",
+        iteration: iteration + 1
+      },
+      explanation: {
+        key: "reversal.condition.false",
+        summary: left === right ? `Pointers met at center index ${left} (left = ${left}, right = ${right}); loop terminates.` : `Pointers crossed (left = ${left} > right = ${right}); loop terminates.`
+      }
+    });
+    if (left === right && left >= start && left <= end && !finalized.has(left)) {
+      const centerSlot = slots[left];
+      const centerVal = centerSlot?.kind === "occupied" ? centerSlot.element.value : 0;
+      finalized.add(left);
+      yield context.record({
+        type: "reversal.center.finalized",
+        locationKey: keys2.finalizeCenter,
+        metricDeltas: { finalizedElements: 1 },
+        payload: {
+          centerIndex: left,
+          value: centerVal
+        },
+        explanation: {
+          key: "reversal.center.finalized",
+          summary: `Odd-length center element A[${left}] = ${centerVal} maps to itself (0 swaps needed).`
+        }
+      });
+    }
+  } else {
+    function* recurse(left, right, depth, parentFrameId) {
+      const frameId = createRecursionFrameId(
+        "reverseRange",
+        depth,
+        left,
+        right + 1,
+        depth === 0 ? "root" : "left"
+      );
+      recursiveCalls += 1;
+      maxRecursionDepth = Math.max(maxRecursionDepth, depth + 1);
+      yield context.record({
+        type: "pointer.move",
+        locationKey: keys2.recursiveEnter,
+        metricDeltas: { pointerUpdates: 1 },
+        payload: { name: "left", index: left, role: "primary" }
+      });
+      yield context.record({
+        type: "pointer.move",
+        locationKey: keys2.recursiveEnter,
+        metricDeltas: { pointerUpdates: 1 },
+        payload: { name: "right", index: right, role: "secondary" }
+      });
+      pointerUpdates += 2;
+      yield context.record({
+        type: "variable.set",
+        locationKey: keys2.recursiveEnter,
+        payload: { name: "left", value: left, scope: "local" }
+      });
+      yield context.record({
+        type: "variable.set",
+        locationKey: keys2.recursiveEnter,
+        payload: { name: "right", value: right, scope: "local" }
+      });
+      const logicalValues = slotsToLogicalArray(slots, logicalLength);
+      yield context.record({
+        type: "recursion.entered",
+        locationKey: keys2.recursiveEnter,
+        payload: {
+          frameId,
+          parentId: parentFrameId,
+          depth,
+          functionName: "reverseRange",
+          lo: left,
+          hi: right + 1,
+          values: left <= right ? logicalValues.slice(left, right + 1) : [],
+          side: depth === 0 ? "root" : "left"
+        },
+        explanation: {
+          key: "reversal.recursive.enter",
+          summary: `Enter reverseRange(left=${left}, right=${right}) at depth ${depth + 1}.`
+        }
+      });
+      yield context.record({
+        type: "function.call",
+        locationKey: keys2.recursiveEnter,
+        payload: {
+          frameId,
+          parentFrameId,
+          functionName: "reverseRange",
+          left,
+          right,
+          depth: depth + 1
+        }
+      });
+      conditionEvaluations += 1;
+      if (left >= right) {
+        yield context.record({
+          type: "condition.evaluated",
+          locationKey: keys2.recursiveBaseCase,
+          metricDeltas: { conditionEvaluations: 1 },
+          payload: {
+            left,
+            right,
+            holds: false,
+            kind: "base-case-ge"
+          }
+        });
+        if (left === right && left >= start && left <= end && !finalized.has(left)) {
+          const centerSlot = slots[left];
+          const centerVal = centerSlot?.kind === "occupied" ? centerSlot.element.value : 0;
+          finalized.add(left);
+          yield context.record({
+            type: "reversal.center.finalized",
+            locationKey: keys2.recursiveBaseCase,
+            metricDeltas: { finalizedElements: 1 },
+            payload: {
+              centerIndex: left,
+              value: centerVal
+            },
+            explanation: {
+              key: "reversal.center.finalized",
+              summary: `Base case left == right == ${left}: center element ${centerVal} stays fixed.`
+            }
+          });
+        }
+        yield context.record({
+          type: "recursion.base_case",
+          locationKey: keys2.recursiveBaseCase,
+          payload: {
+            frameId,
+            lo: left,
+            hi: right + 1
+          },
+          explanation: {
+            key: "reversal.recursive.base-case",
+            summary: left === right ? `Base case reached (left = ${left} == right = ${right}): single center element.` : `Base case reached (left = ${left} > right = ${right}): empty inner span.`
+          }
+        });
+        yield context.record({
+          type: "function.base-case",
+          locationKey: keys2.recursiveBaseCase,
+          payload: {
+            frameId,
+            left,
+            right,
+            depth: depth + 1,
+            reason: left === right ? "Single center element requires 0 swaps." : "Pointers crossed (left > right)."
+          }
+        });
+        const snapAfterBase = slotsToLogicalArray(slots, logicalLength);
+        yield context.record({
+          type: "recursion.returned",
+          locationKey: keys2.recursiveReturn,
+          metricDeltas: { recursiveReturns: 1 },
+          payload: {
+            frameId,
+            parentId: parentFrameId,
+            lo: left,
+            hi: right + 1,
+            depth,
+            sortedValues: left <= right ? snapAfterBase.slice(left, right + 1) : []
+          },
+          explanation: {
+            key: "reversal.recursive.return",
+            summary: `Return from base case reverseRange(${left}, ${right}).`
+          }
+        });
+        return;
+      }
+      yield context.record({
+        type: "condition.evaluated",
+        locationKey: keys2.recursiveBaseCase,
+        metricDeltas: { conditionEvaluations: 1 },
+        payload: {
+          left,
+          right,
+          holds: true,
+          kind: "base-case-ge"
+        },
+        explanation: {
+          key: "reversal.condition.true",
+          summary: `left (${left}) < right (${right}), swap outer pair then recurse inward.`
+        }
+      });
+      const stepRes = yield* swapSlotsWithTrace({
+        slots,
+        left,
+        right,
+        context,
+        swapNumber: swaps + 1,
+        totalSwaps: expectedSwaps,
+        locationKeys: keys2
+      });
+      swaps += 1;
+      reads += stepRes.reads;
+      writes += stepRes.writes;
+      tempAssignments += stepRes.tempAssignments;
+      finalized.add(left);
+      finalized.add(right);
+      yield context.record({
+        type: "range.finalized",
+        locationKey: keys2.complete,
+        metricDeltas: { finalizedElements: 2 },
+        payload: {
+          leftIndex: left,
+          rightIndex: right,
+          rangeStart: start,
+          rangeEnd: end,
+          finalizedIndices: Array.from(finalized).sort((a2, b3) => a2 - b3)
+        }
+      });
+      yield context.record({
+        type: "recursion.child_started",
+        locationKey: keys2.recursiveCall,
+        payload: {
+          parentId: frameId,
+          childId: createRecursionFrameId(
+            "reverseRange",
+            depth + 1,
+            left + 1,
+            right,
+            "left"
+          ),
+          branch: "left",
+          lo: left + 1,
+          hi: right
+        }
+      });
+      yield* recurse(left + 1, right - 1, depth + 1, frameId);
+      yield context.record({
+        type: "recursion.child_completed",
+        locationKey: keys2.recursiveReturn,
+        payload: {
+          parentId: frameId,
+          childId: createRecursionFrameId(
+            "reverseRange",
+            depth + 1,
+            left + 1,
+            right,
+            "left"
+          ),
+          branch: "left",
+          lo: left + 1,
+          hi: right
+        }
+      });
+      const updatedSnap = slotsToLogicalArray(slots, logicalLength);
+      yield context.record({
+        type: "recursion.returned",
+        locationKey: keys2.recursiveReturn,
+        metricDeltas: { recursiveReturns: 1 },
+        payload: {
+          frameId,
+          parentId: parentFrameId,
+          lo: left,
+          hi: right + 1,
+          depth,
+          sortedValues: updatedSnap.slice(left, right + 1)
+        },
+        explanation: {
+          key: "reversal.recursive.return",
+          summary: `Unwind reverseRange(left=${left}, right=${right}) with [${left}..${right}] reversed.`
+        }
+      });
+    }
+    yield* recurse(start, end, 0, null);
+  }
+  return {
+    start,
+    end,
+    spanLength,
+    swaps,
+    reads,
+    writes,
+    tempAssignments,
+    conditionEvaluations,
+    pointerUpdates,
+    finalizedIndices: Array.from(finalized).sort((a2, b3) => a2 - b3),
+    recursiveCalls,
+    maxRecursionDepth
+  };
+}
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-reversal/iterative.ts
+function* runIterativeArrayReversal(params) {
+  return yield* reverseRangeKernel({
+    slots: params.slots,
+    logicalLength: params.logicalLength,
+    start: params.start,
+    end: params.end,
+    strategy: "iterative",
+    context: params.context
+  });
+}
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-reversal/recursive.ts
+function* runRecursiveArrayReversal(params) {
+  return yield* reverseRangeKernel({
+    slots: params.slots,
+    logicalLength: params.logicalLength,
+    start: params.start,
+    end: params.end,
+    strategy: "recursive",
+    context: params.context
+  });
+}
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-reversal/out-of-place.ts
+function* runOutOfPlaceArrayReversal(params) {
+  const { inputSlots, logicalLength, capacity, start, end, context } = params;
+  const outputSlots = createEmptySlots(capacity);
+  yield context.record({
+    type: "memory.allocate",
+    locationKey: "output.allocate",
+    payload: {
+      blockId: "reversal-output-buffer",
+      label: `Output buffer B[${capacity}]`,
+      units: capacity,
+      category: "logical-auxiliary",
+      description: `Educational auxiliary buffer B holding up to ${capacity} slots while preserving input A.`
+    }
+  });
+  yield context.record({
+    type: "reversal.output.allocated",
+    locationKey: "output.allocate",
+    payload: {
+      capacity,
+      logicalLength
+    },
+    explanation: {
+      key: "reversal.output.allocated",
+      summary: `Allocated output buffer B[${capacity}] for ${logicalLength} element(s).`
+    }
+  });
+  let reads = 0;
+  let auxiliaryWrites = 0;
+  let outputCopies = 0;
+  const finalized = [];
+  for (let i = 0; i < logicalLength; i++) {
+    const inRange = i >= start && i <= end;
+    const sourceIndex = inRange ? start + end - i : i;
+    yield context.record({
+      type: "reversal.source.mapped",
+      locationKey: "output.map-source",
+      metricDeltas: { pointerUpdates: 1 },
+      payload: {
+        outputIndex: i,
+        sourceIndex,
+        inRange,
+        start,
+        end
+      },
+      explanation: {
+        key: "reversal.output.map",
+        summary: inRange ? `Reflect index ${i} inside [${start}..${end}] -> source = ${start} + ${end} - ${i} = ${sourceIndex}.` : `Preserve outside index ${i} -> source = ${i}.`
+      }
+    });
+    const srcSlot = inputSlots[sourceIndex];
+    if (srcSlot?.kind !== "occupied") {
+      throw new Error(
+        `Out-of-place reversal encountered empty input slot at source index ${sourceIndex}.`
+      );
+    }
+    const copiedElement = { ...srcSlot.element };
+    reads += 1;
+    yield context.record({
+      type: "element.read",
+      locationKey: "output.map-source",
+      metricDeltas: { reads: 1 },
+      payload: {
+        index: sourceIndex,
+        value: copiedElement.value
+      },
+      explanation: {
+        key: "reversal.output.read",
+        summary: `Read A[${sourceIndex}] = ${copiedElement.value}.`
+      }
+    });
+    outputSlots[i] = { kind: "occupied", element: copiedElement };
+    auxiliaryWrites += 1;
+    outputCopies += 1;
+    finalized.push(i);
+    yield context.record({
+      type: "reversal.output.written",
+      locationKey: "output.write",
+      metricDeltas: {
+        auxiliaryWrites: 1,
+        outputCopies: 1,
+        finalizedElements: 1
+      },
+      payload: {
+        outputIndex: i,
+        sourceIndex,
+        element: copiedElement,
+        value: copiedElement.value
+      },
+      explanation: {
+        key: "reversal.output.write",
+        summary: `Copy A[${sourceIndex}] (${copiedElement.value}, id=${copiedElement.id}) into B[${i}].`
+      }
+    });
+  }
+  return {
+    outputSlots,
+    reads,
+    auxiliaryWrites,
+    outputCopies,
+    finalizedIndices: finalized
+  };
+}
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-reversal/complexity.ts
+var ARRAY_REVERSAL_COMPLEXITY = {
+  bestTime: "\u0398(n) \xB7 \u230Am / 2\u230B swaps (O(1) for m <= 1)",
+  averageTime: "\u0398(n) \xB7 data-independent \u230Am / 2\u230B swaps",
+  worstTime: "\u0398(n) \xB7 \u230An / 2\u230B swaps (n reads, n writes in-place)",
+  auxiliarySpace: "\u0398(1) iterative \xB7 \u0398(n) recursive call stack \xB7 \u0398(n) out-of-place",
+  stable: false,
+  inPlace: true,
+  adaptive: false,
+  recursive: false,
+  strategy: "bidirectional-pointer-reversal",
+  comparisonModel: "non-comparison",
+  assumptions: [
+    "In-place iterative reversal requires only pointers left, right, and one scalar temp slot: \u0398(1) auxiliary space.",
+    "For subrange [start..end] of length m = end - start + 1, both iterative and recursive strategies perform exactly \u230Am / 2\u230B swaps, 2\u230Am / 2\u230B reads, 2\u230Am / 2\u230B writes, and \u230Am / 2\u230B temp assignments.",
+    "Recursive reversal makes \u230Am / 2\u230B + 1 active calls and reaches stack depth \u230Am / 2\u230B + 1 (\u0398(m) auxiliary stack space).",
+    "Out-of-place reversal allocates buffer B[C] and copies n elements using B[i] = A[start + end - i] inside [start..end] and B[i] = A[i] outside."
+  ],
+  explanation: "Because bidirectional pointer movement shrinks the active distance (right - left) by 2 on every iteration, reversal always terminates in exactly \u230Am / 2\u230B steps regardless of element distribution (palindrome, duplicates, sorted, or random). Choosing iterative vs recursive vs out-of-place trades \u0398(1) space against immutability of input storage."
+};
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-reversal/learning.ts
+var ARRAY_REVERSAL_LEARNING = {
+  summary: "Array Reversal reverses an entire contiguous array or inclusive subrange [start..end] via inward symmetric exchanges A[left] <-> A[right] in \u0398(n) time, establishing the shared range-reversal kernel for Array Rotation.",
+  objectives: [
+    "Trace inward left and right pointers through condition checking, three-step temp swap, and pair finalization.",
+    "Distinguish even-length pointer crossing (left > right) from odd-length meeting at the self-symmetric center element (left == right).",
+    "Compare iterative \u0398(1)-space reversal, recursive \u0398(n)-stack reversal, and out-of-place \u0398(n)-buffer reversal.",
+    "Apply symmetric reflection source = start + end - i and prove the involution reverse(reverse(A)) = A."
+  ],
+  knowledgeChecks: [
+    {
+      id: "ar-q1",
+      prompt: "How many swaps and array writes does iterative two-pointer reversal perform on an array of 9 elements?",
+      options: [
+        "4 swaps and 8 array writes",
+        "5 swaps and 10 array writes",
+        "4 swaps and 12 array writes",
+        "9 swaps and 9 array writes"
+      ],
+      correctIndex: 0,
+      explanation: "Swaps = \u230A9 / 2\u230B = 4. The center index 4 meets itself (left == right) without swapping. Each swap executes 2 array writes (temp assignment is not an array write), giving 4 \xD7 2 = 8 array writes."
+    },
+    {
+      id: "ar-q2",
+      prompt: "If an array loop uses condition left <= right instead of left < right on an odd-length array, what happens at the center element?",
+      options: [
+        "It performs a redundant self-swap when left == right (extra reads and writes without changing values).",
+        "It reverses the array twice and restores original order.",
+        "It fails to reverse the outer two elements.",
+        "It requires an extra \u0398(n) output buffer."
+      ],
+      correctIndex: 0,
+      explanation: "When left == right, A[left] and A[right] refer to the same slot. Strict left < right prevents unnecessary self-reads and self-writes on the middle element."
+    },
+    {
+      id: "ar-q3",
+      prompt: "When reversing only partial range [2..5] out of [10, 20, 30, 40, 50, 60, 70, 80], what is the reflection index for index 3?",
+      options: ["4 (since 2 + 5 - 3 = 4)", "3", "5", "2"],
+      correctIndex: 0,
+      explanation: "For inclusive range [start..end], the symmetric partner of index i is start + end - i = 2 + 5 - 3 = 4. Indices outside [2..5] remain fixed."
+    }
+  ]
+};
+var ARRAY_REVERSAL_LEARNING_METADATA = {
+  docArticleKeys: [
+    "algorithms/arrays",
+    "algorithms/arrays/array-reversal"
+  ],
+  learningObjectives: [...ARRAY_REVERSAL_LEARNING.objectives],
+  relatedAlgorithmIds: [
+    "array-traversal",
+    "array-insertion",
+    "array-deletion"
+  ],
+  roadmapNodeIds: ["cs-foundations"],
+  practiceExerciseIds: ARRAY_REVERSAL_LEARNING.knowledgeChecks.map((q2) => q2.id),
+  passiveReplayAwardsXp: false
+};
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-reversal/source-code.ts
+var ARRAY_REVERSAL_SOURCE_CODE = [
+  {
+    language: "pseudocode",
+    version: 1,
+    executionSupport: "canonical",
+    source: `function reverseArray(A, n, start, end, strategy):
+  if n == 0 or start >= end: return A
+  if strategy == "iterative":
+    left <- start
+    right <- end
+    while left < right do
+      temp <- A[left]
+      rightVal <- A[right]
+      A[left] <- rightVal
+      A[right] <- temp
+      // pair {left, right} finalized
+      left <- left + 1
+      right <- right - 1
+    end while
+    return A
+  else if strategy == "recursive":
+    function reverseRange(left, right):
+      if left >= right then return
+      temp <- A[left]; rightVal <- A[right]
+      A[left] <- rightVal; A[right] <- temp
+      reverseRange(left + 1, right - 1)
+    end function
+    reverseRange(start, end); return A
+  else: // out-of-place copy
+    B <- allocateArray(capacity)
+    for i <- 0 to n - 1 do
+      src <- (i >= start and i <= end) ? (start + end - i) : i
+      B[i] <- A[src]
+    end for
+    return B`,
+    locations: {
+      signature: { startLine: 1, endLine: 1, label: "Function signature" },
+      "validate.range": { startLine: 1, endLine: 2, label: "Validate reversal range" },
+      "initialize.left": { startLine: 4, endLine: 4, label: "Initialize left pointer" },
+      "initialize.right": { startLine: 5, endLine: 5, label: "Initialize right pointer" },
+      "check.condition": { startLine: 6, endLine: 6, label: "Evaluate left < right" },
+      "swap.capture": { startLine: 7, endLine: 7, label: "Capture temp = A[left]" },
+      "swap.read-right": { startLine: 8, endLine: 8, label: "Read A[right]" },
+      "swap.write-left": { startLine: 9, endLine: 9, label: "Write A[left] = A[right]" },
+      "swap.write-right": { startLine: 10, endLine: 10, label: "Write A[right] = temp" },
+      "swap.complete": { startLine: 11, endLine: 11, label: "Finalize symmetric pair" },
+      "pointer.advance-left": { startLine: 12, endLine: 12, label: "Increment left" },
+      "pointer.advance-right": { startLine: 13, endLine: 13, label: "Decrement right" },
+      "recursive.enter": { startLine: 17, endLine: 17, label: "Enter recursive frame" },
+      "recursive.base-case": { startLine: 18, endLine: 18, label: "Check base case left >= right" },
+      "recursive.call": { startLine: 21, endLine: 21, label: "Recurse on inner range" },
+      "recursive.return": { startLine: 22, endLine: 23, label: "Unwind recursive frame" },
+      "output.allocate": { startLine: 25, endLine: 25, label: "Allocate auxiliary buffer B" },
+      "output.map-source": { startLine: 27, endLine: 27, label: "Compute reflected index" },
+      "output.write": { startLine: 28, endLine: 28, label: "Write B[i] = A[src]" },
+      "return.result": { startLine: 15, endLine: 30, label: "Return reversal result" }
+    }
+  },
+  {
+    language: "typescript",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `export function reverseRange(
+  arr: number[],
+  start = 0,
+  end = arr.length - 1,
+  strategy: "iterative" | "recursive" | "out-of-place" = "iterative",
+): number[] {
+  if (arr.length === 0 || start >= end) return arr;
+  if (strategy === "iterative") {
+    let left = start;
+    let right = end;
+    while (left < right) {
+      const temp = arr[left];
+      const rightVal = arr[right];
+      arr[left] = rightVal;
+      arr[right] = temp;
+      left += 1;
+      right -= 1;
+    }
+    return arr;
+  }
+  if (strategy === "recursive") {
+    const step = (left: number, right: number): void => {
+      if (left >= right) return;
+      const temp = arr[left];
+      arr[left] = arr[right];
+      arr[right] = temp;
+      step(left + 1, right - 1);
+    };
+    step(start, end);
+    return arr;
+  }
+  const out = new Array<number>(arr.length);
+  for (let i = 0; i < arr.length; i++) {
+    const src = i >= start && i <= end ? start + end - i : i;
+    out[i] = arr[src]!;
+  }
+  return out;
+}`,
+    locations: {
+      signature: { startLine: 1, endLine: 6, label: "Signature" },
+      "validate.range": { startLine: 7, endLine: 7, label: "Bounds guard" },
+      "initialize.left": { startLine: 9, endLine: 9, label: "Init left" },
+      "initialize.right": { startLine: 10, endLine: 10, label: "Init right" },
+      "check.condition": { startLine: 11, endLine: 11, label: "While left < right" },
+      "swap.capture": { startLine: 12, endLine: 12, label: "temp = arr[left]" },
+      "swap.read-right": { startLine: 13, endLine: 13, label: "Read arr[right]" },
+      "swap.write-left": { startLine: 14, endLine: 14, label: "arr[left] = arr[right]" },
+      "swap.write-right": { startLine: 15, endLine: 15, label: "arr[right] = temp" },
+      "swap.complete": { startLine: 15, endLine: 15, label: "Pair exchanged" },
+      "pointer.advance-left": { startLine: 16, endLine: 16, label: "left++" },
+      "pointer.advance-right": { startLine: 17, endLine: 17, label: "right--" },
+      "recursive.enter": { startLine: 22, endLine: 22, label: "Enter frame" },
+      "recursive.base-case": { startLine: 23, endLine: 23, label: "Base case" },
+      "recursive.call": { startLine: 27, endLine: 27, label: "Recurse inward" },
+      "recursive.return": { startLine: 28, endLine: 30, label: "Return" },
+      "output.allocate": { startLine: 32, endLine: 32, label: "Allocate out[]" },
+      "output.map-source": { startLine: 34, endLine: 34, label: "Map src index" },
+      "output.write": { startLine: 35, endLine: 35, label: "out[i] = arr[src]" },
+      "return.result": { startLine: 37, endLine: 37, label: "Return result" }
+    }
+  },
+  {
+    language: "javascript",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `function reverseRange(arr, start = 0, end = arr.length - 1, strategy = "iterative") {
+  if (arr.length === 0 || start >= end) return arr;
+  if (strategy === "iterative") {
+    let left = start;
+    let right = end;
+    while (left < right) {
+      const temp = arr[left];
+      const rightVal = arr[right];
+      arr[left] = rightVal;
+      arr[right] = temp;
+      left++;
+      right--;
+    }
+    return arr;
+  }
+  if (strategy === "recursive") {
+    function step(left, right) {
+      if (left >= right) return;
+      const temp = arr[left];
+      arr[left] = arr[right];
+      arr[right] = temp;
+      step(left + 1, right - 1);
+    }
+    step(start, end);
+    return arr;
+  }
+  const out = new Array(arr.length);
+  for (let i = 0; i < arr.length; i++) {
+    const src = i >= start && i <= end ? start + end - i : i;
+    out[i] = arr[src];
+  }
+  return out;
+}`,
+    locations: {
+      signature: { startLine: 1, endLine: 1, label: "Signature" },
+      "validate.range": { startLine: 2, endLine: 2, label: "Validate range" },
+      "initialize.left": { startLine: 4, endLine: 4, label: "Init left" },
+      "initialize.right": { startLine: 5, endLine: 5, label: "Init right" },
+      "check.condition": { startLine: 6, endLine: 6, label: "While condition" },
+      "swap.capture": { startLine: 7, endLine: 7, label: "Capture temp" },
+      "swap.read-right": { startLine: 8, endLine: 8, label: "Read right" },
+      "swap.write-left": { startLine: 9, endLine: 9, label: "Write left" },
+      "swap.write-right": { startLine: 10, endLine: 10, label: "Write right" },
+      "swap.complete": { startLine: 10, endLine: 10, label: "Swap complete" },
+      "pointer.advance-left": { startLine: 11, endLine: 11, label: "left++" },
+      "pointer.advance-right": { startLine: 12, endLine: 12, label: "right--" },
+      "recursive.enter": { startLine: 17, endLine: 17, label: "Enter recursive" },
+      "recursive.base-case": { startLine: 18, endLine: 18, label: "Base case" },
+      "recursive.call": { startLine: 22, endLine: 22, label: "Recurse" },
+      "recursive.return": { startLine: 23, endLine: 25, label: "Return" },
+      "output.allocate": { startLine: 27, endLine: 27, label: "Allocate out" },
+      "output.map-source": { startLine: 29, endLine: 29, label: "Compute src" },
+      "output.write": { startLine: 30, endLine: 30, label: "Copy to out" },
+      "return.result": { startLine: 32, endLine: 32, label: "Return" }
+    }
+  },
+  {
+    language: "python",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `def reverse_range(arr, start, end, strategy="iterative"):
+    if len(arr) == 0 or start >= end:
+        return arr
+    if strategy == "iterative":
+        left = start
+        right = end
+        while left < right:
+            temp = arr[left]
+            right_val = arr[right]
+            arr[left] = right_val
+            arr[right] = temp
+            left += 1
+            right -= 1
+        return arr
+    if strategy == "recursive":
+        def step(left, right):
+            if left >= right:
+                return
+            arr[left], arr[right] = arr[right], arr[left]
+            step(left + 1, right - 1)
+        step(start, end)
+        return arr
+    out = [0] * len(arr)
+    for i in range(len(arr)):
+        src = start + end - i if start <= i <= end else i
+        out[i] = arr[src]
+    return out`,
+    locations: {
+      signature: { startLine: 1, endLine: 1, label: "Signature" },
+      "validate.range": { startLine: 2, endLine: 3, label: "Validate bounds" },
+      "initialize.left": { startLine: 5, endLine: 5, label: "Init left" },
+      "initialize.right": { startLine: 6, endLine: 6, label: "Init right" },
+      "check.condition": { startLine: 7, endLine: 7, label: "Loop condition" },
+      "swap.capture": { startLine: 8, endLine: 8, label: "Capture temp" },
+      "swap.read-right": { startLine: 9, endLine: 9, label: "Read right" },
+      "swap.write-left": { startLine: 10, endLine: 10, label: "Write left" },
+      "swap.write-right": { startLine: 11, endLine: 11, label: "Write right" },
+      "swap.complete": { startLine: 11, endLine: 11, label: "Pair finalized" },
+      "pointer.advance-left": { startLine: 12, endLine: 12, label: "left += 1" },
+      "pointer.advance-right": { startLine: 13, endLine: 13, label: "right -= 1" },
+      "recursive.enter": { startLine: 16, endLine: 16, label: "Enter recursion" },
+      "recursive.base-case": { startLine: 17, endLine: 18, label: "Base case" },
+      "recursive.call": { startLine: 20, endLine: 20, label: "Recursive call" },
+      "recursive.return": { startLine: 21, endLine: 22, label: "Return" },
+      "output.allocate": { startLine: 23, endLine: 23, label: "Allocate out" },
+      "output.map-source": { startLine: 25, endLine: 25, label: "Reflect src" },
+      "output.write": { startLine: 26, endLine: 26, label: "Write out[i]" },
+      "return.result": { startLine: 27, endLine: 27, label: "Return out" }
+    }
+  },
+  {
+    language: "c",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `void reverse_range_iter(int *arr, int start, int end) {
+    int left = start;
+    int right = end;
+    while (left < right) {
+        int temp = arr[left];
+        int right_val = arr[right];
+        arr[left] = right_val;
+        arr[right] = temp;
+        left++;
+        right--;
+    }
+}
+void reverse_range_rec(int *arr, int left, int right) {
+    if (left >= right) return;
+    int temp = arr[left];
+    arr[left] = arr[right];
+    arr[right] = temp;
+    reverse_range_rec(arr, left + 1, right - 1);
+}
+void reverse_out_of_place(const int *a, int *b, int n, int start, int end) {
+    for (int i = 0; i < n; i++) {
+        int src = (i >= start && i <= end) ? (start + end - i) : i;
+        b[i] = a[src];
+    }
+}`,
+    locations: {
+      signature: { startLine: 1, endLine: 1, label: "Signature" },
+      "validate.range": { startLine: 1, endLine: 2, label: "Bounds setup" },
+      "initialize.left": { startLine: 2, endLine: 2, label: "Init left" },
+      "initialize.right": { startLine: 3, endLine: 3, label: "Init right" },
+      "check.condition": { startLine: 4, endLine: 4, label: "While left < right" },
+      "swap.capture": { startLine: 5, endLine: 5, label: "Capture temp" },
+      "swap.read-right": { startLine: 6, endLine: 6, label: "Read right" },
+      "swap.write-left": { startLine: 7, endLine: 7, label: "Write left" },
+      "swap.write-right": { startLine: 8, endLine: 8, label: "Write right" },
+      "swap.complete": { startLine: 8, endLine: 8, label: "Pair complete" },
+      "pointer.advance-left": { startLine: 9, endLine: 9, label: "left++" },
+      "pointer.advance-right": { startLine: 10, endLine: 10, label: "right--" },
+      "recursive.enter": { startLine: 13, endLine: 13, label: "Enter recursive" },
+      "recursive.base-case": { startLine: 14, endLine: 14, label: "Base case" },
+      "recursive.call": { startLine: 18, endLine: 18, label: "Recurse" },
+      "recursive.return": { startLine: 19, endLine: 19, label: "Return" },
+      "output.allocate": { startLine: 20, endLine: 20, label: "Output buffer b[]" },
+      "output.map-source": { startLine: 22, endLine: 22, label: "Map src" },
+      "output.write": { startLine: 23, endLine: 23, label: "b[i] = a[src]" },
+      "return.result": { startLine: 11, endLine: 25, label: "Done" }
+    }
+  },
+  {
+    language: "cpp",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `void reverseRangeIterative(std::vector<int>& arr, int start, int end) {
+    int left = start;
+    int right = end;
+    while (left < right) {
+        int temp = arr[left];
+        int rightVal = arr[right];
+        arr[left] = rightVal;
+        arr[right] = temp;
+        ++left;
+        --right;
+    }
+}
+void reverseRangeRecursive(std::vector<int>& arr, int left, int right) {
+    if (left >= right) return;
+    std::swap(arr[left], arr[right]);
+    reverseRangeRecursive(arr, left + 1, right - 1);
+}
+std::vector<int> reverseOutOfPlace(const std::vector<int>& a, int start, int end) {
+    std::vector<int> b(a.size());
+    for (int i = 0; i < static_cast<int>(a.size()); ++i) {
+        int src = (i >= start && i <= end) ? (start + end - i) : i;
+        b[i] = a[src];
+    }
+    return b;
+}`,
+    locations: {
+      signature: { startLine: 1, endLine: 1, label: "Signature" },
+      "validate.range": { startLine: 1, endLine: 2, label: "Bounds setup" },
+      "initialize.left": { startLine: 2, endLine: 2, label: "Init left" },
+      "initialize.right": { startLine: 3, endLine: 3, label: "Init right" },
+      "check.condition": { startLine: 4, endLine: 4, label: "While left < right" },
+      "swap.capture": { startLine: 5, endLine: 5, label: "Capture temp" },
+      "swap.read-right": { startLine: 6, endLine: 6, label: "Read right" },
+      "swap.write-left": { startLine: 7, endLine: 7, label: "Write left" },
+      "swap.write-right": { startLine: 8, endLine: 8, label: "Write right" },
+      "swap.complete": { startLine: 8, endLine: 8, label: "Swap complete" },
+      "pointer.advance-left": { startLine: 9, endLine: 9, label: "++left" },
+      "pointer.advance-right": { startLine: 10, endLine: 10, label: "--right" },
+      "recursive.enter": { startLine: 13, endLine: 13, label: "Enter recursive" },
+      "recursive.base-case": { startLine: 14, endLine: 14, label: "Base case" },
+      "recursive.call": { startLine: 16, endLine: 16, label: "Recurse" },
+      "recursive.return": { startLine: 17, endLine: 17, label: "Return" },
+      "output.allocate": { startLine: 19, endLine: 19, label: "Allocate b" },
+      "output.map-source": { startLine: 21, endLine: 21, label: "Map src" },
+      "output.write": { startLine: 22, endLine: 22, label: "Copy b[i]" },
+      "return.result": { startLine: 24, endLine: 24, label: "Return b" }
+    }
+  },
+  {
+    language: "java",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `public static void reverseIterative(int[] arr, int start, int end) {
+    int left = start;
+    int right = end;
+    while (left < right) {
+        int temp = arr[left];
+        int rightVal = arr[right];
+        arr[left] = rightVal;
+        arr[right] = temp;
+        left++;
+        right--;
+    }
+}
+public static void reverseRecursive(int[] arr, int left, int right) {
+    if (left >= right) return;
+    int temp = arr[left];
+    arr[left] = arr[right];
+    arr[right] = temp;
+    reverseRecursive(arr, left + 1, right - 1);
+}
+public static int[] reverseOutOfPlace(int[] a, int start, int end) {
+    int[] b = new int[a.length];
+    for (int i = 0; i < a.length; i++) {
+        int src = (i >= start && i <= end) ? (start + end - i) : i;
+        b[i] = a[src];
+    }
+    return b;
+}`,
+    locations: {
+      signature: { startLine: 1, endLine: 1, label: "Signature" },
+      "validate.range": { startLine: 1, endLine: 2, label: "Bounds setup" },
+      "initialize.left": { startLine: 2, endLine: 2, label: "Init left" },
+      "initialize.right": { startLine: 3, endLine: 3, label: "Init right" },
+      "check.condition": { startLine: 4, endLine: 4, label: "While left < right" },
+      "swap.capture": { startLine: 5, endLine: 5, label: "Capture temp" },
+      "swap.read-right": { startLine: 6, endLine: 6, label: "Read right" },
+      "swap.write-left": { startLine: 7, endLine: 7, label: "Write left" },
+      "swap.write-right": { startLine: 8, endLine: 8, label: "Write right" },
+      "swap.complete": { startLine: 8, endLine: 8, label: "Swap complete" },
+      "pointer.advance-left": { startLine: 9, endLine: 9, label: "left++" },
+      "pointer.advance-right": { startLine: 10, endLine: 10, label: "right--" },
+      "recursive.enter": { startLine: 13, endLine: 13, label: "Enter recursive" },
+      "recursive.base-case": { startLine: 14, endLine: 14, label: "Base case" },
+      "recursive.call": { startLine: 18, endLine: 18, label: "Recurse" },
+      "recursive.return": { startLine: 19, endLine: 19, label: "Return" },
+      "output.allocate": { startLine: 21, endLine: 21, label: "Allocate b[]" },
+      "output.map-source": { startLine: 23, endLine: 23, label: "Map src" },
+      "output.write": { startLine: 24, endLine: 24, label: "b[i] = a[src]" },
+      "return.result": { startLine: 26, endLine: 26, label: "Return b" }
+    }
+  }
+];
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-reversal/execute.ts
+function* executeArrayReversal(rawInput, context, variant) {
+  const explicitVariant = variant && variant !== "default" && variant !== "iterative" ? normalizeReversalStrategy(variant) : void 0;
+  const parsed = arrayReversalInputSchema.parse({
+    ...rawInput,
+    strategy: explicitVariant ?? normalizeReversalStrategy(rawInput?.strategy ?? variant)
+  });
+  const values = [...parsed.values];
+  const n3 = values.length;
+  const capacity = parsed.capacity ?? Math.max(n3, ARRAY_REVERSAL_INPUT_LIMITS.defaultCapacity);
+  const strategy = parsed.strategy;
+  const rangeMode = n3 === 0 ? { kind: "full" } : { ...parsed.rangeMode };
+  const { start, end, spanLength } = resolveReversalRangeBounds(n3, rangeMode);
+  const expectedSwaps = Math.floor(spanLength / 2);
+  const rangeLabel = n3 === 0 ? "empty []" : rangeMode.kind === "full" ? `full [0..${n3 - 1}]` : `partial [${start}..${end}]`;
+  yield context.record({
+    type: "execution.started",
+    locationKey: "validate.range",
+    payload: {
+      inputSummary: `[${values.join(", ")}] | cap=${capacity} | ${strategy} | ${rangeLabel}`,
+      elementCount: n3
+    },
+    explanation: {
+      key: "execution.started",
+      summary: `Validated ${strategy} reversal on ${rangeLabel} (n=${n3}, C=${capacity}).`
+    }
+  });
+  yield context.record({
+    type: "reversal.initialized",
+    locationKey: "validate.range",
+    metricDeltas: { peakStorageSlots: capacity },
+    payload: {
+      values: [...values],
+      length: n3,
+      capacity,
+      strategy,
+      rangeMode,
+      start,
+      end,
+      expectedSwaps
+    }
+  });
+  const inputSlots = createOccupiedStorage(values, capacity, "el");
+  let reversedArray = [...values];
+  let swaps = 0;
+  let reads = 0;
+  let writes = 0;
+  let auxiliaryWrites = 0;
+  let tempAssignments = 0;
+  let conditionEvaluations = 0;
+  let pointerUpdates = 0;
+  let finalizedElements = 0;
+  let recursiveCalls = 0;
+  let maxRecursionDepth = 0;
+  if (strategy === "iterative") {
+    const out = yield* runIterativeArrayReversal({
+      slots: inputSlots,
+      logicalLength: n3,
+      start,
+      end,
+      context
+    });
+    reversedArray = slotsToLogicalArray(inputSlots, n3);
+    swaps = out.swaps;
+    reads = out.reads;
+    writes = out.writes;
+    tempAssignments = out.tempAssignments;
+    conditionEvaluations = out.conditionEvaluations;
+    pointerUpdates = out.pointerUpdates;
+    finalizedElements = out.finalizedIndices.length;
+  } else if (strategy === "recursive") {
+    const out = yield* runRecursiveArrayReversal({
+      slots: inputSlots,
+      logicalLength: n3,
+      start,
+      end,
+      context
+    });
+    reversedArray = slotsToLogicalArray(inputSlots, n3);
+    swaps = out.swaps;
+    reads = out.reads;
+    writes = out.writes;
+    tempAssignments = out.tempAssignments;
+    conditionEvaluations = out.conditionEvaluations;
+    pointerUpdates = out.pointerUpdates;
+    finalizedElements = out.finalizedIndices.length;
+    recursiveCalls = out.recursiveCalls;
+    maxRecursionDepth = out.maxRecursionDepth;
+  } else {
+    const out = yield* runOutOfPlaceArrayReversal({
+      inputSlots,
+      logicalLength: n3,
+      capacity,
+      start,
+      end,
+      context
+    });
+    reversedArray = slotsToLogicalArray(out.outputSlots, n3);
+    reads = out.reads;
+    auxiliaryWrites = out.auxiliaryWrites;
+    pointerUpdates = n3;
+    finalizedElements = out.finalizedIndices.length;
+  }
+  const result = {
+    status: expectedSwaps === 0 && strategy !== "out-of-place" ? "trivial" : "reversed",
+    strategy,
+    rangeMode,
+    start,
+    end,
+    spanLength,
+    originalArray: [...values],
+    reversedArray,
+    swaps,
+    reads,
+    writes,
+    auxiliaryWrites,
+    tempAssignments,
+    conditionEvaluations,
+    pointerUpdates,
+    finalizedElements,
+    recursiveCalls,
+    maxRecursionDepth,
+    logicalLength: n3,
+    capacity
+  };
+  yield context.record({
+    type: "reversal.result",
+    locationKey: "return.result",
+    payload: { result }
+  });
+  yield context.record({
+    type: "execution.completed",
+    locationKey: "return.result",
+    payload: {
+      summary: `Completed ${strategy} reversal on ${rangeLabel}: [${reversedArray.join(", ")}] (${swaps} swaps, ${reads} reads, ${writes} writes, ${auxiliaryWrites} aux writes).`,
+      completedIndices: n3 > 0 && end >= start ? Array.from({ length: end - start + 1 }, (_, idx) => start + idx) : []
+    }
+  });
+}
+
+// ../../packages/algorithm-engine/src/algorithms/arrays/array-reversal/definition.ts
+var arrayReversalAlgorithm = {
+  id: "array-reversal",
+  version: 1,
+  name: "Array Reversal",
+  category: "arrays",
+  description: "Bidirectional two-pointer in-place array reversal, partial-range reversal, recursive stack-based reversal, and out-of-place immutable copying.",
+  difficulty: "beginner",
+  inputSchema: arrayReversalInputSchema,
+  defaultInput: {
+    values: [...ARRAY_REVERSAL_CLASSIC_VALUES],
+    capacity: ARRAY_REVERSAL_CLASSIC_CAPACITY,
+    strategy: "iterative",
+    rangeMode: { kind: "full" }
+  },
+  inputFields: [
+    {
+      kind: "array",
+      key: "values",
+      label: "Array values",
+      minLength: ARRAY_REVERSAL_INPUT_LIMITS.minArrayLength,
+      maxLength: ARRAY_REVERSAL_INPUT_LIMITS.maxArrayLength,
+      minValue: ARRAY_REVERSAL_INPUT_LIMITS.minValue,
+      maxValue: ARRAY_REVERSAL_INPUT_LIMITS.maxValue
+    },
+    {
+      kind: "enum",
+      key: "strategy",
+      label: "Strategy",
+      description: "Choose O(1)-space iterative two pointers, recursive stack reversal, or out-of-place buffer copy.",
+      options: REVERSAL_STRATEGY_OPTIONS.map((opt) => ({
+        value: opt.id,
+        label: opt.label
+      }))
+    },
+    {
+      kind: "integer",
+      key: "capacity",
+      label: "Capacity",
+      min: 0,
+      max: ARRAY_REVERSAL_INPUT_LIMITS.maxCapacity
+    }
+  ],
+  supportedPresets: [
+    "reversal-even",
+    "reversal-odd",
+    "reversal-partial",
+    "reversal-palindrome",
+    "reversal-all-equal",
+    "single-element",
+    "empty-array",
+    "random"
+  ],
+  defaultVariant: "iterative",
+  variants: REVERSAL_STRATEGY_OPTIONS.map((opt) => ({
+    id: opt.id,
+    label: opt.label,
+    description: opt.description
+  })),
+  limits: {
+    minArrayLength: ARRAY_REVERSAL_INPUT_LIMITS.minArrayLength,
+    maxArrayLength: ARRAY_REVERSAL_INPUT_LIMITS.maxArrayLength,
+    maxGraphNodes: 0,
+    maxGraphEdges: 0,
+    maxMatrixRows: 0,
+    maxMatrixCols: 0,
+    maxTraceEvents: 8e3,
+    maxTraceMemoryBytes: 8 * 1024 * 1024,
+    generationTimeoutMs: 5e3
+  },
+  rendererId: "array-memory",
+  supportedRenderers: ["array-memory", "array-cells", "array-bars"],
+  capabilities: {
+    supportsCustomInput: true,
+    supportsRandomInput: true,
+    supportsReversePlayback: true,
+    supportsComparison: true,
+    supportsCodeSynchronization: true,
+    supportsMemoryInspection: true,
+    supportsCallStack: true,
+    supportsGraphInteraction: false,
+    supportsExport: true
+  },
+  metricKeys: [
+    "swaps",
+    "reads",
+    "writes",
+    "auxiliaryWrites",
+    "tempAssignments",
+    "conditionEvaluations",
+    "pointerUpdates",
+    "finalizedElements",
+    "recursiveCalls",
+    "maxRecursionDepth",
+    "recursiveReturns",
+    "outputCopies",
+    "peakStorageSlots"
+  ],
+  createInitialState(input, _seed, variant) {
+    const parsed = arrayReversalInputSchema.safeParse(input);
+    const fallback2 = this.defaultInput;
+    const values = parsed.success ? parsed.data.values : fallback2.values;
+    const n3 = values.length;
+    const capacity = parsed.success ? parsed.data.capacity ?? Math.max(n3, ARRAY_REVERSAL_INPUT_LIMITS.defaultCapacity) : Math.max(n3, ARRAY_REVERSAL_CLASSIC_CAPACITY);
+    const explicitVariant = variant && variant !== "default" && variant !== "iterative" ? normalizeReversalStrategy(variant) : void 0;
+    const strategy = explicitVariant ?? normalizeReversalStrategy(
+      parsed.success ? parsed.data.strategy : variant ?? fallback2.strategy
+    );
+    const rangeMode = n3 === 0 ? { kind: "full" } : parsed.success ? parsed.data.rangeMode : fallback2.rangeMode;
+    const { start, end } = resolveReversalRangeBounds(n3, rangeMode);
+    const base = createInitialArrayState(
+      values,
+      `Initialized array reversal (${strategy}, ${rangeMode.kind === "full" ? `full [0..${n3 - 1}]` : `partial [${start}..${end}]`}).`,
+      strategy
+    );
+    const revState = createInitialArrayReversalState({
+      values,
+      capacity,
+      strategy,
+      rangeMode
+    });
+    base.arrayReversalState = revState;
+    base.slots = slotsToNullableItems(revState.storage);
+    base.variables = {
+      length: {
+        name: "length",
+        value: n3,
+        valueType: "number",
+        scope: "array",
+        changedAtStep: -1
+      },
+      capacity: {
+        name: "capacity",
+        value: capacity,
+        valueType: "number",
+        scope: "array",
+        changedAtStep: -1
+      },
+      strategy: {
+        name: "strategy",
+        value: strategy,
+        valueType: "string",
+        scope: "array",
+        changedAtStep: -1
+      },
+      range: {
+        name: "range",
+        value: n3 === 0 ? "[]" : `[${start}..${end}]`,
+        valueType: "string",
+        scope: "array",
+        changedAtStep: -1
+      }
+    };
+    return base;
+  },
+  execute(input, context, variant) {
+    return executeArrayReversal(input, context, variant);
+  },
+  reduce(state, event) {
+    return applyUniversalEvent(state, event);
+  },
+  complexity: ARRAY_REVERSAL_COMPLEXITY,
+  sourceCode: ARRAY_REVERSAL_SOURCE_CODE,
+  learning: ARRAY_REVERSAL_LEARNING_METADATA
+};
+
 // ../../packages/algorithm-engine/src/core/events.ts
 var EXECUTION_EVENT_TYPES = [
   "execution.started",
@@ -37054,6 +39353,17 @@ var EXECUTION_EVENT_TYPES = [
   "capacity.updated",
   "deletion.shrink.skipped",
   "deletion.result",
+  "reversal.initialized",
+  "condition.evaluated",
+  "element.swap.completed",
+  "range.finalized",
+  "reversal.center.finalized",
+  "function.call",
+  "function.base-case",
+  "reversal.output.allocated",
+  "reversal.source.mapped",
+  "reversal.output.written",
+  "reversal.result",
   "checkpoint.created"
 ];
 function buildDeterministicExplanation(draft) {
@@ -38284,6 +40594,61 @@ function buildDeterministicExplanation(draft) {
         key: "deletion.result",
         summary: draft.payload.result.status === "deleted" ? `Deleted ${draft.payload.result.removedCount} element(s); result [${draft.payload.result.updatedArray.join(", ")}] (len=${draft.payload.result.logicalLength}/${draft.payload.result.capacity}).` : `Target not found; array remained unchanged at [${draft.payload.result.updatedArray.join(", ")}].`
       };
+    case "reversal.initialized":
+      return {
+        key: "reversal.initialized",
+        summary: `Initialized ${draft.payload.strategy} reversal on [${draft.payload.start}..${draft.payload.end}] (${draft.payload.expectedSwaps} expected swaps).`
+      };
+    case "condition.evaluated":
+      return {
+        key: "condition.evaluated",
+        summary: draft.payload.kind === "base-case-ge" ? `Check left (${draft.payload.left}) < right (${draft.payload.right}): ${draft.payload.holds ? "recurse" : "base case"}.` : `Check while left (${draft.payload.left}) < right (${draft.payload.right}): ${draft.payload.holds ? "true" : "false"}.`
+      };
+    case "element.swap.completed":
+      return {
+        key: "element.swap.completed",
+        summary: `Completed swap ${draft.payload.swapNumber}/${draft.payload.totalSwaps}: A[${draft.payload.leftIndex}] <-> A[${draft.payload.rightIndex}] (${draft.payload.leftValue}, ${draft.payload.rightValue}).`
+      };
+    case "range.finalized":
+      return {
+        key: "range.finalized",
+        summary: `Finalized symmetric indices {${draft.payload.leftIndex}, ${draft.payload.rightIndex}}.`
+      };
+    case "reversal.center.finalized":
+      return {
+        key: "reversal.center.finalized",
+        summary: `Center element A[${draft.payload.centerIndex}] = ${draft.payload.value} stays fixed.`
+      };
+    case "function.call":
+      return {
+        key: "function.call",
+        summary: `Enter ${draft.payload.functionName}(left=${draft.payload.left}, right=${draft.payload.right}) [depth ${draft.payload.depth}].`
+      };
+    case "function.base-case":
+      return {
+        key: "function.base-case",
+        summary: `Base case ${draft.payload.left} >= ${draft.payload.right}: ${draft.payload.reason}`
+      };
+    case "reversal.output.allocated":
+      return {
+        key: "reversal.output.allocated",
+        summary: `Allocated output buffer B[${draft.payload.capacity}] for ${draft.payload.logicalLength} elements.`
+      };
+    case "reversal.source.mapped":
+      return {
+        key: "reversal.source.mapped",
+        summary: draft.payload.inRange ? `Map B[${draft.payload.outputIndex}] <- A[${draft.payload.sourceIndex}] (symmetrical index).` : `Map B[${draft.payload.outputIndex}] <- A[${draft.payload.sourceIndex}] (preserved outside range).`
+      };
+    case "reversal.output.written":
+      return {
+        key: "reversal.output.written",
+        summary: `Copied ${draft.payload.value} from A[${draft.payload.sourceIndex}] into B[${draft.payload.outputIndex}].`
+      };
+    case "reversal.result":
+      return {
+        key: "reversal.result",
+        summary: `Completed ${draft.payload.result.strategy} reversal on [${draft.payload.result.start}..${draft.payload.result.end}] -> [${draft.payload.result.reversedArray.join(", ")}].`
+      };
     case "checkpoint.created":
       return {
         key: "checkpoint.created",
@@ -38951,26 +41316,26 @@ function getAlgorithmPaths(algorithmId, category = "sorting", options) {
 }
 
 // ../../packages/algorithm-engine/src/workers/protocol.ts
-import { z as z20 } from "zod";
-var workerRequestSchema = z20.discriminatedUnion("type", [
-  z20.object({
-    type: z20.literal("execute"),
-    requestId: z20.string().min(1),
-    algorithmId: z20.string().min(1),
-    allowFixtures: z20.boolean().optional(),
-    variant: z20.string().optional(),
-    input: z20.unknown(),
-    seed: z20.number().int().optional(),
-    checkpointInterval: z20.number().int().optional(),
-    limits: z20.object({
-      maxTraceEvents: z20.number().int().positive().optional(),
-      maxTraceMemoryBytes: z20.number().int().positive().optional(),
-      generationTimeoutMs: z20.number().int().positive().optional()
+import { z as z21 } from "zod";
+var workerRequestSchema = z21.discriminatedUnion("type", [
+  z21.object({
+    type: z21.literal("execute"),
+    requestId: z21.string().min(1),
+    algorithmId: z21.string().min(1),
+    allowFixtures: z21.boolean().optional(),
+    variant: z21.string().optional(),
+    input: z21.unknown(),
+    seed: z21.number().int().optional(),
+    checkpointInterval: z21.number().int().optional(),
+    limits: z21.object({
+      maxTraceEvents: z21.number().int().positive().optional(),
+      maxTraceMemoryBytes: z21.number().int().positive().optional(),
+      generationTimeoutMs: z21.number().int().positive().optional()
     }).optional()
   }),
-  z20.object({
-    type: z20.literal("cancel"),
-    requestId: z20.string().min(1)
+  z21.object({
+    type: z21.literal("cancel"),
+    requestId: z21.string().min(1)
   })
 ]);
 
@@ -39511,6 +41876,7 @@ function createDefaultAlgorithmRegistry(options = {}) {
   registry.registerProduction(arrayTraversalAlgorithm);
   registry.registerProduction(arrayInsertionAlgorithm);
   registry.registerProduction(arrayDeletionAlgorithm);
+  registry.registerProduction(arrayReversalAlgorithm);
   if (options.includeDevFixtures) {
     registry.registerFixture(arrayEngineProbeFixture);
     registry.registerFixture(largeTraceStressFixture);
@@ -39519,15 +41885,15 @@ function createDefaultAlgorithmRegistry(options = {}) {
 }
 
 // ../../packages/mcp-core/src/capabilities/algorithms.ts
-import { z as z23 } from "zod";
+import { z as z24 } from "zod";
 
 // ../../packages/foundation/src/contracts.ts
-import { z as z21 } from "zod";
-var operationId = z21.string().regex(/^[a-z][a-z0-9.-]{0,63}$/);
-var pagination = z21.object({
-  page: z21.coerce.number().int().min(1).max(1e5).default(1),
-  limit: z21.coerce.number().int().min(1).max(100).default(12),
-  search: z21.string().trim().max(120).default("")
+import { z as z22 } from "zod";
+var operationId = z22.string().regex(/^[a-z][a-z0-9.-]{0,63}$/);
+var pagination = z22.object({
+  page: z22.coerce.number().int().min(1).max(1e5).default(1),
+  limit: z22.coerce.number().int().min(1).max(100).default(12),
+  search: z22.string().trim().max(120).default("")
 });
 var errorMessages = {
   VALIDATION_ERROR: "Check the information and try again.",
@@ -39548,17 +41914,17 @@ var errorMessages = {
 function appError(code, details = {}) {
   return { ...details, code, message: errorMessages[code] };
 }
-var fieldErrors = z21.record(
-  z21.string().max(120).regex(/^[a-z\d_-]+(?:\.[a-z\d_-]+)*$/i).refine(
+var fieldErrors = z22.record(
+  z22.string().max(120).regex(/^[a-z\d_-]+(?:\.[a-z\d_-]+)*$/i).refine(
     (path3) => !path3.split(".").some(
       (part) => ["__proto__", "constructor", "prototype"].includes(part)
     )
   ),
-  z21.array(z21.string().max(240)).max(4)
+  z22.array(z22.string().max(240)).max(4)
 );
 
 // ../../packages/mcp-core/src/contracts.ts
-import { z as z22 } from "zod";
+import { z as z23 } from "zod";
 var MCP_PRODUCT_NAME = "Rabit MCP";
 var MCP_SERVER_NAME = "rabit";
 var MCP_SERVER_VERSION = "1.0.0";
@@ -40094,7 +42460,7 @@ function normalizeMcpError(error, requestId) {
       status: error.status
     };
   }
-  if (error instanceof z22.ZodError) {
+  if (error instanceof z23.ZodError) {
     return {
       code: "VALIDATION_ERROR",
       message: `${error.issues[0]?.message ?? "Validation failed."} (request: ${requestId})`,
@@ -40148,20 +42514,20 @@ function registerAlgorithmCapabilities(capabilityRegistry, algorithmRegistry = c
     policy: algorithmReadPolicy,
     annotations: { readOnlyHint: true },
     available: hasProductionAlgorithms,
-    inputSchema: z23.strictObject({
-      category: z23.string().optional()
+    inputSchema: z24.strictObject({
+      category: z24.string().optional()
     }),
-    outputSchema: z23.strictObject({
-      algorithms: z23.array(
-        z23.object({
-          id: z23.string(),
-          version: z23.number(),
-          name: z23.string(),
-          category: z23.string(),
-          difficulty: z23.string(),
-          rendererId: z23.string(),
-          documentationPath: z23.string(),
-          visualizationPath: z23.string()
+    outputSchema: z24.strictObject({
+      algorithms: z24.array(
+        z24.object({
+          id: z24.string(),
+          version: z24.number(),
+          name: z24.string(),
+          category: z24.string(),
+          difficulty: z24.string(),
+          rendererId: z24.string(),
+          documentationPath: z24.string(),
+          visualizationPath: z24.string()
         })
       )
     }),
@@ -40192,20 +42558,20 @@ function registerAlgorithmCapabilities(capabilityRegistry, algorithmRegistry = c
     policy: algorithmReadPolicy,
     annotations: { readOnlyHint: true },
     available: hasProductionAlgorithms,
-    inputSchema: z23.strictObject({
-      algorithmId: z23.string().min(1)
+    inputSchema: z24.strictObject({
+      algorithmId: z24.string().min(1)
     }),
-    outputSchema: z23.strictObject({
-      id: z23.string(),
-      version: z23.number(),
-      name: z23.string(),
-      category: z23.string(),
-      description: z23.string(),
-      difficulty: z23.string(),
-      rendererId: z23.string(),
-      documentationPath: z23.string(),
-      visualizationPath: z23.string(),
-      capabilities: z23.record(z23.string(), z23.boolean())
+    outputSchema: z24.strictObject({
+      id: z24.string(),
+      version: z24.number(),
+      name: z24.string(),
+      category: z24.string(),
+      description: z24.string(),
+      difficulty: z24.string(),
+      rendererId: z24.string(),
+      documentationPath: z24.string(),
+      visualizationPath: z24.string(),
+      capabilities: z24.record(z24.string(), z24.boolean())
     }),
     handler: async (input) => {
       const algo = algorithmRegistry.getProduction(input.algorithmId);
@@ -40239,12 +42605,12 @@ function registerAlgorithmCapabilities(capabilityRegistry, algorithmRegistry = c
     policy: algorithmReadPolicy,
     annotations: { readOnlyHint: true },
     available: hasProductionAlgorithms,
-    inputSchema: z23.strictObject({
-      algorithmId: z23.string().min(1)
+    inputSchema: z24.strictObject({
+      algorithmId: z24.string().min(1)
     }),
-    outputSchema: z23.strictObject({
-      algorithmId: z23.string(),
-      complexity: z23.record(z23.string(), z23.unknown())
+    outputSchema: z24.strictObject({
+      algorithmId: z24.string(),
+      complexity: z24.record(z24.string(), z24.unknown())
     }),
     handler: async (input) => {
       const algo = algorithmRegistry.getProduction(input.algorithmId);
@@ -40269,18 +42635,18 @@ function registerAlgorithmCapabilities(capabilityRegistry, algorithmRegistry = c
     policy: algorithmReadPolicy,
     annotations: { readOnlyHint: true },
     available: hasProductionAlgorithms,
-    inputSchema: z23.strictObject({
-      algorithmId: z23.string().min(1),
-      language: z23.string().optional()
+    inputSchema: z24.strictObject({
+      algorithmId: z24.string().min(1),
+      language: z24.string().optional()
     }),
-    outputSchema: z23.strictObject({
-      algorithmId: z23.string(),
-      sources: z23.array(
-        z23.object({
-          language: z23.string(),
-          version: z23.number(),
-          executionSupport: z23.string(),
-          source: z23.string()
+    outputSchema: z24.strictObject({
+      algorithmId: z24.string(),
+      sources: z24.array(
+        z24.object({
+          language: z24.string(),
+          version: z24.number(),
+          executionSupport: z24.string(),
+          source: z24.string()
         })
       )
     }),
@@ -40313,21 +42679,21 @@ function registerAlgorithmCapabilities(capabilityRegistry, algorithmRegistry = c
     policy: algorithmReadPolicy,
     annotations: { readOnlyHint: true },
     available: hasProductionAlgorithms,
-    inputSchema: z23.strictObject({
-      algorithmId: z23.string().min(1),
-      variant: z23.string().optional(),
-      seed: z23.number().int().optional(),
-      options: z23.object({
-        partition_scheme: z23.string().optional(),
-        pivot_strategy: z23.string().optional(),
-        heap_mode: z23.string().optional(),
-        gap_strategy: z23.string().optional(),
-        gaps: z23.array(z23.number().int()).optional(),
-        shrink_factor: z23.number().optional(),
-        jump_strategy: z23.enum(["automatic", "custom"]).optional(),
-        jump_size: z23.number().int().optional(),
-        target: z23.number().optional(),
-        mode: z23.enum([
+    inputSchema: z24.strictObject({
+      algorithmId: z24.string().min(1),
+      variant: z24.string().optional(),
+      seed: z24.number().int().optional(),
+      options: z24.object({
+        partition_scheme: z24.string().optional(),
+        pivot_strategy: z24.string().optional(),
+        heap_mode: z24.string().optional(),
+        gap_strategy: z24.string().optional(),
+        gaps: z24.array(z24.number().int()).optional(),
+        shrink_factor: z24.number().optional(),
+        jump_strategy: z24.enum(["automatic", "custom"]).optional(),
+        jump_size: z24.number().int().optional(),
+        target: z24.number().optional(),
+        mode: z24.enum([
           "standard",
           "first",
           "last",
@@ -40339,18 +42705,26 @@ function registerAlgorithmCapabilities(capabilityRegistry, algorithmRegistry = c
           "separate-chaining",
           "linear-probing"
         ]).optional(),
-        strategy: z23.enum(["separate-chaining", "linear-probing"]).optional(),
-        capacity: z23.number().int().min(0).max(256).optional(),
-        insertion_index: z23.number().int().min(0).max(128).optional(),
-        insertion_value: z23.number().int().min(-999999).max(999999).optional(),
-        deletion_index: z23.number().int().min(0).max(127).optional(),
-        occurrence: z23.enum(["first", "all"]).optional(),
-        shrink_policy: z23.enum(["disabled", "quarter-full"]).optional(),
-        storage_mode: z23.enum(["fixed", "dynamic"]).optional(),
-        implementation: z23.enum(["iterative", "recursive"]).optional(),
-        direction: z23.enum(["forward", "reverse"]).optional(),
-        stride: z23.number().int().min(1).max(128).optional(),
-        operation: z23.enum([
+        strategy: z24.enum([
+          "separate-chaining",
+          "linear-probing",
+          "iterative",
+          "recursive",
+          "out-of-place"
+        ]).optional(),
+        capacity: z24.number().int().min(0).max(256).optional(),
+        insertion_index: z24.number().int().min(0).max(128).optional(),
+        insertion_value: z24.number().int().min(-999999).max(999999).optional(),
+        deletion_index: z24.number().int().min(0).max(127).optional(),
+        occurrence: z24.enum(["first", "all"]).optional(),
+        shrink_policy: z24.enum(["disabled", "quarter-full"]).optional(),
+        storage_mode: z24.enum(["fixed", "dynamic"]).optional(),
+        range_start: z24.number().int().min(0).max(127).optional(),
+        range_end: z24.number().int().min(0).max(127).optional(),
+        implementation: z24.enum(["iterative", "recursive"]).optional(),
+        direction: z24.enum(["forward", "reverse"]).optional(),
+        stride: z24.number().int().min(1).max(128).optional(),
+        operation: z24.enum([
           "visit",
           "sum",
           "count",
@@ -40359,28 +42733,28 @@ function registerAlgorithmCapabilities(capabilityRegistry, algorithmRegistry = c
           "average",
           "count-matching"
         ]).optional(),
-        base: z23.union([z23.number().int(), z23.string()]).optional(),
-        bucket_count: z23.number().int().optional(),
-        local_sorter: z23.string().optional(),
-        construction: z23.string().optional(),
-        sift_down: z23.string().optional(),
-        variant: z23.string().optional(),
-        order: z23.string().optional(),
-        seed: z23.number().int().optional()
+        base: z24.union([z24.number().int(), z24.string()]).optional(),
+        bucket_count: z24.number().int().optional(),
+        local_sorter: z24.string().optional(),
+        construction: z24.string().optional(),
+        sift_down: z24.string().optional(),
+        variant: z24.string().optional(),
+        order: z24.string().optional(),
+        seed: z24.number().int().optional()
       }).optional(),
-      input: z23.unknown(),
-      maxReturnedEvents: z23.number().int().min(1).max(500).default(150)
+      input: z24.unknown(),
+      maxReturnedEvents: z24.number().int().min(1).max(500).default(150)
     }),
-    outputSchema: z23.strictObject({
-      algorithmId: z23.string(),
-      totalEvents: z23.number(),
-      truncated: z23.boolean(),
-      finalMetrics: z23.record(z23.string(), z23.number()),
-      events: z23.array(
-        z23.object({
-          stepIndex: z23.number(),
-          type: z23.string(),
-          summary: z23.string()
+    outputSchema: z24.strictObject({
+      algorithmId: z24.string(),
+      totalEvents: z24.number(),
+      truncated: z24.boolean(),
+      finalMetrics: z24.record(z24.string(), z24.number()),
+      events: z24.array(
+        z24.object({
+          stepIndex: z24.number(),
+          type: z24.string(),
+          summary: z24.string()
         })
       )
     }),
@@ -40423,7 +42797,15 @@ function registerAlgorithmCapabilities(capabilityRegistry, algorithmRegistry = c
             occurrence: input.options?.occurrence ?? "first"
           }
         } : {},
-        ...input.options?.storage_mode !== void 0 ? { storageMode: input.options.storage_mode } : {}
+        ...input.options?.storage_mode !== void 0 ? { storageMode: input.options.storage_mode } : {},
+        ...algo.id === "array-reversal" && input.options?.strategy !== void 0 ? { strategy: input.options.strategy } : {},
+        ...algo.id === "array-reversal" && input.options?.range_start !== void 0 && input.options?.range_end !== void 0 ? {
+          rangeMode: {
+            kind: "partial",
+            start: input.options.range_start,
+            end: input.options.range_end
+          }
+        } : algo.id === "array-reversal" ? { rangeMode: { kind: "full" } } : {}
       } : input.input;
       const outcome = generateExecutionTrace(algo, normalizedInput, {
         variant: input.variant ?? bucketVariant ?? baseVariant ?? input.options?.storage_mode ?? input.options?.operation ?? input.options?.strategy ?? input.options?.mode ?? input.options?.gap_strategy ?? input.options?.heap_mode ?? input.options?.pivot_strategy ?? input.options?.variant,
@@ -40455,18 +42837,18 @@ function registerAlgorithmCapabilities(capabilityRegistry, algorithmRegistry = c
     policy: algorithmReadPolicy,
     annotations: { readOnlyHint: true },
     available: () => algorithmRegistry.listProduction().length >= 2,
-    inputSchema: z23.strictObject({
-      leftAlgorithmId: z23.string().min(1),
-      rightAlgorithmId: z23.string().min(1),
-      input: z23.unknown()
+    inputSchema: z24.strictObject({
+      leftAlgorithmId: z24.string().min(1),
+      rightAlgorithmId: z24.string().min(1),
+      input: z24.unknown()
     }),
-    outputSchema: z23.strictObject({
-      comparisons: z23.array(
-        z23.object({
-          algorithmId: z23.string(),
-          totalEvents: z23.number(),
-          metrics: z23.record(z23.string(), z23.number()),
-          finalItems: z23.array(z23.number())
+    outputSchema: z24.strictObject({
+      comparisons: z24.array(
+        z24.object({
+          algorithmId: z24.string(),
+          totalEvents: z24.number(),
+          metrics: z24.record(z24.string(), z24.number()),
+          finalItems: z24.array(z24.number())
         })
       )
     }),
@@ -41377,16 +43759,16 @@ function findAptitudeLesson(lessonIdOrSlug) {
 }
 
 // ../../packages/aptitude-engine/src/topics/time-speed-distance/schema.ts
-import { z as z24 } from "zod";
-var distanceUnitSchema = z24.enum(["mm", "cm", "m", "km", "mi"]);
-var timeUnitSchema = z24.enum(["s", "min", "h", "day"]);
-var speedUnitSchema = z24.enum(["mps", "kmph", "mph"]);
-var finiteQuantityInputSchema = z24.union([
-  z24.number().finite(),
-  z24.string().trim().min(1).max(64)
+import { z as z25 } from "zod";
+var distanceUnitSchema = z25.enum(["mm", "cm", "m", "km", "mi"]);
+var timeUnitSchema = z25.enum(["s", "min", "h", "day"]);
+var speedUnitSchema = z25.enum(["mps", "kmph", "mph"]);
+var finiteQuantityInputSchema = z25.union([
+  z25.number().finite(),
+  z25.string().trim().min(1).max(64)
 ]);
-var solveForUnknownSchema = z24.object({
-  solveFor: z24.enum(["distance", "speed", "time"]),
+var solveForUnknownSchema = z25.object({
+  solveFor: z25.enum(["distance", "speed", "time"]),
   distance: finiteQuantityInputSchema.optional(),
   distanceUnit: distanceUnitSchema.default("km"),
   speed: finiteQuantityInputSchema.optional(),
@@ -41394,9 +43776,9 @@ var solveForUnknownSchema = z24.object({
   time: finiteQuantityInputSchema.optional(),
   timeUnit: timeUnitSchema.default("h")
 });
-var journeySegmentSchema = z24.object({
-  id: z24.string().min(1),
-  kind: z24.enum(["travel", "rest"]).default("travel"),
+var journeySegmentSchema = z25.object({
+  id: z25.string().min(1),
+  kind: z25.enum(["travel", "rest"]).default("travel"),
   distance: finiteQuantityInputSchema.optional(),
   distanceUnit: distanceUnitSchema.default("km"),
   speed: finiteQuantityInputSchema.optional(),
@@ -41404,8 +43786,8 @@ var journeySegmentSchema = z24.object({
   restDuration: finiteQuantityInputSchema.optional(),
   restDurationUnit: timeUnitSchema.default("min")
 });
-var relativeMotionInputSchema = z24.object({
-  scenario: z24.enum([
+var relativeMotionInputSchema = z25.object({
+  scenario: z25.enum([
     "toward",
     "away",
     "pursuit",
@@ -41419,8 +43801,8 @@ var relativeMotionInputSchema = z24.object({
   distanceUnit: distanceUnitSchema.default("km"),
   delayBHours: finiteQuantityInputSchema.default(0)
 });
-var trainCrossingInputSchema = z24.object({
-  scenario: z24.enum([
+var trainCrossingInputSchema = z25.object({
+  scenario: z25.enum([
     "pole",
     "platform",
     "two-trains-opposite",
@@ -41434,15 +43816,15 @@ var trainCrossingInputSchema = z24.object({
   speedUnit: speedUnitSchema.default("kmph"),
   initialGapMeters: finiteQuantityInputSchema.default(0)
 });
-var boatStreamInputSchema = z24.object({
+var boatStreamInputSchema = z25.object({
   boatSpeed: finiteQuantityInputSchema,
   streamSpeed: finiteQuantityInputSchema,
   speedUnit: speedUnitSchema.default("kmph"),
   distance: finiteQuantityInputSchema,
   distanceUnit: distanceUnitSchema.default("km"),
-  direction: z24.enum(["downstream", "upstream", "both"]).default("both")
+  direction: z25.enum(["downstream", "upstream", "both"]).default("both")
 });
-var linearRaceInputSchema = z24.object({
+var linearRaceInputSchema = z25.object({
   raceLength: finiteQuantityInputSchema,
   distanceUnit: distanceUnitSchema.default("m"),
   speedA: finiteQuantityInputSchema,
@@ -41451,13 +43833,13 @@ var linearRaceInputSchema = z24.object({
   headStartA: finiteQuantityInputSchema.default(0),
   headStartB: finiteQuantityInputSchema.default(0)
 });
-var circularTrackInputSchema = z24.object({
+var circularTrackInputSchema = z25.object({
   circumference: finiteQuantityInputSchema,
   distanceUnit: distanceUnitSchema.default("m"),
   speedA: finiteQuantityInputSchema,
   speedB: finiteQuantityInputSchema,
   speedUnit: speedUnitSchema.default("mps"),
-  direction: z24.enum(["same", "opposite"]),
+  direction: z25.enum(["same", "opposite"]),
   startA: finiteQuantityInputSchema.default(0),
   startB: finiteQuantityInputSchema.default(0)
 });
@@ -45132,7 +47514,7 @@ function filterTsdQuestions(options) {
 }
 
 // ../../packages/mcp-core/src/capabilities/aptitude.ts
-import { z as z25 } from "zod";
+import { z as z26 } from "zod";
 
 // ../../packages/mcp-core/src/capabilities/learning/adapter.ts
 function requireLearningActor(adapter, ctx) {
@@ -45175,14 +47557,14 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
     domain: "learning",
     policy: aptitudePublicReadPolicy,
     annotations: { readOnlyHint: true },
-    inputSchema: z25.strictObject({}),
-    outputSchema: z25.strictObject({
-      categories: z25.array(
-        z25.object({
-          id: z25.string(),
-          title: z25.string(),
-          description: z25.string(),
-          publishedTopicCount: z25.number()
+    inputSchema: z26.strictObject({}),
+    outputSchema: z26.strictObject({
+      categories: z26.array(
+        z26.object({
+          id: z26.string(),
+          title: z26.string(),
+          description: z26.string(),
+          publishedTopicCount: z26.number()
         })
       )
     }),
@@ -45202,19 +47584,19 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
     domain: "learning",
     policy: aptitudePublicReadPolicy,
     annotations: { readOnlyHint: true },
-    inputSchema: z25.strictObject({
-      category: z25.enum(["verbal", "non-verbal", "reasoning"]).optional()
+    inputSchema: z26.strictObject({
+      category: z26.enum(["verbal", "non-verbal", "reasoning"]).optional()
     }),
-    outputSchema: z25.strictObject({
-      topics: z25.array(
-        z25.object({
-          id: z25.string(),
-          title: z25.string(),
-          description: z25.string(),
-          category: z25.string(),
-          subcategory: z25.string().nullable(),
-          href: z25.string(),
-          lessonCount: z25.number()
+    outputSchema: z26.strictObject({
+      topics: z26.array(
+        z26.object({
+          id: z26.string(),
+          title: z26.string(),
+          description: z26.string(),
+          category: z26.string(),
+          subcategory: z26.string().nullable(),
+          href: z26.string(),
+          lessonCount: z26.number()
         })
       )
     }),
@@ -45237,22 +47619,22 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
     domain: "learning",
     policy: aptitudePublicReadPolicy,
     annotations: { readOnlyHint: true },
-    inputSchema: z25.strictObject({
-      topicId: z25.string().trim().min(1).max(64)
+    inputSchema: z26.strictObject({
+      topicId: z26.string().trim().min(1).max(64)
     }),
-    outputSchema: z25.strictObject({
-      id: z25.string(),
-      title: z25.string(),
-      description: z25.string(),
-      href: z25.string(),
-      lessons: z25.array(
-        z25.object({
-          id: z25.string(),
-          title: z25.string(),
-          order: z25.number(),
-          difficulty: z25.string(),
-          estimatedMinutes: z25.number(),
-          href: z25.string()
+    outputSchema: z26.strictObject({
+      id: z26.string(),
+      title: z26.string(),
+      description: z26.string(),
+      href: z26.string(),
+      lessons: z26.array(
+        z26.object({
+          id: z26.string(),
+          title: z26.string(),
+          order: z26.number(),
+          difficulty: z26.string(),
+          estimatedMinutes: z26.number(),
+          href: z26.string()
         })
       )
     }),
@@ -45287,19 +47669,19 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
     domain: "learning",
     policy: aptitudePublicReadPolicy,
     annotations: { readOnlyHint: true },
-    inputSchema: z25.strictObject({
-      lessonId: z25.string().trim().min(1).max(80)
+    inputSchema: z26.strictObject({
+      lessonId: z26.string().trim().min(1).max(80)
     }),
-    outputSchema: z25.strictObject({
-      id: z25.string(),
-      topicId: z25.string(),
-      articleKey: z25.string(),
-      title: z25.string(),
-      order: z25.number(),
-      difficulty: z25.string(),
-      estimatedMinutes: z25.number(),
-      href: z25.string(),
-      objectives: z25.array(z25.string())
+    outputSchema: z26.strictObject({
+      id: z26.string(),
+      topicId: z26.string(),
+      articleKey: z26.string(),
+      title: z26.string(),
+      order: z26.number(),
+      difficulty: z26.string(),
+      estimatedMinutes: z26.number(),
+      href: z26.string(),
+      objectives: z26.array(z26.string())
     }),
     handler: async (input) => {
       const lesson = findAptitudeLesson(input.lessonId);
@@ -45329,19 +47711,19 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
     domain: "learning",
     policy: aptitudePublicReadPolicy,
     annotations: { readOnlyHint: true },
-    inputSchema: z25.strictObject({
-      topicId: z25.string().trim().optional(),
-      query: z25.string().trim().max(80).optional()
+    inputSchema: z26.strictObject({
+      topicId: z26.string().trim().optional(),
+      query: z26.string().trim().max(80).optional()
     }),
-    outputSchema: z25.strictObject({
-      formulas: z25.array(
-        z25.object({
-          id: z25.string(),
-          topicId: z25.string(),
-          title: z25.string(),
-          latex: z25.string(),
-          conditionSummary: z25.string(),
-          difficulty: z25.string()
+    outputSchema: z26.strictObject({
+      formulas: z26.array(
+        z26.object({
+          id: z26.string(),
+          topicId: z26.string(),
+          title: z26.string(),
+          latex: z26.string(),
+          conditionSummary: z26.string(),
+          difficulty: z26.string()
         })
       )
     }),
@@ -45369,20 +47751,20 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
     domain: "learning",
     policy: aptitudePublicReadPolicy,
     annotations: { readOnlyHint: true },
-    inputSchema: z25.strictObject({
-      formulaId: z25.string().trim().min(1).max(64)
+    inputSchema: z26.strictObject({
+      formulaId: z26.string().trim().min(1).max(64)
     }),
-    outputSchema: z25.strictObject({
-      id: z25.string(),
-      title: z25.string(),
-      latex: z25.string(),
-      conditionSummary: z25.string(),
-      assumptions: z25.array(z25.string()),
-      derivationSteps: z25.array(
-        z25.object({
-          title: z25.string(),
-          explanation: z25.string(),
-          latex: z25.string().nullable()
+    outputSchema: z26.strictObject({
+      id: z26.string(),
+      title: z26.string(),
+      latex: z26.string(),
+      conditionSummary: z26.string(),
+      assumptions: z26.array(z26.string()),
+      derivationSteps: z26.array(
+        z26.object({
+          title: z26.string(),
+          explanation: z26.string(),
+          latex: z26.string().nullable()
         })
       )
     }),
@@ -45412,8 +47794,8 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
     domain: "learning",
     policy: aptitudePublicReadPolicy,
     annotations: { readOnlyHint: true },
-    inputSchema: z25.strictObject({
-      problemType: z25.enum([
+    inputSchema: z26.strictObject({
+      problemType: z26.enum([
         "basic-distance",
         "basic-speed",
         "basic-time",
@@ -45426,20 +47808,20 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
         "circular-opposite",
         "early-late"
       ]),
-      a: z25.number().finite(),
-      b: z25.number().finite(),
-      c: z25.number().finite().optional(),
-      d: z25.number().finite().optional()
+      a: z26.number().finite(),
+      b: z26.number().finite(),
+      c: z26.number().finite().optional(),
+      d: z26.number().finite().optional()
     }),
-    outputSchema: z25.strictObject({
-      status: z25.string(),
-      message: z25.string(),
-      formattedAnswer: z25.string().nullable(),
-      exactAnswer: z25.string().nullable(),
-      steps: z25.array(
-        z25.object({
-          title: z25.string(),
-          explanation: z25.string()
+    outputSchema: z26.strictObject({
+      status: z26.string(),
+      message: z26.string(),
+      formattedAnswer: z26.string().nullable(),
+      exactAnswer: z26.string().nullable(),
+      steps: z26.array(
+        z26.object({
+          title: z26.string(),
+          explanation: z26.string()
         })
       )
     }),
@@ -45523,21 +47905,21 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
     domain: "learning",
     policy: aptitudePublicReadPolicy,
     annotations: { readOnlyHint: true },
-    inputSchema: z25.strictObject({
-      lessonId: z25.string().trim().optional(),
-      difficulty: z25.enum(["beginner", "intermediate", "advanced"]).optional(),
-      count: z25.number().int().min(1).max(20).default(5),
-      seed: z25.number().int().min(1).max(2147483647).default(2026)
+    inputSchema: z26.strictObject({
+      lessonId: z26.string().trim().optional(),
+      difficulty: z26.enum(["beginner", "intermediate", "advanced"]).optional(),
+      count: z26.number().int().min(1).max(20).default(5),
+      seed: z26.number().int().min(1).max(2147483647).default(2026)
     }),
-    outputSchema: z25.strictObject({
-      questions: z25.array(
-        z25.object({
-          id: z25.string(),
-          lessonId: z25.string(),
-          difficulty: z25.string(),
-          type: z25.string(),
-          statement: z25.string(),
-          options: z25.array(z25.object({ id: z25.string(), label: z25.string() })).optional()
+    outputSchema: z26.strictObject({
+      questions: z26.array(
+        z26.object({
+          id: z26.string(),
+          lessonId: z26.string(),
+          difficulty: z26.string(),
+          type: z26.string(),
+          statement: z26.string(),
+          options: z26.array(z26.object({ id: z26.string(), label: z26.string() })).optional()
         })
       )
     }),
@@ -45569,13 +47951,13 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
       policy: aptitudeAuthReadPolicy,
       annotations: { readOnlyHint: true },
       available: () => learningAdapter.isConfigured(),
-      inputSchema: z25.strictObject({}),
-      outputSchema: z25.strictObject({
-        totalLevel: z25.number(),
-        totalXp: z25.number(),
-        aptitudeRoadmapsCount: z25.number(),
-        completedLessonsCount: z25.number(),
-        publishedLessonsCount: z25.number()
+      inputSchema: z26.strictObject({}),
+      outputSchema: z26.strictObject({
+        totalLevel: z26.number(),
+        totalXp: z26.number(),
+        aptitudeRoadmapsCount: z26.number(),
+        completedLessonsCount: z26.number(),
+        publishedLessonsCount: z26.number()
       }),
       handler: async (_input, ctx) => {
         const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
@@ -45599,7 +47981,7 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
 }
 
 // ../../packages/mcp-core/src/capabilities/account.ts
-import { z as z26 } from "zod";
+import { z as z27 } from "zod";
 function registerAccountCapabilities(registry, accountAdapter) {
   const isAvailable = () => Boolean(accountAdapter?.isConfigured());
   registry.registerTool({
@@ -45619,14 +48001,14 @@ function registerAccountCapabilities(registry, accountAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z26.object({}),
-    outputSchema: z26.object({
-      username: z26.string().nullable(),
-      displayName: z26.string(),
-      bio: z26.string().nullable(),
-      experience: z26.string().nullable(),
-      avatarPublicId: z26.string(),
-      avatarVersion: z26.number().int().nullable()
+    inputSchema: z27.object({}),
+    outputSchema: z27.object({
+      username: z27.string().nullable(),
+      displayName: z27.string(),
+      bio: z27.string().nullable(),
+      experience: z27.string().nullable(),
+      avatarPublicId: z27.string(),
+      avatarVersion: z27.number().int().nullable()
     }),
     handler: async (_input, ctx) => {
       if (!accountAdapter || !ctx.request.principal.userId) {
@@ -45756,10 +48138,10 @@ function dot3(a2, b3) {
 function multiply_v3_m3x3(input, matrix, out = [0, 0, 0]) {
   const x = dot3(input, matrix[0]);
   const y = dot3(input, matrix[1]);
-  const z44 = dot3(input, matrix[2]);
+  const z45 = dot3(input, matrix[2]);
   out[0] = x;
   out[1] = y;
-  out[2] = z44;
+  out[2] = z45;
   return out;
 }
 
@@ -52188,8 +54570,8 @@ var fontRoles = {
 };
 
 // ../../packages/theme/src/schema.ts
-import { z as z27 } from "zod";
-var appearanceSchema = z27.enum(["light", "dark"]);
+import { z as z28 } from "zod";
+var appearanceSchema = z28.enum(["light", "dark"]);
 var keys = (object) => Object.keys(object);
 var colorInput = /^(?:#[0-9a-f]{3,8}|(?:rgba?|hsla?|oklch)\([\d\w.%+\-/\s,]+\))$/i;
 function normalizeColor(value) {
@@ -52207,48 +54589,48 @@ function normalizeColor(value) {
     return void 0;
   }
 }
-var bounded = (min, max2) => z27.number().min(min).max(max2);
-var id = z27.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/);
-var name = z27.string().trim().min(1).max(64).refine(
+var bounded = (min, max2) => z28.number().min(min).max(max2);
+var id = z28.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/);
+var name = z28.string().trim().min(1).max(64).refine(
   (value) => Array.from(value).every(
     (character) => character.charCodeAt(0) >= 32 && character !== "<" && character !== ">"
   ),
   "Enter a theme name without markup or control characters."
 );
-var color = z27.string().max(96).transform((value, context) => {
+var color = z28.string().max(96).transform((value, context) => {
   const normalized = normalizeColor(value);
   if (normalized) return normalized;
   context.addIssue({
     code: "custom",
     message: "Enter a valid HEX, RGB, HSL, or OKLCH color."
   });
-  return z27.NEVER;
+  return z28.NEVER;
 });
-var colors = (values) => z27.partialRecord(z27.enum(values), color);
+var colors = (values) => z28.partialRecord(z28.enum(values), color);
 function fontSlot(role) {
   const [, min, max2] = fontRoles[role];
-  return z27.strictObject({
+  return z28.strictObject({
     family: id.optional(),
     size: bounded(min, max2).optional(),
     weight: bounded(100, 900).optional(),
     lineHeight: bounded(1.2, 2.2).optional(),
     letterSpacing: bounded(-1.2, 2).optional(),
-    ligatures: z27.boolean().optional()
+    ligatures: z28.boolean().optional()
   }).optional();
 }
 var fontSlots = Object.fromEntries(
   keys(fontRoles).map((role) => [role, fontSlot(role)])
 );
-var themeSchema = z27.strictObject({
-  $schema: z27.literal("rabit-theme-v1"),
-  version: z27.literal(1),
+var themeSchema = z28.strictObject({
+  $schema: z28.literal("rabit-theme-v1"),
+  version: z28.literal(1),
   id,
   name,
   appearance: appearanceSchema,
   baseTheme: id,
   colors: colors(keys(colorTokens)).optional(),
-  fonts: z27.strictObject(fontSlots).optional(),
-  syntaxPreset: z27.enum([
+  fonts: z28.strictObject(fontSlots).optional(),
+  syntaxPreset: z28.enum([
     "rabit",
     "nord",
     "dracula",
@@ -52258,50 +54640,50 @@ var themeSchema = z27.strictObject({
   ]).optional(),
   syntax: colors(keys(syntaxScopes)).optional(),
   diagrams: colors(keys(diagramTokens)).optional(),
-  surfaces: z27.strictObject({
+  surfaces: z28.strictObject({
     radius: bounded(0, 24).optional(),
     borderWidth: bounded(0, 3).optional(),
     bevelIntensity: bounded(0, 1).optional(),
     depth: bounded(0, 1).optional()
   }).optional(),
-  backgrounds: z27.strictObject({
-    grid: z27.strictObject({
-      enabled: z27.boolean().optional(),
+  backgrounds: z28.strictObject({
+    grid: z28.strictObject({
+      enabled: z28.boolean().optional(),
       size: bounded(12, 72).optional(),
       opacity: bounded(0, 1).optional(),
       color: color.optional(),
       fade: bounded(0, 1).optional()
     }).optional(),
-    dots: z27.strictObject({
-      enabled: z27.boolean().optional(),
+    dots: z28.strictObject({
+      enabled: z28.boolean().optional(),
       spacing: bounded(8, 48).optional(),
       radius: bounded(0.5, 3).optional(),
       opacity: bounded(0, 1).optional(),
       color: color.optional()
     }).optional(),
-    mesh: z27.strictObject({
-      enabled: z27.boolean().optional(),
+    mesh: z28.strictObject({
+      enabled: z28.boolean().optional(),
       opacity: bounded(0, 1).optional(),
       color: color.optional(),
-      animated: z27.boolean().optional()
+      animated: z28.boolean().optional()
     }).optional(),
-    glow: z27.strictObject({
-      enabled: z27.boolean().optional(),
+    glow: z28.strictObject({
+      enabled: z28.boolean().optional(),
       intensity: bounded(0, 0.7).optional(),
       color: color.optional(),
       position: bounded(0, 100).optional()
     }).optional()
   }).optional(),
-  mascot: z27.strictObject({
+  mascot: z28.strictObject({
     fill: color.optional(),
     outline: color.optional(),
     ear: color.optional(),
     accessory: color.optional(),
     environment: color.optional(),
     shadow: color.optional(),
-    idle: z27.boolean().optional()
+    idle: z28.boolean().optional()
   }).optional(),
-  particles: z27.strictObject({
+  particles: z28.strictObject({
     background: color.optional(),
     primary: color.optional(),
     secondary: color.optional(),
@@ -52311,7 +54693,7 @@ var themeSchema = z27.strictObject({
     pointer: bounded(0, 1).optional(),
     glow: bounded(0, 1).optional()
   }).optional(),
-  scrollbar: z27.strictObject({
+  scrollbar: z28.strictObject({
     width: bounded(3, 14).optional(),
     radius: bounded(0, 14).optional(),
     track: color.optional(),
@@ -52319,22 +54701,22 @@ var themeSchema = z27.strictObject({
     hover: color.optional(),
     active: color.optional(),
     border: color.optional(),
-    mascot: z27.boolean().optional(),
-    showTrack: z27.boolean().optional()
+    mascot: z28.boolean().optional(),
+    showTrack: z28.boolean().optional()
   }).optional(),
-  cursor: z27.strictObject({
-    enabled: z27.boolean().optional(),
+  cursor: z28.strictObject({
+    enabled: z28.boolean().optional(),
     color: color.optional(),
     size: bounded(12, 44).optional(),
     opacity: bounded(0.1, 1).optional(),
     spotlight: color.optional(),
     spotlightRadius: bounded(40, 320).optional(),
     spotlightIntensity: bounded(0, 1).optional(),
-    magnet: z27.boolean().optional(),
+    magnet: z28.boolean().optional(),
     magnetIntensity: bounded(0, 1).optional()
   }).optional(),
-  motion: z27.strictObject({
-    preset: z27.enum([
+  motion: z28.strictObject({
+    preset: z28.enum([
       "system",
       "reduced",
       "subtle",
@@ -52345,12 +54727,12 @@ var themeSchema = z27.strictObject({
     duration: bounded(80, 380).optional(),
     reveal: bounded(100, 900).optional(),
     spring: bounded(0.4, 1.6).optional(),
-    background: z27.boolean().optional(),
-    carousel: z27.boolean().optional(),
-    particles: z27.boolean().optional()
+    background: z28.boolean().optional(),
+    carousel: z28.boolean().optional(),
+    particles: z28.boolean().optional()
   }).optional(),
-  layout: z27.strictObject({
-    density: z27.enum(["compact", "comfortable", "spacious"]).optional(),
+  layout: z28.strictObject({
+    density: z28.enum(["compact", "comfortable", "spacious"]).optional(),
     readingWidth: bounded(560, 1120).optional(),
     sidebarWidth: bounded(200, 360).optional(),
     tocWidth: bounded(155, 290).optional(),
@@ -52371,7 +54753,7 @@ function validateTheme(value) {
 function themeJson(theme) {
   return JSON.stringify(theme, null, 2);
 }
-var editorSchema = z27.toJSONSchema(themeSchema, {
+var editorSchema = z28.toJSONSchema(themeSchema, {
   io: "input",
   unrepresentable: "any"
 });
@@ -55008,7 +57390,7 @@ function generateThemePaletteByIntention(input) {
 }
 
 // ../../packages/theme/src/proposals.ts
-import { z as z28 } from "zod";
+import { z as z29 } from "zod";
 var blockedInputFragments = [
   "url(",
   "expression(",
@@ -55038,9 +57420,9 @@ function assertSafeAppearanceInput(raw) {
     }
   }
 }
-var themeTokenPatchSchema = z28.record(
-  z28.string().min(1).max(96),
-  z28.union([z28.string().max(120), z28.number(), z28.boolean(), z28.null()])
+var themeTokenPatchSchema = z29.record(
+  z29.string().min(1).max(96),
+  z29.union([z29.string().max(120), z29.number(), z29.boolean(), z29.null()])
 ).refine(
   (obj) => Object.keys(obj).length <= 120,
   "Too many token overrides in one patch."
@@ -55283,7 +57665,7 @@ function validateThemeStrict(candidate) {
 }
 
 // ../../packages/mcp-core/src/capabilities/themes/management-tools.ts
-import { z as z29 } from "zod";
+import { z as z30 } from "zod";
 
 // ../../packages/mcp-core/src/capabilities/themes/adapter.ts
 function requireActor(adapter, ctx) {
@@ -55501,30 +57883,30 @@ async function submitPolicyControlledChange(params) {
 }
 
 // ../../packages/mcp-core/src/capabilities/themes/management-tools.ts
-var themeChangeOutputSchema = z29.object({
-  path: z29.string(),
-  group: z29.string(),
-  label: z29.string(),
-  operation: z29.enum(["added", "updated", "removed"]),
-  previousValue: z29.unknown(),
-  proposedValue: z29.unknown(),
-  valueType: z29.enum(["color", "number", "boolean", "string", "font"])
+var themeChangeOutputSchema = z30.object({
+  path: z30.string(),
+  group: z30.string(),
+  label: z30.string(),
+  operation: z30.enum(["added", "updated", "removed"]),
+  previousValue: z30.unknown(),
+  proposedValue: z30.unknown(),
+  valueType: z30.enum(["color", "number", "boolean", "string", "font"])
 });
-var changeSummaryOutput = z29.object({
-  status: z29.enum(["pending_approval", "applied"]),
-  proposalId: z29.string().nullable(),
-  themeId: z29.string().nullable(),
-  revision: z29.number().int(),
-  operation: z29.string(),
-  changeCount: z29.number().int(),
-  requiresApproval: z29.boolean(),
-  expiresAt: z29.string().optional(),
-  accessibility: z29.object({
-    passingCount: z29.number().int(),
-    failingCount: z29.number().int(),
-    hasCriticalFailures: z29.boolean()
+var changeSummaryOutput = z30.object({
+  status: z30.enum(["pending_approval", "applied"]),
+  proposalId: z30.string().nullable(),
+  themeId: z30.string().nullable(),
+  revision: z30.number().int(),
+  operation: z30.string(),
+  changeCount: z30.number().int(),
+  requiresApproval: z30.boolean(),
+  expiresAt: z30.string().optional(),
+  accessibility: z30.object({
+    passingCount: z30.number().int(),
+    failingCount: z30.number().int(),
+    hasCriticalFailures: z30.boolean()
   }),
-  changes: z29.array(themeChangeOutputSchema)
+  changes: z30.array(themeChangeOutputSchema)
 });
 function registerThemeManagementTools(registry, themeAdapter) {
   const isAvailable = () => Boolean(themeAdapter?.isConfigured());
@@ -55545,33 +57927,33 @@ function registerThemeManagementTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z29.object({
-      source: z29.enum(["all", "builtin", "custom"]).default("all"),
-      appearance: z29.enum(["all", "dark", "light"]).default("all"),
-      collection: z29.string().max(64).optional(),
-      favoritesOnly: z29.boolean().default(false),
-      accessibilityOnly: z29.boolean().default(false),
-      query: z29.string().max(80).optional(),
-      limit: z29.number().int().min(1).max(100).default(25),
-      offset: z29.number().int().min(0).default(0)
+    inputSchema: z30.object({
+      source: z30.enum(["all", "builtin", "custom"]).default("all"),
+      appearance: z30.enum(["all", "dark", "light"]).default("all"),
+      collection: z30.string().max(64).optional(),
+      favoritesOnly: z30.boolean().default(false),
+      accessibilityOnly: z30.boolean().default(false),
+      query: z30.string().max(80).optional(),
+      limit: z30.number().int().min(1).max(100).default(25),
+      offset: z30.number().int().min(0).default(0)
     }),
-    outputSchema: z29.object({
-      total: z29.number().int(),
-      limit: z29.number().int(),
-      offset: z29.number().int(),
-      themes: z29.array(
-        z29.object({
-          id: z29.string(),
-          name: z29.string(),
-          source: z29.enum(["builtin", "custom"]),
-          appearance: z29.enum(["dark", "light"]),
-          baseTheme: z29.string(),
-          schemaVersion: z29.number().int(),
-          revision: z29.number().int(),
-          active: z29.boolean(),
-          editable: z29.boolean(),
-          favorite: z29.boolean(),
-          updatedAt: z29.string().nullable()
+    outputSchema: z30.object({
+      total: z30.number().int(),
+      limit: z30.number().int(),
+      offset: z30.number().int(),
+      themes: z30.array(
+        z30.object({
+          id: z30.string(),
+          name: z30.string(),
+          source: z30.enum(["builtin", "custom"]),
+          appearance: z30.enum(["dark", "light"]),
+          baseTheme: z30.string(),
+          schemaVersion: z30.number().int(),
+          revision: z30.number().int(),
+          active: z30.boolean(),
+          editable: z30.boolean(),
+          favorite: z30.boolean(),
+          updatedAt: z30.string().nullable()
         })
       )
     }),
@@ -55670,20 +58052,20 @@ function registerThemeManagementTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z29.object({
-      themeId: z29.string().min(1).max(80),
-      includeAccessibility: z29.boolean().default(true)
+    inputSchema: z30.object({
+      themeId: z30.string().min(1).max(80),
+      includeAccessibility: z30.boolean().default(true)
     }),
-    outputSchema: z29.object({
-      id: z29.string(),
-      name: z29.string(),
-      source: z29.enum(["builtin", "custom"]),
-      schemaVersion: z29.number().int(),
-      revision: z29.number().int(),
-      editable: z29.boolean(),
-      configuration: z29.record(z29.string(), z29.unknown()),
-      tokenGroups: z29.array(z29.string()),
-      accessibility: z29.record(z29.string(), z29.unknown()).nullable()
+    outputSchema: z30.object({
+      id: z30.string(),
+      name: z30.string(),
+      source: z30.enum(["builtin", "custom"]),
+      schemaVersion: z30.number().int(),
+      revision: z30.number().int(),
+      editable: z30.boolean(),
+      configuration: z30.record(z30.string(), z30.unknown()),
+      tokenGroups: z30.array(z30.string()),
+      accessibility: z30.record(z30.string(), z30.unknown()).nullable()
     }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
@@ -55751,21 +58133,21 @@ function registerThemeManagementTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z29.object({}),
-    outputSchema: z29.object({
-      appearanceMode: z29.string(),
-      activeCustomThemeId: z29.string().nullable(),
-      builtinThemeKey: z29.string().nullable(),
-      systemLightThemeKey: z29.string(),
-      systemDarkThemeKey: z29.string(),
-      interfaceFontKey: z29.string().nullable(),
-      readingFontKey: z29.string().nullable(),
-      codeFontKey: z29.string().nullable(),
-      density: z29.string(),
-      surfaceDepth: z29.number().nullable(),
-      revision: z29.number().int(),
-      resolvedTheme: z29.record(z29.string(), z29.unknown()),
-      draftNotice: z29.string()
+    inputSchema: z30.object({}),
+    outputSchema: z30.object({
+      appearanceMode: z30.string(),
+      activeCustomThemeId: z30.string().nullable(),
+      builtinThemeKey: z30.string().nullable(),
+      systemLightThemeKey: z30.string(),
+      systemDarkThemeKey: z30.string(),
+      interfaceFontKey: z30.string().nullable(),
+      readingFontKey: z30.string().nullable(),
+      codeFontKey: z30.string().nullable(),
+      density: z30.string(),
+      surfaceDepth: z30.number().nullable(),
+      revision: z30.number().int(),
+      resolvedTheme: z30.record(z30.string(), z30.unknown()),
+      draftNotice: z30.string()
     }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
@@ -55807,12 +58189,12 @@ function registerThemeManagementTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z29.object({
-      name: z29.string().trim().min(1).max(64),
-      baseTheme: z29.string().min(1).max(64).default("rabit-black"),
-      appearance: z29.enum(["dark", "light"]).optional(),
+    inputSchema: z30.object({
+      name: z30.string().trim().min(1).max(64),
+      baseTheme: z30.string().min(1).max(64).default("rabit-black"),
+      appearance: z30.enum(["dark", "light"]).optional(),
       overrides: themeTokenPatchSchema.optional(),
-      idempotencyKey: z29.string().max(128).optional()
+      idempotencyKey: z30.string().max(128).optional()
     }),
     outputSchema: changeSummaryOutput,
     handler: async (input, ctx) => {
@@ -55868,12 +58250,12 @@ function registerThemeManagementTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z29.object({
-      themeId: z29.string().min(1).max(80),
-      expectedRevision: z29.number().int().min(1),
-      name: z29.string().trim().min(1).max(64).optional(),
+    inputSchema: z30.object({
+      themeId: z30.string().min(1).max(80),
+      expectedRevision: z30.number().int().min(1),
+      name: z30.string().trim().min(1).max(64).optional(),
       overrides: themeTokenPatchSchema,
-      idempotencyKey: z29.string().max(128).optional()
+      idempotencyKey: z30.string().max(128).optional()
     }),
     outputSchema: changeSummaryOutput,
     handler: async (input, ctx) => {
@@ -55926,10 +58308,10 @@ function registerThemeManagementTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z29.object({
-      sourceThemeId: z29.string().min(1).max(80),
-      newName: z29.string().trim().min(1).max(64),
-      idempotencyKey: z29.string().max(128).optional()
+    inputSchema: z30.object({
+      sourceThemeId: z30.string().min(1).max(80),
+      newName: z30.string().trim().min(1).max(64),
+      idempotencyKey: z30.string().max(128).optional()
     }),
     outputSchema: changeSummaryOutput,
     handler: async (input, ctx) => {
@@ -55975,10 +58357,10 @@ function registerThemeManagementTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z29.object({
-      themeId: z29.string().min(1).max(80),
-      expectedRevision: z29.number().int().min(1),
-      replacementThemeId: z29.string().min(1).max(80).optional()
+    inputSchema: z30.object({
+      themeId: z30.string().min(1).max(80),
+      expectedRevision: z30.number().int().min(1),
+      replacementThemeId: z30.string().min(1).max(80).optional()
     }),
     outputSchema: changeSummaryOutput,
     handler: async (input, ctx) => {
@@ -56042,12 +58424,12 @@ function registerThemeManagementTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z29.object({
-      themeId: z29.string().min(1).max(80).optional(),
-      appearanceMode: z29.enum(["dark", "light", "system"]).optional(),
-      systemLightThemeKey: z29.string().min(1).max(64).optional(),
-      systemDarkThemeKey: z29.string().min(1).max(64).optional(),
-      expectedRevision: z29.number().int().min(1).optional()
+    inputSchema: z30.object({
+      themeId: z30.string().min(1).max(80).optional(),
+      appearanceMode: z30.enum(["dark", "light", "system"]).optional(),
+      systemLightThemeKey: z30.string().min(1).max(64).optional(),
+      systemDarkThemeKey: z30.string().min(1).max(64).optional(),
+      expectedRevision: z30.number().int().min(1).optional()
     }),
     outputSchema: changeSummaryOutput,
     handler: async (input, ctx) => {
@@ -56106,15 +58488,15 @@ function registerThemeManagementTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z29.object({
-      themeId: z29.string().min(1).max(80).optional(),
-      format: z29.enum(["rabit_json", "vscode_subset", "css_variables"]).default("rabit_json")
+    inputSchema: z30.object({
+      themeId: z30.string().min(1).max(80).optional(),
+      format: z30.enum(["rabit_json", "vscode_subset", "css_variables"]).default("rabit_json")
     }),
-    outputSchema: z29.object({
-      themeId: z29.string(),
-      format: z29.string(),
-      content: z29.string(),
-      warnings: z29.array(z29.string())
+    outputSchema: z30.object({
+      themeId: z30.string(),
+      format: z30.string(),
+      content: z30.string(),
+      warnings: z30.array(z30.string())
     }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
@@ -56131,7 +58513,7 @@ function registerThemeManagementTools(registry, themeAdapter) {
 }
 
 // ../../packages/mcp-core/src/capabilities/themes/color-typography-tools.ts
-import { z as z30 } from "zod";
+import { z as z31 } from "zod";
 function registerColorAndTypographyTools(registry, themeAdapter) {
   const isAvailable = () => Boolean(themeAdapter?.isConfigured());
   registry.registerTool({
@@ -56151,23 +58533,23 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z30.object({
-      themeId: z30.string().min(1).max(80).optional(),
-      group: z30.string().max(48).optional()
+    inputSchema: z31.object({
+      themeId: z31.string().min(1).max(80).optional(),
+      group: z31.string().max(48).optional()
     }),
-    outputSchema: z30.object({
-      themeId: z30.string(),
-      groups: z30.record(
-        z30.string(),
-        z30.object({
-          description: z30.string(),
-          valueType: z30.string(),
-          tokens: z30.array(
-            z30.object({
-              path: z30.string(),
-              label: z30.string(),
-              cssVar: z30.string().nullable(),
-              value: z30.unknown()
+    outputSchema: z31.object({
+      themeId: z31.string(),
+      groups: z31.record(
+        z31.string(),
+        z31.object({
+          description: z31.string(),
+          valueType: z31.string(),
+          tokens: z31.array(
+            z31.object({
+              path: z31.string(),
+              label: z31.string(),
+              cssVar: z31.string().nullable(),
+              value: z31.unknown()
             })
           )
         })
@@ -56224,13 +58606,13 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z30.object({
-      themeId: z30.string().min(1).max(80).optional(),
-      expectedRevision: z30.number().int().min(1),
-      tokens: z30.record(z30.string().min(1).max(96), z30.string().max(120)),
-      idempotencyKey: z30.string().max(128).optional()
+    inputSchema: z31.object({
+      themeId: z31.string().min(1).max(80).optional(),
+      expectedRevision: z31.number().int().min(1),
+      tokens: z31.record(z31.string().min(1).max(96), z31.string().max(120)),
+      idempotencyKey: z31.string().max(128).optional()
     }),
-    outputSchema: z30.looseObject({}),
+    outputSchema: z31.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -56273,13 +58655,13 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z30.object({
-      intention: z30.enum(paletteIntentions),
-      appearance: z30.enum(["dark", "light"]).optional(),
-      seedColor: z30.string().max(96).optional(),
-      format: z30.enum(colorFormats).default("hex")
+    inputSchema: z31.object({
+      intention: z31.enum(paletteIntentions),
+      appearance: z31.enum(["dark", "light"]).optional(),
+      seedColor: z31.string().max(96).optional(),
+      format: z31.enum(colorFormats).default("hex")
     }),
-    outputSchema: z30.looseObject({}),
+    outputSchema: z31.looseObject({}),
     handler: async (input) => {
       return generateThemePaletteByIntention(input);
     }
@@ -56301,11 +58683,11 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z30.object({
-      tokenPath: z30.string().max(96).optional()
+    inputSchema: z31.object({
+      tokenPath: z31.string().max(96).optional()
     }),
-    outputSchema: z30.object({
-      dependencies: z30.array(z30.record(z30.string(), z30.unknown()))
+    outputSchema: z31.object({
+      dependencies: z31.array(z31.record(z31.string(), z31.unknown()))
     }),
     handler: async (input) => ({
       dependencies: getTokenDependencies(input.tokenPath)
@@ -56329,12 +58711,12 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z30.object({
-      themeId: z30.string().min(1).max(80),
-      expectedRevision: z30.number().int().min(1),
-      tokenPaths: z30.array(z30.string().max(96)).max(80).optional()
+    inputSchema: z31.object({
+      themeId: z31.string().min(1).max(80),
+      expectedRevision: z31.number().int().min(1),
+      tokenPaths: z31.array(z31.string().max(96)).max(80).optional()
     }),
-    outputSchema: z30.looseObject({}),
+    outputSchema: z31.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const existing = await adapter.getUserTheme(userId, input.themeId);
@@ -56387,20 +58769,20 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z30.object({
-      category: z30.enum(["all", "sans", "mono", "serif"]).default("all"),
-      role: z30.string().max(32).optional(),
-      variableOnly: z30.boolean().default(false),
-      ligaturesOnly: z30.boolean().default(false)
+    inputSchema: z31.object({
+      category: z31.enum(["all", "sans", "mono", "serif"]).default("all"),
+      role: z31.string().max(32).optional(),
+      variableOnly: z31.boolean().default(false),
+      ligaturesOnly: z31.boolean().default(false)
     }),
-    outputSchema: z30.object({
-      fonts: z30.array(z30.record(z30.string(), z30.unknown())),
-      pairings: z30.array(
-        z30.object({
-          name: z30.string(),
-          interface: z30.string(),
-          reading: z30.string(),
-          code: z30.string()
+    outputSchema: z31.object({
+      fonts: z31.array(z31.record(z31.string(), z31.unknown())),
+      pairings: z31.array(
+        z31.object({
+          name: z31.string(),
+          interface: z31.string(),
+          reading: z31.string(),
+          code: z31.string()
         })
       )
     }),
@@ -56442,8 +58824,8 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z30.object({}),
-    outputSchema: z30.looseObject({}),
+    inputSchema: z31.object({}),
+    outputSchema: z31.looseObject({}),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId);
@@ -56482,18 +58864,18 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z30.object({
-      expectedRevision: z30.number().int().min(1),
-      themeId: z30.string().min(1).max(80).optional(),
-      interfaceFontKey: z30.string().min(1).max(64).optional(),
-      readingFontKey: z30.string().min(1).max(64).optional(),
-      headingFontKey: z30.string().min(1).max(64).optional(),
-      codeFontKey: z30.string().min(1).max(64).optional(),
-      inlineFontKey: z30.string().min(1).max(64).optional(),
-      terminalFontKey: z30.string().min(1).max(64).optional(),
-      ligatures: z30.boolean().optional()
+    inputSchema: z31.object({
+      expectedRevision: z31.number().int().min(1),
+      themeId: z31.string().min(1).max(80).optional(),
+      interfaceFontKey: z31.string().min(1).max(64).optional(),
+      readingFontKey: z31.string().min(1).max(64).optional(),
+      headingFontKey: z31.string().min(1).max(64).optional(),
+      codeFontKey: z31.string().min(1).max(64).optional(),
+      inlineFontKey: z31.string().min(1).max(64).optional(),
+      terminalFontKey: z31.string().min(1).max(64).optional(),
+      ligatures: z31.boolean().optional()
     }),
-    outputSchema: z30.looseObject({}),
+    outputSchema: z31.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -56579,10 +58961,10 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z30.object({
-      expectedRevision: z30.number().int().min(1),
-      themeId: z30.string().min(1).max(80).optional(),
-      role: z30.enum([
+    inputSchema: z31.object({
+      expectedRevision: z31.number().int().min(1),
+      themeId: z31.string().min(1).max(80).optional(),
+      role: z31.enum([
         "interface",
         "reading",
         "heading",
@@ -56592,13 +58974,13 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
         "terminal",
         "metadata"
       ]),
-      size: z30.number().optional(),
-      weight: z30.number().min(100).max(900).optional(),
-      lineHeight: z30.number().min(1.2).max(2.2).optional(),
-      letterSpacing: z30.number().min(-1.2).max(2).optional(),
-      ligatures: z30.boolean().optional()
+      size: z31.number().optional(),
+      weight: z31.number().min(100).max(900).optional(),
+      lineHeight: z31.number().min(1.2).max(2.2).optional(),
+      letterSpacing: z31.number().min(-1.2).max(2).optional(),
+      ligatures: z31.boolean().optional()
     }),
-    outputSchema: z30.looseObject({}),
+    outputSchema: z31.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -56647,11 +59029,11 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z30.object({
-      expectedRevision: z30.number().int().min(1),
-      themeId: z30.string().min(1).max(80).optional()
+    inputSchema: z31.object({
+      expectedRevision: z31.number().int().min(1),
+      themeId: z31.string().min(1).max(80).optional()
     }),
-    outputSchema: z30.looseObject({}),
+    outputSchema: z31.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -56681,7 +59063,7 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
 }
 
 // ../../packages/mcp-core/src/capabilities/themes/workspace-a11y-tools.ts
-import { z as z31 } from "zod";
+import { z as z32 } from "zod";
 function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
   const isAvailable = () => Boolean(themeAdapter?.isConfigured());
   registry.registerTool({
@@ -56701,8 +59083,8 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z31.object({}),
-    outputSchema: z31.looseObject({}),
+    inputSchema: z32.object({}),
+    outputSchema: z32.looseObject({}),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId);
@@ -56744,18 +59126,18 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z31.object({
-      expectedRevision: z31.number().int().min(1),
-      themeId: z31.string().min(1).max(80).optional(),
-      density: z31.enum(["compact", "comfortable", "spacious"]).optional(),
-      sidebarWidth: z31.number().min(200).max(360).optional(),
-      readingWidth: z31.number().min(560).max(1120).optional(),
-      tocWidth: z31.number().min(155).max(290).optional(),
-      paragraphSpacing: z31.number().min(0.5).max(2).optional(),
-      codePadding: z31.number().min(8).max(28).optional(),
-      cardPadding: z31.number().min(10).max(30).optional()
+    inputSchema: z32.object({
+      expectedRevision: z32.number().int().min(1),
+      themeId: z32.string().min(1).max(80).optional(),
+      density: z32.enum(["compact", "comfortable", "spacious"]).optional(),
+      sidebarWidth: z32.number().min(200).max(360).optional(),
+      readingWidth: z32.number().min(560).max(1120).optional(),
+      tocWidth: z32.number().min(155).max(290).optional(),
+      paragraphSpacing: z32.number().min(0.5).max(2).optional(),
+      codePadding: z32.number().min(8).max(28).optional(),
+      cardPadding: z32.number().min(10).max(30).optional()
     }),
-    outputSchema: z31.looseObject({}),
+    outputSchema: z32.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -56809,15 +59191,15 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z31.object({
-      expectedRevision: z31.number().int().min(1),
-      themeId: z31.string().min(1).max(80).optional(),
-      radius: z31.number().min(0).max(24).optional(),
-      borderWidth: z31.number().min(0).max(3).optional(),
-      bevelIntensity: z31.number().min(0).max(1).optional(),
-      depth: z31.number().min(0).max(1).optional()
+    inputSchema: z32.object({
+      expectedRevision: z32.number().int().min(1),
+      themeId: z32.string().min(1).max(80).optional(),
+      radius: z32.number().min(0).max(24).optional(),
+      borderWidth: z32.number().min(0).max(3).optional(),
+      bevelIntensity: z32.number().min(0).max(1).optional(),
+      depth: z32.number().min(0).max(1).optional()
     }),
-    outputSchema: z31.looseObject({}),
+    outputSchema: z32.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -56862,10 +59244,10 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z31.object({
-      expectedRevision: z31.number().int().min(1),
-      themeId: z31.string().min(1).max(80).optional(),
-      preset: z31.enum([
+    inputSchema: z32.object({
+      expectedRevision: z32.number().int().min(1),
+      themeId: z32.string().min(1).max(80).optional(),
+      preset: z32.enum([
         "system",
         "reduced",
         "subtle",
@@ -56873,12 +59255,12 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
         "expressive",
         "disabled"
       ]).optional(),
-      duration: z31.number().min(80).max(380).optional(),
-      reveal: z31.number().min(100).max(900).optional(),
-      background: z31.boolean().optional(),
-      particles: z31.boolean().optional()
+      duration: z32.number().min(80).max(380).optional(),
+      reveal: z32.number().min(100).max(900).optional(),
+      background: z32.boolean().optional(),
+      particles: z32.boolean().optional()
     }),
-    outputSchema: z31.looseObject({}),
+    outputSchema: z32.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -56925,11 +59307,11 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z31.object({
-      expectedRevision: z31.number().int().min(1),
-      themeId: z31.string().min(1).max(80).optional()
+    inputSchema: z32.object({
+      expectedRevision: z32.number().int().min(1),
+      themeId: z32.string().min(1).max(80).optional()
     }),
-    outputSchema: z31.looseObject({}),
+    outputSchema: z32.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -56972,11 +59354,11 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z31.object({
-      themeId: z31.string().min(1).max(80).optional(),
-      configuration: z31.record(z31.string(), z31.unknown()).optional()
+    inputSchema: z32.object({
+      themeId: z32.string().min(1).max(80).optional(),
+      configuration: z32.record(z32.string(), z32.unknown()).optional()
     }),
-    outputSchema: z31.looseObject({}),
+    outputSchema: z32.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const candidate = input.configuration ? validateThemeStrict(input.configuration) : (await resolveTargetTheme(adapter, userId, input.themeId)).theme;
@@ -57010,11 +59392,11 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z31.object({
-      themeId: z31.string().min(1).max(80).optional(),
-      enhanced: z31.boolean().default(false)
+    inputSchema: z32.object({
+      themeId: z32.string().min(1).max(80).optional(),
+      enhanced: z32.boolean().default(false)
     }),
-    outputSchema: z31.looseObject({}),
+    outputSchema: z32.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -57040,11 +59422,11 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z31.object({
-      themeId: z31.string().min(1).max(80).optional(),
-      enhanced: z31.boolean().default(false)
+    inputSchema: z32.object({
+      themeId: z32.string().min(1).max(80).optional(),
+      enhanced: z32.boolean().default(false)
     }),
-    outputSchema: z31.looseObject({}),
+    outputSchema: z32.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -57070,10 +59452,10 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z31.object({
-      themeId: z31.string().min(1).max(80).optional()
+    inputSchema: z32.object({
+      themeId: z32.string().min(1).max(80).optional()
     }),
-    outputSchema: z31.looseObject({}),
+    outputSchema: z32.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -57083,7 +59465,7 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
 }
 
 // ../../packages/mcp-core/src/capabilities/themes/proposal-revision-tools.ts
-import { z as z32 } from "zod";
+import { z as z33 } from "zod";
 function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
   const isAvailable = () => Boolean(themeAdapter?.isConfigured());
   registry.registerTool({
@@ -57104,14 +59486,14 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z32.object({
-      themeId: z32.string().min(1).max(80).optional(),
-      overrides: z32.record(
-        z32.string().min(1).max(96),
-        z32.union([z32.string().max(120), z32.number(), z32.boolean(), z32.null()])
+    inputSchema: z33.object({
+      themeId: z33.string().min(1).max(80).optional(),
+      overrides: z33.record(
+        z33.string().min(1).max(96),
+        z33.union([z33.string().max(120), z33.number(), z33.boolean(), z33.null()])
       )
     }),
-    outputSchema: z32.looseObject({}),
+    outputSchema: z33.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId, clientId, grantId } = requireActor(
         themeAdapter,
@@ -57180,10 +59562,10 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z32.object({
-      previewId: z32.uuid()
+    inputSchema: z33.object({
+      previewId: z33.uuid()
     }),
-    outputSchema: z32.looseObject({}),
+    outputSchema: z33.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const preview = await adapter.getProposal(userId, input.previewId);
@@ -57211,18 +59593,18 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z32.object({
-      previewId: z32.uuid().optional(),
-      themeId: z32.string().min(1).max(80).optional(),
-      expectedRevision: z32.number().int().min(1).optional(),
-      overrides: z32.record(
-        z32.string().min(1).max(96),
-        z32.union([z32.string().max(120), z32.number(), z32.boolean(), z32.null()])
+    inputSchema: z33.object({
+      previewId: z33.uuid().optional(),
+      themeId: z33.string().min(1).max(80).optional(),
+      expectedRevision: z33.number().int().min(1).optional(),
+      overrides: z33.record(
+        z33.string().min(1).max(96),
+        z33.union([z33.string().max(120), z33.number(), z33.boolean(), z33.null()])
       ).optional(),
-      summary: z32.string().trim().max(180).optional(),
-      idempotencyKey: z32.string().max(128).optional()
+      summary: z33.string().trim().max(180).optional(),
+      idempotencyKey: z33.string().max(128).optional()
     }),
-    outputSchema: z32.looseObject({}),
+    outputSchema: z33.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       if (input.previewId) {
@@ -57295,10 +59677,10 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z32.object({
-      proposalId: z32.uuid()
+    inputSchema: z33.object({
+      proposalId: z33.uuid()
     }),
-    outputSchema: z32.looseObject({}),
+    outputSchema: z33.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const proposal = await adapter.getProposal(userId, input.proposalId);
@@ -57338,12 +59720,12 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z32.object({
-      themeId: z32.uuid().optional(),
-      limit: z32.number().int().min(1).max(50).default(20),
-      offset: z32.number().int().min(0).default(0)
+    inputSchema: z33.object({
+      themeId: z33.uuid().optional(),
+      limit: z33.number().int().min(1).max(50).default(20),
+      offset: z33.number().int().min(0).default(0)
     }),
-    outputSchema: z32.looseObject({}),
+    outputSchema: z33.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       return adapter.listRevisions(userId, input);
@@ -57366,10 +59748,10 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z32.object({
-      revisionId: z32.string().min(1).max(64)
+    inputSchema: z33.object({
+      revisionId: z33.string().min(1).max(64)
     }),
-    outputSchema: z32.looseObject({}),
+    outputSchema: z33.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const revNum = /^\d+$/.test(input.revisionId) ? Number(input.revisionId) : input.revisionId;
@@ -57397,11 +59779,11 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z32.object({
-      fromRevisionId: z32.string().min(1).max(64),
-      toRevisionId: z32.string().min(1).max(64).optional()
+    inputSchema: z33.object({
+      fromRevisionId: z33.string().min(1).max(64),
+      toRevisionId: z33.string().min(1).max(64).optional()
     }),
-    outputSchema: z32.looseObject({}),
+    outputSchema: z33.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const fromKey = /^\d+$/.test(input.fromRevisionId) ? Number(input.fromRevisionId) : input.fromRevisionId;
@@ -57444,11 +59826,11 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z32.object({
-      revisionId: z32.string().min(1).max(64),
-      expectedRevision: z32.number().int().min(1).optional()
+    inputSchema: z33.object({
+      revisionId: z33.string().min(1).max(64),
+      expectedRevision: z33.number().int().min(1).optional()
     }),
-    outputSchema: z32.looseObject({}),
+    outputSchema: z33.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const revKey = /^\d+$/.test(input.revisionId) ? Number(input.revisionId) : input.revisionId;
@@ -57503,7 +59885,7 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
     policy: { visibility: "public", scopes: [], operation: "read" },
     read: async () => ({
       text: JSON.stringify(
-        z32.toJSONSchema(themeSchema, { unrepresentable: "any" }),
+        z33.toJSONSchema(themeSchema, { unrepresentable: "any" }),
         null,
         2
       )
@@ -57735,16 +60117,16 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       "customize_theme",
       "Customize Rabit Workspace Theme",
       "Guide inspecting the active theme, generating bounded overrides, checking WCAG contrast, and submitting a proposal for user approval.",
-      z32.object({ goal: z32.string().max(300) }),
+      z33.object({ goal: z33.string().max(300) }),
       (args) => `Goal: "${args.goal}". First call get_active_theme and get_theme_tokens to inspect committed appearance state (without assuming unsaved browser drafts). Then generate candidate tokens via generate_theme_palette or prepare valid patch keys, validate contrast with check_theme_contrast, and call create_theme_preview or submit_theme_proposal so the user can review and approve changes in Rabit.`
     ],
     [
       "create_monochrome_theme",
       "Create Monochrome Theme",
       "Create a monochrome theme inspired by clean developer workspaces using Rabit's semantic tokens.",
-      z32.object({
-        name: z32.string().max(64).default("Monochrome Studio"),
-        appearance: z32.enum(["dark", "light"]).default("dark")
+      z33.object({
+        name: z33.string().max(64).default("Monochrome Studio"),
+        appearance: z33.enum(["dark", "light"]).default("dark")
       }),
       (args) => `Call generate_theme_palette with intention="graphite" or "monochrome" and appearance="${args.appearance}". Verify all contrast pairs pass, then call create_theme with name="${args.name}" to propose creating the theme for user approval.`
     ],
@@ -57752,44 +60134,44 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       "create_reading_theme",
       "Create Documentation Reading Theme",
       "Optimize documentation typography, paper/low-glare colors, and reading line length.",
-      z32.object({ appearance: z32.enum(["light", "dark"]).default("light") }),
+      z33.object({ appearance: z33.enum(["light", "dark"]).default("light") }),
       (args) => `Inspect available serif & humanist sans fonts with list_fonts, generate a "${args.appearance === "light" ? "paper" : "low_glare"}" palette with generate_theme_palette, verify readability with check_theme_contrast, and propose typography updates via update_fonts / update_typography.`
     ],
     [
       "create_oled_theme",
       "Create OLED Black Theme",
       "Build a true-black OLED workspace theme paired with a supported monospace font.",
-      z32.object({ codeFont: z32.string().max(64).default("jetbrains-mono") }),
+      z33.object({ codeFont: z33.string().max(64).default("jetbrains-mono") }),
       (args) => `Verify "${args.codeFont}" exists via list_fonts, generate an "oled" palette via generate_theme_palette, check contrast with check_theme_contrast, and submit a proposal using create_theme / update_fonts.`
     ],
     [
       "improve_theme_accessibility",
       "Improve Theme Accessibility",
       "Audit the current theme contrast ratios and propose minimal identity-preserving fixes.",
-      z32.object({ themeId: z32.string().max(80).optional() }),
+      z33.object({ themeId: z33.string().max(80).optional() }),
       (args) => `Call get_accessibility_report${args.themeId ? ` for themeId="${args.themeId}"` : ""} and suggest_accessibility_fixes. Present exact failing contrast pairs and propose ONLY the minimal fixes via update_theme_tokens.`
     ],
     [
       "customize_workspace",
       "Customize Workspace Depth & Layout",
       "Tune Solid Bevel surface depth, corner radius, sidebar width, and density safely.",
-      z32.object({ target: z32.string().max(240) }),
+      z33.object({ target: z33.string().max(240) }),
       (args) => `Inspect current values using get_workspace_appearance. Propose bounded edits matching "${args.target}" via update_surface_depth, update_workspace_appearance, or update_motion_preferences.`
     ],
     [
       "optimize_typography",
       "Optimize Reading & Code Typography",
       "Select verified Rabit font pairings and comfortable reading rhythm.",
-      z32.object({ preference: z32.string().max(240).optional() }),
+      z33.object({ preference: z33.string().max(240).optional() }),
       (args) => `Inspect list_fonts and get_typography_settings, then propose font family and sizing updates using update_fonts and update_typography${args.preference ? ` focused on "${args.preference}"` : ""}.`
     ],
     [
       "compare_themes",
       "Compare Themes or Revisions",
       "Compare committed revisions or built-in/custom themes semantically.",
-      z32.object({
-        fromRevisionId: z32.string().max(64),
-        toRevisionId: z32.string().max(64).optional()
+      z33.object({
+        fromRevisionId: z33.string().max(64),
+        toRevisionId: z33.string().max(64).optional()
       }),
       (args) => `Call compare_theme_revisions with fromRevisionId="${args.fromRevisionId}"${args.toRevisionId ? ` and toRevisionId="${args.toRevisionId}"` : ""} and summarize the exact semantic token diffs.`
     ]
@@ -57917,7 +60299,7 @@ function registerThemeCapabilities(registry, themeAdapter) {
 }
 
 // ../../packages/mcp-core/src/capabilities/docs.ts
-import { z as z33 } from "zod";
+import { z as z34 } from "zod";
 function registerDocumentationCapabilities(registry, docs) {
   const isAvailable = () => docs.isAvailable();
   registry.registerTool({
@@ -57937,26 +60319,26 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z33.object({
-      query: z33.string().trim().min(1).max(160),
-      subject: z33.string().trim().max(64).optional(),
-      tags: z33.array(z33.string().trim().max(40)).max(8).optional(),
-      limit: z33.number().int().min(1).max(20).optional(),
-      cursor: z33.string().max(120).optional()
+    inputSchema: z34.object({
+      query: z34.string().trim().min(1).max(160),
+      subject: z34.string().trim().max(64).optional(),
+      tags: z34.array(z34.string().trim().max(40)).max(8).optional(),
+      limit: z34.number().int().min(1).max(20).optional(),
+      cursor: z34.string().max(120).optional()
     }),
-    outputSchema: z33.object({
-      query: z33.string(),
-      totalMatched: z33.number().int(),
-      nextCursor: z33.string().nullable(),
-      results: z33.array(
-        z33.object({
-          articleId: z33.string(),
-          title: z33.string(),
-          excerpt: z33.string(),
-          subject: z33.string(),
-          matchingHeading: z33.string().nullable(),
-          canonicalUrl: z33.string(),
-          tags: z33.array(z33.string())
+    outputSchema: z34.object({
+      query: z34.string(),
+      totalMatched: z34.number().int(),
+      nextCursor: z34.string().nullable(),
+      results: z34.array(
+        z34.object({
+          articleId: z34.string(),
+          title: z34.string(),
+          excerpt: z34.string(),
+          subject: z34.string(),
+          matchingHeading: z34.string().nullable(),
+          canonicalUrl: z34.string(),
+          tags: z34.array(z34.string())
         })
       )
     }),
@@ -57979,32 +60361,32 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z33.object({
-      articleId: z33.string().trim().min(1).max(160),
-      section: z33.string().trim().max(120).optional(),
-      format: z33.enum(["markdown", "structured"]).optional()
+    inputSchema: z34.object({
+      articleId: z34.string().trim().min(1).max(160),
+      section: z34.string().trim().max(120).optional(),
+      format: z34.enum(["markdown", "structured"]).optional()
     }),
-    outputSchema: z33.object({
-      articleId: z33.string(),
-      title: z33.string(),
-      subject: z33.string(),
-      content: z33.string(),
-      truncated: z33.boolean(),
-      canonicalUrl: z33.string(),
-      headings: z33.array(
-        z33.object({
-          level: z33.number().int(),
-          title: z33.string(),
-          anchor: z33.string()
+    outputSchema: z34.object({
+      articleId: z34.string(),
+      title: z34.string(),
+      subject: z34.string(),
+      content: z34.string(),
+      truncated: z34.boolean(),
+      canonicalUrl: z34.string(),
+      headings: z34.array(
+        z34.object({
+          level: z34.number().int(),
+          title: z34.string(),
+          anchor: z34.string()
         })
       ).optional(),
-      metadata: z33.object({
-        sourceVersion: z33.string(),
-        difficulty: z33.string().nullable(),
-        tags: z33.array(z33.string()),
-        lastUpdated: z33.string().nullable()
+      metadata: z34.object({
+        sourceVersion: z34.string(),
+        difficulty: z34.string().nullable(),
+        tags: z34.array(z34.string()),
+        lastUpdated: z34.string().nullable()
       }),
-      contentTrustNotice: z33.string()
+      contentTrustNotice: z34.string()
     }),
     handler: async (input) => {
       const article = docs.getArticle(input);
@@ -58035,16 +60417,16 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z33.object({}),
-    outputSchema: z33.object({
-      sourceVersion: z33.string(),
-      subjects: z33.array(
-        z33.object({
-          id: z33.string(),
-          title: z33.string(),
-          description: z33.string(),
-          href: z33.string(),
-          articleCount: z33.number().int()
+    inputSchema: z34.object({}),
+    outputSchema: z34.object({
+      sourceVersion: z34.string(),
+      subjects: z34.array(
+        z34.object({
+          id: z34.string(),
+          title: z34.string(),
+          description: z34.string(),
+          href: z34.string(),
+          articleCount: z34.number().int()
         })
       )
     }),
@@ -58067,18 +60449,18 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z33.object({
-      subject: z33.string().trim().min(1).max(64)
+    inputSchema: z34.object({
+      subject: z34.string().trim().min(1).max(64)
     }),
-    outputSchema: z33.object({
-      subject: z33.string(),
-      title: z33.string(),
-      chapters: z33.array(
-        z33.object({
-          title: z33.string(),
-          href: z33.string(),
-          articleId: z33.string(),
-          description: z33.string()
+    outputSchema: z34.object({
+      subject: z34.string(),
+      title: z34.string(),
+      chapters: z34.array(
+        z34.object({
+          title: z34.string(),
+          href: z34.string(),
+          articleId: z34.string(),
+          description: z34.string()
         })
       )
     }),
@@ -58107,20 +60489,20 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z33.object({
-      articleId: z33.string().trim().min(1).max(160),
-      language: z33.string().trim().max(40).optional()
+    inputSchema: z34.object({
+      articleId: z34.string().trim().min(1).max(160),
+      language: z34.string().trim().max(40).optional()
     }),
-    outputSchema: z33.object({
-      articleId: z33.string(),
-      title: z33.string(),
-      examples: z33.array(
-        z33.object({
-          id: z33.string(),
-          language: z33.string(),
-          filename: z33.string().nullable(),
-          code: z33.string(),
-          section: z33.string().nullable()
+    outputSchema: z34.object({
+      articleId: z34.string(),
+      title: z34.string(),
+      examples: z34.array(
+        z34.object({
+          id: z34.string(),
+          language: z34.string(),
+          filename: z34.string().nullable(),
+          code: z34.string(),
+          section: z34.string().nullable()
         })
       )
     }),
@@ -58149,17 +60531,17 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z33.object({
-      articleId: z33.string().trim().min(1).max(160)
+    inputSchema: z34.object({
+      articleId: z34.string().trim().min(1).max(160)
     }),
-    outputSchema: z33.object({
-      articleId: z33.string(),
-      related: z33.array(
-        z33.object({
-          articleId: z33.string(),
-          title: z33.string(),
-          subject: z33.string(),
-          canonicalUrl: z33.string()
+    outputSchema: z34.object({
+      articleId: z34.string(),
+      related: z34.array(
+        z34.object({
+          articleId: z34.string(),
+          title: z34.string(),
+          subject: z34.string(),
+          canonicalUrl: z34.string()
         })
       )
     }),
@@ -58188,20 +60570,20 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z33.object({
-      articleId: z33.string().trim().min(1).max(160),
-      diagramId: z33.string().trim().max(180).optional()
+    inputSchema: z34.object({
+      articleId: z34.string().trim().min(1).max(160),
+      diagramId: z34.string().trim().max(180).optional()
     }),
-    outputSchema: z33.object({
-      articleId: z33.string(),
-      title: z33.string(),
-      diagrams: z33.array(
-        z33.object({
-          id: z33.string(),
-          title: z33.string().nullable(),
-          diagramType: z33.literal("mermaid"),
-          source: z33.string(),
-          section: z33.string().nullable()
+    outputSchema: z34.object({
+      articleId: z34.string(),
+      title: z34.string(),
+      diagrams: z34.array(
+        z34.object({
+          id: z34.string(),
+          title: z34.string().nullable(),
+          diagramType: z34.literal("mermaid"),
+          source: z34.string(),
+          section: z34.string().nullable()
         })
       )
     }),
@@ -58230,29 +60612,29 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z33.object({
-      articleId: z33.string().trim().min(1).max(160)
+    inputSchema: z34.object({
+      articleId: z34.string().trim().min(1).max(160)
     }),
-    outputSchema: z33.object({
-      articleId: z33.string(),
-      title: z33.string(),
-      description: z33.string(),
-      subject: z33.string(),
-      canonicalUrl: z33.string(),
-      tags: z33.array(z33.string()),
-      difficulty: z33.string().nullable(),
-      author: z33.string().nullable(),
-      updated: z33.string().nullable(),
-      headings: z33.array(
-        z33.object({
-          level: z33.number().int(),
-          title: z33.string(),
-          anchor: z33.string()
+    outputSchema: z34.object({
+      articleId: z34.string(),
+      title: z34.string(),
+      description: z34.string(),
+      subject: z34.string(),
+      canonicalUrl: z34.string(),
+      tags: z34.array(z34.string()),
+      difficulty: z34.string().nullable(),
+      author: z34.string().nullable(),
+      updated: z34.string().nullable(),
+      headings: z34.array(
+        z34.object({
+          level: z34.number().int(),
+          title: z34.string(),
+          anchor: z34.string()
         })
       ),
-      codeExampleCount: z33.number().int(),
-      diagramCount: z33.number().int(),
-      sourceVersion: z33.string()
+      codeExampleCount: z34.number().int(),
+      diagramCount: z34.number().int(),
+      sourceVersion: z34.string()
     }),
     handler: async (input) => {
       const meta = docs.getArticleMetadata(input.articleId);
@@ -58279,19 +60661,19 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z33.object({
-      articleId: z33.string().trim().min(1).max(160)
+    inputSchema: z34.object({
+      articleId: z34.string().trim().min(1).max(160)
     }),
-    outputSchema: z33.object({
-      articleId: z33.string(),
-      id: z33.string(),
-      prerequisites: z33.array(
-        z33.object({
-          id: z33.string(),
-          articleId: z33.string(),
-          title: z33.string(),
-          subject: z33.string(),
-          canonicalUrl: z33.string()
+    outputSchema: z34.object({
+      articleId: z34.string(),
+      id: z34.string(),
+      prerequisites: z34.array(
+        z34.object({
+          id: z34.string(),
+          articleId: z34.string(),
+          title: z34.string(),
+          subject: z34.string(),
+          canonicalUrl: z34.string()
         })
       )
     }),
@@ -58320,19 +60702,19 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z33.object({
-      articleId: z33.string().trim().min(1).max(160)
+    inputSchema: z34.object({
+      articleId: z34.string().trim().min(1).max(160)
     }),
-    outputSchema: z33.object({
-      articleId: z33.string(),
-      id: z33.string(),
-      title: z33.string(),
-      complexity: z33.object({
-        best: z33.string(),
-        average: z33.string(),
-        worst: z33.string(),
-        space: z33.string(),
-        notes: z33.string().optional()
+    outputSchema: z34.object({
+      articleId: z34.string(),
+      id: z34.string(),
+      title: z34.string(),
+      complexity: z34.object({
+        best: z34.string(),
+        average: z34.string(),
+        worst: z34.string(),
+        space: z34.string(),
+        notes: z34.string().optional()
       }).nullable()
     }),
     handler: async (input) => {
@@ -58459,9 +60841,9 @@ ${found.content}`,
     domain: "docs",
     policy: { visibility: "public", scopes: ["docs:read"], operation: "read" },
     available: isAvailable,
-    argsSchema: z33.object({
-      topic: z33.string().trim().min(1).max(120),
-      level: z33.enum(["beginner", "intermediate", "advanced"]).optional()
+    argsSchema: z34.object({
+      topic: z34.string().trim().min(1).max(120),
+      level: z34.enum(["beginner", "intermediate", "advanced"]).optional()
     }),
     build: async (args) => {
       const matches = await docs.searchDocs({ query: args.topic, limit: 3 });
@@ -58489,8 +60871,8 @@ ${references || "No direct article match found; use general CS fundamentals and 
     domain: "docs",
     policy: { visibility: "public", scopes: ["docs:read"], operation: "read" },
     available: isAvailable,
-    argsSchema: z33.object({
-      algorithm: z33.string().trim().min(1).max(120)
+    argsSchema: z34.object({
+      algorithm: z34.string().trim().min(1).max(120)
     }),
     build: async (args) => ({
       description: `Teaching guide for ${args.algorithm}`,
@@ -58517,9 +60899,9 @@ Check search_docs first for any published Rabit article on "${args.algorithm}" a
     domain: "docs",
     policy: { visibility: "public", scopes: ["docs:read"], operation: "read" },
     available: isAvailable,
-    argsSchema: z33.object({
-      first: z33.string().trim().min(1).max(80),
-      second: z33.string().trim().min(1).max(80)
+    argsSchema: z34.object({
+      first: z34.string().trim().min(1).max(80),
+      second: z34.string().trim().min(1).max(80)
     }),
     build: async (args) => ({
       description: `Comparison between ${args.first} and ${args.second}`,
@@ -58541,8 +60923,8 @@ Check search_docs first for any published Rabit article on "${args.algorithm}" a
     domain: "docs",
     policy: { visibility: "public", scopes: ["docs:read"], operation: "read" },
     available: isAvailable,
-    argsSchema: z33.object({
-      subject: z33.string().trim().min(1).max(80)
+    argsSchema: z34.object({
+      subject: z34.string().trim().min(1).max(80)
     }),
     build: async (args) => ({
       description: `Interview practice plan for ${args.subject}`,
@@ -58564,8 +60946,8 @@ Check search_docs first for any published Rabit article on "${args.algorithm}" a
     domain: "docs",
     policy: { visibility: "public", scopes: ["docs:read"], operation: "read" },
     available: isAvailable,
-    argsSchema: z33.object({
-      system: z33.string().trim().min(1).max(120)
+    argsSchema: z34.object({
+      system: z34.string().trim().min(1).max(120)
     }),
     build: async (args) => ({
       description: `System design walkthrough for ${args.system}`,
@@ -58652,169 +61034,169 @@ var noteRevisionSources = [
 ];
 
 // ../../packages/workspace/src/schemas.ts
-import { z as z34 } from "zod";
-var safeInternalHrefSchema = z34.string().trim().min(1).max(512).refine(
+import { z as z35 } from "zod";
+var safeInternalHrefSchema = z35.string().trim().min(1).max(512).refine(
   (v) => v.startsWith("/") && !v.startsWith("//"),
   "Internal route paths must start with a single slash."
 );
-var workspaceTagSchema = z34.string().trim().min(1).max(40).regex(/^[\w-]+$/i, "Tags may contain letters, numbers, underscores, and hyphens.");
-var notebookCreateSchema = z34.object({
-  name: z34.string().trim().min(1).max(100),
-  description: z34.string().trim().max(400).optional().default(""),
-  iconKey: z34.enum(workspaceIconKeys).optional().default("notebook"),
-  colorKey: z34.enum(workspaceColorKeys).optional().default("graphite")
+var workspaceTagSchema = z35.string().trim().min(1).max(40).regex(/^[\w-]+$/i, "Tags may contain letters, numbers, underscores, and hyphens.");
+var notebookCreateSchema = z35.object({
+  name: z35.string().trim().min(1).max(100),
+  description: z35.string().trim().max(400).optional().default(""),
+  iconKey: z35.enum(workspaceIconKeys).optional().default("notebook"),
+  colorKey: z35.enum(workspaceColorKeys).optional().default("graphite")
 });
-var notebookUpdateSchema = z34.object({
-  name: z34.string().trim().min(1).max(100).optional(),
-  description: z34.string().trim().max(400).optional(),
-  iconKey: z34.enum(workspaceIconKeys).optional(),
-  colorKey: z34.enum(workspaceColorKeys).optional(),
-  isFavorite: z34.boolean().optional(),
-  archived: z34.boolean().optional(),
-  sortOrder: z34.number().int().min(0).max(1e4).optional()
+var notebookUpdateSchema = z35.object({
+  name: z35.string().trim().min(1).max(100).optional(),
+  description: z35.string().trim().max(400).optional(),
+  iconKey: z35.enum(workspaceIconKeys).optional(),
+  colorKey: z35.enum(workspaceColorKeys).optional(),
+  isFavorite: z35.boolean().optional(),
+  archived: z35.boolean().optional(),
+  sortOrder: z35.number().int().min(0).max(1e4).optional()
 }).refine((val) => Object.keys(val).length > 0, "At least one field required.");
-var folderCreateSchema = z34.object({
-  notebookId: z34.string().uuid(),
-  parentFolderId: z34.string().uuid().nullable().optional().default(null),
-  name: z34.string().trim().min(1).max(100),
-  sortOrder: z34.number().int().min(0).max(1e4).optional().default(0)
+var folderCreateSchema = z35.object({
+  notebookId: z35.string().uuid(),
+  parentFolderId: z35.string().uuid().nullable().optional().default(null),
+  name: z35.string().trim().min(1).max(100),
+  sortOrder: z35.number().int().min(0).max(1e4).optional().default(0)
 });
-var folderUpdateSchema = z34.object({
-  name: z34.string().trim().min(1).max(100).optional(),
-  parentFolderId: z34.string().uuid().nullable().optional(),
-  sortOrder: z34.number().int().min(0).max(1e4).optional()
+var folderUpdateSchema = z35.object({
+  name: z35.string().trim().min(1).max(100).optional(),
+  parentFolderId: z35.string().uuid().nullable().optional(),
+  sortOrder: z35.number().int().min(0).max(1e4).optional()
 });
-var noteCreateSchema = z34.object({
-  notebookId: z34.string().uuid().nullable().optional().default(null),
-  folderId: z34.string().uuid().nullable().optional().default(null),
-  title: z34.string().trim().min(1).max(160),
-  bodyMarkdown: z34.string().max(WORKSPACE_MAX_NOTE_MARKDOWN_LENGTH).optional().default(""),
-  tags: z34.array(workspaceTagSchema).max(16).optional().default([]),
-  templateId: z34.string().trim().max(64).optional(),
-  linkedArticleKey: z34.string().trim().max(160).optional()
+var noteCreateSchema = z35.object({
+  notebookId: z35.string().uuid().nullable().optional().default(null),
+  folderId: z35.string().uuid().nullable().optional().default(null),
+  title: z35.string().trim().min(1).max(160),
+  bodyMarkdown: z35.string().max(WORKSPACE_MAX_NOTE_MARKDOWN_LENGTH).optional().default(""),
+  tags: z35.array(workspaceTagSchema).max(16).optional().default([]),
+  templateId: z35.string().trim().max(64).optional(),
+  linkedArticleKey: z35.string().trim().max(160).optional()
 });
-var noteSaveSchema = z34.object({
-  expectedRevision: z34.number().int().min(1),
-  title: z34.string().trim().min(1).max(160),
-  bodyMarkdown: z34.string().max(WORKSPACE_MAX_NOTE_MARKDOWN_LENGTH),
-  tags: z34.array(workspaceTagSchema).max(16).optional(),
-  source: z34.enum(noteRevisionSources).optional().default("manual_save"),
-  changeSummary: z34.string().trim().max(240).optional().default("")
+var noteSaveSchema = z35.object({
+  expectedRevision: z35.number().int().min(1),
+  title: z35.string().trim().min(1).max(160),
+  bodyMarkdown: z35.string().max(WORKSPACE_MAX_NOTE_MARKDOWN_LENGTH),
+  tags: z35.array(workspaceTagSchema).max(16).optional(),
+  source: z35.enum(noteRevisionSources).optional().default("manual_save"),
+  changeSummary: z35.string().trim().max(240).optional().default("")
 });
-var noteMetaUpdateSchema = z34.object({
-  notebookId: z34.string().uuid().nullable().optional(),
-  folderId: z34.string().uuid().nullable().optional(),
-  isFavorite: z34.boolean().optional(),
-  archived: z34.boolean().optional()
+var noteMetaUpdateSchema = z35.object({
+  notebookId: z35.string().uuid().nullable().optional(),
+  folderId: z35.string().uuid().nullable().optional(),
+  isFavorite: z35.boolean().optional(),
+  archived: z35.boolean().optional()
 });
-var bookmarkCreateSchema = z34.object({
-  targetType: z34.enum(bookmarkTargetTypes),
-  targetKey: z34.string().trim().min(1).max(240),
-  title: z34.string().trim().min(1).max(180),
-  subtitle: z34.string().trim().max(280).optional().default(""),
-  subjectKey: z34.string().trim().max(80).nullable().optional().default(null),
+var bookmarkCreateSchema = z35.object({
+  targetType: z35.enum(bookmarkTargetTypes),
+  targetKey: z35.string().trim().min(1).max(240),
+  title: z35.string().trim().min(1).max(180),
+  subtitle: z35.string().trim().max(280).optional().default(""),
+  subjectKey: z35.string().trim().max(80).nullable().optional().default(null),
   href: safeInternalHrefSchema,
-  tags: z34.array(workspaceTagSchema).max(12).optional().default([])
+  tags: z35.array(workspaceTagSchema).max(12).optional().default([])
 });
-var collectionCreateSchema = z34.object({
-  name: z34.string().trim().min(1).max(100),
-  description: z34.string().trim().max(400).optional().default(""),
-  iconKey: z34.enum(workspaceIconKeys).optional().default("collections"),
-  colorKey: z34.enum(workspaceColorKeys).optional().default("graphite"),
-  isPinned: z34.boolean().optional().default(false)
+var collectionCreateSchema = z35.object({
+  name: z35.string().trim().min(1).max(100),
+  description: z35.string().trim().max(400).optional().default(""),
+  iconKey: z35.enum(workspaceIconKeys).optional().default("collections"),
+  colorKey: z35.enum(workspaceColorKeys).optional().default("graphite"),
+  isPinned: z35.boolean().optional().default(false)
 });
-var collectionUpdateSchema = z34.object({
-  name: z34.string().trim().min(1).max(100).optional(),
-  description: z34.string().trim().max(400).optional(),
-  iconKey: z34.enum(workspaceIconKeys).optional(),
-  colorKey: z34.enum(workspaceColorKeys).optional(),
-  isPinned: z34.boolean().optional(),
-  isFavorite: z34.boolean().optional(),
-  archived: z34.boolean().optional()
+var collectionUpdateSchema = z35.object({
+  name: z35.string().trim().min(1).max(100).optional(),
+  description: z35.string().trim().max(400).optional(),
+  iconKey: z35.enum(workspaceIconKeys).optional(),
+  colorKey: z35.enum(workspaceColorKeys).optional(),
+  isPinned: z35.boolean().optional(),
+  isFavorite: z35.boolean().optional(),
+  archived: z35.boolean().optional()
 });
-var collectionItemAddSchema = z34.object({
-  itemType: z34.enum(collectionItemTypes),
-  itemKey: z34.string().trim().min(1).max(240),
-  title: z34.string().trim().min(1).max(180),
-  subtitle: z34.string().trim().max(280).optional().default(""),
+var collectionItemAddSchema = z35.object({
+  itemType: z35.enum(collectionItemTypes),
+  itemKey: z35.string().trim().min(1).max(240),
+  title: z35.string().trim().min(1).max(180),
+  subtitle: z35.string().trim().max(280).optional().default(""),
   href: safeInternalHrefSchema
 });
-var highlightAnchorSchema = z34.object({
-  version: z34.literal(1),
-  articleKey: z34.string().trim().min(1).max(200),
-  headingKey: z34.string().trim().max(160).nullable(),
-  exact: z34.string().min(1).max(2e3),
-  prefix: z34.string().max(160),
-  suffix: z34.string().max(160),
-  startOffset: z34.number().int().min(0),
-  endOffset: z34.number().int().min(1)
+var highlightAnchorSchema = z35.object({
+  version: z35.literal(1),
+  articleKey: z35.string().trim().min(1).max(200),
+  headingKey: z35.string().trim().max(160).nullable(),
+  exact: z35.string().min(1).max(2e3),
+  prefix: z35.string().max(160),
+  suffix: z35.string().max(160),
+  startOffset: z35.number().int().min(0),
+  endOffset: z35.number().int().min(1)
 });
-var highlightCreateSchema = z34.object({
-  articleKey: z34.string().trim().min(1).max(200),
-  headingKey: z34.string().trim().max(160).nullable().optional().default(null),
-  selectedText: z34.string().trim().min(1).max(2e3),
+var highlightCreateSchema = z35.object({
+  articleKey: z35.string().trim().min(1).max(200),
+  headingKey: z35.string().trim().max(160).nullable().optional().default(null),
+  selectedText: z35.string().trim().min(1).max(2e3),
   anchor: highlightAnchorSchema,
-  articleRevision: z34.string().trim().max(64).nullable().optional().default(null),
-  categoryKey: z34.enum(highlightCategoryKeys).optional().default("neutral"),
-  annotation: z34.string().trim().max(2e3).optional().default(""),
-  linkedNoteId: z34.string().uuid().nullable().optional().default(null)
+  articleRevision: z35.string().trim().max(64).nullable().optional().default(null),
+  categoryKey: z35.enum(highlightCategoryKeys).optional().default("neutral"),
+  annotation: z35.string().trim().max(2e3).optional().default(""),
+  linkedNoteId: z35.string().uuid().nullable().optional().default(null)
 });
-var highlightUpdateSchema = z34.object({
-  categoryKey: z34.enum(highlightCategoryKeys).optional(),
-  annotation: z34.string().trim().max(2e3).optional(),
-  linkedNoteId: z34.string().uuid().nullable().optional(),
+var highlightUpdateSchema = z35.object({
+  categoryKey: z35.enum(highlightCategoryKeys).optional(),
+  annotation: z35.string().trim().max(2e3).optional(),
+  linkedNoteId: z35.string().uuid().nullable().optional(),
   anchor: highlightAnchorSchema.optional()
 });
-var readingHistoryRecordSchema = z34.object({
-  articleKey: z34.string().trim().min(1).max(200),
-  headingKey: z34.string().trim().max(160).nullable().optional().default(null),
-  scrollRatio: z34.number().min(0).max(1).optional().default(0)
+var readingHistoryRecordSchema = z35.object({
+  articleKey: z35.string().trim().min(1).max(200),
+  headingKey: z35.string().trim().max(160).nullable().optional().default(null),
+  scrollRatio: z35.number().min(0).max(1).optional().default(0)
 });
-var learningProgressUpdateSchema = z34.object({
-  articleKey: z34.string().trim().min(1).max(200),
-  subjectKey: z34.string().trim().max(80).nullable().optional().default(null),
-  status: z34.enum(learningProgressStates)
+var learningProgressUpdateSchema = z35.object({
+  articleKey: z35.string().trim().min(1).max(200),
+  subjectKey: z35.string().trim().max(80).nullable().optional().default(null),
+  status: z35.enum(learningProgressStates)
 });
-var studySessionStartSchema = z34.object({
-  sessionType: z34.enum(studySessionTypes).optional().default("countdown"),
-  presetMinutes: z34.number().int().min(1).max(180).nullable().optional().default(25),
-  breakMinutes: z34.number().int().min(1).max(60).nullable().optional().default(5),
-  subjectKey: z34.string().trim().max(80).nullable().optional().default(null),
-  articleKey: z34.string().trim().max(200).nullable().optional().default(null),
-  noteId: z34.string().uuid().nullable().optional().default(null)
+var studySessionStartSchema = z35.object({
+  sessionType: z35.enum(studySessionTypes).optional().default("countdown"),
+  presetMinutes: z35.number().int().min(1).max(180).nullable().optional().default(25),
+  breakMinutes: z35.number().int().min(1).max(60).nullable().optional().default(5),
+  subjectKey: z35.string().trim().max(80).nullable().optional().default(null),
+  articleKey: z35.string().trim().max(200).nullable().optional().default(null),
+  noteId: z35.string().uuid().nullable().optional().default(null)
 });
-var studySessionTransitionSchema = z34.object({
-  action: z34.enum(["pause", "resume", "complete", "cancel", "update_meta"]),
-  reflection: z34.string().trim().max(2e3).optional(),
-  overrideDurationSeconds: z34.number().int().min(0).max(86400).optional(),
-  subjectKey: z34.string().trim().max(80).nullable().optional()
+var studySessionTransitionSchema = z35.object({
+  action: z35.enum(["pause", "resume", "complete", "cancel", "update_meta"]),
+  reflection: z35.string().trim().max(2e3).optional(),
+  overrideDurationSeconds: z35.number().int().min(0).max(86400).optional(),
+  subjectKey: z35.string().trim().max(80).nullable().optional()
 });
-var studyTaskCreateSchema = z34.object({
-  title: z34.string().trim().min(1).max(180),
-  description: z34.string().trim().max(800).optional().default(""),
-  subjectKey: z34.string().trim().max(80).nullable().optional().default(null),
-  articleKey: z34.string().trim().max(200).nullable().optional().default(null),
-  noteId: z34.string().uuid().nullable().optional().default(null),
-  plannedDate: z34.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  scheduledAt: z34.string().datetime().nullable().optional().default(null),
-  estimatedMinutes: z34.number().int().min(5).max(480).nullable().optional().default(30),
-  priority: z34.enum(studyTaskPriorities).optional().default("medium")
+var studyTaskCreateSchema = z35.object({
+  title: z35.string().trim().min(1).max(180),
+  description: z35.string().trim().max(800).optional().default(""),
+  subjectKey: z35.string().trim().max(80).nullable().optional().default(null),
+  articleKey: z35.string().trim().max(200).nullable().optional().default(null),
+  noteId: z35.string().uuid().nullable().optional().default(null),
+  plannedDate: z35.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  scheduledAt: z35.string().datetime().nullable().optional().default(null),
+  estimatedMinutes: z35.number().int().min(5).max(480).nullable().optional().default(30),
+  priority: z35.enum(studyTaskPriorities).optional().default("medium")
 });
-var studyTaskUpdateSchema = z34.object({
-  title: z34.string().trim().min(1).max(180).optional(),
-  description: z34.string().trim().max(800).optional(),
-  subjectKey: z34.string().trim().max(80).nullable().optional(),
-  plannedDate: z34.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  scheduledAt: z34.string().datetime().nullable().optional(),
-  estimatedMinutes: z34.number().int().min(5).max(480).nullable().optional(),
-  priority: z34.enum(studyTaskPriorities).optional(),
-  status: z34.enum(studyTaskStatuses).optional()
+var studyTaskUpdateSchema = z35.object({
+  title: z35.string().trim().min(1).max(180).optional(),
+  description: z35.string().trim().max(800).optional(),
+  subjectKey: z35.string().trim().max(80).nullable().optional(),
+  plannedDate: z35.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  scheduledAt: z35.string().datetime().nullable().optional(),
+  estimatedMinutes: z35.number().int().min(5).max(480).nullable().optional(),
+  priority: z35.enum(studyTaskPriorities).optional(),
+  status: z35.enum(studyTaskStatuses).optional()
 });
-var workspacePreferencesUpdateSchema = z34.object({
-  pauseReadingHistory: z34.boolean().optional(),
-  editorMode: z34.enum(noteEditorModes).optional(),
-  localDraftsEnabled: z34.boolean().optional(),
-  weeklyStudyTargetMinutes: z34.number().int().min(0).max(4200).nullable().optional()
+var workspacePreferencesUpdateSchema = z35.object({
+  pauseReadingHistory: z35.boolean().optional(),
+  editorMode: z35.enum(noteEditorModes).optional(),
+  localDraftsEnabled: z35.boolean().optional(),
+  weeklyStudyTargetMinutes: z35.number().int().min(0).max(4200).nullable().optional()
 });
 
 // ../../packages/workspace/src/links.ts
@@ -59157,7 +61539,7 @@ function buildPersonalKnowledgeGraph(options) {
 }
 
 // ../../packages/mcp-core/src/capabilities/workspace/bookmarks-collections-highlights-tools.ts
-import { z as z35 } from "zod";
+import { z as z36 } from "zod";
 
 // ../../packages/mcp-core/src/capabilities/workspace/adapter.ts
 function requireWorkspaceActor(adapter, ctx) {
@@ -59204,11 +61586,11 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z35.object({
-      targetType: z35.enum(bookmarkTargetTypes).optional(),
-      subjectKey: z35.string().max(80).optional()
+    inputSchema: z36.object({
+      targetType: z36.enum(bookmarkTargetTypes).optional(),
+      subjectKey: z36.string().max(80).optional()
     }),
-    outputSchema: z35.object({ bookmarks: z35.array(z35.unknown()) }),
+    outputSchema: z36.object({ bookmarks: z36.array(z36.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const bookmarks = await adapter.listBookmarks(userId, input);
@@ -59232,16 +61614,16 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z35.object({
-      targetType: z35.enum(bookmarkTargetTypes),
-      targetKey: z35.string().trim().min(1).max(240),
-      title: z35.string().trim().min(1).max(180),
-      subtitle: z35.string().trim().max(280).optional(),
-      subjectKey: z35.string().trim().max(80).nullable().optional(),
-      href: z35.string().trim().min(1).max(512).refine((v) => v.startsWith("/") && !v.startsWith("//")),
-      tags: z35.array(workspaceTagSchema).max(12).optional()
+    inputSchema: z36.object({
+      targetType: z36.enum(bookmarkTargetTypes),
+      targetKey: z36.string().trim().min(1).max(240),
+      title: z36.string().trim().min(1).max(180),
+      subtitle: z36.string().trim().max(280).optional(),
+      subjectKey: z36.string().trim().max(80).nullable().optional(),
+      href: z36.string().trim().min(1).max(512).refine((v) => v.startsWith("/") && !v.startsWith("//")),
+      tags: z36.array(workspaceTagSchema).max(12).optional()
     }),
-    outputSchema: z35.object({ bookmark: z35.unknown() }),
+    outputSchema: z36.object({ bookmark: z36.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const bookmark = await adapter.addBookmark(userId, input);
@@ -59266,8 +61648,8 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z35.object({ bookmarkId: z35.string().uuid() }),
-    outputSchema: z35.object({ removed: z35.boolean() }),
+    inputSchema: z36.object({ bookmarkId: z36.string().uuid() }),
+    outputSchema: z36.object({ removed: z36.boolean() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const removed = await adapter.removeBookmark(userId, input.bookmarkId);
@@ -59294,8 +61676,8 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z35.object({}),
-    outputSchema: z35.object({ collections: z35.array(z35.unknown()) }),
+    inputSchema: z36.object({}),
+    outputSchema: z36.object({ collections: z36.array(z36.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const collections = await adapter.listCollections(userId);
@@ -59319,8 +61701,8 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z35.object({ collectionId: z35.string().uuid() }),
-    outputSchema: z35.looseObject({}),
+    inputSchema: z36.object({ collectionId: z36.string().uuid() }),
+    outputSchema: z36.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const detail = await adapter.getCollection(userId, input.collectionId);
@@ -59347,14 +61729,14 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z35.object({
-      name: z35.string().trim().min(1).max(100),
-      description: z35.string().trim().max(400).optional(),
-      iconKey: z35.enum(workspaceIconKeys).optional(),
-      colorKey: z35.enum(workspaceColorKeys).optional(),
-      isPinned: z35.boolean().optional()
+    inputSchema: z36.object({
+      name: z36.string().trim().min(1).max(100),
+      description: z36.string().trim().max(400).optional(),
+      iconKey: z36.enum(workspaceIconKeys).optional(),
+      colorKey: z36.enum(workspaceColorKeys).optional(),
+      isPinned: z36.boolean().optional()
     }),
-    outputSchema: z35.object({ collection: z35.unknown() }),
+    outputSchema: z36.object({ collection: z36.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const collection = await adapter.createCollection(userId, input);
@@ -59378,15 +61760,15 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z35.object({
-      collectionId: z35.string().uuid(),
-      itemType: z35.enum(collectionItemTypes),
-      itemKey: z35.string().trim().min(1).max(240),
-      title: z35.string().trim().min(1).max(180),
-      subtitle: z35.string().trim().max(280).optional(),
-      href: z35.string().trim().min(1).max(512).refine((v) => v.startsWith("/") && !v.startsWith("//"))
+    inputSchema: z36.object({
+      collectionId: z36.string().uuid(),
+      itemType: z36.enum(collectionItemTypes),
+      itemKey: z36.string().trim().min(1).max(240),
+      title: z36.string().trim().min(1).max(180),
+      subtitle: z36.string().trim().max(280).optional(),
+      href: z36.string().trim().min(1).max(512).refine((v) => v.startsWith("/") && !v.startsWith("//"))
     }),
-    outputSchema: z35.object({ item: z35.unknown() }),
+    outputSchema: z36.object({ item: z36.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const item = await adapter.addToCollection(userId, input);
@@ -59410,11 +61792,11 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z35.object({
-      collectionId: z35.string().uuid(),
-      itemId: z35.string().uuid()
+    inputSchema: z36.object({
+      collectionId: z36.string().uuid(),
+      itemId: z36.string().uuid()
     }),
-    outputSchema: z35.object({ removed: z35.boolean() }),
+    outputSchema: z36.object({ removed: z36.boolean() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const removed = await adapter.removeFromCollection(
@@ -59445,11 +61827,11 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z35.object({
-      articleKey: z35.string().max(200).optional(),
-      categoryKey: z35.enum(highlightCategoryKeys).optional()
+    inputSchema: z36.object({
+      articleKey: z36.string().max(200).optional(),
+      categoryKey: z36.enum(highlightCategoryKeys).optional()
     }),
-    outputSchema: z35.object({ highlights: z35.array(z35.unknown()) }),
+    outputSchema: z36.object({ highlights: z36.array(z36.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const highlights = await adapter.listHighlights(userId, input);
@@ -59473,16 +61855,16 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z35.object({
-      articleKey: z35.string().trim().min(1).max(200),
-      headingKey: z35.string().trim().max(160).nullable().optional(),
-      selectedText: z35.string().trim().min(1).max(2e3),
+    inputSchema: z36.object({
+      articleKey: z36.string().trim().min(1).max(200),
+      headingKey: z36.string().trim().max(160).nullable().optional(),
+      selectedText: z36.string().trim().min(1).max(2e3),
       anchor: highlightAnchorSchema,
-      categoryKey: z35.enum(highlightCategoryKeys).optional(),
-      annotation: z35.string().trim().max(2e3).optional(),
-      linkedNoteId: z35.string().uuid().nullable().optional()
+      categoryKey: z36.enum(highlightCategoryKeys).optional(),
+      annotation: z36.string().trim().max(2e3).optional(),
+      linkedNoteId: z36.string().uuid().nullable().optional()
     }),
-    outputSchema: z35.object({ highlight: z35.unknown() }),
+    outputSchema: z36.object({ highlight: z36.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const highlight = await adapter.createHighlight(userId, input);
@@ -59506,13 +61888,13 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z35.object({
-      highlightId: z35.string().uuid(),
-      categoryKey: z35.enum(highlightCategoryKeys).optional(),
-      annotation: z35.string().trim().max(2e3).optional(),
-      linkedNoteId: z35.string().uuid().nullable().optional()
+    inputSchema: z36.object({
+      highlightId: z36.string().uuid(),
+      categoryKey: z36.enum(highlightCategoryKeys).optional(),
+      annotation: z36.string().trim().max(2e3).optional(),
+      linkedNoteId: z36.string().uuid().nullable().optional()
     }),
-    outputSchema: z35.object({ highlight: z35.unknown() }),
+    outputSchema: z36.object({ highlight: z36.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const { highlightId, ...patch } = input;
@@ -59530,7 +61912,7 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
 }
 
 // ../../packages/mcp-core/src/capabilities/workspace/learning-management-tools.ts
-import { z as z36 } from "zod";
+import { z as z37 } from "zod";
 function resolveEligibleCatalog(docsService) {
   if (!docsService) return [];
   const matches = docsService.searchDetailed({ query: "", limit: 100 });
@@ -59562,8 +61944,8 @@ function registerLearningManagementTools(registry, workspaceAdapter, docsService
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z36.object({}),
-    outputSchema: z36.looseObject({}),
+    inputSchema: z37.object({}),
+    outputSchema: z37.looseObject({}),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const progressRecords = await adapter.listLearningProgress(userId);
@@ -59592,11 +61974,11 @@ function registerLearningManagementTools(registry, workspaceAdapter, docsService
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z36.object({
-      articleKey: z36.string().trim().min(1).max(200),
-      subjectKey: z36.string().trim().max(80).nullable().optional()
+    inputSchema: z37.object({
+      articleKey: z37.string().trim().min(1).max(200),
+      subjectKey: z37.string().trim().max(80).nullable().optional()
     }),
-    outputSchema: z36.object({ progress: z36.unknown() }),
+    outputSchema: z37.object({ progress: z37.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const progress = await adapter.upsertLearningProgress(userId, {
@@ -59624,11 +62006,11 @@ function registerLearningManagementTools(registry, workspaceAdapter, docsService
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z36.object({
-      articleKey: z36.string().trim().min(1).max(200),
-      subjectKey: z36.string().trim().max(80).nullable().optional()
+    inputSchema: z37.object({
+      articleKey: z37.string().trim().min(1).max(200),
+      subjectKey: z37.string().trim().max(80).nullable().optional()
     }),
-    outputSchema: z36.object({ progress: z36.unknown() }),
+    outputSchema: z37.object({ progress: z37.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const progress = await adapter.upsertLearningProgress(userId, {
@@ -59656,10 +62038,10 @@ function registerLearningManagementTools(registry, workspaceAdapter, docsService
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z36.object({
-      limit: z36.number().int().min(1).max(100).default(20)
+    inputSchema: z37.object({
+      limit: z37.number().int().min(1).max(100).default(20)
     }),
-    outputSchema: z36.object({ history: z36.array(z36.unknown()) }),
+    outputSchema: z37.object({ history: z37.array(z37.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const history = await adapter.listReadingHistory(userId, input.limit);
@@ -59683,10 +62065,10 @@ function registerLearningManagementTools(registry, workspaceAdapter, docsService
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z36.object({
-      limit: z36.number().int().min(1).max(20).default(6)
+    inputSchema: z37.object({
+      limit: z37.number().int().min(1).max(20).default(6)
     }),
-    outputSchema: z36.object({ items: z36.array(z36.unknown()) }),
+    outputSchema: z37.object({ items: z37.array(z37.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const [progressRecords, readingHistory, tasks, preferredSubjects] = await Promise.all([
@@ -59723,10 +62105,10 @@ function registerLearningManagementTools(registry, workspaceAdapter, docsService
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z36.object({
-      range: z36.enum(["12w", "6m", "12m"]).default("12w")
+    inputSchema: z37.object({
+      range: z37.enum(["12w", "6m", "12m"]).default("12w")
     }),
-    outputSchema: z36.looseObject({}),
+    outputSchema: z37.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       return adapter.getLearningActivity(userId, input.range);
@@ -59749,11 +62131,11 @@ function registerLearningManagementTools(registry, workspaceAdapter, docsService
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z36.object({
-      subjectKey: z36.string().max(80).optional(),
-      limit: z36.number().int().min(1).max(20).default(8)
+    inputSchema: z37.object({
+      subjectKey: z37.string().max(80).optional(),
+      limit: z37.number().int().min(1).max(20).default(8)
     }),
-    outputSchema: z36.object({ recommendations: z36.array(z36.unknown()) }),
+    outputSchema: z37.object({ recommendations: z37.array(z37.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const [progress, preferredSubjects] = await Promise.all([
@@ -59775,7 +62157,7 @@ function registerLearningManagementTools(registry, workspaceAdapter, docsService
 }
 
 // ../../packages/mcp-core/src/capabilities/workspace/notes-notebooks-tools.ts
-import { z as z37 } from "zod";
+import { z as z38 } from "zod";
 function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
   const isAvailable = () => Boolean(workspaceAdapter?.isConfigured());
   registry.registerTool({
@@ -59795,8 +62177,8 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z37.object({}),
-    outputSchema: z37.object({ notebooks: z37.array(z37.unknown()) }),
+    inputSchema: z38.object({}),
+    outputSchema: z38.object({ notebooks: z38.array(z38.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const notebooks = await adapter.listNotebooks(userId);
@@ -59820,8 +62202,8 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z37.object({ notebookId: z37.string().uuid() }),
-    outputSchema: z37.looseObject({}),
+    inputSchema: z38.object({ notebookId: z38.string().uuid() }),
+    outputSchema: z38.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const tree = await adapter.getNotebookTree(userId, input.notebookId);
@@ -59849,13 +62231,13 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z37.object({
-      name: z37.string().trim().min(1).max(100),
-      description: z37.string().trim().max(400).optional(),
-      iconKey: z37.enum(workspaceIconKeys).optional(),
-      colorKey: z37.enum(workspaceColorKeys).optional()
+    inputSchema: z38.object({
+      name: z38.string().trim().min(1).max(100),
+      description: z38.string().trim().max(400).optional(),
+      iconKey: z38.enum(workspaceIconKeys).optional(),
+      colorKey: z38.enum(workspaceColorKeys).optional()
     }),
-    outputSchema: z37.object({ notebook: z37.unknown() }),
+    outputSchema: z38.object({ notebook: z38.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const notebook = await adapter.createNotebook(userId, input);
@@ -59879,15 +62261,15 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z37.object({
-      notebookId: z37.string().uuid(),
-      name: z37.string().trim().min(1).max(100).optional(),
-      description: z37.string().trim().max(400).optional(),
-      iconKey: z37.enum(workspaceIconKeys).optional(),
-      colorKey: z37.enum(workspaceColorKeys).optional(),
-      isFavorite: z37.boolean().optional()
+    inputSchema: z38.object({
+      notebookId: z38.string().uuid(),
+      name: z38.string().trim().min(1).max(100).optional(),
+      description: z38.string().trim().max(400).optional(),
+      iconKey: z38.enum(workspaceIconKeys).optional(),
+      colorKey: z38.enum(workspaceColorKeys).optional(),
+      isFavorite: z38.boolean().optional()
     }),
-    outputSchema: z37.object({ notebook: z37.unknown() }),
+    outputSchema: z38.object({ notebook: z38.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const { notebookId, ...patch } = input;
@@ -59915,12 +62297,12 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z37.object({
-      notebookId: z37.string().uuid(),
-      parentFolderId: z37.string().uuid().nullable().optional(),
-      name: z37.string().trim().min(1).max(100)
+    inputSchema: z38.object({
+      notebookId: z38.string().uuid(),
+      parentFolderId: z38.string().uuid().nullable().optional(),
+      name: z38.string().trim().min(1).max(100)
     }),
-    outputSchema: z37.object({ folder: z37.unknown() }),
+    outputSchema: z38.object({ folder: z38.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const folder = await adapter.createFolder(userId, input);
@@ -59944,11 +62326,11 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z37.object({
-      folderId: z37.string().uuid(),
-      parentFolderId: z37.string().uuid().nullable()
+    inputSchema: z38.object({
+      folderId: z38.string().uuid(),
+      parentFolderId: z38.string().uuid().nullable()
     }),
-    outputSchema: z37.object({ folder: z37.unknown() }),
+    outputSchema: z38.object({ folder: z38.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const folder = await adapter.moveFolder(
@@ -59979,12 +62361,12 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z37.object({
-      notebookId: z37.string().uuid().optional(),
-      favoritesOnly: z37.boolean().optional(),
-      limit: z37.number().int().min(1).max(100).default(25)
+    inputSchema: z38.object({
+      notebookId: z38.string().uuid().optional(),
+      favoritesOnly: z38.boolean().optional(),
+      limit: z38.number().int().min(1).max(100).default(25)
     }),
-    outputSchema: z37.object({ notes: z37.array(z37.unknown()) }),
+    outputSchema: z38.object({ notes: z38.array(z38.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const notes = await adapter.listNotes(userId, input);
@@ -60008,8 +62390,8 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z37.object({ noteId: z37.string().uuid() }),
-    outputSchema: z37.object({ note: z37.unknown() }),
+    inputSchema: z38.object({ noteId: z38.string().uuid() }),
+    outputSchema: z38.object({ note: z38.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const note = await adapter.getNote(userId, input.noteId);
@@ -60036,11 +62418,11 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z37.object({
-      query: z37.string().trim().min(1).max(160),
-      limit: z37.number().int().min(1).max(50).default(20)
+    inputSchema: z38.object({
+      query: z38.string().trim().min(1).max(160),
+      limit: z38.number().int().min(1).max(50).default(20)
     }),
-    outputSchema: z37.object({ hits: z37.array(z37.unknown()) }),
+    outputSchema: z38.object({ hits: z38.array(z38.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const hits = await adapter.searchPrivateNotes(
@@ -60069,14 +62451,14 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z37.object({
-      notebookId: z37.string().uuid().nullable().optional(),
-      folderId: z37.string().uuid().nullable().optional(),
-      title: z37.string().trim().min(1).max(160),
-      bodyMarkdown: z37.string().max(WORKSPACE_MAX_NOTE_MARKDOWN_LENGTH).default(""),
-      tags: z37.array(workspaceTagSchema).max(16).optional()
+    inputSchema: z38.object({
+      notebookId: z38.string().uuid().nullable().optional(),
+      folderId: z38.string().uuid().nullable().optional(),
+      title: z38.string().trim().min(1).max(160),
+      bodyMarkdown: z38.string().max(WORKSPACE_MAX_NOTE_MARKDOWN_LENGTH).default(""),
+      tags: z38.array(workspaceTagSchema).max(16).optional()
     }),
-    outputSchema: z37.object({ note: z37.unknown() }),
+    outputSchema: z38.object({ note: z38.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const note = await adapter.createNote(userId, input);
@@ -60101,16 +62483,16 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z37.object({
-      noteId: z37.string().uuid(),
-      expectedRevision: z37.number().int().min(1),
-      title: z37.string().trim().min(1).max(160),
-      bodyMarkdown: z37.string().max(WORKSPACE_MAX_NOTE_MARKDOWN_LENGTH),
-      tags: z37.array(workspaceTagSchema).max(16).optional(),
-      changeSummary: z37.string().trim().max(240).optional(),
-      proposeApproval: z37.boolean().optional()
+    inputSchema: z38.object({
+      noteId: z38.string().uuid(),
+      expectedRevision: z38.number().int().min(1),
+      title: z38.string().trim().min(1).max(160),
+      bodyMarkdown: z38.string().max(WORKSPACE_MAX_NOTE_MARKDOWN_LENGTH),
+      tags: z38.array(workspaceTagSchema).max(16).optional(),
+      changeSummary: z38.string().trim().max(240).optional(),
+      proposeApproval: z38.boolean().optional()
     }),
-    outputSchema: z37.looseObject({}),
+    outputSchema: z38.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId, grantId, clientId } = requireWorkspaceActor(
         workspaceAdapter,
@@ -60169,12 +62551,12 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z37.object({
-      noteId: z37.string().uuid(),
-      notebookId: z37.string().uuid().nullable(),
-      folderId: z37.string().uuid().nullable()
+    inputSchema: z38.object({
+      noteId: z38.string().uuid(),
+      notebookId: z38.string().uuid().nullable(),
+      folderId: z38.string().uuid().nullable()
     }),
-    outputSchema: z37.object({ note: z37.unknown() }),
+    outputSchema: z38.object({ note: z38.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const note = await adapter.moveNote(
@@ -60206,8 +62588,8 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z37.object({ noteId: z37.string().uuid() }),
-    outputSchema: z37.object({ revisions: z37.array(z37.unknown()) }),
+    inputSchema: z38.object({ noteId: z38.string().uuid() }),
+    outputSchema: z38.object({ revisions: z38.array(z38.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const revisions = await adapter.listNoteRevisions(userId, input.noteId);
@@ -60233,12 +62615,12 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z37.object({
-      noteId: z37.string().uuid(),
-      revisionId: z37.string().uuid(),
-      reason: z37.string().trim().max(240).optional()
+    inputSchema: z38.object({
+      noteId: z38.string().uuid(),
+      revisionId: z38.string().uuid(),
+      reason: z38.string().trim().max(240).optional()
     }),
-    outputSchema: z37.object({ proposal: z37.unknown() }),
+    outputSchema: z38.object({ proposal: z38.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId, grantId, clientId } = requireWorkspaceActor(
         workspaceAdapter,
@@ -60280,8 +62662,8 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z37.object({ noteId: z37.string().uuid() }),
-    outputSchema: z37.looseObject({}),
+    inputSchema: z38.object({ noteId: z38.string().uuid() }),
+    outputSchema: z38.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       return adapter.getNoteBacklinks(userId, input.noteId);
@@ -60290,7 +62672,7 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
 }
 
 // ../../packages/mcp-core/src/capabilities/workspace/resources-prompts.ts
-import { z as z38 } from "zod";
+import { z as z39 } from "zod";
 function registerWorkspaceResourcesAndPrompts(registry, workspaceAdapter) {
   const isAvailable = () => Boolean(workspaceAdapter?.isConfigured());
   const registerJsonResource = (params) => {
@@ -60527,8 +62909,8 @@ ${note.bodyMarkdown}`,
       title: p3.title,
       description: p3.description,
       domain: p3.domain,
-      argsSchema: z38.object({
-        topic: z38.string().max(160).optional()
+      argsSchema: z39.object({
+        topic: z39.string().max(160).optional()
       }),
       policy: {
         visibility: "authenticated",
@@ -60556,7 +62938,7 @@ ${note.bodyMarkdown}`,
 }
 
 // ../../packages/mcp-core/src/capabilities/workspace/study-management-tools.ts
-import { z as z39 } from "zod";
+import { z as z40 } from "zod";
 function registerStudyManagementTools(registry, workspaceAdapter) {
   const isAvailable = () => Boolean(workspaceAdapter?.isConfigured());
   registry.registerTool({
@@ -60576,10 +62958,10 @@ function registerStudyManagementTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z39.object({
-      limit: z39.number().int().min(1).max(100).default(25)
+    inputSchema: z40.object({
+      limit: z40.number().int().min(1).max(100).default(25)
     }),
-    outputSchema: z39.object({ sessions: z39.array(z39.unknown()) }),
+    outputSchema: z40.object({ sessions: z40.array(z40.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const sessions = await adapter.listStudySessions(userId, input.limit);
@@ -60603,15 +62985,15 @@ function registerStudyManagementTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z39.object({
-      sessionType: z39.enum(studySessionTypes).default("countdown"),
-      presetMinutes: z39.number().int().min(1).max(180).nullable().optional(),
-      breakMinutes: z39.number().int().min(1).max(60).nullable().optional(),
-      subjectKey: z39.string().trim().max(80).nullable().optional(),
-      articleKey: z39.string().trim().max(200).nullable().optional(),
-      noteId: z39.string().uuid().nullable().optional()
+    inputSchema: z40.object({
+      sessionType: z40.enum(studySessionTypes).default("countdown"),
+      presetMinutes: z40.number().int().min(1).max(180).nullable().optional(),
+      breakMinutes: z40.number().int().min(1).max(60).nullable().optional(),
+      subjectKey: z40.string().trim().max(80).nullable().optional(),
+      articleKey: z40.string().trim().max(200).nullable().optional(),
+      noteId: z40.string().uuid().nullable().optional()
     }),
-    outputSchema: z39.object({ session: z39.unknown() }),
+    outputSchema: z40.object({ session: z40.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const session = await adapter.startStudySession(userId, input);
@@ -60635,8 +63017,8 @@ function registerStudyManagementTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z39.object({ sessionId: z39.string().uuid() }),
-    outputSchema: z39.object({ session: z39.unknown() }),
+    inputSchema: z40.object({ sessionId: z40.string().uuid() }),
+    outputSchema: z40.object({ session: z40.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const session = await adapter.transitionStudySession(userId, {
@@ -60666,8 +63048,8 @@ function registerStudyManagementTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z39.object({ sessionId: z39.string().uuid() }),
-    outputSchema: z39.object({ session: z39.unknown() }),
+    inputSchema: z40.object({ sessionId: z40.string().uuid() }),
+    outputSchema: z40.object({ session: z40.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const session = await adapter.transitionStudySession(userId, {
@@ -60697,11 +63079,11 @@ function registerStudyManagementTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z39.object({
-      sessionId: z39.string().uuid(),
-      reflection: z39.string().trim().max(2e3).optional()
+    inputSchema: z40.object({
+      sessionId: z40.string().uuid(),
+      reflection: z40.string().trim().max(2e3).optional()
     }),
-    outputSchema: z39.object({ session: z39.unknown() }),
+    outputSchema: z40.object({ session: z40.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const session = await adapter.transitionStudySession(userId, {
@@ -60732,10 +63114,10 @@ function registerStudyManagementTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z39.object({
-      status: z39.enum(studyTaskStatuses).optional()
+    inputSchema: z40.object({
+      status: z40.enum(studyTaskStatuses).optional()
     }),
-    outputSchema: z39.object({ tasks: z39.array(z39.unknown()) }),
+    outputSchema: z40.object({ tasks: z40.array(z40.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const tasks = await adapter.listStudyTasks(userId, input.status);
@@ -60759,17 +63141,17 @@ function registerStudyManagementTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z39.object({
-      title: z39.string().trim().min(1).max(180),
-      description: z39.string().trim().max(800).optional(),
-      subjectKey: z39.string().trim().max(80).nullable().optional(),
-      articleKey: z39.string().trim().max(200).nullable().optional(),
-      noteId: z39.string().uuid().nullable().optional(),
-      plannedDate: z39.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-      estimatedMinutes: z39.number().int().min(5).max(480).default(30),
-      priority: z39.enum(studyTaskPriorities).default("medium")
+    inputSchema: z40.object({
+      title: z40.string().trim().min(1).max(180),
+      description: z40.string().trim().max(800).optional(),
+      subjectKey: z40.string().trim().max(80).nullable().optional(),
+      articleKey: z40.string().trim().max(200).nullable().optional(),
+      noteId: z40.string().uuid().nullable().optional(),
+      plannedDate: z40.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      estimatedMinutes: z40.number().int().min(5).max(480).default(30),
+      priority: z40.enum(studyTaskPriorities).default("medium")
     }),
-    outputSchema: z39.object({ task: z39.unknown() }),
+    outputSchema: z40.object({ task: z40.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const task = await adapter.createStudyTask(userId, input);
@@ -61342,6 +63724,21 @@ var curatedRoadmaps = [
         optional: true,
         x: 360,
         y: 290
+      },
+      {
+        id: "csf-array-reversal",
+        phaseId: "phase-algorithms",
+        articleKey: "cs.algorithms.arrays.array-reversal",
+        articleHref: "/docs/algorithms/arrays/array-reversal",
+        subjectKey: "algorithms",
+        skillKey: "algorithms",
+        title: "Array Reversal",
+        description: "Bidirectional two-pointer swaps, partial-range reversal, recursive stack frames, and out-of-place copying.",
+        difficulty: "Beginner",
+        estimatedMinutes: 20,
+        optional: true,
+        x: 495,
+        y: 290
       }
     ],
     edges: [
@@ -61354,7 +63751,8 @@ var curatedRoadmaps = [
       { id: "e-csf-7", fromNodeId: "csf-reading", toNodeId: "csf-authoring", required: false },
       { id: "e-csf-8", fromNodeId: "csf-arrays", toNodeId: "csf-array-traversal", required: false },
       { id: "e-csf-9", fromNodeId: "csf-array-traversal", toNodeId: "csf-array-insertion", required: false },
-      { id: "e-csf-10", fromNodeId: "csf-array-insertion", toNodeId: "csf-array-deletion", required: false }
+      { id: "e-csf-10", fromNodeId: "csf-array-insertion", toNodeId: "csf-array-deletion", required: false },
+      { id: "e-csf-11", fromNodeId: "csf-array-deletion", toNodeId: "csf-array-reversal", required: false }
     ],
     milestones: [
       {
@@ -62110,6 +64508,7 @@ var skillDefinitions = [
       "cs.algorithms.arrays.array-traversal",
       "cs.algorithms.arrays.array-insertion",
       "cs.algorithms.arrays.array-deletion",
+      "cs.algorithms.arrays.array-reversal",
       "cs.algorithms.searching.comparison-guide",
       "cs.algorithms.searching.choosing-an-algorithm",
       "cs.algorithms.searching.interview-questions",
@@ -62422,42 +64821,42 @@ function computeNextRevisionSchedule(options) {
 }
 
 // ../../packages/progression/src/schemas.ts
-import { z as z40 } from "zod";
-var roadmapActionSchema = z40.object({
-  roadmapId: z40.string().trim().min(1).max(80),
-  action: z40.enum(["enroll", "pause", "resume", "archive", "restart", "set_target"]),
-  targetDate: z40.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional()
+import { z as z41 } from "zod";
+var roadmapActionSchema = z41.object({
+  roadmapId: z41.string().trim().min(1).max(80),
+  action: z41.enum(["enroll", "pause", "resume", "archive", "restart", "set_target"]),
+  targetDate: z41.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional()
 });
-var revisionCreateSchema = z40.object({
-  articleKey: z40.string().trim().min(1).max(200),
-  subjectKey: z40.string().trim().max(80).nullable().optional().default(null)
+var revisionCreateSchema = z41.object({
+  articleKey: z41.string().trim().min(1).max(200),
+  subjectKey: z41.string().trim().max(80).nullable().optional().default(null)
 });
-var revisionSubmitSchema = z40.object({
-  revisionItemId: z40.string().uuid(),
-  rating: z40.enum(recallRatings),
-  notes: z40.string().trim().max(800).optional().default("")
+var revisionSubmitSchema = z41.object({
+  revisionItemId: z41.string().uuid(),
+  rating: z41.enum(recallRatings),
+  notes: z41.string().trim().max(800).optional().default("")
 });
-var objectiveActionSchema = z40.object({
-  objectiveId: z40.string().uuid(),
-  action: z40.enum(["dismiss"])
+var objectiveActionSchema = z41.object({
+  objectiveId: z41.string().uuid(),
+  action: z41.enum(["dismiss"])
 });
-var streakPreferencesSchema = z40.object({
-  restDays: z40.array(z40.number().int().min(0).max(6)).max(2).describe("Up to 2 planned weekly rest days (0=Sun..6=Sat)")
+var streakPreferencesSchema = z41.object({
+  restDays: z41.array(z41.number().int().min(0).max(6)).max(2).describe("Up to 2 planned weekly rest days (0=Sun..6=Sat)")
 });
-var achievementShowcaseSchema = z40.object({
-  showcasedKeys: z40.array(z40.string().trim().min(1).max(80)).max(6)
+var achievementShowcaseSchema = z41.object({
+  showcasedKeys: z41.array(z41.string().trim().min(1).max(80)).max(6)
 });
-var progressionPreferencesSchema = z40.object({
-  motionPreference: z40.enum(motionPreferences).optional(),
-  publicProfileEnabled: z40.boolean().optional(),
-  publicShowLevel: z40.boolean().optional(),
-  publicShowRank: z40.boolean().optional(),
-  publicShowStreaks: z40.boolean().optional(),
-  publicShowRoadmaps: z40.boolean().optional()
+var progressionPreferencesSchema = z41.object({
+  motionPreference: z41.enum(motionPreferences).optional(),
+  publicProfileEnabled: z41.boolean().optional(),
+  publicShowLevel: z41.boolean().optional(),
+  publicShowRank: z41.boolean().optional(),
+  publicShowStreaks: z41.boolean().optional(),
+  publicShowRoadmaps: z41.boolean().optional()
 });
 
 // ../../packages/mcp-core/src/capabilities/learning/resources-prompts.ts
-import { z as z41 } from "zod";
+import { z as z42 } from "zod";
 function registerLearningResourcesAndPrompts(registry, learningAdapter) {
   const isAvailable = () => Boolean(learningAdapter?.isConfigured());
   const registerJsonResource = (params) => {
@@ -62647,9 +65046,9 @@ function registerLearningResourcesAndPrompts(registry, learningAdapter) {
       name: "explain_roadmap_prerequisites",
       title: "Explain Roadmap Prerequisites",
       description: "Explain why a roadmap node is locked or what it unlocks next.",
-      argsSchema: z41.object({
-        roadmapId: z41.string().trim().min(1).optional(),
-        nodeId: z41.string().trim().min(1).optional()
+      argsSchema: z42.object({
+        roadmapId: z42.string().trim().min(1).optional(),
+        nodeId: z42.string().trim().min(1).optional()
       }),
       promptText: "Use get_roadmap_prerequisites for the requested roadmapId and nodeId and explain the prerequisite dependencies clearly."
     },
@@ -62677,7 +65076,7 @@ function registerLearningResourcesAndPrompts(registry, learningAdapter) {
         scopes: ["learning:read"],
         operation: "read"
       },
-      argsSchema: p3.argsSchema ?? z41.object({}),
+      argsSchema: p3.argsSchema ?? z42.object({}),
       available: isAvailable,
       build: async (args, ctx) => {
         requireLearningActor(learningAdapter, ctx);
@@ -62699,7 +65098,7 @@ Context arguments: ${JSON.stringify(args)}` : "";
 }
 
 // ../../packages/mcp-core/src/capabilities/learning/tools.ts
-import { z as z42 } from "zod";
+import { z as z43 } from "zod";
 function toProgressMap(record) {
   return new Map(Object.entries(record));
 }
@@ -62713,8 +65112,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({}),
-    outputSchema: z42.object({ roadmaps: z42.array(z42.unknown()) }),
+    inputSchema: z43.object({}),
+    outputSchema: z43.object({ roadmaps: z43.array(z43.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -62749,8 +65148,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({ roadmapId: z42.string().trim().min(1) }),
-    outputSchema: z42.looseObject({}),
+    inputSchema: z43.object({ roadmapId: z43.string().trim().min(1) }),
+    outputSchema: z43.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const rm = findRoadmapById(input.roadmapId);
@@ -62772,8 +65171,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({ roadmapId: z42.string().trim().min(1) }),
-    outputSchema: z42.looseObject({}),
+    inputSchema: z43.object({ roadmapId: z43.string().trim().min(1) }),
+    outputSchema: z43.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const rm = findRoadmapById(input.roadmapId);
@@ -62802,8 +65201,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({ roadmapId: z42.string().trim().min(1), nodeId: z42.string().trim().min(1) }),
-    outputSchema: z42.looseObject({}),
+    inputSchema: z43.object({ roadmapId: z43.string().trim().min(1), nodeId: z43.string().trim().min(1) }),
+    outputSchema: z43.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const rm = findRoadmapById(input.roadmapId);
@@ -62823,8 +65222,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({ roadmapId: z42.string().trim().min(1), nodeId: z42.string().trim().min(1) }),
-    outputSchema: z42.looseObject({}),
+    inputSchema: z43.object({ roadmapId: z43.string().trim().min(1), nodeId: z43.string().trim().min(1) }),
+    outputSchema: z43.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const rm = findRoadmapById(input.roadmapId);
@@ -62855,8 +65254,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({ roadmapId: z42.string().trim().min(1) }),
-    outputSchema: z42.object({ milestones: z42.array(z42.unknown()) }),
+    inputSchema: z43.object({ roadmapId: z43.string().trim().min(1) }),
+    outputSchema: z43.object({ milestones: z43.array(z43.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const rm = findRoadmapById(input.roadmapId);
@@ -62884,11 +65283,11 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
       policy: { visibility: "authenticated", scopes: ["learning:write"], operation: "write" },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       available: isAvailable,
-      inputSchema: z42.object({
+      inputSchema: z43.object({
         roadmapId: roadmapActionSchema.shape.roadmapId,
         targetDate: roadmapActionSchema.shape.targetDate
       }),
-      outputSchema: z42.object({ enrollment: z42.unknown() }),
+      outputSchema: z43.object({ enrollment: z43.unknown() }),
       handler: async (input, ctx) => {
         const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
         if (!findRoadmapById(input.roadmapId)) {
@@ -62911,8 +65310,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({ roadmapId: z42.string().trim().optional() }),
-    outputSchema: z42.looseObject({}),
+    inputSchema: z43.object({ roadmapId: z43.string().trim().optional() }),
+    outputSchema: z43.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -62934,8 +65333,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({}),
-    outputSchema: z42.looseObject({}),
+    inputSchema: z43.object({}),
+    outputSchema: z43.looseObject({}),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -62958,12 +65357,12 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({
-      limit: z42.number().int().min(1).max(100).default(25),
-      offset: z42.number().int().min(0).default(0),
-      ruleKey: z42.string().trim().optional()
+    inputSchema: z43.object({
+      limit: z43.number().int().min(1).max(100).default(25),
+      offset: z43.number().int().min(0).default(0),
+      ruleKey: z43.string().trim().optional()
     }),
-    outputSchema: z42.looseObject({}),
+    outputSchema: z43.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       return adapter.listXpTransactions(userId, input);
@@ -62977,8 +65376,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({}),
-    outputSchema: z42.looseObject({}),
+    inputSchema: z43.object({}),
+    outputSchema: z43.looseObject({}),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -62995,8 +65394,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({}),
-    outputSchema: z42.object({ achievements: z42.array(z42.unknown()) }),
+    inputSchema: z43.object({}),
+    outputSchema: z43.object({ achievements: z43.array(z43.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -63029,8 +65428,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({}),
-    outputSchema: z42.object({ progress: z42.array(z42.unknown()) }),
+    inputSchema: z43.object({}),
+    outputSchema: z43.object({ progress: z43.array(z43.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -63058,8 +65457,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({}),
-    outputSchema: z42.looseObject({}),
+    inputSchema: z43.object({}),
+    outputSchema: z43.looseObject({}),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -63080,8 +65479,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({}),
-    outputSchema: z42.looseObject({}),
+    inputSchema: z43.object({}),
+    outputSchema: z43.looseObject({}),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -63107,8 +65506,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({}),
-    outputSchema: z42.object({ skills: z42.array(z42.unknown()) }),
+    inputSchema: z43.object({}),
+    outputSchema: z43.object({ skills: z43.array(z43.unknown()) }),
     handler: async (_input, ctx) => {
       requireLearningActor(learningAdapter, ctx);
       return { skills: [...skillDefinitions] };
@@ -63122,8 +65521,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({}),
-    outputSchema: z42.object({ skills: z42.array(z42.unknown()), disclaimer: z42.string() }),
+    inputSchema: z43.object({}),
+    outputSchema: z43.object({ skills: z43.array(z43.unknown()), disclaimer: z43.string() }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -63144,8 +65543,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({}),
-    outputSchema: z42.looseObject({}),
+    inputSchema: z43.object({}),
+    outputSchema: z43.looseObject({}),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -63167,8 +65566,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({}),
-    outputSchema: z42.object({ recommendations: z42.array(z42.unknown()) }),
+    inputSchema: z43.object({}),
+    outputSchema: z43.object({ recommendations: z43.array(z43.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -63189,8 +65588,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({}),
-    outputSchema: z42.looseObject({}),
+    inputSchema: z43.object({}),
+    outputSchema: z43.looseObject({}),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -63213,8 +65612,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({}),
-    outputSchema: z42.object({ objectives: z42.array(z42.unknown()) }),
+    inputSchema: z43.object({}),
+    outputSchema: z43.object({ objectives: z43.array(z43.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -63233,8 +65632,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({}),
-    outputSchema: z42.object({ objectives: z42.array(z42.unknown()) }),
+    inputSchema: z43.object({}),
+    outputSchema: z43.object({ objectives: z43.array(z43.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -63253,8 +65652,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({}),
-    outputSchema: z42.object({ objectives: z42.array(z42.unknown()) }),
+    inputSchema: z43.object({}),
+    outputSchema: z43.object({ objectives: z43.array(z43.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -63269,8 +65668,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:write"], operation: "write" },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({ objectiveId: z42.string().uuid() }),
-    outputSchema: z42.object({ dismissed: z42.boolean() }),
+    inputSchema: z43.object({ objectiveId: z43.string().uuid() }),
+    outputSchema: z43.object({ dismissed: z43.boolean() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const dismissed = await adapter.dismissObjective(userId, input.objectiveId);
@@ -63285,11 +65684,11 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:write"], operation: "write" },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({
-      dailyStudyMinutes: z42.union([z42.literal(0), z42.literal(15), z42.literal(30), z42.literal(60)]).optional(),
-      restDays: z42.array(z42.number().int().min(0).max(6)).max(2).optional()
+    inputSchema: z43.object({
+      dailyStudyMinutes: z43.union([z43.literal(0), z43.literal(15), z43.literal(30), z43.literal(60)]).optional(),
+      restDays: z43.array(z43.number().int().min(0).max(6)).max(2).optional()
     }),
-    outputSchema: z42.looseObject({}),
+    outputSchema: z43.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       return adapter.updateLearningTargets(userId, input);
@@ -63303,8 +65702,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({}),
-    outputSchema: z42.object({ dueItems: z42.array(z42.unknown()) }),
+    inputSchema: z43.object({}),
+    outputSchema: z43.object({ dueItems: z43.array(z43.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -63322,8 +65721,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({}),
-    outputSchema: z42.object({ items: z42.array(z42.unknown()) }),
+    inputSchema: z43.object({}),
+    outputSchema: z43.object({ items: z43.array(z43.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -63338,8 +65737,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({}),
-    outputSchema: z42.object({ reviews: z42.array(z42.unknown()) }),
+    inputSchema: z43.object({}),
+    outputSchema: z43.object({ reviews: z43.array(z43.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -63354,8 +65753,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({ revisionItemId: z42.string().uuid() }),
-    outputSchema: z42.object({ item: z42.unknown() }),
+    inputSchema: z43.object({ revisionItemId: z43.string().uuid() }),
+    outputSchema: z43.object({ item: z43.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -63372,11 +65771,11 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:write"], operation: "write" },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({
-      articleKey: z42.string().trim().min(1).max(200),
-      subjectKey: z42.string().trim().max(80).nullable().optional()
+    inputSchema: z43.object({
+      articleKey: z43.string().trim().min(1).max(200),
+      subjectKey: z43.string().trim().max(80).nullable().optional()
     }),
-    outputSchema: z42.object({ item: z42.unknown() }),
+    outputSchema: z43.object({ item: z43.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const item = await adapter.createRevisionItem(userId, input);
@@ -63395,13 +65794,13 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z42.object({
-      revisionItemId: z42.string().uuid(),
-      rating: z42.enum(recallRatings),
-      notes: z42.string().trim().max(800).optional(),
-      userConfirmedRecall: z42.literal(true)
+    inputSchema: z43.object({
+      revisionItemId: z43.string().uuid(),
+      rating: z43.enum(recallRatings),
+      notes: z43.string().trim().max(800).optional(),
+      userConfirmedRecall: z43.literal(true)
     }),
-    outputSchema: z42.looseObject({}),
+    outputSchema: z43.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       return adapter.submitRevisionFeedback(userId, input);
@@ -64465,9 +66864,9 @@ var McpMetricsCollector = class {
 // src/config.ts
 import { existsSync as existsSync2 } from "fs";
 import path2 from "path";
-import { z as z43 } from "zod";
+import { z as z44 } from "zod";
 var blankToUndefined = (value) => typeof value === "string" ? value.trim() || void 0 : value;
-var boolFlag = z43.preprocess((value) => {
+var boolFlag = z44.preprocess((value) => {
   if (typeof value === "boolean") return value;
   if (typeof value === "string") {
     const clean = value.trim().toLowerCase();
@@ -64475,48 +66874,48 @@ var boolFlag = z43.preprocess((value) => {
     if (clean === "false" || clean === "0") return false;
   }
   return value;
-}, z43.boolean());
-var configSchema = z43.object({
-  NODE_ENV: z43.preprocess(
+}, z44.boolean());
+var configSchema = z44.object({
+  NODE_ENV: z44.preprocess(
     blankToUndefined,
-    z43.enum(["development", "test", "production"]).default("development")
+    z44.enum(["development", "test", "production"]).default("development")
   ),
-  MCP_PORT: z43.coerce.number().int().min(1).max(65535).default(3100),
-  MCP_HOST: z43.preprocess(blankToUndefined, z43.string().default("127.0.0.1")),
-  MCP_PUBLIC_URL: z43.preprocess(
+  MCP_PORT: z44.coerce.number().int().min(1).max(65535).default(3100),
+  MCP_HOST: z44.preprocess(blankToUndefined, z44.string().default("127.0.0.1")),
+  MCP_PUBLIC_URL: z44.preprocess(
     blankToUndefined,
-    z43.url({ protocol: /^https?$/ }).optional()
+    z44.url({ protocol: /^https?$/ }).optional()
   ),
-  MCP_ALLOWED_ORIGINS: z43.preprocess(blankToUndefined, z43.string().default("")),
-  MCP_ALLOWED_HOSTS: z43.preprocess(blankToUndefined, z43.string().default("")),
+  MCP_ALLOWED_ORIGINS: z44.preprocess(blankToUndefined, z44.string().default("")),
+  MCP_ALLOWED_HOSTS: z44.preprocess(blankToUndefined, z44.string().default("")),
   MCP_TRUST_PROXY: boolFlag.default(false),
-  MCP_REQUEST_TIMEOUT_MS: z43.coerce.number().int().min(1e3).max(6e4).default(15e3),
-  MCP_MAX_REQUEST_BYTES: z43.coerce.number().int().min(4096).max(10485760).default(1048576),
-  MCP_OAUTH_ISSUER: z43.preprocess(
+  MCP_REQUEST_TIMEOUT_MS: z44.coerce.number().int().min(1e3).max(6e4).default(15e3),
+  MCP_MAX_REQUEST_BYTES: z44.coerce.number().int().min(4096).max(10485760).default(1048576),
+  MCP_OAUTH_ISSUER: z44.preprocess(
     blankToUndefined,
-    z43.url({ protocol: /^https?$/ }).optional()
+    z44.url({ protocol: /^https?$/ }).optional()
   ),
-  MCP_OAUTH_AUDIENCE: z43.preprocess(blankToUndefined, z43.string().optional()),
-  MCP_OAUTH_RESOURCE: z43.preprocess(
+  MCP_OAUTH_AUDIENCE: z44.preprocess(blankToUndefined, z44.string().optional()),
+  MCP_OAUTH_RESOURCE: z44.preprocess(
     blankToUndefined,
-    z43.url({ protocol: /^https?$/ }).optional()
+    z44.url({ protocol: /^https?$/ }).optional()
   ),
-  MCP_LOG_LEVEL: z43.preprocess(
+  MCP_LOG_LEVEL: z44.preprocess(
     blankToUndefined,
-    z43.enum(["debug", "info", "warn", "error"]).default("info")
+    z44.enum(["debug", "info", "warn", "error"]).default("info")
   ),
   MCP_ENABLE_STDIO: boolFlag.default(true),
-  MCP_DOCS_DIR: z43.preprocess(blankToUndefined, z43.string().optional()),
-  MCP_DOCS_MANIFEST: z43.preprocess(blankToUndefined, z43.string().optional()),
-  NEXT_PUBLIC_APP_URL: z43.preprocess(
+  MCP_DOCS_DIR: z44.preprocess(blankToUndefined, z44.string().optional()),
+  MCP_DOCS_MANIFEST: z44.preprocess(blankToUndefined, z44.string().optional()),
+  NEXT_PUBLIC_APP_URL: z44.preprocess(
     blankToUndefined,
-    z43.url({ protocol: /^https?$/ }).default("http://localhost:3000")
+    z44.url({ protocol: /^https?$/ }).default("http://localhost:3000")
   ),
-  NEXT_PUBLIC_SUPABASE_URL: z43.preprocess(
+  NEXT_PUBLIC_SUPABASE_URL: z44.preprocess(
     blankToUndefined,
-    z43.url({ protocol: /^https?$/ }).optional()
+    z44.url({ protocol: /^https?$/ }).optional()
   ),
-  SUPABASE_SECRET_KEY: z43.preprocess(blankToUndefined, z43.string().optional())
+  SUPABASE_SECRET_KEY: z44.preprocess(blankToUndefined, z44.string().optional())
 });
 function resolveDefaultDocsDir() {
   const candidates = [
@@ -66889,10 +69288,15 @@ function createRabitHttpServer(options) {
         return;
       }
       try {
-        const upstream = await fetch(
-          `${options.config.oauthIssuer}/.well-known/oauth-authorization-server`,
-          { signal: AbortSignal.timeout(5e3) }
+        const issuer = new URL(options.config.oauthIssuer);
+        const issuerPath = issuer.pathname.replace(/\/$/, "");
+        const discoveryUrl = new URL(
+          `/.well-known/oauth-authorization-server${issuerPath}`,
+          issuer
         );
+        const upstream = await fetch(discoveryUrl, {
+          signal: AbortSignal.timeout(5e3)
+        });
         const data = await upstream.json();
         writeJson(res, upstream.status, {
           ...data,
@@ -67046,16 +69450,17 @@ async function startStdioServer(options) {
 }
 
 // src/index.ts
-function buildRabitMcpRuntime(rawEnv = process.env) {
+function buildRabitMcpRuntime(rawEnv = process.env, docsManifest) {
   const config = parseMcpConfig(rawEnv);
   const logger = new McpStructuredLogger("rabit-mcp", config.logLevel);
   const metrics = new McpMetricsCollector();
-  const docsManifest = loadDocsManifest({
-    manifestPath: config.docsManifestPath,
-    contentDocsDir: config.docsDir,
-    siteOrigin: config.appUrl
-  });
-  const docsService = new DocumentationService(docsManifest);
+  const docsService = new DocumentationService(
+    docsManifest ?? loadDocsManifest({
+      manifestPath: config.docsManifestPath,
+      contentDocsDir: config.docsDir,
+      siteOrigin: config.appUrl
+    })
+  );
   const supabaseBridge = createSupabaseMcpBridge({
     supabaseUrl: config.supabaseUrl,
     supabaseSecretKey: config.supabaseSecretKey
@@ -67083,6 +69488,19 @@ function buildRabitMcpRuntime(rawEnv = process.env) {
     tokenVerifier
   };
 }
+function buildRabitMcpHttpServer(runtime) {
+  return createRabitHttpServer({
+    config: runtime.config,
+    registry: runtime.registry,
+    logger: runtime.logger,
+    metrics: runtime.metrics,
+    docsReady: () => runtime.docsService.isAvailable(),
+    tokenVerifier: runtime.tokenVerifier,
+    rateLimitStore: runtime.supabaseBridge.rateLimitStore,
+    audit: runtime.supabaseBridge.recordSecurityEvent,
+    recordRequestEvent: runtime.supabaseBridge.recordRequestEvent
+  });
+}
 async function main() {
   const useStdio = process.argv.includes("--transport=stdio") || process.argv.includes("--stdio") || process.env.MCP_TRANSPORT === "stdio";
   const runtime = buildRabitMcpRuntime();
@@ -67105,17 +69523,7 @@ async function main() {
     });
     return;
   }
-  const httpServer = createRabitHttpServer({
-    config: runtime.config,
-    registry: runtime.registry,
-    logger: runtime.logger,
-    metrics: runtime.metrics,
-    docsReady: () => runtime.docsService.isAvailable(),
-    tokenVerifier: runtime.tokenVerifier,
-    rateLimitStore: runtime.supabaseBridge.rateLimitStore,
-    audit: runtime.supabaseBridge.recordSecurityEvent,
-    recordRequestEvent: runtime.supabaseBridge.recordRequestEvent
-  });
+  const httpServer = buildRabitMcpHttpServer(runtime);
   await new Promise((resolve) => {
     httpServer.listen(runtime.config.port, runtime.config.host, () => {
       runtime.logger.log("info", "rabit-mcp http transport listening", {
@@ -67134,11 +69542,11 @@ async function main() {
   process.on("SIGINT", shutdown);
   process.on("SIGTERM", shutdown);
 }
-var isEntrypoint = process.argv[1] && (process.argv[1].endsWith("index.ts") || process.argv[1].endsWith("index.js"));
-if (isEntrypoint) {
+if (import.meta.main) {
   void main();
 }
 export {
+  buildRabitMcpHttpServer,
   buildRabitMcpRuntime,
   createRabitHttpServer,
   createRabitMcpServer,

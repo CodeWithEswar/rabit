@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-03T18:53:00.096Z",
-  "sourceVersion": "docs-50",
+  "generatedAt": "2026-12-04T03:18:20.914Z",
+  "sourceVersion": "docs-51",
   "subjects": [
     {
       "id": "getting-started",
@@ -88,7 +88,7 @@
       "title": "Algorithms",
       "description": "Solve computational problems through complexity analysis, searching, sorting, and recurrence.",
       "href": "/docs/algorithms",
-      "articleCount": 41,
+      "articleCount": 42,
       "chapters": [
         {
           "title": "Array Deletion",
@@ -101,6 +101,12 @@
           "href": "/docs/algorithms/arrays/array-insertion",
           "articleId": "algorithms/arrays/array-insertion",
           "description": "Insert an element at any valid index 0..n using right-to-left copy shifting, explicit logical length vs. backing capacity, fixed-capacity overflow guards, and geometric 2x dynamic relocation."
+        },
+        {
+          "title": "Array Reversal",
+          "href": "/docs/algorithms/arrays/array-reversal",
+          "articleId": "algorithms/arrays/array-reversal",
+          "description": "Reverse an entire array or inclusive subrange [start..end] using bidirectional pointers in Θ(n) time and Θ(1) space, or contrast recursive call frames and out-of-place immutable copying."
         },
         {
           "title": "Array Traversal",
@@ -1123,6 +1129,103 @@
       ]
     },
     {
+      "id": "cs.algorithms.arrays.array-reversal",
+      "articleId": "algorithms/arrays/array-reversal",
+      "slug": "algorithms/arrays/array-reversal",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Array Reversal",
+      "description": "Reverse an entire array or inclusive subrange [start..end] using bidirectional pointers in Θ(n) time and Θ(1) space, or contrast recursive call frames and out-of-place immutable copying.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/arrays/array-reversal",
+      "tags": [],
+      "difficulty": "Beginner",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.arrays.array-traversal",
+        "cs.algorithms.arrays.array-insertion",
+        "cs.algorithms.arrays.array-deletion"
+      ],
+      "related": [
+        "cs.algorithms.arrays.index",
+        "cs.algorithms.arrays.array-deletion",
+        "cs.algorithms.searching.binary-search"
+      ],
+      "objectives": [],
+      "complexity": null,
+      "readingTimeMinutes": 5,
+      "headings": [
+        {
+          "level": 2,
+          "title": "1. Interactive Workspace",
+          "anchor": "1-interactive-workspace"
+        },
+        {
+          "level": 2,
+          "title": "2. How Two-Pointer In-Place Reversal Works",
+          "anchor": "2-how-two-pointer-in-place-reversal-works"
+        },
+        {
+          "level": 3,
+          "title": "Even vs. Odd Span Parity",
+          "anchor": "even-vs-odd-span-parity"
+        },
+        {
+          "level": 2,
+          "title": "3. Exact Swap Count & Memory Cost Analysis",
+          "anchor": "3-exact-swap-count-memory-cost-analysis"
+        },
+        {
+          "level": 2,
+          "title": "4. Partial-Range Reversal & Symmetric Reflection Mapping",
+          "anchor": "4-partial-range-reversal-symmetric-reflection-mapping"
+        },
+        {
+          "level": 2,
+          "title": "5. Recursive Call Stack & Out-of-Place Strategies",
+          "anchor": "5-recursive-call-stack-out-of-place-strategies"
+        },
+        {
+          "level": 3,
+          "title": "Recursive In-Place Reversal",
+          "anchor": "recursive-in-place-reversal"
+        },
+        {
+          "level": 3,
+          "title": "Out-of-Place Immutable Reversal",
+          "anchor": "out-of-place-immutable-reversal"
+        },
+        {
+          "level": 2,
+          "title": "6. Involution Proof & Loop Invariant",
+          "anchor": "6-involution-proof-loop-invariant"
+        },
+        {
+          "level": 2,
+          "title": "7. Common Mistakes to Avoid",
+          "anchor": "7-common-mistakes-to-avoid"
+        },
+        {
+          "level": 2,
+          "title": "8. Implementation Across 7 Languages",
+          "anchor": "8-implementation-across-7-languages"
+        },
+        {
+          "level": 2,
+          "title": "9. Trace Snapshot (`reversal-even`)",
+          "anchor": "9-trace-snapshot-reversal-even"
+        },
+        {
+          "level": 2,
+          "title": "10. Practice & Verification",
+          "anchor": "10-practice-verification"
+        }
+      ],
+      "bodyMarkdown": "<AlgorithmHero algorithmId=\"array-reversal\" preset=\"reversal-even\" />\n\n<LearningObjectives\n  items={[\n    \"Trace inward left and right pointers through condition checking, three-step temp swapping, and symmetric pair finalization.\",\n    \"Distinguish even-length pointer crossing (left > right) from odd-length meeting at the self-symmetric center element (left == right).\",\n    \"Analyze exact swap count floor(m / 2), reads (2 * swaps), writes (2 * swaps), and temporary register assignments.\",\n    \"Contrast Θ(1)-space iterative reversal with Θ(n)-stack recursive reversal and Θ(n)-buffer out-of-place immutable copying.\",\n    \"Prove the double-reversal involution reverse(reverse(A)) = A and symmetric reflection src = start + end - i.\"\n  ]}\n/>\n\n## 1. Interactive Workspace\n\nLaunch the live array reversal workspace below. Switch between **Iterative two pointers**, **Recursive reversal**, and **Out-of-place copy**, toggle **Full** vs **Partial `[start..end]`** bounds, and step backward and forward through every temporary-register capture and slot write.\n\n<AlgorithmEmbed\n  algorithmId=\"array-reversal\"\n  preset=\"reversal-even\"\n  mode=\"full\"\n/>\n\n## 2. How Two-Pointer In-Place Reversal Works\n\nTo reverse an inclusive subrange $A[\\text{start}..\\text{end}]$ of length $m = \\text{end} - \\text{start} + 1$:\n\n1. Initialize boundary pointers `left = start` and `right = end`.\n2. Evaluate the loop guard `left < right`.\n3. Capture `temp = A[left]` in an $O(1)$ register outside the array (`+1` read, `+1` temp assignment).\n4. Read `A[right]` (`+1` read) and overwrite `A[left] = A[right]` (`+1` write — during this instant both slots reference the same logical element identity).\n5. Restore `A[right] = temp` (`+1` write, completing 1 symmetric exchange).\n6. Finalize positions `left` and `right`, increment `left += 1`, and decrement `right -= 1`.\n\n### Even vs. Odd Span Parity\n\n- **Even span ($m = 2k$):** After $k$ swaps, `left` passes `right` (`left = right + 1 > right`). Every element participates in one exchange.\n- **Odd span ($m = 2k + 1$):** After $k$ swaps, both pointers converge on the unique center index $c = (\\text{start} + \\text{end}) / 2$ (`left == right`). Strict `<` stops immediately and finalizes $A[c]$ with **0 self-swaps**.\n\n<ReversalSwapExplorer />\n\n## 3. Exact Swap Count & Memory Cost Analysis\n\nLet $m = \\text{end} - \\text{start} + 1$ be the active subrange length (`0` when empty). Each step closes the pointer gap `(right - left)` by `2`:\n\n$$\\text{Distance}_k = (\\text{end} - \\text{start}) - 2k = (m - 1) - 2k$$\n\nThe loop stops once $\\text{Distance}_k \\le 0$, giving exact closed-form operation counts:\n\n- **Completed swaps:** $S(m) = \\lfloor m / 2 \\rfloor$\n- **Array reads (in-place):** $R(m) = 2 \\lfloor m / 2 \\rfloor$\n- **Array writes (in-place):** $W(m) = 2 \\lfloor m / 2 \\rfloor$ (scalar `temp` assignments are not array writes)\n- **Condition checks:** $\\lfloor m / 2 \\rfloor + 1$ (for $m \\ge 1$)\n\n<ReversalMathExplorer />\n\n## 4. Partial-Range Reversal & Symmetric Reflection Mapping\n\nBoth in-place pointer convergence and out-of-place indexing satisfy the exact **reflection bijection** on $[\\text{start}..\\text{end}]$:\n\n$$\\text{mirror}(i) = \\begin{cases} \\text{start} + \\text{end} - i & \\text{if } \\text{start} \\le i \\le \\text{end}, \\\\ i & \\text{otherwise.} \\end{cases}$$\n\nNotice that elements outside $[\\text{start}..\\text{end}]$ stay completely untouched (`[0..start-1]` prefix and `[end+1..n-1]` suffix). This range-parameterized kernel (`reverseRange(A, start, end)`) is directly invoked three times by the **Three-Reversal Array Rotation** algorithm.\n\n<SymmetricMappingExplorer />\n\n## 5. Recursive Call Stack & Out-of-Place Strategies\n\n### Recursive In-Place Reversal\n\nReplacing the `while (left < right)` loop with tail-style recursion `reverseRange(left, right)` exchanges the outer pair and pushes a frame for `(left + 1, right - 1)` until base case `left >= right`:\n\n- Performs the exact same $\\lfloor m / 2 \\rfloor$ swaps and memory writes as iterative two pointers.\n- Accumulates $\\lfloor m / 2 \\rfloor + 1 = \\Theta(m)$ live activation frames on the call stack (peak depth $\\lfloor m / 2 \\rfloor + 1$).\n\n<ReversalRecursionExplorer />\n\n### Out-of-Place Immutable Reversal\n\nWhen callers must preserve the original backing array $A$ unmodified (such as functional pipelines or concurrent snapshot reads), out-of-place reversal allocates an output buffer $B[C]$ and copies:\n\n$$B[i] \\leftarrow A[\\text{mirror}(i)] \\quad \\text{for } i = 0..n - 1$$\n\n- Zero in-place swaps (`swaps = 0`), zero main-array mutations (`writes = 0`).\n- Executes $n$ reads from $A$ and $n$ auxiliary writes to $B$, requiring $\\Theta(n)$ auxiliary memory.\n\n<ReversalStrategyComparison />\n\n## 6. Involution Proof & Loop Invariant\n\nFor any sequence $A$ and valid range $[\\text{start}..\\text{end}]$:\n\n- **Loop Invariant:** Before iteration $k$ ($0 \\le k \\le \\lfloor m / 2 \\rfloor$), indices $[\\text{start}..\\text{start} + k - 1]$ and $[\\text{end} - k + 1..\\text{end}]$ already hold their final reflected elements (including stable element IDs), and the middle subrange $[\\text{left}..\\text{right}]$ contains the exact unvisited original items.\n- **Involution Property:** Since $\\text{mirror}(\\text{mirror}(i)) = \\text{start} + \\text{end} - (\\text{start} + \\text{end} - i) = i$, applying reversal twice restores both every value and every original element identity — even when duplicate values exist.\n\n<DoubleReversalDemo />\n\n## 7. Common Mistakes to Avoid\n\n<ReversalMistakesDemo />\n\n## 8. Implementation Across 7 Languages\n\n<SourceCodeTabs algorithmId=\"array-reversal\" />\n\n## 9. Trace Snapshot (`reversal-even`)\n\n<ExecutionTraceTable algorithmId=\"array-reversal\" preset=\"reversal-even\" maxRows={14} />\n\n## 10. Practice & Verification\n\n<PredictionChallenge\n  algorithmId=\"array-reversal\"\n  sampleValues={[10, 20, 30, 40, 50, 60, 70]}\n  capacity={8}\n  strategy=\"iterative\"\n  targetMetric=\"swaps\"\n  prompt=\"Predict the exact number of symmetric swaps executed when iteratively reversing the 7-element array [10, 20, 30, 40, 50, 60, 70]:\"\n/>\n\n<PredictionChallenge\n  algorithmId=\"array-reversal\"\n  sampleValues={[10, 20, 30, 40, 50, 60]}\n  capacity={8}\n  strategy=\"recursive\"\n  targetMetric=\"recursiveCalls\"\n  prompt=\"Predict the total number of recursive function calls (including the base-case call) made when reversing [10, 20, 30, 40, 50, 60]:\"\n/>\n\n<AlgorithmLimitations algorithmId=\"array-reversal\" />\n\n<RelatedAlgorithms algorithmId=\"array-reversal\" />\n\n<References\n  items={[\n    {\n      title: \"Programming Pearls (2nd ed.) — Column 2: Aha! Algorithms\",\n      author: \"Jon Bentley\",\n      organization: \"Addison-Wesley\",\n    },\n    {\n      title: \"Introduction to Algorithms (4th ed.) — Loop Invariants & Elementary Data Structures\",\n      author: \"Cormen, Leiserson, Rivest, and Stein\",\n      organization: \"MIT Press\",\n    },\n  ]}\n/>\n\n<AlgorithmPlaygroundLink algorithmId=\"array-reversal\" preset=\"reversal-even\" />",
+      "codeExamples": [],
+      "diagrams": []
+    },
+    {
       "id": "cs.algorithms.arrays.array-traversal",
       "articleId": "algorithms/arrays/array-traversal",
       "slug": "algorithms/arrays/array-traversal",
@@ -1273,6 +1376,7 @@
         "cs.algorithms.arrays.array-traversal",
         "cs.algorithms.arrays.array-insertion",
         "cs.algorithms.arrays.array-deletion",
+        "cs.algorithms.arrays.array-reversal",
         "cs.algorithms.searching.linear-search"
       ],
       "objectives": [
@@ -1309,7 +1413,7 @@
           "anchor": "upcoming-array-algorithms-curriculum"
         }
       ],
-      "bodyMarkdown": "<LearningObjectives\n  items={[\n    \"Relate elements, zero-based indices, array length, and fixed vs. dynamic array allocation\",\n    \"Contrast O(1) direct random access with Θ(n) sequential traversal\",\n    \"Compute Address(A[i]) = Base + i × ElementSize in decimal and hexadecimal\",\n    \"Understand why JavaScript Arrays are dynamic objects distinct from C-style contiguous byte buffers\",\n  ]}\n/>\n\n## Why array algorithms come first\n\nAn **array** stores an ordered collection of `n` elements indexed from `0` through `n - 1`. Nearly every higher-level algorithm—sorting, searching, dynamic programming tables, prefix sums, and adjacency matrices—builds directly on indexed array reads, writes, and index arithmetic.\n\n```mermaid title=\"Core array properties\"\nflowchart LR\n  Arr[\"Array A of length n\"] --> Zero[\"Valid indices: 0 to n - 1\"]\n  Arr --> Direct[\"Random access A[i] in O(1)\"]\n  Arr --> Scan[\"Sequential traversal in O(n)\"]\n  Direct --> Formula[\"Simulated address B + i x w\"]\n```\n\n## Array vocabulary & memory intuition\n\n| Concept | Definition | Example (`[12, 7, 25, 9, 18, 4]`) |\n| --- | --- | --- |\n| **Element** | Individual stored value at a position | `25` |\n| **Index** | Zero-based offset from start | `2` points to `25` |\n| **Length (`n`)** | Count of accessible elements | `6` (valid bounds `[0..5]`) |\n| **Bounds** | Constraint `0 <= i < n` | `i = 6` or `i = -1` is out of bounds |\n| **Fixed vs. Dynamic** | Static fixed length vs. amortized resizable buffer | `Int32Array(6)` vs. JS `Array` |\n| **Random vs. Sequential** | Direct jump via `i` (`O(1)`) vs. loop across `0..n-1` (`Θ(n)`) | `A[4]` vs. summing all `A[i]` |\n\nExplore how simulated linear byte addresses grow uniformly with index `i` below:\n\n<ArrayMemoryAddressExplorer />\n\n> [!IMPORTANT]\n> **JavaScript Array Abstraction:** Educational memory diagrams show fixed-stride contiguous addresses $B + i \\cdot w$ (as in C arrays or JavaScript `TypedArray`s such as `Int32Array`). Standard JavaScript `Array` objects are high-level dynamic containers that may use tagged values, hidden classes, or sparse backing stores internally; the addresses shown in Rabit are deterministic **simulated educational addresses**.\n\n## Live interactive topics\n\n- **[Array Traversal](/docs/algorithms/arrays/array-traversal)** — Forward (`0 -> n - 1`), reverse (`n - 1 -> 0`), and strided (`stride s >= 1`) read-only scans supporting seven live accumulators (`visit`, `sum`, `count`, `min`, `max`, `average`, `count-matching`), verified source code, and simulated memory inspection.  \n  [Launch Array Traversal Visualizer →](/algorithms/arrays/array-traversal)\n\n- **[Array Insertion](/docs/algorithms/arrays/array-insertion)** — Capacity-aware insertion contrasting logical length vs. backing capacity, right-to-left copy shifting, fixed-capacity overflow guards, and geometric 2x dynamic buffer relocation.  \n  [Launch Array Insertion Visualizer →](/algorithms/arrays/array-insertion)\n\n- **[Array Deletion](/docs/algorithms/arrays/array-deletion)** — Left-shift indexed deletion, Linear Search + first-occurrence removal, two-pointer read/write stable compaction for all occurrences, trailing slot clearing, and optional quarter-full capacity shrinking.  \n  [Launch Array Deletion Visualizer →](/algorithms/arrays/array-deletion)\n\n## Related foundational docs\n\n- **[Arrays (Data Structures Introduction)](/docs/data-structures/arrays/introduction)** — Conceptual overview of array storage and basic operations.\n- **[Linear Search](/docs/algorithms/searching/linear-search)** — Contrasts early-exiting target lookup against full read-only array traversal.\n\n## Upcoming Array Algorithms curriculum\n\nAfter mastering **Array Traversal**, **Array Insertion**, and **Array Deletion**, future phases build on the shared `ArrayMemoryView` capacity architecture:\n\n1. **Array Reversal** — In-place two-pointer swaps (`O(n)` time, `O(1)` space).\n2. **Array Rotation** — Cyclic shifts via triple reversal or juggling.\n3. **Prefix Sum**, **Suffix Sum**, & **Difference Array** — Range query & update precomputation.\n4. **Two Pointers**, **Sliding Window**, **Kadane's Algorithm**, & **Dutch National Flag**.\n\n<References\n  items={[\n    {\n      title: \"Introduction to Algorithms (4th ed.)\",\n      author: \"Cormen, Leiserson, Rivest, and Stein\",\n      organization: \"MIT Press\",\n    },\n    {\n      title: \"Open Data Structures — Chapter 2: Array-Based Lists\",\n      author: \"Pat Morin\",\n      organization: \"AU Press\",\n    },\n  ]}\n/>",
+      "bodyMarkdown": "<LearningObjectives\n  items={[\n    \"Relate elements, zero-based indices, array length, and fixed vs. dynamic array allocation\",\n    \"Contrast O(1) direct random access with Θ(n) sequential traversal\",\n    \"Compute Address(A[i]) = Base + i × ElementSize in decimal and hexadecimal\",\n    \"Understand why JavaScript Arrays are dynamic objects distinct from C-style contiguous byte buffers\",\n  ]}\n/>\n\n## Why array algorithms come first\n\nAn **array** stores an ordered collection of `n` elements indexed from `0` through `n - 1`. Nearly every higher-level algorithm—sorting, searching, dynamic programming tables, prefix sums, and adjacency matrices—builds directly on indexed array reads, writes, and index arithmetic.\n\n```mermaid title=\"Core array properties\"\nflowchart LR\n  Arr[\"Array A of length n\"] --> Zero[\"Valid indices: 0 to n - 1\"]\n  Arr --> Direct[\"Random access A[i] in O(1)\"]\n  Arr --> Scan[\"Sequential traversal in O(n)\"]\n  Direct --> Formula[\"Simulated address B + i x w\"]\n```\n\n## Array vocabulary & memory intuition\n\n| Concept | Definition | Example (`[12, 7, 25, 9, 18, 4]`) |\n| --- | --- | --- |\n| **Element** | Individual stored value at a position | `25` |\n| **Index** | Zero-based offset from start | `2` points to `25` |\n| **Length (`n`)** | Count of accessible elements | `6` (valid bounds `[0..5]`) |\n| **Bounds** | Constraint `0 <= i < n` | `i = 6` or `i = -1` is out of bounds |\n| **Fixed vs. Dynamic** | Static fixed length vs. amortized resizable buffer | `Int32Array(6)` vs. JS `Array` |\n| **Random vs. Sequential** | Direct jump via `i` (`O(1)`) vs. loop across `0..n-1` (`Θ(n)`) | `A[4]` vs. summing all `A[i]` |\n\nExplore how simulated linear byte addresses grow uniformly with index `i` below:\n\n<ArrayMemoryAddressExplorer />\n\n> [!IMPORTANT]\n> **JavaScript Array Abstraction:** Educational memory diagrams show fixed-stride contiguous addresses $B + i \\cdot w$ (as in C arrays or JavaScript `TypedArray`s such as `Int32Array`). Standard JavaScript `Array` objects are high-level dynamic containers that may use tagged values, hidden classes, or sparse backing stores internally; the addresses shown in Rabit are deterministic **simulated educational addresses**.\n\n## Live interactive topics\n\n- **[Array Traversal](/docs/algorithms/arrays/array-traversal)** — Forward (`0 -> n - 1`), reverse (`n - 1 -> 0`), and strided (`stride s >= 1`) read-only scans supporting seven live accumulators (`visit`, `sum`, `count`, `min`, `max`, `average`, `count-matching`), verified source code, and simulated memory inspection.  \n  [Launch Array Traversal Visualizer →](/algorithms/arrays/array-traversal)\n\n- **[Array Insertion](/docs/algorithms/arrays/array-insertion)** — Capacity-aware insertion contrasting logical length vs. backing capacity, right-to-left copy shifting, fixed-capacity overflow guards, and geometric 2x dynamic buffer relocation.  \n  [Launch Array Insertion Visualizer →](/algorithms/arrays/array-insertion)\n\n- **[Array Deletion](/docs/algorithms/arrays/array-deletion)** — Left-shift indexed deletion, Linear Search + first-occurrence removal, two-pointer read/write stable compaction for all occurrences, trailing slot clearing, and optional quarter-full capacity shrinking.  \n  [Launch Array Deletion Visualizer →](/algorithms/arrays/array-deletion)\n\n- **[Array Reversal](/docs/algorithms/arrays/array-reversal)** — Bidirectional two-pointer in-place swapping, partial-range `[start..end]` reversal, recursive stack execution, out-of-place copying, and the shared kernel for triple-reversal Array Rotation.  \n  [Launch Array Reversal Visualizer →](/algorithms/arrays/array-reversal)\n\n## Related foundational docs\n\n- **[Arrays (Data Structures Introduction)](/docs/data-structures/arrays/introduction)** — Conceptual overview of array storage and basic operations.\n- **[Linear Search](/docs/algorithms/searching/linear-search)** — Contrasts early-exiting target lookup against full read-only array traversal.\n\n## Upcoming Array Algorithms curriculum\n\nAfter mastering **Array Traversal**, **Array Insertion**, and **Array Deletion**, future phases build on the shared `ArrayMemoryView` capacity architecture:\n\n1. **Array Reversal** — In-place two-pointer swaps (`O(n)` time, `O(1)` space).\n2. **Array Rotation** — Cyclic shifts via triple reversal or juggling.\n3. **Prefix Sum**, **Suffix Sum**, & **Difference Array** — Range query & update precomputation.\n4. **Two Pointers**, **Sliding Window**, **Kadane's Algorithm**, & **Dutch National Flag**.\n\n<References\n  items={[\n    {\n      title: \"Introduction to Algorithms (4th ed.)\",\n      author: \"Cormen, Leiserson, Rivest, and Stein\",\n      organization: \"MIT Press\",\n    },\n    {\n      title: \"Open Data Structures — Chapter 2: Array-Based Lists\",\n      author: \"Pat Morin\",\n      organization: \"AU Press\",\n    },\n  ]}\n/>",
       "codeExamples": [],
       "diagrams": [
         {

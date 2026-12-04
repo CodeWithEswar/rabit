@@ -352,43 +352,79 @@ export function NativeSelect({
 }
 
 interface ChoicePickerProps {
+  id?: string
   label: string
   options: readonly Choice[]
   placeholder?: string
+  searchPlaceholder?: string
+  allowCustomValue?: boolean
+  clearable?: boolean
   disabled?: boolean
+  invalid?: boolean
+  describedBy?: string
   className?: string
   size?: ControlSize
   leading?: ReactNode
 }
 
 function ChoicePicker({
+  id,
   label,
   options,
   placeholder = "Choose an option",
+  searchPlaceholder = "Filter options…",
+  allowCustomValue = false,
+  clearable = false,
   disabled,
+  invalid,
+  describedBy,
   className,
   size = "md",
   leading,
   selected,
   choose,
+  onClear,
   multiple,
 }: ChoicePickerProps & {
   selected: readonly string[]
   choose: (value: string) => void
+  onClear?: () => void
   multiple?: boolean
 }) {
   const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState("")
+  const matchedLabel = options.find(
+    (option) => option.value === selected[0],
+  )?.label
   const display =
     selected.length > 1
       ? `${selected.length} selected`
-      : options.find((option) => option.value === selected[0])?.label
+      : (matchedLabel ?? (selected[0] || undefined))
+
+  const trimmedQuery = query.trim()
+  const hasExactMatch =
+    trimmedQuery.length > 0 &&
+    options.some(
+      (option) =>
+        option.value.toLowerCase() === trimmedQuery.toLowerCase() ||
+        option.label.toLowerCase() === trimmedQuery.toLowerCase(),
+    )
+
+  function handleOpenChange(nextOpen: boolean) {
+    setOpen(nextOpen)
+    if (!nextOpen) setQuery("")
+  }
+
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
+    <Popover.Root open={open} onOpenChange={handleOpenChange}>
       <Popover.Trigger asChild>
         <Button
+          id={id}
           variant="outline"
           disabled={disabled}
           aria-label={display ? `${label}: ${display}` : label}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
           className={cn("ui-select-trigger", className)}
           data-control-size={size}
           leading={leading}
@@ -410,23 +446,42 @@ function ChoicePicker({
               <Icon name="search" size={16} />
               <Command.Input
                 className="ui-command-input"
-                placeholder="Filter options…"
+                placeholder={searchPlaceholder}
+                value={query}
+                onValueChange={setQuery}
               />
             </div>
             <Command.List className="ui-command-list">
               <Command.Empty className="ui-command-empty">
                 No matching options.
               </Command.Empty>
+              {clearable && selected.length > 0 && onClear && (
+                <Command.Item
+                  key="__rabit_clear_selection__"
+                  value="__rabit_clear_selection__"
+                  keywords={["clear", "none", "reset"]}
+                  className="ui-menu-item"
+                  onSelect={() => {
+                    onClear()
+                    handleOpenChange(false)
+                  }}
+                >
+                  <span>
+                    Clear selection
+                    <small>Reset to unset</small>
+                  </span>
+                </Command.Item>
+              )}
               {options.map((option) => (
                 <Command.Item
                   key={option.value}
                   value={option.value}
-                  keywords={[option.label, option.description ?? ""]}
+                  keywords={[option.label, option.value, option.description ?? ""]}
                   className="ui-menu-item"
                   disabled={option.disabled}
                   onSelect={() => {
                     choose(option.value)
-                    if (!multiple) setOpen(false)
+                    if (!multiple) handleOpenChange(false)
                   }}
                 >
                   <span>
@@ -441,6 +496,23 @@ function ChoicePicker({
                   )}
                 </Command.Item>
               ))}
+              {allowCustomValue && trimmedQuery.length > 0 && !hasExactMatch && (
+                <Command.Item
+                  key={`__custom__:${trimmedQuery}`}
+                  value={`__custom__:${trimmedQuery}`}
+                  keywords={[trimmedQuery]}
+                  className="ui-menu-item"
+                  onSelect={() => {
+                    choose(trimmedQuery)
+                    if (!multiple) handleOpenChange(false)
+                  }}
+                >
+                  <span>
+                    Use &ldquo;{trimmedQuery}&rdquo;
+                    <small>Custom value</small>
+                  </span>
+                </Command.Item>
+              )}
             </Command.List>
           </Command>
         </Popover.Content>
@@ -453,11 +525,13 @@ export function Combobox({
   value,
   defaultValue,
   onValueChange,
+  onClear,
   ...props
 }: ChoicePickerProps & {
   value?: string
   defaultValue?: string
   onValueChange?: (value: string) => void
+  onClear?: () => void
 }) {
   const [internal, setInternal] = useState(defaultValue)
   const current = value ?? internal
@@ -468,6 +542,10 @@ export function Combobox({
       choose={(next) => {
         setInternal(next)
         onValueChange?.(next)
+      }}
+      onClear={() => {
+        setInternal(undefined)
+        onClear?.()
       }}
     />
   )

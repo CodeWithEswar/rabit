@@ -2,7 +2,7 @@
 
 import { mcpClientCatalog } from "@rabit/mcp-core/contracts"
 import { useQuery } from "@tanstack/react-query"
-import { Badge, Button, InlineMessage, Loader } from "@rabit/ui"
+import { Badge, Button, InlineMessage } from "@rabit/ui"
 import { Icon } from "@rabit/ui/icons"
 import Link from "next/link"
 import { RabitIllustration } from "@/components/illustrations"
@@ -18,6 +18,9 @@ import {
   EndpointDisplay,
   McpClientBadge,
   McpConsoleLayout,
+  McpResponsiveAction,
+  McpSection,
+  McpSectionHeader,
 } from "./mcp-console-layout"
 
 export function McpOverviewPanel({
@@ -75,47 +78,41 @@ export function McpOverviewPanel({
       title="Rabit MCP Console"
       description="Connect your tools. Control your context."
       actions={
-        <Button asChild size="sm" variant="primary">
-          <Link href="/settings/mcp/setup">Setup guide</Link>
-        </Button>
+        <McpResponsiveAction
+          href="/settings/mcp/setup"
+          icon="book"
+          label="Setup guide"
+          variant="primary"
+        />
       }
     >
-      <section className="mcp-section" aria-labelledby="mcp-server-heading">
-        <div className="mcp-section-header">
-          <div>
-            <h2 id="mcp-server-heading">Server endpoint & status</h2>
-            <p>
-              Real-time readiness probe against the configured Rabit MCP
-              service.
-            </p>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <Badge tone={statusTone}>
-              {health.status === "operational"
-                ? "Operational"
-                : health.status === "degraded"
-                  ? "Degraded"
-                  : health.status === "unavailable"
-                    ? "Unavailable"
-                    : "Unconfigured"}
-            </Badge>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={healthQuery.isFetching}
-              leading={
-                healthQuery.isFetching ? (
-                  <Loader size="xs" label="Checking health" />
-                ) : (
-                  <Icon name="refresh" size={16} />
-                )
-              }
-              onClick={() => void healthQuery.refetch()}
-            >
-              Check health
-            </Button>
-          </div>
-        </div>
+      <McpSection aria-labelledby="mcp-server-heading">
+        <McpSectionHeader
+          titleId="mcp-server-heading"
+          title="Server status"
+          description="Real-time readiness probe against the configured Rabit MCP service."
+          actions={
+            <div className="mcp-overview-status-actions">
+              <Badge tone={statusTone}>
+                {health.status === "operational"
+                  ? "Operational"
+                  : health.status === "degraded"
+                    ? "Degraded"
+                    : health.status === "unavailable"
+                      ? "Unavailable"
+                      : "Unconfigured"}
+              </Badge>
+              <McpResponsiveAction
+                icon="refresh"
+                label="Check health"
+                variant="outline"
+                loading={healthQuery.isFetching}
+                loadingLabel="Checking health"
+                onClick={() => void healthQuery.refetch()}
+              />
+            </div>
+          }
+        />
 
         <EndpointDisplay
           endpoint={health.endpoint}
@@ -160,21 +157,22 @@ export function McpOverviewPanel({
             Health verified at {formatMcpTimestamp(health.checkedAt)}.
           </span>
         )}
-      </section>
+      </McpSection>
 
-      <section className="mcp-section" aria-labelledby="mcp-caps-heading">
-        <div className="mcp-section-header">
-          <div>
-            <h2 id="mcp-caps-heading">Registered capabilities</h2>
-            <p>
-              Counts come directly from `@rabit/mcp-core` active capability
-              registration. Planned capabilities are excluded.
-            </p>
-          </div>
-          <Button asChild size="sm" variant="outline">
-            <Link href="/settings/mcp/tools">Explore tools</Link>
-          </Button>
-        </div>
+      <McpSection aria-labelledby="mcp-caps-heading">
+        <McpSectionHeader
+          titleId="mcp-caps-heading"
+          title="Capabilities"
+          description="Counts come directly from `@rabit/mcp-core` active capability registration. Planned capabilities are excluded."
+          actions={
+            <McpResponsiveAction
+              href="/settings/mcp/tools"
+              icon="code"
+              label="Explore tools"
+              variant="outline"
+            />
+          }
+        />
 
         <div className="mcp-metric-strip">
           <Link
@@ -213,26 +211,28 @@ export function McpOverviewPanel({
             <span>Enabled scopes</span>
           </Link>
         </div>
-      </section>
+      </McpSection>
 
-      <section className="mcp-section" aria-labelledby="mcp-clients-heading">
-        <div className="mcp-section-header">
-          <div>
-            <h2 id="mcp-clients-heading">Connect a client</h2>
-            <p>
-              Open guided integration snippets tailored to your active endpoint.
-            </p>
-          </div>
-          <Button asChild size="sm" variant="ghost">
-            <Link href="/settings/mcp/setup">All guides</Link>
-          </Button>
-        </div>
+      <McpSection aria-labelledby="mcp-clients-heading">
+        <McpSectionHeader
+          titleId="mcp-clients-heading"
+          title="Connect client"
+          description="Open guided integration snippets tailored to your active endpoint."
+          actions={
+            <McpResponsiveAction
+              href="/settings/mcp/setup"
+              icon="arrow"
+              label="All guides"
+              variant="ghost"
+            />
+          }
+        />
 
         <div className="mcp-client-grid">
           {mcpClientCatalog.slice(0, 4).map((client) => (
             <Link
               key={client.id}
-              href={`/settings/mcp/setup?client=${client.id}`}
+              href={`/settings/mcp/setup/${client.id}`}
               className="mcp-client-card"
             >
               <div className="mcp-client-identity">
@@ -255,24 +255,22 @@ export function McpOverviewPanel({
             </Link>
           ))}
         </div>
-      </section>
+      </McpSection>
 
-      <section
-        className="mcp-section"
-        aria-labelledby="mcp-active-conn-heading"
-      >
-        <div className="mcp-section-header">
-          <div>
-            <h2 id="mcp-active-conn-heading">Connected applications</h2>
-            <p>
-              Applications holding an active Rabit OAuth 2.1 grant (
-              {activeConnections.length} active).
-            </p>
-          </div>
-          <Button asChild size="sm" variant="outline">
-            <Link href="/settings/mcp/connections">Manage connections</Link>
-          </Button>
-        </div>
+      <McpSection aria-labelledby="mcp-active-conn-heading">
+        <McpSectionHeader
+          titleId="mcp-active-conn-heading"
+          title="Connected apps"
+          description={`Applications holding an active Rabit OAuth 2.1 grant (${activeConnections.length} active).`}
+          actions={
+            <McpResponsiveAction
+              href="/settings/mcp/connections"
+              icon="share"
+              label="Manage connections"
+              variant="outline"
+            />
+          }
+        />
 
         {activeConnections.length === 0 ? (
           <div className="mcp-empty-card">
@@ -296,7 +294,7 @@ export function McpOverviewPanel({
               >
                 <div className="mcp-client-identity">
                   <McpClientBadge client={conn.iconKey} />
-                  <div>
+                  <div className="mcp-client-identity-copy">
                     <div style={{ fontSize: "0.875rem", fontWeight: 600 }}>
                       {conn.clientName}
                     </div>
@@ -305,6 +303,7 @@ export function McpOverviewPanel({
                         fontSize: "0.75rem",
                         color: "var(--text-secondary)",
                         fontFamily: "var(--font-mono)",
+                        overflowWrap: "anywhere",
                       }}
                     >
                       {conn.grantedScopes.join(", ")} · Last activity:{" "}
@@ -317,21 +316,22 @@ export function McpOverviewPanel({
             ))}
           </div>
         )}
-      </section>
+      </McpSection>
 
-      <section
-        className="mcp-section"
-        aria-labelledby="mcp-recent-activity-heading"
-      >
-        <div className="mcp-section-header">
-          <div>
-            <h2 id="mcp-recent-activity-heading">Recent request activity</h2>
-            <p>Latest metadata-only MCP capability invocations.</p>
-          </div>
-          <Button asChild size="sm" variant="ghost">
-            <Link href="/settings/mcp/activity">View all</Link>
-          </Button>
-        </div>
+      <McpSection aria-labelledby="mcp-recent-activity-heading">
+        <McpSectionHeader
+          titleId="mcp-recent-activity-heading"
+          title="Recent activity"
+          description="Latest metadata-only MCP capability invocations."
+          actions={
+            <McpResponsiveAction
+              href="/settings/mcp/activity"
+              icon="arrow"
+              label="View all"
+              variant="ghost"
+            />
+          }
+        />
 
         {recentActivity.length === 0 ? (
           <InlineMessage variant="note">
@@ -341,21 +341,8 @@ export function McpOverviewPanel({
         ) : (
           <div style={{ display: "grid", gap: "0.4rem" }}>
             {recentActivity.slice(0, 5).map((evt) => (
-              <div
-                key={evt.id}
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  gap: "0.75rem",
-                  padding: "0.5rem 0.75rem",
-                  borderRadius: "8px",
-                  border: "1px solid var(--border)",
-                  background: "var(--background)",
-                  fontSize: "0.8125rem",
-                }}
-              >
-                <div>
+              <div key={evt.id} className="mcp-activity-preview-row">
+                <div className="mcp-activity-preview-copy">
                   <code style={{ fontFamily: "var(--font-mono)" }}>
                     {evt.capabilityName}
                   </code>{" "}
@@ -378,7 +365,7 @@ export function McpOverviewPanel({
             ))}
           </div>
         )}
-      </section>
+      </McpSection>
     </McpConsoleLayout>
   )
 }

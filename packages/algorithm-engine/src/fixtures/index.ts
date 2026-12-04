@@ -22,6 +22,15 @@ import {
   arrayTraversalAlgorithm,
   arrayInsertionAlgorithm,
   arrayDeletionAlgorithm,
+  arrayReversalAlgorithm,
+  arrayRotationAlgorithm,
+  prefixSumAlgorithm,
+  suffixSumAlgorithm,
+  differenceArrayAlgorithm,
+  twoPointersAlgorithm,
+  slidingWindowAlgorithm,
+  kadaneAlgorithm,
+  dutchNationalFlagAlgorithm,
 } from "../algorithms/arrays/index"
 import { AlgorithmRegistry } from "../registry/algorithm-registry"
 import {
@@ -34,6 +43,11 @@ export {
   largeTraceStressFixture,
   type ArrayFixtureInput,
 } from "./array-engine-probe"
+export {
+  ARRAY_ALGORITHM_FIXTURES,
+  validateArrayFixturesManifest,
+  type AlgorithmFixture,
+} from "./arrays-manifest"
 
 /** Shared registry registering real production algorithms (and optionally dev fixtures). */
 export function createDefaultAlgorithmRegistry(options: {
@@ -63,6 +77,15 @@ export function createDefaultAlgorithmRegistry(options: {
   registry.registerProduction(arrayTraversalAlgorithm)
   registry.registerProduction(arrayInsertionAlgorithm)
   registry.registerProduction(arrayDeletionAlgorithm)
+  registry.registerProduction(arrayReversalAlgorithm)
+  registry.registerProduction(arrayRotationAlgorithm)
+  registry.registerProduction(prefixSumAlgorithm)
+  registry.registerProduction(suffixSumAlgorithm)
+  registry.registerProduction(differenceArrayAlgorithm)
+  registry.registerProduction(twoPointersAlgorithm)
+  registry.registerProduction(slidingWindowAlgorithm)
+  registry.registerProduction(kadaneAlgorithm)
+  registry.registerProduction(dutchNationalFlagAlgorithm)
   if (options.includeDevFixtures) {
     registry.registerFixture(arrayEngineProbeFixture)
     registry.registerFixture(largeTraceStressFixture)

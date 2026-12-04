@@ -260,6 +260,7 @@ describe("Streamable HTTP, OAuth JWKS AuthZ, Documentation Tools & Performance",
       MCP_PORT: 3199,
       MCP_OAUTH_ISSUER: issuer,
       MCP_ALLOWED_ORIGINS: "https://allowed.rabit.test",
+      MCP_OPENAI_APPS_CHALLENGE_TOKEN: "rabit-test-challenge",
     })
 
     const tokenVerifier = createSupabaseJwtVerifier({
@@ -331,6 +332,24 @@ describe("Streamable HTTP, OAuth JWKS AuthZ, Documentation Tools & Performance",
     expect(galaxy.headers.get("content-type")).toContain("javascript")
     expect(await galaxy.text()).toContain("uPixelRatio")
     expect(favicon.headers.get("content-type")).toBe("image/svg+xml")
+  })
+
+  it("returns the configured OpenAI domain challenge as plain text", async () => {
+    const url = `${baseUrl}/.well-known/openai-apps-challenge`
+    const response = await fetch(url)
+    expect(response.status).toBe(200)
+    expect(response.headers.get("content-type")).toBe(
+      "text/plain; charset=utf-8",
+    )
+    expect(response.headers.get("cache-control")).toBe("no-store")
+    expect(await response.text()).toBe("rabit-test-challenge")
+
+    const head = await fetch(url, { method: "HEAD" })
+    expect(head.status).toBe(200)
+    expect(await head.text()).toBe("")
+
+    const post = await fetch(url, { method: "POST" })
+    expect(post.status).toBe(404)
   })
 
   it("serves health, RFC 9728 metadata, and blocks disallowed Host, Origin, and oversized bodies", async () => {

@@ -1,0 +1,99 @@
+---
+id: "cs.algorithms.arrays.interview-preparation"
+title: "Array Algorithms Interview Preparation"
+description: "Deep conceptual Q&A, invariant debugging traps, complexity subtleties, and common wrong answers across memory allocation, shifting, cumulative arrays, pointers, windows, Kadane, and DNF."
+subject: "algorithms"
+chapter: "arrays"
+order: 16
+difficulty: "intermediate"
+status: "published"
+tags:
+  [
+    "Algorithms",
+    "Arrays",
+    "Interviews",
+    "Debugging",
+    "Correctness Proofs",
+    "Edge Cases",
+  ]
+prerequisites:
+  - "cs.algorithms.arrays.choosing"
+  - "cs.algorithms.arrays.comparison"
+objectives:
+  - "Articulate loop invariants, termination metrics, and amortized bounds clearly under technical questioning"
+  - "Identify classic wrong answers involving all-negative arrays, mid++ bugs, negative sliding contraction, and modulo edge cases"
+  - "Explain trade-offs between in-place constant workspace and identity or stability preservation"
+related:
+  - "cs.algorithms.arrays.practice"
+  - "cs.algorithms.arrays.dutch-national-flag"
+  - "cs.algorithms.arrays.kadane"
+references:
+  - title: "Introduction to Algorithms (4th ed.)"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+  - title: "A Discipline of Programming"
+    author: "Edsger W. Dijkstra"
+    organization: "Prentice-Hall"
+---
+
+## Array Fundamentals, Memory & Dynamic Arrays
+
+<Details title="1. Why does amortized O(1) append NOT mean every individual append takes constant time?">
+- **Expected reasoning:** Under geometric 2x doubling from capacity $C$, $n - 1$ appends write directly in $\Theta(1)$, while the $C$-th append allocates a $2C$ buffer and copies all $C$ prior elements in $\Theta(C)$ worst-case time.
+- **Common wrong answer:** Claiming every push is O(1) worst-case (which breaks latency-sensitive real-time loops during resize spikes).
+- **Complexity:** Worst-case single append $\Theta(n)$; amortized sequence cost $\Theta(1)$ per append.
+</Details>
+
+<Details title="2. Why must repeated deletion of all matching items use compaction rather than index deletion in a loop?">
+- **Expected reasoning:** Each indexed removal shifts up to $O(n)$ elements left, causing $\Theta(n^2)$ shifts across $O(n)$ deletions (e.g., $\frac{n(n-1)}{2}$ shifts on empty removal from index `0`). Two-pointer compaction performs at most $n$ writes in one $\Theta(n)$ pass.
+- **Related guide:** [Array Deletion](/docs/algorithms/arrays/array-deletion)
+</Details>
+
+## Transformations, Prefix/Suffix Sums & Difference Arrays
+
+<Details title="3. Why can left/right rotation algorithms crash or fail silently on n = 0 or negative k?">
+- **Expected reasoning:** Computing `k % 0` evaluates `NaN`, and in C/Java/JS `%` preserves the sign of `k` (`-2 % 5 === -2`). Guarding `if (n <= 1) return` before normalizing `((k % n) + n) % n` eliminates division-by-zero and negative indexing bugs.
+- **Related guide:** [Array Rotation](/docs/algorithms/arrays/array-rotation)
+</Details>
+
+<Details title="4. What distinguishes an equilibrium index i from a split boundary b?">
+- **Expected reasoning:** Equilibrium excludes pivot `A[i]` from both sides (`P[i] === S[i + 1]`), whereas a split boundary `b` partitions all `n` elements (`P[b] === S[b]`).
+- **Common wrong answer:** Testing `P[i] === S[i]` for equilibrium indices (double-counting `A[i]`).
+</Details>
+
+<Details title="5. Why does Difference Array require a terminal sentinel D[n] for closed updates?">
+- **Expected reasoning:** Updating inclusive range `[L, R]` when `R = n - 1` subtracts `delta` at `D[R + 1] = D[n]`. Without slot `n`, a branch `if (R + 1 < n)` leaks `+delta` past the end, breaking the zero-sum sentinel invariant $\sum D = 0$.
+- **Related guide:** [Difference Array](/docs/algorithms/arrays/difference-array)
+</Details>
+
+## Two Pointers, Sliding Window, Kadane & DNF
+
+<Details title="6. When does variable-width Sliding Window minimum-length sum break completely?">
+- **Expected reasoning:** Negative elements violate monotonicity: shrinking `left` can actually *increase* `sum`, so advancing `left++` early misses shorter valid subarrays further right! For arbitrary signed integers, use Prefix Sum + Monotonic Deque instead.
+- **Common wrong answer:** Applying the same `while (sum >= target) left++` loop to arrays containing negative numbers.
+</Details>
+
+<Details title="7. In Kadane's algorithm, why is initializing maxSum = 0 dangerous?">
+- **Expected reasoning:** For all-negative arrays like `[-8, -3, -6, -2, -5, -4]`, every valid nonempty subarray sum is strictly negative; initializing `best = 0` wrongly reports `0` (the empty subarray) instead of `-2`. Always initialize both `current` and `best` from `A[0]` under nonempty semantics!
+- **Related guide:** [Kadane's Algorithm](/docs/algorithms/arrays/kadane)
+</Details>
+
+<Details title="8. Why must mid NOT increment after swapping A[mid] with A[high] in Dutch National Flag?">
+- **Expected reasoning:** `A[high]` belongs to the uninspected `[mid, high]` band. On `[1, 2, 0]` (`pivot = 1`), swapping index `1` (`2`) with index `2` (`0`) leaves `[1, 0, 2]`. Keeping `mid = 1` lets the next step inspect `0 < 1` and swap it with `low = 0` to finish `[0, 1, 2]`. Incrementing `mid++` corrupts output to `[1, 0, 2]`.
+- **Related guide:** [Dutch National Flag](/docs/algorithms/arrays/dutch-national-flag)
+</Details>
+
+<References
+  items={[
+    {
+      title: "Introduction to Algorithms (4th ed.)",
+      author: "Cormen, Leiserson, Rivest, and Stein",
+      organization: "MIT Press",
+    },
+    {
+      title: "A Discipline of Programming",
+      author: "Edsger W. Dijkstra",
+      organization: "Prentice-Hall",
+    },
+  ]}
+/>

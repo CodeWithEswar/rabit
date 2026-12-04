@@ -73,9 +73,30 @@ describe("Phase 20.3.01 — Array Traversal UI, Docs & Integrations", () => {
     }
     expect(meta.pagesIndex).toBe("index")
     expect(meta.pages).toEqual([
+      "---Array Fundamentals---",
+      "fundamentals",
       "array-traversal",
       "array-insertion",
       "array-deletion",
+      "---Transformations---",
+      "array-reversal",
+      "array-rotation",
+      "---Cumulative Computation---",
+      "prefix-sum",
+      "suffix-sum",
+      "difference-array",
+      "---Problem-Solving Patterns---",
+      "two-pointers",
+      "sliding-window",
+      "kadane",
+      "dutch-national-flag",
+      "---Resources---",
+      "mathematical-foundations",
+      "complexity",
+      "comparison",
+      "choosing",
+      "interview-preparation",
+      "practice",
     ])
 
     const registry = createDefaultAlgorithmRegistry({ includeDevFixtures: false })

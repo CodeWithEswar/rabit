@@ -136,6 +136,7 @@ describe("Phase 20.1.05 — Quick Sort Production Algorithm", () => {
       "middle",
       "random",
       "median-of-three",
+      "three-way",
     ])
     expect(def?.sourceCode).toHaveLength(7)
   })
@@ -284,5 +285,23 @@ describe("Phase 20.1.05 — Quick Sort Production Algorithm", () => {
       controller.stepBackward()
     }
     expect(controller.getSnapshot().currentStep).toBe(-1)
+  })
+
+  it("integrates reusable DNF three-way partitioning into Quick Sort to skip equal keys on duplicate-heavy inputs", () => {
+    const allEqual = [5, 5, 5, 5, 5, 5, 5, 5]
+    const twoWay = runAndVerifyInvariants(allEqual, "last")
+    const threeWay = runAndVerifyInvariants(allEqual, "three-way")
+
+    expect(threeWay.finalState.metrics.completedPartitions).toBe(1)
+    expect(threeWay.finalState.metrics.maxRecursionDepth).toBe(2)
+    expect(threeWay.finalState.metrics.swaps).toBe(0)
+    expect(twoWay.finalState.metrics.completedPartitions).toBe(7)
+    expect(threeWay.finalState.metrics.comparisons).toBeLessThan(
+      twoWay.finalState.metrics.comparisons,
+    )
+
+    const dupHeavy = [5, 5, 2, 5, 8, 5, 1, 5]
+    const res = runAndVerifyInvariants(dupHeavy, "three-way")
+    expect(res.finalState.items.map((x) => x.value)).toEqual([1, 2, 5, 5, 5, 5, 5, 8])
   })
 })

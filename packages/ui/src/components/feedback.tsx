@@ -51,7 +51,7 @@ export function InlineMessage({
       data-tone={variant}
     >
       <Icon name={calloutIcons[variant]} size={16} />
-      {children}
+      <span className="ui-inline-message-body">{children}</span>
     </p>
   )
 }

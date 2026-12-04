@@ -18,10 +18,16 @@ export default async function McpToolsPage() {
   const identity = await requireMcpConsoleIdentity("/settings/mcp/tools")
   const userId = identity.user!.id
 
-  const [{ info }, preferences] = await Promise.all([
+  const [{ info, catalog }, preferences] = await Promise.all([
     getConsoleCapabilitiesSummary(userId),
     getMcpPreferences(userId),
   ])
 
-  return <ToolExplorerPanel tools={info.tools} preferences={preferences} />
+  return (
+    <ToolExplorerPanel
+      tools={info.tools}
+      preferences={preferences}
+      catalog={catalog}
+    />
+  )
 }

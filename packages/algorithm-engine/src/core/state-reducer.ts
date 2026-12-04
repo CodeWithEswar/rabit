@@ -93,6 +93,47 @@ import {
   syncArrayDeletionSharedEvent,
 } from "../structures/arrays/array-deletion-reducer"
 import {
+  cloneArrayReversalState,
+  reduceArrayReversalEvent,
+  syncArrayReversalSharedEvent,
+} from "../structures/arrays/array-reversal-reducer"
+import {
+  cloneArrayRotationState,
+  reduceArrayRotationEvent,
+  syncArrayRotationSharedEvent,
+} from "../structures/arrays/array-rotation-reducer"
+import {
+  clonePrefixSumState,
+  reducePrefixSumUniversalEvent,
+  syncPrefixSumUniversalSharedEvent,
+} from "../structures/arrays/prefix-sum-reducer"
+import {
+  cloneSuffixSumState,
+  reduceSuffixSumUniversalEvent,
+  syncSuffixSumUniversalSharedEvent,
+} from "../structures/arrays/suffix-sum-reducer"
+import {
+  cloneDifferenceArrayState,
+  reduceDifferenceArrayUniversalEvent,
+  syncDifferenceArrayUniversalSharedEvent,
+} from "../structures/arrays/difference-array-reducer"
+import {
+  cloneTwoPointersState,
+  syncTwoPointersUniversalSharedEvent,
+} from "../structures/arrays/two-pointers-reducer"
+import {
+  cloneSlidingWindowState,
+  syncSlidingWindowUniversalSharedEvent,
+} from "../structures/arrays/sliding-window-reducer"
+import {
+  cloneKadaneState,
+  syncKadaneUniversalSharedEvent,
+} from "../structures/arrays/kadane-reducer"
+import {
+  cloneDNFState,
+  syncDNFUniversalSharedEvent,
+} from "../structures/arrays/dnf-reducer"
+import {
   cloneHeapState,
   reduceHeapEvent,
 } from "../structures/heap/heap-reducer"
@@ -168,6 +209,15 @@ export function createInitialArrayState(
     arrayTraversalState: null,
     arrayInsertionState: null,
     arrayDeletionState: null,
+    arrayReversalState: null,
+    arrayRotationState: null,
+    prefixSumState: null,
+    suffixSumState: null,
+    differenceArrayState: null,
+    twoPointersState: null,
+    slidingWindowState: null,
+    kadaneState: null,
+    dnfState: null,
     currentAuxiliarySlots: 0,
     peakAuxiliarySlots: 0,
     cumulativeAuxiliarySlots: 0,
@@ -294,6 +344,17 @@ export function cloneVisualizationState(
     arrayTraversalState: cloneArrayTraversalState(state.arrayTraversalState),
     arrayInsertionState: cloneArrayInsertionState(state.arrayInsertionState),
     arrayDeletionState: cloneArrayDeletionState(state.arrayDeletionState),
+    arrayReversalState: cloneArrayReversalState(state.arrayReversalState),
+    arrayRotationState: cloneArrayRotationState(state.arrayRotationState),
+    prefixSumState: clonePrefixSumState(state.prefixSumState),
+    suffixSumState: cloneSuffixSumState(state.suffixSumState),
+    differenceArrayState: state.differenceArrayState
+      ? cloneDifferenceArrayState(state.differenceArrayState)
+      : null,
+    twoPointersState: cloneTwoPointersState(state.twoPointersState),
+    slidingWindowState: cloneSlidingWindowState(state.slidingWindowState),
+    kadaneState: cloneKadaneState(state.kadaneState),
+    dnfState: cloneDNFState(state.dnfState),
     currentAuxiliarySlots: state.currentAuxiliarySlots,
     peakAuxiliarySlots: state.peakAuxiliarySlots,
     cumulativeAuxiliarySlots: state.cumulativeAuxiliarySlots,
@@ -898,7 +959,24 @@ export function applyUniversalEvent(
                                         if (!reduceArrayTraversalEvent(next, event)) {
                                           if (!reduceArrayInsertionEvent(next, event)) {
                                             if (!reduceArrayDeletionEvent(next, event)) {
-                                              reduceSearchEvent(next, event)
+                                              if (!reduceArrayReversalEvent(next, event)) {
+                                                if (!reduceArrayRotationEvent(next, event)) {
+                                                  if (!reducePrefixSumUniversalEvent(next, event)) {
+                                                    if (!reduceSuffixSumUniversalEvent(next, event)) {
+                                                      if (event.type.startsWith("difference.") || event.type.startsWith("matrix.")) {
+                                                        const reduced = reduceDifferenceArrayUniversalEvent(next, event)
+                                                        next.items = reduced.items
+                                                        next.slots = reduced.slots
+                                                        next.activeIndices = reduced.activeIndices
+                                                        next.activeRangeBounds = reduced.activeRangeBounds
+                                                        next.differenceArrayState = reduced.differenceArrayState
+                                                      } else {
+                                                        reduceSearchEvent(next, event)
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
                                             }
                                           }
                                         }
@@ -935,6 +1013,15 @@ export function applyUniversalEvent(
   syncArrayTraversalSharedEvent(next, event)
   syncArrayInsertionSharedEvent(next, event)
   syncArrayDeletionSharedEvent(next, event)
+  syncArrayReversalSharedEvent(next, event)
+  syncArrayRotationSharedEvent(next, event)
+  syncPrefixSumUniversalSharedEvent(next, event)
+  syncSuffixSumUniversalSharedEvent(next, event)
+  syncDifferenceArrayUniversalSharedEvent(next, event)
+  syncTwoPointersUniversalSharedEvent(next, event)
+  syncSlidingWindowUniversalSharedEvent(next, event)
+  syncKadaneUniversalSharedEvent(next, event)
+  syncDNFUniversalSharedEvent(next, event)
   syncSearchSharedEvent(next, event)
 
   if (next.phase !== "completed" && event.type === "execution.completed") {

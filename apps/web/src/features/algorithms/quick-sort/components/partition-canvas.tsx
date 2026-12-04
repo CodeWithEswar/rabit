@@ -57,7 +57,11 @@ export function PartitionRegionsRenderer({
       {/* Active partition engine header */}
       <div className="rabit-qs-engine-strip">
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem", alignItems: "center" }}>
-          <span className="rabit-algo-kicker">Partition engine · Lomuto</span>
+          <span className="rabit-algo-kicker">
+            {state.pivotStrategy === "three-way"
+              ? "Partition engine · Three-way (DNF)"
+              : "Partition engine · Lomuto"}
+          </span>
           {strategyMeta && (
             <span className="rabit-algo-meta-chip">
               Pivot: {strategyMeta.label}

@@ -4,9 +4,8 @@ import type { VerificationChallenge } from "@rabit/auth"
 import { securityEventLabels } from "@rabit/auth"
 import { getScopeDefinition } from "@rabit/mcp-core/contracts"
 import { useConfirmation } from "@rabit/foundation/interactions"
-import { Badge, Button, InlineMessage, toast } from "@rabit/ui"
+import { Badge, InlineMessage, toast } from "@rabit/ui"
 import { useQueryClient } from "@tanstack/react-query"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { useIdentityVerificationDialog } from "@/features/identity/components/identity-verification"
@@ -17,7 +16,13 @@ import {
   mcpKeys,
   type McpConnectionDetailResponse,
 } from "../contracts"
-import { McpClientBadge, McpConsoleLayout } from "./mcp-console-layout"
+import {
+  McpClientBadge,
+  McpConsoleLayout,
+  McpResponsiveAction,
+  McpSection,
+  McpSectionHeader,
+} from "./mcp-console-layout"
 
 export function ConnectionDetailPanel({
   userId,
@@ -109,41 +114,39 @@ export function ConnectionDetailPanel({
       title={connection.clientName}
       description="Application grant details, granted permissions, and audited activity."
       actions={
-        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-          <Button asChild size="sm" variant="outline">
-            <Link href="/settings/mcp/connections">All connections</Link>
-          </Button>
+        <div style={{ display: "flex", gap: "0.45rem" }}>
+          <McpResponsiveAction
+            href="/settings/mcp/connections"
+            icon="arrow-left"
+            label="All connections"
+            variant="outline"
+          />
           {connection.status === "active" && (
-            <Button
-              size="sm"
+            <McpResponsiveAction
+              icon="close"
+              label="Revoke access"
               variant="destructive"
               loading={revoking}
-              loadingText="Revoking…"
+              loadingLabel="Revoking…"
               onClick={() => void handleRevoke()}
-            >
-              Revoke access
-            </Button>
+            />
           )}
         </div>
       }
     >
       {errorMsg && <InlineMessage variant="danger">{errorMsg}</InlineMessage>}
 
-      <section className="mcp-section">
-        <div className="mcp-section-header">
-          <div className="mcp-client-identity">
-            <McpClientBadge client={connection.iconKey} />
-            <div>
-              <h2>{connection.clientName}</h2>
-              <p style={{ fontFamily: "var(--font-mono)" }}>
-                Client ID: {connection.clientId}
-              </p>
-            </div>
-          </div>
-          <Badge tone={connection.status === "active" ? "success" : "note"}>
-            {connection.status === "active" ? "Authorized" : "Revoked"}
-          </Badge>
-        </div>
+      <McpSection>
+        <McpSectionHeader
+          leading={<McpClientBadge client={connection.iconKey} />}
+          title={connection.clientName}
+          description={`Client ID: ${connection.clientId}`}
+          actions={
+            <Badge tone={connection.status === "active" ? "success" : "note"}>
+              {connection.status === "active" ? "Authorized" : "Revoked"}
+            </Badge>
+          }
+        />
 
         <div className="mcp-meta-grid">
           <div className="mcp-meta-cell">
@@ -177,41 +180,28 @@ export function ConnectionDetailPanel({
         </div>
 
         <InlineMessage variant="note">{revocationSemantics}</InlineMessage>
-      </section>
+      </McpSection>
 
-      <section className="mcp-section">
-        <div className="mcp-section-header">
-          <div>
-            <h2>Granted permissions</h2>
-            <p>
-              To expand or shrink scopes, revoke this grant and re-authorize the
-              client via OAuth consent with your updated selection.
-            </p>
-          </div>
-          <Button asChild size="sm" variant="outline">
-            <Link href="/settings/mcp/permissions">Permission catalog</Link>
-          </Button>
-        </div>
+      <McpSection>
+        <McpSectionHeader
+          title="Granted permissions"
+          description="To expand or shrink scopes, revoke this grant and re-authorize the client via OAuth consent with your updated selection."
+          actions={
+            <McpResponsiveAction
+              href="/settings/mcp/permissions"
+              icon="shield"
+              label="Permission catalog"
+              variant="outline"
+            />
+          }
+        />
 
         <div style={{ display: "grid", gap: "0.5rem" }}>
           {connection.grantedScopes.map((scopeId) => {
             const def = getScopeDefinition(scopeId)
             return (
-              <div
-                key={scopeId}
-                style={{
-                  padding: "0.75rem 0.875rem",
-                  borderRadius: "10px",
-                  border: "1px solid var(--border)",
-                  background: "var(--background)",
-                  display: "flex",
-                  justifyContent: "space-between",
-                  gap: "0.75rem",
-                  alignItems: "flex-start",
-                  flexWrap: "wrap",
-                }}
-              >
-                <div>
+              <div key={scopeId} className="mcp-subcard-row">
+                <div style={{ minInlineSize: 0 }}>
                   <div style={{ fontWeight: 600, fontSize: "0.875rem" }}>
                     {def?.name ?? scopeId}
                   </div>
@@ -229,15 +219,13 @@ export function ConnectionDetailPanel({
             )
           })}
         </div>
-      </section>
+      </McpSection>
 
-      <section className="mcp-section">
-        <div className="mcp-section-header">
-          <div>
-            <h2>Recent client requests</h2>
-            <p>Operational metadata recorded for this application.</p>
-          </div>
-        </div>
+      <McpSection>
+        <McpSectionHeader
+          title="Recent client requests"
+          description="Operational metadata recorded for this application."
+        />
         {recentActivity.length === 0 ? (
           <InlineMessage variant="note">
             No MCP requests recorded from this client yet.
@@ -245,21 +233,8 @@ export function ConnectionDetailPanel({
         ) : (
           <div style={{ display: "grid", gap: "0.4rem" }}>
             {recentActivity.map((evt) => (
-              <div
-                key={evt.id}
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  gap: "0.75rem",
-                  padding: "0.5rem 0.75rem",
-                  borderRadius: "8px",
-                  border: "1px solid var(--border)",
-                  background: "var(--background)",
-                  fontSize: "0.8125rem",
-                }}
-              >
-                <div>
+              <div key={evt.id} className="mcp-activity-preview-row">
+                <div className="mcp-activity-preview-copy">
                   <code style={{ fontFamily: "var(--font-mono)" }}>
                     {evt.capabilityName}
                   </code>{" "}
@@ -274,15 +249,13 @@ export function ConnectionDetailPanel({
             ))}
           </div>
         )}
-      </section>
+      </McpSection>
 
-      <section className="mcp-section">
-        <div className="mcp-section-header">
-          <div>
-            <h2>Related security events</h2>
-            <p>Authorizations and revocations recorded in your audit log.</p>
-          </div>
-        </div>
+      <McpSection>
+        <McpSectionHeader
+          title="Related security events"
+          description="Authorizations and revocations recorded in your audit log."
+        />
         {relatedSecurityEvents.length === 0 ? (
           <InlineMessage variant="note">
             No related security audit events recorded.
@@ -290,18 +263,7 @@ export function ConnectionDetailPanel({
         ) : (
           <div style={{ display: "grid", gap: "0.4rem" }}>
             {relatedSecurityEvents.map((evt) => (
-              <div
-                key={evt.id}
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  padding: "0.5rem 0.75rem",
-                  borderRadius: "8px",
-                  border: "1px solid var(--border)",
-                  background: "var(--background)",
-                  fontSize: "0.8125rem",
-                }}
-              >
+              <div key={evt.id} className="mcp-activity-preview-row">
                 <span>
                   {securityEventLabels[
                     evt.eventType as keyof typeof securityEventLabels
@@ -314,7 +276,7 @@ export function ConnectionDetailPanel({
             ))}
           </div>
         )}
-      </section>
+      </McpSection>
 
       {confirmDialog}
       {verificationDialog}

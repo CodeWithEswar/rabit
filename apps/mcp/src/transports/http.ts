@@ -113,8 +113,29 @@ export function createRabitHttpServer(options: HttpMcpServerOptions) {
     }
 
     const url = new URL(req.url ?? "/", `http://${hostHeader}`)
+    const challengeToken = options.config.openAiAppsChallengeToken
     if (
-      await serveLanding(req, res, url.pathname, options.config, options.docsReady)
+      url.pathname === "/.well-known/openai-apps-challenge" &&
+      challengeToken &&
+      (req.method === "GET" || req.method === "HEAD")
+    ) {
+      res.writeHead(200, {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+      })
+      res.end(req.method === "GET" ? challengeToken : undefined)
+      return
+    }
+
+    if (
+      await serveLanding(
+        req,
+        res,
+        url.pathname,
+        options.config,
+        options.docsReady,
+      )
     ) {
       return
     }

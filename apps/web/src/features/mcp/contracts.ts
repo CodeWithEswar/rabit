@@ -360,12 +360,17 @@ export function buildClientConfigSnippets(
   clientId: McpClientId,
   endpoint: string | null,
 ): {
+  connectorUrl: string
+  cliLabel?: string
+  cliCommand?: string
+  cliHint?: string
+  appAction?: { label: string; href: string }
   remoteHttpSnippet: string | null
   remoteLabel: string
   stdioSnippet: string | null
   stdioLabel: string
 } {
-  const safeUrl = endpoint ?? "https://mcp.your-domain.com/mcp"
+  const safeUrl = endpoint ?? "https://rabit-mcp.vercel.app/mcp"
   const stdioBlock = JSON.stringify(
     {
       mcpServers: {
@@ -382,6 +387,10 @@ export function buildClientConfigSnippets(
   switch (clientId) {
     case "vscode":
       return {
+        connectorUrl: safeUrl,
+        cliLabel: "VS Code MCP config (.vscode/mcp.json)",
+        cliHint:
+          "Add to your workspace .vscode/mcp.json file, then click Start on the rabit server entry.",
         remoteHttpSnippet: JSON.stringify(
           {
             servers: {
@@ -412,6 +421,10 @@ export function buildClientConfigSnippets(
       }
     case "cursor":
       return {
+        connectorUrl: safeUrl,
+        cliLabel: "Cursor MCP config (.cursor/mcp.json)",
+        cliHint:
+          "Save into .cursor/mcp.json in your project or home directory, then reload Cursor MCP settings.",
         remoteHttpSnippet: JSON.stringify(
           {
             mcpServers: {
@@ -429,6 +442,10 @@ export function buildClientConfigSnippets(
       }
     case "antigravity":
       return {
+        connectorUrl: safeUrl,
+        cliLabel: "Antigravity MCP config (mcp_config.json)",
+        cliHint:
+          "Add serverUrl to your Antigravity mcp_config.json and authorize via OAuth 2.1.",
         remoteHttpSnippet: JSON.stringify(
           {
             mcpServers: {
@@ -446,6 +463,7 @@ export function buildClientConfigSnippets(
       }
     case "chatgpt":
       return {
+        connectorUrl: safeUrl,
         remoteHttpSnippet: safeUrl,
         remoteLabel: "ChatGPT Connector Endpoint URL (OAuth 2.1)",
         stdioSnippet: null,
@@ -453,14 +471,28 @@ export function buildClientConfigSnippets(
       }
     case "claude":
       return {
+        connectorUrl: safeUrl,
+        cliLabel: "Claude Code",
+        cliCommand: `claude mcp add --scope user --transport http rabit ${safeUrl}`,
+        cliHint:
+          "Run it in your terminal to add Rabit to Claude Code, then start a new session. In the Claude app, add a custom connector with the address below instead.",
+        appAction: {
+          label: "Open Claude connectors",
+          href: "https://claude.ai/customize/connectors",
+        },
         remoteHttpSnippet: safeUrl,
-        remoteLabel: "Claude Custom Connector URL (OAuth 2.1)",
+        remoteLabel: "Address for the Claude app",
         stdioSnippet: stdioBlock,
         stdioLabel: "claude_desktop_config.json (local docs STDIO)",
       }
     case "custom":
     default:
       return {
+        connectorUrl: safeUrl,
+        cliLabel: "MCP Inspector / CLI",
+        cliCommand: `npx @modelcontextprotocol/inspector ${safeUrl}`,
+        cliHint:
+          "Inspect live tools, resources, and prompts from any MCP 2025-11-25 client or SDK.",
         remoteHttpSnippet: JSON.stringify(
           {
             mcpServers: {
@@ -479,6 +511,34 @@ export function buildClientConfigSnippets(
         stdioLabel: "Local STDIO command config",
       }
   }
+}
+
+export interface McpFieldOption {
+  value: string
+  label: string
+  description?: string
+}
+
+export interface McpExplorerCatalog {
+  byField: Record<string, readonly McpFieldOption[]>
+  byToolField?: Record<string, Record<string, readonly McpFieldOption[]>>
+  byPromptField?: Record<string, Record<string, readonly McpFieldOption[]>>
+  defaultToolPayloads?: Record<string, Record<string, unknown>>
+  defaultPromptArgs?: Record<string, Record<string, string>>
+}
+
+export function resolveMcpFieldOptions(
+  catalog: McpExplorerCatalog | undefined,
+  kind: "tool" | "prompt",
+  targetName: string | undefined,
+  fieldName: string,
+): readonly McpFieldOption[] {
+  if (!catalog) return []
+  const scoped =
+    kind === "tool"
+      ? (targetName ? catalog.byToolField?.[targetName]?.[fieldName] : undefined)
+      : (targetName ? catalog.byPromptField?.[targetName]?.[fieldName] : undefined)
+  return scoped ?? catalog.byField[fieldName] ?? []
 }
 
 export function groupScopesByDomain(scopes: readonly ScopeDefinition[]) {

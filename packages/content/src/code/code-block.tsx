@@ -25,7 +25,7 @@ import { downloadContent } from "../download"
 import { setContentPreferences, useContentPreferences } from "../preferences"
 import type { HighlightedCode } from "./highlighter"
 import { findLanguage } from "./languages"
-import { parseFence, safeFilename } from "./metadata"
+import { parseFence, safeDisplayFilename, safeFilename } from "./metadata"
 
 export type CodeExample = {
   code: string
@@ -71,7 +71,7 @@ export function CodeBlock({
   const wrapped = wrap ?? metadata.wrap ?? preferences.wrap
   const numbered =
     numbers ?? metadata.numbers ?? (!terminal && preferences.numbers)
-  const title = safeFilename(filename ?? metadata.filename, "")
+  const title = safeDisplayFilename(filename ?? metadata.filename, "")
   const name = grammar?.name ?? "Plain text"
   const resolvedTokens =
     preloaded ??
@@ -89,11 +89,14 @@ export function CodeBlock({
       : !metadata.collapsed)
   const label = terminal ? title || "Terminal" : title || name
   const copyLabel = commands === undefined ? "Copy code" : "Copy commands"
-  const downloadName =
-    title ||
-    (grammar?.id === "docker"
+  const fallbackDownload =
+    grammar?.id === "docker"
       ? "Dockerfile"
-      : "example." + (grammar?.extensions[0] ?? "txt"))
+      : "example." + (grammar?.extensions[0] ?? "txt")
+  const downloadName = safeFilename(
+    title.split("/").pop()?.replace(/\s+\([^)]*\)$/, ""),
+    fallbackDownload,
+  )
 
   useEffect(() => {
     if (preloaded || !grammar || !code || code.length > 18_000) return

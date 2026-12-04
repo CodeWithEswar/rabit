@@ -6,7 +6,6 @@ import {
   computeIndexedDeletionCost,
   normalizeDeletionStorageMode,
   normalizeShrinkPolicy,
-  SIMULATED_ELEMENT_SIZES,
   slotsToNullableItems,
   type ArrayDeletionVisualizationState,
   type ArrayStorageMode,
@@ -22,11 +21,8 @@ import {
   CardContent,
   CardHeader,
   InlineMessage,
-  Input,
   InsetPanel,
-  SelectField,
   Stack,
-  StatCard,
   Text,
 } from "@rabit/ui"
 import { useState } from "react"
@@ -35,6 +31,12 @@ import {
   VisualizationViewOptions,
 } from "../../components/visualization-view-options"
 import { useResolvedVisualizationOptions } from "../../stores/algorithm-session-store"
+import {
+  ArrayCostExplorer,
+  arrayPositionOptions,
+  arraySizeOptions,
+} from "./array-cost-explorer"
+import { ArrayMemoryControls } from "./array-memory-controls"
 import { ArrayMemoryView } from "./array-memory-view"
 
 function formatDeletionStatusBadge(
@@ -341,7 +343,7 @@ export function ArrayDeletionVisualization({
       data-testid="array-deletion-visualization"
     >
       <section
-        className="rabit-algo-card rabit-sort-stage"
+        className="rabit-algo-card rabit-sort-stage rabit-array-stage"
         aria-label="Array Deletion visualization"
       >
         <div className="rabit-sort-stage-heading">
@@ -353,9 +355,11 @@ export function ArrayDeletionVisualization({
             )
           </h3>
           <div className="rabit-bs-stage-actions">
-            <span>
-              Length <strong>{del.logicalLength}</strong> · Capacity{" "}
-              <strong>{del.capacity}</strong> ·{" "}
+            <span className="rabit-array-stage-meta">
+              <span>
+                Length <strong>{del.logicalLength}</strong> · Capacity{" "}
+                <strong>{del.capacity}</strong>
+              </span>
               <Badge tone="information">{opSummaryLabel}</Badge>
             </span>
             {!insideCanvasToolbar && (
@@ -432,73 +436,14 @@ export function ArrayDeletionVisualization({
         )}
 
         {showAddresses && (
-          <div
-            className="rabit-memory-config-bar"
-            data-testid="simulated-memory-controls"
-          >
-            <label className="rabit-memory-config-field">
-              <span>Base address B</span>
-              <Input
-                type="number"
-                value={String(baseAddress)}
-                min={0}
-                max={1048576}
-                step={4}
-                onChange={(e) => {
-                  const parsed = Number(e.target.value)
-                  if (Number.isFinite(parsed) && parsed >= 0) {
-                    setBaseAddress(Math.trunc(parsed))
-                  }
-                }}
-                aria-label="Simulated base address"
-              />
-            </label>
-
-            <div className="rabit-memory-config-field">
-              <span>Element size w</span>
-              <SelectField
-                label="Simulated element size"
-                value={String(elementSize)}
-                valueLabel={`${elementSize} byte${elementSize > 1 ? "s" : ""}`}
-                onValueChange={(nextVal) => {
-                  const num = Number(nextVal) as SimulatedElementSize
-                  if (SIMULATED_ELEMENT_SIZES.includes(num)) {
-                    setElementSize(num)
-                  }
-                }}
-                options={SIMULATED_ELEMENT_SIZES.map((sz) => ({
-                  value: String(sz),
-                  label: `${sz} byte${sz > 1 ? "s" : ""}`,
-                }))}
-              />
-            </div>
-
-            <div className="rabit-memory-config-field">
-              <span>Format</span>
-              <div style={{ display: "flex", gap: "0.3rem" }}>
-                <Button
-                  size="xs"
-                  variant={addressFormat === "decimal" ? "primary" : "outline"}
-                  onClick={() => setAddressFormat("decimal")}
-                >
-                  Decimal
-                </Button>
-                <Button
-                  size="xs"
-                  variant={addressFormat === "hex" ? "primary" : "outline"}
-                  onClick={() => setAddressFormat("hex")}
-                >
-                  Hex
-                </Button>
-              </div>
-            </div>
-
-            <div className="rabit-memory-formula-chip">
-              <code>
-                Address(A[i]) = {baseAddress} + i × {elementSize}
-              </code>
-            </div>
-          </div>
+          <ArrayMemoryControls
+            baseAddress={baseAddress}
+            elementSize={elementSize}
+            addressFormat={addressFormat}
+            onBaseAddressChange={setBaseAddress}
+            onElementSizeChange={setElementSize}
+            onAddressFormatChange={setAddressFormat}
+          />
         )}
 
         {showDualBuffers && del.relocation ? (
@@ -820,117 +765,78 @@ export function ArrayDeletionComplexityExplorer({
   const writes = cost.writesWithoutShrink + cost.relocationCopies
 
   return (
-    <InsetPanel data-testid="deletion-complexity-explorer">
-      <Stack gap={12}>
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: "0.5rem",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <strong>Deletion Operation Cost Explorer</strong>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
-            {[4, 5, 10, 32].map((len) => (
-              <Button
-                key={len}
-                size="xs"
-                variant={n === len ? "primary" : "outline"}
-                onClick={() => {
-                  setN(len)
-                  setP((prev) => Math.min(prev, len - 1))
-                  setCapacity((prev) => Math.max(prev, len))
-                }}
-              >
-                n = {len}
-              </Button>
-            ))}
-            <Button
-              size="xs"
-              variant={clampedP === 0 ? "primary" : "outline"}
-              onClick={() => setP(0)}
-            >
-              Beg (0)
-            </Button>
-            <Button
-              size="xs"
-              variant={clampedP === Math.floor(n / 2) ? "primary" : "outline"}
-              onClick={() => setP(Math.floor(n / 2))}
-            >
-              Mid ({Math.floor(n / 2)})
-            </Button>
-            <Button
-              size="xs"
-              variant={clampedP === n - 1 ? "primary" : "outline"}
-              onClick={() => setP(n - 1)}
-            >
-              End ({n - 1})
-            </Button>
-            <Button
-              size="xs"
-              variant={mode === "dynamic" ? "primary" : "outline"}
-              onClick={() =>
-                setMode((m) => {
-                  const next = m === "fixed" ? "dynamic" : "fixed"
-                  if (next === "fixed") setShrinkPolicy("disabled")
-                  return next
-                })
-              }
-            >
-              {mode === "dynamic" ? "Dynamic" : "Fixed"}
-            </Button>
-            {mode === "dynamic" && (
-              <Button
-                size="xs"
-                variant={shrinkPolicy === "quarter-full" ? "primary" : "outline"}
-                onClick={() =>
-                  setShrinkPolicy((sp) =>
-                    sp === "quarter-full" ? "disabled" : "quarter-full",
-                  )
-                }
-              >
-                {shrinkPolicy === "quarter-full"
-                  ? "Shrink: 4n <= C"
-                  : "Shrink: Off"}
-              </Button>
-            )}
-          </div>
-        </div>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(125px, 1fr))",
-            gap: "0.5rem",
-          }}
-        >
-          <StatCard
-            label="Shifts (n - p - 1)"
-            value={String(cost.shifts)}
-            description={`Index p = ${clampedP}`}
-          />
-          <StatCard
-            label="Reads / Writes / Clears"
-            value={`${reads} / ${writes} / 1`}
-            description={
-              cost.shouldShrink
-                ? `+${cost.relocationCopies} shrink copies`
-                : "No resize"
-            }
-          />
-          <StatCard
-            label="Capacity result"
-            value={`${cost.finalLength} / ${cost.targetCapacity}`}
-            description={
-              cost.shouldShrink
-                ? `Shrunk ${effCap} -> ${cost.targetCapacity}`
-                : "Capacity unchanged"
-            }
-          />
-        </div>
-      </Stack>
-    </InsetPanel>
+    <ArrayCostExplorer
+      title="Deletion cost"
+      testId="deletion-complexity-explorer"
+      controls={[
+        {
+          label: "Length",
+          value: String(n),
+          options: arraySizeOptions(Math.max(1, arrayLength), [4, 5, 10, 32]),
+          onValueChange: (value) => {
+            const length = Number(value)
+            setN(length)
+            setP((previous) => Math.min(previous, length - 1))
+            setCapacity((previous) => Math.max(previous, length))
+          },
+        },
+        {
+          label: "Delete at",
+          value: String(clampedP),
+          options: arrayPositionOptions(n - 1, Math.floor(n / 2), clampedP),
+          onValueChange: (value) => setP(Number(value)),
+        },
+        {
+          label: "Storage",
+          value: mode,
+          options: [
+            { value: "fixed", label: "Fixed" },
+            { value: "dynamic", label: "Dynamic" },
+          ],
+          onValueChange: (value) => {
+            setMode(value === "dynamic" ? "dynamic" : "fixed")
+            if (value === "fixed") setShrinkPolicy("disabled")
+          },
+        },
+        ...(mode === "dynamic"
+          ? [
+              {
+                label: "Shrink policy",
+                value: shrinkPolicy,
+                options: [
+                  { value: "disabled", label: "Off" },
+                  { value: "quarter-full", label: "Quarter-full" },
+                ],
+                onValueChange: (value: string) =>
+                  setShrinkPolicy(
+                    value === "quarter-full" ? "quarter-full" : "disabled",
+                  ),
+              },
+            ]
+          : []),
+      ]}
+      metrics={[
+        {
+          label: "Shifts",
+          value: String(cost.shifts),
+          description: "n − p − 1",
+        },
+        {
+          label: "Reads / writes / clears",
+          value: [reads, writes, 1].join(" / "),
+          description: cost.shouldShrink
+            ? "+" + cost.relocationCopies + " shrink copies"
+            : "No resize",
+        },
+        {
+          label: "Final length / capacity",
+          value: [cost.finalLength, cost.targetCapacity].join(" / "),
+          description: cost.shouldShrink
+            ? "Shrunk from " + effCap
+            : "Capacity unchanged",
+        },
+      ]}
+    />
   )
 }
 

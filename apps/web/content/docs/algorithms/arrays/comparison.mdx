@@ -1,0 +1,64 @@
+---
+id: "cs.algorithms.arrays.comparison"
+title: "Array Algorithms Comparison Workspace"
+description: "Compare competing array techniques fairly within 8 shared problem contracts: Range Queries, Range Updates, Pair Sum, Maximum Subarray, Fixed Windows, Rotation, Compaction, and Three-Value Sorting."
+subject: "algorithms"
+chapter: "arrays"
+order: 14
+difficulty: "intermediate"
+status: "published"
+tags:
+  [
+    "Algorithms",
+    "Arrays",
+    "Comparison",
+    "Benchmarks",
+    "Prefix Sum",
+    "Difference Array",
+    "Kadane",
+    "Dutch National Flag",
+  ]
+prerequisites:
+  - "cs.algorithms.arrays.complexity"
+  - "cs.algorithms.arrays.mathematical-foundations"
+objectives:
+  - "Compare only algorithms that solve an identical problem specification and output contract"
+  - "Include preprocessing sorting or array construction costs honestly alongside query operations"
+  - "Verify identical returned values and stability or identity behavior across competing variants"
+related:
+  - "cs.algorithms.arrays.choosing"
+  - "cs.algorithms.arrays.complexity"
+  - "cs.algorithms.arrays.interview-preparation"
+references:
+  - title: "Programming Pearls (2nd ed.) — Column 8"
+    author: "Jon L. Bentley"
+    organization: "Addison-Wesley"
+---
+
+## Problem-Based Head-to-Head Comparisons (All 8 Groups)
+
+Algorithms should never be ranked in a vacuum — an array rotation kernel solves a different contract from a range-update difference buffer. Switch across all **8 problem contracts** below to run real `@rabit/algorithm-engine` executions and independent reference baselines on identical inputs:
+
+<ArraysComparisonWorkspace />
+
+## Why Fair Comparisons Matter
+
+- **Range Queries (`Prefix` vs `Suffix` vs `Direct`):** Always add construction $\Theta(n)$ before claiming $\Theta(1)$ superiority; for $q = 1$ single query, direct scan uses fewer writes and less memory!
+- **Pair Sum (`Brute Force` vs `Hash Map` vs `Sort + Two Pointers`):** Sorted Two Pointers scans in $O(n)$ / $\Theta(1)$, **after** sorting ($\Theta(n \log n)$) and remaps indices if original positions are required.
+- **Maximum Subarray (`Cubic` vs `Quadratic` vs `Kadane`):** All three share exact nonempty and earliest-tie contracts (`sum = 6` over `[3, 7)`), illustrating cubic $\frac{n(n+1)(n+2)}{6}$ vs linear $n$ reads dramatically!
+- **Three-Value Sorting (`Canonical DNF` vs `Counting` vs `Stable Buckets`):** Counting loses element identity (`overwrite-*`), Canonical DNF reverses duplicate `2a, 2b` ties in $\Theta(1)$ space, and Stable Buckets preserves exact order in $\Theta(n)$ space.
+
+<References
+  items={[
+    {
+      title: "Programming Pearls (2nd ed.)",
+      author: "Jon L. Bentley",
+      organization: "Addison-Wesley",
+    },
+    {
+      title: "Introduction to Algorithms (4th ed.)",
+      author: "Cormen, Leiserson, Rivest, and Stein",
+      organization: "MIT Press",
+    },
+  ]}
+/>

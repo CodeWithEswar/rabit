@@ -30,6 +30,15 @@ import { HashSearchVisualization } from "../../hash-based-search/components/hash
 import { ArrayTraversalVisualization } from "../../arrays/components/array-traversal-visualization"
 import { ArrayInsertionVisualization } from "../../arrays/components/array-insertion-visualization"
 import { ArrayDeletionVisualization } from "../../arrays/components/array-deletion-visualization"
+import { ArrayReversalVisualization } from "../../arrays/components/array-reversal-visualization"
+import { ArrayRotationVisualization } from "../../arrays/components/array-rotation-visualization"
+import { PrefixSumVisualization } from "../../arrays/components/prefix-sum-visualization"
+import { SuffixSumVisualization } from "../../arrays/components/suffix-sum-visualization"
+import { DifferenceArrayVisualization } from "../../arrays/components/difference-array-visualization"
+import { TwoPointersVisualization } from "../../arrays/components/two-pointers-visualization"
+import { SlidingWindowVisualization } from "../../arrays/components/sliding-window-visualization"
+import { KadaneVisualization } from "../../arrays/components/kadane-visualization"
+import { DutchNationalFlagVisualization } from "../../arrays/components/dutch-national-flag-visualization"
 import { BucketMemoryRenderer } from "../../bucket-sort/components/bucket-inspectors"
 import { BucketPipelineCanvas } from "../../bucket-sort/components/bucket-pipeline-canvas"
 import { CountingMemoryRenderer } from "../../counting-sort/components/counting-inspectors"
@@ -83,8 +92,26 @@ export function RendererHost({
 }) {
   const effectiveAlgorithmId =
     algorithmId ??
-    (state.arrayDeletionState
-      ? "array-deletion"
+    (state.dnfState
+      ? "dutch-national-flag"
+      : state.kadaneState
+      ? "kadane"
+      : state.slidingWindowState
+      ? "sliding-window"
+      : state.twoPointersState
+      ? "two-pointers"
+      : state.differenceArrayState
+      ? "difference-array"
+      : state.suffixSumState
+        ? "suffix-sum"
+      : state.prefixSumState
+        ? "prefix-sum"
+      : state.arrayRotationState
+        ? "array-rotation"
+      : state.arrayReversalState
+        ? "array-reversal"
+      : state.arrayDeletionState
+        ? "array-deletion"
       : state.arrayInsertionState
       ? "array-insertion"
       : state.arrayTraversalState
@@ -342,8 +369,134 @@ export function RendererHost({
       return <CandidateHistoryRenderer state={state} onSeekStep={onSeekStep} />
     case "pass-matrix":
       return <PassMatrixRenderer state={state} onSeekStep={onSeekStep} />
+    case "array-circular":
+      return state.arrayRotationState ? (
+        <ArrayRotationVisualization
+          state={state}
+          rendererMode="circular"
+          onSeekStep={onSeekStep}
+        />
+      ) : (
+        <ArrayCellRenderer
+          state={state}
+          showIndices={viewOptions.showIndices}
+          showComparison={viewOptions.showComparison}
+          autoScroll={viewOptions.autoScroll}
+        />
+      )
+    case "difference-array":
+      return (
+        <DifferenceArrayVisualization
+          state={state}
+          rendererMode="difference-array"
+          onSeekStep={onSeekStep}
+        />
+      )
+    case "two-pointers":
+      return (
+        <TwoPointersVisualization
+          state={state}
+          rendererMode="two-pointers"
+          onSeekStep={onSeekStep}
+        />
+      )
+    case "sliding-window":
+      return (
+        <SlidingWindowVisualization
+          state={state}
+          rendererMode="sliding-window"
+          onSeekStep={onSeekStep}
+        />
+      )
+    case "kadane":
+      return (
+        <KadaneVisualization
+          state={state}
+          rendererMode="kadane"
+          onSeekStep={onSeekStep}
+        />
+      )
+    case "dutch-national-flag":
+      return (
+        <DutchNationalFlagVisualization
+          state={state}
+          rendererMode="dutch-national-flag"
+          onSeekStep={onSeekStep}
+        />
+      )
+    case "suffix-sum":
+      return (
+        <SuffixSumVisualization
+          state={state}
+          rendererMode="memory"
+          onSeekStep={onSeekStep}
+        />
+      )
+    case "matrix-grid":
+      return state.differenceArrayState ? (
+        <DifferenceArrayVisualization
+          state={state}
+          rendererMode="matrix-grid"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.prefixSumState ? (
+        <PrefixSumVisualization
+          state={state}
+          rendererMode="matrix"
+          onSeekStep={onSeekStep}
+        />
+      ) : (
+        <ArrayCellRenderer
+          state={state}
+          showIndices={viewOptions.showIndices}
+          showComparison={viewOptions.showComparison}
+          autoScroll={viewOptions.autoScroll}
+        />
+      )
     case "array-memory":
-      return state.arrayDeletionState ? (
+      return state.slidingWindowState ? (
+        <SlidingWindowVisualization
+          state={state}
+          rendererMode="array-memory"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.twoPointersState ? (
+        <TwoPointersVisualization
+          state={state}
+          rendererMode="array-memory"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.differenceArrayState ? (
+        <DifferenceArrayVisualization
+          state={state}
+          rendererMode="array-memory"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.suffixSumState ? (
+        <SuffixSumVisualization
+          state={state}
+          rendererMode="memory"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.prefixSumState ? (
+        <PrefixSumVisualization
+          state={state}
+          rendererMode="memory"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.arrayRotationState ? (
+        <ArrayRotationVisualization
+          state={state}
+          rendererMode="memory"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.arrayReversalState ? (
+        <ArrayReversalVisualization
+          state={state}
+          rendererMode="memory"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.arrayDeletionState ? (
         <ArrayDeletionVisualization
           state={state}
           rendererMode="memory"
@@ -370,7 +523,31 @@ export function RendererHost({
         />
       )
     case "array-cells":
-      return state.arrayDeletionState ? (
+      return state.suffixSumState ? (
+        <SuffixSumVisualization
+          state={state}
+          rendererMode="cells"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.prefixSumState ? (
+        <PrefixSumVisualization
+          state={state}
+          rendererMode="cells"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.arrayRotationState ? (
+        <ArrayRotationVisualization
+          state={state}
+          rendererMode="cells"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.arrayReversalState ? (
+        <ArrayReversalVisualization
+          state={state}
+          rendererMode="cells"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.arrayDeletionState ? (
         <ArrayDeletionVisualization
           state={state}
           rendererMode="cells"
@@ -500,7 +677,19 @@ export function RendererHost({
       )
     case "array-bars":
     default:
-      return state.arrayTraversalState ? (
+      return state.slidingWindowState ? (
+        <SlidingWindowVisualization
+          state={state}
+          rendererMode="array-bars"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.twoPointersState ? (
+        <TwoPointersVisualization
+          state={state}
+          rendererMode="array-bars"
+          onSeekStep={onSeekStep}
+        />
+      ) : state.arrayTraversalState ? (
         <ArrayTraversalVisualization
           state={state}
           rendererMode="bars"

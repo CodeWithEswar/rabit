@@ -29,6 +29,45 @@ import {
   ARRAY_DELETION_CLASSIC_INDEX,
   ARRAY_DELETION_SCENARIO_PRESETS,
   getArrayDeletionPreset,
+  ARRAY_REVERSAL_CLASSIC_CAPACITY,
+  ARRAY_REVERSAL_SCENARIO_PRESETS,
+  getArrayReversalPreset,
+  ARRAY_ROTATION_CLASSIC_CAPACITY,
+  ARRAY_ROTATION_CLASSIC_DISTANCE,
+  ARRAY_ROTATION_SCENARIO_PRESETS,
+  getArrayRotationPreset,
+  PREFIX_SUM_CLASSIC_CAPACITY,
+  PREFIX_SUM_CLASSIC_MATRIX,
+  PREFIX_SUM_CLASSIC_QUERIES,
+  PREFIX_SUM_CLASSIC_QUERY,
+  PREFIX_SUM_CLASSIC_RECTANGLE,
+  PREFIX_SUM_SCENARIO_PRESETS,
+  getPrefixSumPreset,
+  SUFFIX_SUM_CLASSIC_CAPACITY,
+  SUFFIX_SUM_CLASSIC_QUERIES,
+  SUFFIX_SUM_CLASSIC_QUERY,
+  SUFFIX_SUM_SCENARIO_PRESETS,
+  getSuffixSumPreset,
+  DIFFERENCE_CLASSIC_CAPACITY,
+  DIFFERENCE_CLASSIC_MATRIX,
+  DIFFERENCE_CLASSIC_RECTANGLE,
+  DIFFERENCE_CLASSIC_SINGLE_UPDATE,
+  DIFFERENCE_ARRAY_SCENARIO_PRESETS,
+  getDifferenceArrayPreset,
+  TWO_POINTERS_CLASSIC_TARGET,
+  TWO_POINTERS_CLASSIC_VALUES,
+  TWO_POINTERS_PRESET_SPECS,
+  getTwoPointersPresetInput,
+  SLIDING_WINDOW_CLASSIC_K,
+  SLIDING_WINDOW_CLASSIC_VALUES,
+  SLIDING_WINDOW_PRESET_SPECS,
+  getSlidingWindowPresetInput,
+  KADANE_CLASSIC_VALUES,
+  KADANE_PRESET_SPECS,
+  getKadanePresetInput,
+  DNF_CLASSIC_VALUES,
+  DNF_PRESET_SPECS,
+  getDNFPresetInput,
   LINEAR_SEARCH_CLASSIC_TARGET,
   validateAlgorithmEmbedProps,
   type AlgorithmEmbedMode,
@@ -142,6 +181,82 @@ export function resolvePresetValues(
     if (delPreset) {
       return [...delPreset.values]
     }
+  }
+  if (def.id === "array-reversal") {
+    const revPreset =
+      getArrayReversalPreset(preset as InputPresetId) ??
+      ARRAY_REVERSAL_SCENARIO_PRESETS.find((item) => item.id === preset)
+    if (revPreset) {
+      return [...revPreset.values]
+    }
+  }
+  if (def.id === "array-rotation") {
+    const rotPreset =
+      getArrayRotationPreset(preset as InputPresetId) ??
+      ARRAY_ROTATION_SCENARIO_PRESETS.find((item) => item.id === preset)
+    if (rotPreset) {
+      return [...rotPreset.values]
+    }
+  }
+  if (def.id === "prefix-sum") {
+    const pfxPreset =
+      getPrefixSumPreset(preset as InputPresetId) ??
+      PREFIX_SUM_SCENARIO_PRESETS.find((item) => item.id === preset)
+    if (pfxPreset) {
+      return [...pfxPreset.values]
+    }
+  }
+  if (def.id === "suffix-sum") {
+    const sfxPreset =
+      getSuffixSumPreset(preset as InputPresetId) ??
+      SUFFIX_SUM_SCENARIO_PRESETS.find((item) => item.id === preset)
+    if (sfxPreset) {
+      return [...sfxPreset.values]
+    }
+  }
+  if (def.id === "difference-array") {
+    const diffPreset =
+      getDifferenceArrayPreset(preset as InputPresetId) ??
+      DIFFERENCE_ARRAY_SCENARIO_PRESETS.find((item) => item.id === preset)
+    if (diffPreset) {
+      return [...diffPreset.values]
+    }
+  }
+  if (def.id === "two-pointers") {
+    const tpPreset =
+      getTwoPointersPresetInput(preset as InputPresetId) ??
+      TWO_POINTERS_PRESET_SPECS.find((item) => item.id === preset)?.input
+    if (tpPreset?.values) {
+      return [...tpPreset.values]
+    }
+    return [...TWO_POINTERS_CLASSIC_VALUES]
+  }
+  if (def.id === "sliding-window") {
+    const swPreset =
+      getSlidingWindowPresetInput(preset as InputPresetId) ??
+      SLIDING_WINDOW_PRESET_SPECS.find((item) => item.id === preset)?.input
+    if (swPreset?.values) {
+      return [...swPreset.values]
+    }
+    return [...SLIDING_WINDOW_CLASSIC_VALUES]
+  }
+  if (def.id === "kadane") {
+    const kdPreset =
+      getKadanePresetInput(preset as InputPresetId) ??
+      KADANE_PRESET_SPECS.find((item) => item.id === preset)?.input
+    if (kdPreset?.values) {
+      return [...kdPreset.values]
+    }
+    return [...KADANE_CLASSIC_VALUES]
+  }
+  if (def.id === "dutch-national-flag") {
+    const dnfPreset =
+      getDNFPresetInput(preset as InputPresetId) ??
+      DNF_PRESET_SPECS.find((item) => item.id === preset)?.input
+    if (dnfPreset?.values) {
+      return [...dnfPreset.values]
+    }
+    return [...DNF_CLASSIC_VALUES]
   }
   if (!def.supportedPresets?.includes(preset as InputPresetId)) {
     throw new Error(`Unsupported preset "${preset}" for algorithm "${def.id}".`)
@@ -333,6 +448,180 @@ export function buildAlgorithmInputForDoc(
       },
     }
   }
+  if (def.id === "array-reversal") {
+    const revPreset = preset
+      ? (getArrayReversalPreset(preset as InputPresetId) ??
+        ARRAY_REVERSAL_SCENARIO_PRESETS.find((item) => item.id === preset))
+      : undefined
+    const vals = resolvePresetValues(def, preset)
+    return {
+      ...base,
+      values: vals,
+      capacity:
+        revPreset?.capacity ??
+        Math.max(vals.length, ARRAY_REVERSAL_CLASSIC_CAPACITY),
+      strategy: revPreset?.strategy ?? "iterative",
+      rangeMode: revPreset?.rangeMode ?? { kind: "full" },
+    }
+  }
+  if (def.id === "array-rotation") {
+    const rotPreset = preset
+      ? (getArrayRotationPreset(preset as InputPresetId) ??
+        ARRAY_ROTATION_SCENARIO_PRESETS.find((item) => item.id === preset))
+      : undefined
+    const vals = resolvePresetValues(def, preset)
+    return {
+      ...base,
+      values: vals,
+      capacity:
+        rotPreset?.capacity ??
+        Math.max(vals.length, ARRAY_ROTATION_CLASSIC_CAPACITY),
+      distance: rotPreset?.distance ?? ARRAY_ROTATION_CLASSIC_DISTANCE,
+      direction: rotPreset?.direction ?? "left",
+      strategy: rotPreset?.strategy ?? "reversal",
+    }
+  }
+  if (def.id === "prefix-sum") {
+    const pfxPreset = preset
+      ? (getPrefixSumPreset(preset as InputPresetId) ??
+        PREFIX_SUM_SCENARIO_PRESETS.find((item) => item.id === preset))
+      : undefined
+    const vals = resolvePresetValues(def, preset)
+    return {
+      ...base,
+      values: vals,
+      capacity:
+        pfxPreset?.capacity ??
+        Math.max(vals.length, PREFIX_SUM_CLASSIC_CAPACITY),
+      mode: pfxPreset?.mode ?? "range-query",
+      representation: pfxPreset?.representation ?? "exclusive",
+      query: pfxPreset?.query ?? PREFIX_SUM_CLASSIC_QUERY,
+      queries: pfxPreset?.queries ?? PREFIX_SUM_CLASSIC_QUERIES,
+      frequencyTarget: pfxPreset?.frequencyTarget ?? 2,
+      targetK: pfxPreset?.targetK ?? 3,
+      subarrayStrategy: pfxPreset?.subarrayStrategy ?? "optimized-map",
+      matrix: pfxPreset?.matrix ?? PREFIX_SUM_CLASSIC_MATRIX,
+      rectangle: pfxPreset?.rectangle ?? PREFIX_SUM_CLASSIC_RECTANGLE,
+    }
+  }
+  if (def.id === "suffix-sum") {
+    const sfxPreset = preset
+      ? (getSuffixSumPreset(preset as InputPresetId) ??
+        SUFFIX_SUM_SCENARIO_PRESETS.find((item) => item.id === preset))
+      : undefined
+    const vals = resolvePresetValues(def, preset)
+    return {
+      ...base,
+      values: vals,
+      capacity:
+        sfxPreset?.capacity ??
+        Math.max(vals.length, SUFFIX_SUM_CLASSIC_CAPACITY),
+      mode: sfxPreset?.mode ?? "construction",
+      representation: sfxPreset?.representation ?? "padded-inclusive",
+      query: sfxPreset?.query ?? SUFFIX_SUM_CLASSIC_QUERY,
+      queries: sfxPreset?.queries ?? SUFFIX_SUM_CLASSIC_QUERIES,
+      frequencyTarget: sfxPreset?.frequencyTarget ?? 2,
+      equilibriumStrategy: sfxPreset?.equilibriumStrategy ?? "optimized",
+      equilibriumTarget: sfxPreset?.equilibriumTarget ?? "all",
+      productStrategy: sfxPreset?.productStrategy ?? "optimized",
+      splitBoundary: sfxPreset?.splitBoundary ?? Math.min(3, vals.length),
+    }
+  }
+  if (def.id === "difference-array") {
+    const diffPreset = preset
+      ? (getDifferenceArrayPreset(preset as InputPresetId) ??
+        DIFFERENCE_ARRAY_SCENARIO_PRESETS.find((item) => item.id === preset))
+      : undefined
+    const vals = resolvePresetValues(def, preset)
+    return {
+      ...base,
+      values: vals,
+      capacity:
+        diffPreset?.capacity ??
+        Math.max(vals.length, DIFFERENCE_CLASSIC_CAPACITY),
+      mode: diffPreset?.mode ?? "single-update",
+      representation: diffPreset?.representation ?? "padded",
+      endpointConvention: diffPreset?.endpointConvention ?? "inclusive",
+      updates: diffPreset?.updates ?? [DIFFERENCE_CLASSIC_SINGLE_UPDATE],
+      matrix: diffPreset?.matrix ?? DIFFERENCE_CLASSIC_MATRIX,
+      rectangles: diffPreset?.rectangles ?? [DIFFERENCE_CLASSIC_RECTANGLE],
+      deferredReconstruction: true,
+      reconstructAtEnd: true,
+    }
+  }
+  if (def.id === "two-pointers") {
+    const tpPreset = preset
+      ? (getTwoPointersPresetInput(preset as InputPresetId) ??
+        TWO_POINTERS_PRESET_SPECS.find((item) => item.id === preset)?.input)
+      : undefined
+    const vals = resolvePresetValues(def, preset)
+    return {
+      ...base,
+      mode: tpPreset?.mode ?? "pair-sum",
+      values: vals,
+      target: tpPreset?.target ?? TWO_POINTERS_CLASSIC_TARGET,
+      arrayB: tpPreset?.arrayB ?? [2, 4, 6, 8],
+      textInput: tpPreset?.textInput ?? "A man, a plan, a canal: Panama",
+      palindromeNormalize: tpPreset?.palindromeNormalize ?? true,
+      nextIndices: tpPreset?.nextIndices ?? [1, 2, 3, 4, 5, 2],
+      cycleStartIndex: tpPreset?.cycleStartIndex ?? 0,
+      removeTargetValue: tpPreset?.removeTargetValue ?? 3,
+      findAllMatches: tpPreset?.findAllMatches ?? false,
+      uniqueTriplets: tpPreset?.uniqueTriplets ?? true,
+      reversalStrategy: tpPreset?.reversalStrategy ?? "iterative",
+      mergeDirection: tpPreset?.mergeDirection ?? "forward",
+      intersectionMode: tpPreset?.intersectionMode ?? "unique",
+    }
+  }
+  if (def.id === "sliding-window") {
+    const swPreset = preset
+      ? (getSlidingWindowPresetInput(preset as InputPresetId) ??
+        SLIDING_WINDOW_PRESET_SPECS.find((item) => item.id === preset)?.input)
+      : undefined
+    const vals = resolvePresetValues(def, preset)
+    return {
+      ...base,
+      mode: swPreset?.mode ?? "maximum-fixed-sum",
+      variant: swPreset?.variant ?? "canonical",
+      values: vals,
+      textInput: swPreset?.textInput ?? "abcabcbb",
+      patternInput: swPreset?.patternInput ?? "abc",
+      windowSize: swPreset?.windowSize ?? SLIDING_WINDOW_CLASSIC_K,
+      targetSum: swPreset?.targetSum ?? 7,
+      distinctLimit: swPreset?.distinctLimit ?? 2,
+      budgetK: swPreset?.budgetK ?? 2,
+      normalizeCase: swPreset?.normalizeCase ?? false,
+      nullDisplayAsZero: swPreset?.nullDisplayAsZero ?? false,
+    }
+  }
+  if (def.id === "kadane") {
+    const kdPreset = preset
+      ? (getKadanePresetInput(preset as InputPresetId) ??
+        KADANE_PRESET_SPECS.find((item) => item.id === preset)?.input)
+      : undefined
+    const vals = resolvePresetValues(def, preset)
+    return {
+      ...base,
+      mode: kdPreset?.mode ?? "maximum-subarray",
+      variant: kdPreset?.variant ?? "space-optimized",
+      subarrayPolicy: kdPreset?.subarrayPolicy ?? "nonempty",
+      values: vals,
+    }
+  }
+  if (def.id === "dutch-national-flag") {
+    const dnfPreset = preset
+      ? (getDNFPresetInput(preset as InputPresetId) ??
+        DNF_PRESET_SPECS.find((item) => item.id === preset)?.input)
+      : undefined
+    const vals = resolvePresetValues(def, preset)
+    return {
+      ...base,
+      mode: dnfPreset?.mode ?? "sort-three-values",
+      variant: dnfPreset?.variant ?? "canonical",
+      pivot: dnfPreset?.pivot ?? 1,
+      values: vals,
+    }
+  }
   return {
     ...base,
     values: resolvePresetValues(def, preset),
@@ -415,9 +704,18 @@ export const SORTING_RELATED_MAP: Readonly<Record<string, readonly string[]>> =
       "binary-search",
       "interpolation-search",
     ],
-    "array-traversal": ["array-insertion", "array-deletion", "linear-search"],
-    "array-insertion": ["array-deletion", "array-traversal"],
-    "array-deletion": ["array-insertion", "array-traversal", "linear-search"],
+    "array-traversal": ["array-insertion", "array-deletion", "array-reversal", "linear-search"],
+    "array-insertion": ["array-deletion", "array-traversal", "array-reversal"],
+    "array-deletion": ["array-insertion", "array-reversal", "array-traversal", "linear-search"],
+    "array-reversal": ["array-rotation", "array-traversal", "array-insertion", "array-deletion"],
+    "array-rotation": ["array-reversal", "prefix-sum", "array-traversal", "array-insertion"],
+    "prefix-sum": ["suffix-sum", "difference-array", "two-pointers", "array-rotation"],
+    "suffix-sum": ["prefix-sum", "difference-array", "two-pointers", "array-rotation"],
+    "difference-array": ["prefix-sum", "suffix-sum", "two-pointers", "array-rotation"],
+    "two-pointers": ["sliding-window", "array-reversal", "prefix-sum", "binary-search"],
+    "sliding-window": ["kadane", "two-pointers", "prefix-sum", "difference-array"],
+    kadane: ["prefix-sum", "sliding-window", "two-pointers", "array-traversal"],
+    "dutch-national-flag": ["quick-sort", "counting-sort", "two-pointers", "array-reversal"],
   }
 
 export const ALGORITHM_LIMITATIONS_MAP: Readonly<
@@ -528,6 +826,51 @@ export const ALGORITHM_LIMITATIONS_MAP: Readonly<
     "Deleting from beginning or middle indices shifts n - p - 1 suffix items leftward in Θ(n - p) time (compared to O(1) link rewiring when a doubly-linked node pointer is already known).",
     "Calling indexed deletion repeatedly inside a match loop degrades removing all occurrences to O(n^2) quadratic shifts; always prefer read/write single-pass compaction for Θ(n) removal.",
     "Quarter-full shrinking preserves amortized constant resizing under alternating appends/deletes, yet each shrink event allocates Θ(C' + k) replacement slots synchronously and cannot run in fixed-capacity storage.",
+  ],
+  "array-reversal": [
+    "In-place reversal mutates the original contiguous storage directly; algorithms or functional callers needing immutability must allocate an Θ(n) output buffer B instead.",
+    "Recursive two-pointer reversal allocates O(n) call-stack frames (depth ⌊m / 2⌋ + 1), which risks stack overflow on very large arrays even though iterative reversal uses Θ(1) extra space.",
+    "Bidirectional reversal swaps elements regardless of distribution (even palindromes and uniform values) so it is always Θ(n) and never short-circuits below ⌊m / 2⌋ exchanges.",
+  ],
+  "array-rotation": [
+    "Repeated single-position shifting degrades to Θ(n · k) time (up to O(n²) when k ≈ n / 2) and is unsuitable beyond teaching small examples; always normalize k = ((distance % n) + n) % n and use three-reversal or juggling in production.",
+    "Naive modulo operations like distance % n yield negative remainders in JavaScript, C/C++, and Java whenever distance < 0; positive modulo ((distance % n) + n) % n is mandatory.",
+    "Both three-reversal and GCD juggling mutate the array in-place in Θ(n) time and Θ(1) extra space; callers needing the original array untouched must allocate an Θ(n) auxiliary buffer B.",
+  ],
+  "prefix-sum": [
+    "Point updates A[i] += delta invalidate downstream entries P[i+1..n] (Θ(n - i) rebuild cost); workloads with interleaved point updates and range queries require a Fenwick Tree or Segment Tree instead of static Prefix Sums.",
+    "Building a Prefix Sum requires Θ(n) preprocessing time and Θ(n) auxiliary storage; the combined time for construction plus the very first query is Θ(n), never O(1)—only subsequent queries against the reused snapshot run in Θ(1).",
+    "Range sum optimization requires an invertible associative operation (addition with subtraction inverse); non-invertible reductions such as range minimum or maximum cannot be recovered via P[R+1] - P[L].",
+  ],
+  "suffix-sum": [
+    "Point updates A[i] += delta invalidate all upstream entries S[0..i] (Θ(i + 1) rebuild cost); interleaved updates and range queries require Fenwick Trees or Segment Trees.",
+    "Exclusive suffix arrays E[i] = sum(A[i+1..n-1]) omit A[0] completely, so RangeSum(0, R) requires an extra read A[0] + E[0] - E[R]; use padded inclusive S[0..n] for uniform branch-free queries.",
+    "Optimal partitioning over contiguous boundaries [0..k-1] | [k..n-1] runs in Θ(n) time and Θ(1) extra space, which must not be confused with NP-complete arbitrary subset partitioning.",
+  ],
+  "difference-array": [
+    "Difference Arrays optimize offline or batched range additions in Θ(n + q), but reading one arbitrary updated element before final Θ(n) prefix reconstruction requires scanning D[0..i] in O(n) unless a Fenwick Tree or Lazy Segment Tree is used.",
+    "Only invertible additive updates combine by superposition (ΔD₁ + ΔD₂); arbitrary range assignments or non-invertible min/max updates cannot be collapsed identically.",
+    "Confusing D[R] with D[R+1] for inclusive [L, R] omits index R or shifts the interval by one; 2D rectangle updates similarly require all four corners including the diagonal restoration D[r2+1][c2+1] += v.",
+  ],
+  "two-pointers": [
+    "Sorted pair sum, 3Sum, sorted deduplication, and sorted intersection assume ascending monotonic order; calling them on unsorted inputs without sorting first breaks elimination invariants and produces missed pairs.",
+    "For Container With Most Water and Trapping Rain Water, always advance the shorter wall—never the taller wall—because the shorter wall strictly caps water/area across narrower pairs.",
+    "Floyd cycle detection runs in O(1) auxiliary space without visited sets, but locating the cycle entry requires resetting the tortoise back to start and moving both pointers +1 synchronously.",
+  ],
+  "sliding-window": [
+    "Variable sliding window requires monotonicity: expanding never violates minimum-subarray sums only when elements are strictly positive (>= 1) or constraints are frequency-additive; negative integers break contraction and need prefix sums + monotonic deque instead.",
+    "Non-invertible aggregates such as window maximum or minimum cannot undo outgoing elements by subtraction, so fixed rolling arithmetic fails and a bounded monotonic deque of indices (Theta(k) space) is required.",
+    "In Minimum Fixed Sum and Maximum Fixed Sum over mixed/negative values, bestSum must initialize from the first full window [0, k) rather than 0, and frequency maps must delete zero-count keys immediately so distinct counts remain exact.",
+  ],
+  kadane: [
+    "Initializing nonempty bestSum to 0 instead of A[0] silently returns 0 on all-negative inputs such as [-8, -3, -6, -2, -5, -4] instead of the true optimum -2.",
+    "Circular Kadane must reject the complement T - m when the excluded minimum range spans all n elements (returning an empty 0-element subarray); fall back to the linear maximum.",
+    "Standard scalar Kadane does not directly solve Maximum Product Subarray (because two negatives multiply to a positive) or non-monotonic positive sum constraints (use Prefix Sum + Monotonic Deque when target-constrained with negative values).",
+  ],
+  "dutch-national-flag": [
+    "In-place three-pointer DNF is NOT stable: non-adjacent swaps reverse duplicate key identities such as [2a, 2b, 0] -> [0, 2b, 2a].",
+    "Advancing mid after swapping A[mid] with A[high] skips inspecting the incoming element (e.g. turning [1, 2, 0] into [1, 0, 2]).",
+    "Only generalized 3-way partitioning handles arbitrary signed pivots or more than three distinct values; restricted mode enforces {0, 1, 2} with fixed pivot = 1.",
   ],
 }
 
@@ -1340,6 +1683,231 @@ export const WALKTHROUGH_STAGES: Readonly<
         description:
           "Clear r trailing slots to EMPTY and update logical length in a single Θ(n) linear pass.",
         eventTypes: ["slot.cleared", "array.length.updated", "deletion.result", "execution.completed"],
+      },
+    ],
+  },
+  "array-reversal": {
+    "even-reversal": [
+      {
+        id: "init-pointers",
+        title: "Initialize left = 0 and right = n - 1",
+        description:
+          "Place inward boundary pointers on the outermost symmetric elements of the subrange.",
+        eventTypes: ["reversal.initialized", "pointer.move", "condition.evaluated"],
+      },
+      {
+        id: "capture-and-exchange",
+        title: "Three-step temp swap A[left] <-> A[right]",
+        description:
+          "Capture A[left] into temp, overwrite A[left] with A[right], restore temp to A[right], and finalize both slots.",
+        eventTypes: ["element.read", "variable.set", "element.write", "element.swap.completed", "range.finalized"],
+      },
+      {
+        id: "pointers-cross",
+        title: "Advance inward until left > right",
+        description:
+          "After ⌊n / 2⌋ swaps, left and right cross cleanly and terminate.",
+        eventTypes: ["condition.evaluated", "reversal.result", "execution.completed"],
+      },
+    ],
+  },
+  "array-rotation": {
+    "rotation-left-3": [
+      {
+        id: "normalize-k",
+        title: "Normalize distance & check no-op",
+        description:
+          "Compute positive modulo k = ((distance % n) + n) % n and convert right rotation to effective left distance d = (n - k) % n.",
+        eventTypes: ["rotation.initialized", "rotation.normalized", "rotation.no-op"],
+      },
+      {
+        id: "execute-phases",
+        title: "Execute three reversals [0..d-1], [d..n-1], [0..n-1]",
+        description:
+          "Reverse the leading prefix and suffix independently, then reverse the full array to lock rotated elements into position.",
+        eventTypes: ["reversal.phase.started", "element.swap", "element.swap.completed", "reversal.phase.completed"],
+      },
+      {
+        id: "complete-rotation",
+        title: "Finalize rotated sequence",
+        description:
+          "Verify all n elements occupy their (i - d + n) % n positions in O(n) time and O(1) space.",
+        eventTypes: ["rotation.completed", "execution.completed"],
+      },
+    ],
+  },
+  "prefix-sum": {
+    "prefix-basic": [
+      {
+        id: "build-exclusive-prefix",
+        title: "Allocate P[0] = 0 and build exclusive sums",
+        description:
+          "Write sentinel P[0] = 0, then sweep i = 0..n-1 with P[i + 1] = P[i] + A[i] in Θ(n) time.",
+        eventTypes: ["prefix.initialized", "prefix.construction.started", "prefix.operand.read", "prefix.value.computed", "prefix.construction.completed"],
+      },
+      {
+        id: "execute-o1-query",
+        title: "Answer RangeSum(L, R) = P[R + 1] - P[L]",
+        description:
+          "Perform two prefix reads and one subtraction to cancel A[0..L-1] in Θ(1) time without rescanning A.",
+        eventTypes: ["prefix.query.started", "prefix.query.operand-read", "prefix.query.completed"],
+      },
+      {
+        id: "complete-prefix-session",
+        title: "Preserve immutable snapshot for reuse",
+        description:
+          "Retain the built snapshot keyed by input version so follow-up queries run directly in Θ(1) without rebuilding.",
+        eventTypes: ["prefix.result", "prefix.construction.completed", "execution.completed"],
+      },
+    ],
+  },
+  "suffix-sum": {
+    "suffix-classic": [
+      {
+        id: "init-padded-suffix",
+        title: "Write sentinel S[n] = 0 and start reverse sweep",
+        description:
+          "Allocate n + 1 slots, initialize S[n] = 0 for the empty suffix, and position index pointer i at n - 1.",
+        eventTypes: ["suffix.initialized", "suffix.construction.started", "suffix.value.computed"],
+      },
+      {
+        id: "accumulate-right-to-left",
+        title: "Compute S[i] = A[i] + S[i + 1] right-to-left",
+        description:
+          "Read current A[i] and already-finalized S[i + 1] down to i = 0 without touching uncomputed left cells.",
+        eventTypes: ["suffix.operand.read", "suffix.value.computed"],
+      },
+      {
+        id: "finalize-suffix-snapshot",
+        title: "Complete immutable suffix snapshot S[0..n]",
+        description:
+          "Freeze verified S = [15, 12, 11, 7, 5, 0] for Θ(1) range queries or bidirectional prefix-suffix composition.",
+        eventTypes: ["suffix.construction.completed", "suffix.result", "execution.completed"],
+      },
+    ],
+  },
+  "difference-array": {
+    "diff-basic": [
+      {
+        id: "construct-padded-diff",
+        title: "Construct closed sentinel-padded difference D[0..n]",
+        description:
+          "Compute D[0] = A[0], D[i] = A[i] - A[i-1], and closing sentinel D[n] = -A[n-1] so ΣD = 0.",
+        eventTypes: ["difference.initialized", "difference.value.computed", "difference.construction.completed"],
+      },
+      {
+        id: "record-boundaries",
+        title: "Record start & cancellation boundary updates in Θ(1)",
+        description:
+          "Apply D[L] += v at L and D[R+1] -= v at R + 1, leaving intermediate values unchanged and preserving ΣD = 0.",
+        eventTypes: ["difference.update.started", "difference.boundary.updated", "difference.update.completed"],
+      },
+      {
+        id: "reconstruct-prefix",
+        title: "Recover updated elements A'[i] = Σ D[0..i]",
+        description:
+          "Accumulate prefix sums from index 0 through n - 1 so +v persists over [L, R] and cancels at R + 1.",
+        eventTypes: ["difference.reconstruction.started", "difference.output.written", "difference.result"],
+      },
+    ],
+  },
+  "two-pointers": {
+    "tp-pair-classic": [
+      {
+        id: "init-pair-bounds",
+        title: "Place left = 0 and right = n - 1 on sorted boundaries",
+        description:
+          "Initialize opposing cursors at the minimum and maximum sorted elements.",
+        eventTypes: ["execution.started", "tp.initialized"],
+      },
+      {
+        id: "compare-and-eliminate",
+        title: "Evaluate A[left] + A[right] against target",
+        description:
+          "If sum < target increment left++; if sum > target decrement right-- to prune impossible pairs monotonically.",
+        eventTypes: ["tp.pair.compared", "tp.pointers.moved"],
+      },
+      {
+        id: "finalize-match",
+        title: "Return verified matching pair",
+        description:
+          "Record exact matching indices once A[left] + A[right] === target.",
+        eventTypes: ["tp.match.recorded", "tp.result", "execution.completed"],
+      },
+    ],
+  },
+  "sliding-window": {
+    "sw-fixed-classic": [
+      {
+        id: "init-fixed-window",
+        title: "Build the initial k-element window [0, k)",
+        description:
+          "Accumulate the first k values directly and initialize bestSum from that first completed window instead of 0.",
+        eventTypes: ["execution.started", "sw.initialized", "sw.window.updated"],
+      },
+      {
+        id: "slide-rolling-sum",
+        title: "Slide via S(i + 1) = S(i) - A[i] + A[i + k]",
+        description:
+          "Subtract the outgoing element at left and add the incoming element at right - 1 in O(1) work per slide.",
+        eventTypes: ["sw.window.updated"],
+      },
+      {
+        id: "finalize-fixed-best",
+        title: "Record optimal window range [bestStart, bestEndExclusive)",
+        description:
+          "Compare each completed window against the incumbent best and emit half-open range bounds.",
+        eventTypes: ["sw.result", "execution.completed"],
+      },
+    ],
+  },
+  kadane: {
+    "kadane-classic": [
+      {
+        id: "init-base-dp",
+        title: "Initialize current = best = A[0]",
+        description:
+          "Set base subarray [0, 1) from A[0] rather than 0 so all-negative inputs remain exact.",
+        eventTypes: ["execution.started", "kadane.initialized", "kadane.step"],
+      },
+      {
+        id: "transition-restart-extend",
+        title: "Compare Restart A[i] vs Extend (current + A[i])",
+        description:
+          "Eliminate strictly negative prefixes cleanly via strict A[i] > current + A[i] while retaining earlier starts on ties.",
+        eventTypes: ["kadane.step"],
+      },
+      {
+        id: "finalize-optimum",
+        title: "Reconstruct half-open range [bestStart, bestEndExclusive)",
+        description:
+          "Track bestStart and bestEnd when global optimum improves and return deterministic bounds.",
+        eventTypes: ["kadane.result", "execution.completed"],
+      },
+    ],
+  },
+  "dutch-national-flag": {
+    "dnf-classic": [
+      {
+        id: "init-pointers",
+        title: "Initialize low = 0, mid = 0, high = n - 1",
+        description:
+          "Place all elements in [0, n) inside the unknown band with empty <, =, and > partitions.",
+        eventTypes: ["execution.started", "dnf.initialized"],
+      },
+      {
+        id: "classify-step",
+        title: "Classify A[mid] (< pivot, === pivot, > pivot)",
+        description:
+          "Swap less elements with low and advance both; advance mid on equal; swap greater with high and decrement high leaving mid unchanged.",
+        eventTypes: ["dnf.step"],
+      },
+      {
+        id: "terminate-invariant",
+        title: "Terminate when mid > high (U = 0)",
+        description:
+          "Confirm [0, low) < pivot, [low, mid) === pivot, and [mid, n) > pivot.",
+        eventTypes: ["dnf.result", "execution.completed"],
       },
     ],
   },

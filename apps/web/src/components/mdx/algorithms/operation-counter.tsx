@@ -16,6 +16,351 @@ export function OperationCounter({
   isSearch?: boolean
   algorithmId?: string
 }) {
+  if (algorithmId === "dutch-national-flag") {
+    return (
+      <ResponsiveGrid minimum={115} gap={8}>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Reads / Writes
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.reads} / {metrics.writes}
+          </div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Phys Swaps / Skips
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.physicalSwaps} / {metrics.skippedSelfSwaps}
+          </div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Comparisons / Iter
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.comparisons} / {metrics.iterations}
+          </div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Pointer Moves
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.pointerMovements}
+          </div>
+        </InsetPanel>
+      </ResponsiveGrid>
+    )
+  }
+  if (algorithmId === "kadane") {
+    return (
+      <ResponsiveGrid minimum={115} gap={8}>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Reads / Additions
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.reads} / {metrics.additions}
+          </div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Transition / Best Cmp
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.transitionComparisons} / {metrics.globalBestComparisons}
+          </div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Restarts / Extends
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.restartDecisions} / {metrics.extensionDecisions}
+          </div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Best Updates
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.bestUpdates}
+          </div>
+        </InsetPanel>
+      </ResponsiveGrid>
+    )
+  }
+  if (algorithmId === "sliding-window") {
+    return (
+      <ResponsiveGrid minimum={115} gap={8}>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Reads / Writes
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.reads} / {metrics.outputWrites}
+          </div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Adds / Subs
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.additions} / {metrics.subtractions}
+          </div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Queue / Comparisons
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.queueOperations} / {metrics.comparisons}
+          </div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Best Updates
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.bestUpdates}
+          </div>
+        </InsetPanel>
+      </ResponsiveGrid>
+    )
+  }
+  if (algorithmId === "two-pointers") {
+    return (
+      <ResponsiveGrid minimum={115} gap={8}>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Reads / Writes
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.reads} / {metrics.writes}
+          </div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Comparisons / Swaps
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.comparisons} / {metrics.swaps}
+          </div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Pointer Moves
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.pointerMovements}
+          </div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Eliminated / Skips
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.eliminatedElements} / {metrics.duplicateSkips}
+          </div>
+        </InsetPanel>
+      </ResponsiveGrid>
+    )
+  }
+  if (algorithmId === "difference-array") {
+    return (
+      <ResponsiveGrid minimum={115} gap={8}>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Input / Diff Reads
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.inputReads} / {metrics.differenceReads}
+          </div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Adds / Subs
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.additions} / {metrics.subtractions}
+          </div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Diff / Boundary Writes
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.differenceWrites} / {metrics.boundaryWrites}
+          </div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Output Writes
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.outputWrites}
+          </div>
+        </InsetPanel>
+      </ResponsiveGrid>
+    )
+  }
+
+  if (algorithmId === "suffix-sum") {
+    return (
+      <ResponsiveGrid minimum={115} gap={8}>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Input / Suffix Reads
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.inputReads} / {metrics.suffixReads}
+          </div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Adds / Subs
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.additions} / {metrics.subtractions}
+          </div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Suffix Writes / Sentinels
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.suffixWrites} / {metrics.sentinelWrites}
+          </div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Mults / Queries
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.multiplications} / {metrics.rangeQueriesCompleted}
+          </div>
+        </InsetPanel>
+      </ResponsiveGrid>
+    )
+  }
+
+  if (algorithmId === "prefix-sum") {
+    return (
+      <ResponsiveGrid minimum={115} gap={8}>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Input / Prefix Reads
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.inputReads} / {metrics.prefixReads}
+          </div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Additions / Subtractions
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.additions} / {metrics.subtractions}
+          </div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Prefix Writes / Sentinels
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.prefixWrites} / {metrics.sentinelWrites}
+          </div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Queries / Matches
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.rangeQueriesCompleted} / {metrics.matchesCounted}
+          </div>
+        </InsetPanel>
+      </ResponsiveGrid>
+    )
+  }
+
+  if (algorithmId === "array-rotation") {
+    return (
+      <ResponsiveGrid minimum={115} gap={8}>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Reads / Writes
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.reads} / {metrics.writes}
+          </div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Swaps / Shifts
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.swaps} / {metrics.shifts}
+          </div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Cycles / GCD Ops
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.completedCycles} / {metrics.gcdRemainderOperations}
+          </div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Temp / Aux Writes
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.tempAssignments} / {metrics.auxiliaryWrites}
+          </div>
+        </InsetPanel>
+      </ResponsiveGrid>
+    )
+  }
+
+  if (algorithmId === "array-reversal") {
+    return (
+      <ResponsiveGrid minimum={115} gap={8}>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Swaps
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>{metrics.swaps}</div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Reads / Writes
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.reads} / {metrics.writes}
+          </div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Temp / Aux Writes
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.tempAssignments} / {metrics.auxiliaryWrites}
+          </div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Finalized / Calls
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>
+            {metrics.finalizedElements} / {metrics.recursiveCalls}
+          </div>
+        </InsetPanel>
+      </ResponsiveGrid>
+    )
+  }
+
   if (algorithmId === "array-deletion") {
     return (
       <ResponsiveGrid minimum={115} gap={8}>

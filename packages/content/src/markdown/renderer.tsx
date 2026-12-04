@@ -50,7 +50,41 @@ function renderElement<P extends object>(Component: FunctionComponent<P>) {
   }
 }
 
+const blockTagNames = new Set([
+  "div",
+  "pre",
+  "table",
+  "blockquote",
+  "dl",
+  "ul",
+  "ol",
+  "hr",
+  "section",
+])
+
+function hasBlockDescendant(node?: Element): boolean {
+  if (!node) return false
+  return node.children.some((child) => {
+    if (child.type !== "element") return false
+    if (blockTagNames.has(child.tagName)) return true
+    if (
+      child.tagName === "code" &&
+      Array.isArray(child.properties?.className) &&
+      child.properties.className.includes("math-display")
+    ) {
+      return true
+    }
+    return hasBlockDescendant(child)
+  })
+}
+
 const components: Components = {
+  p: ({ node, children, ...props }) =>
+    createElement(
+      hasBlockDescendant(node) ? "div" : "p",
+      domProps(props),
+      children,
+    ),
   code: renderElement(proseComponents.code),
   div: renderElement(proseComponents.div),
   table: renderElement(proseComponents.table),

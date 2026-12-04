@@ -1,0 +1,62 @@
+---
+id: "cs.algorithms.arrays.choosing"
+title: "Choosing the Right Array Technique"
+description: "Deterministic problem-constraint selector and interview pattern-recognition guide mapping constraints, mutability, sign domains, and space limits cleanly to the 12 array algorithms."
+subject: "algorithms"
+chapter: "arrays"
+order: 15
+difficulty: "intermediate"
+status: "published"
+tags:
+  [
+    "Algorithms",
+    "Arrays",
+    "Selection Guide",
+    "Design",
+    "Problem Recognition",
+    "Constraints",
+  ]
+prerequisites:
+  - "cs.algorithms.arrays.comparison"
+objectives:
+  - "Translate complete problem constraints rather than surface keywords into valid array algorithms"
+  - "Catch hidden precondition violations such as unsorted two pointers or negative sliding-window contraction"
+  - "Choose in-place transformations vs. auxiliary space based on stability and mutability requirements"
+related:
+  - "cs.algorithms.arrays.comparison"
+  - "cs.algorithms.arrays.interview-preparation"
+  - "cs.algorithms.arrays.practice"
+references:
+  - title: "Competitive Programmer's Handbook"
+    author: "Antti Laaksonen"
+    organization: "University of Helsinki"
+---
+
+## Interactive Array Algorithm Selector
+
+Specify your exact problem constraints below — including sortedness, non-negativity, $\Theta(1)$ auxiliary requirements, and duplicate tie stability — to get a deterministic rule-backed recommendation with prerequisites and trade-offs:
+
+<ArraysDecisionAssistant />
+
+## Problem Recognition Phrases vs. Hidden Constraints
+
+| Phrase / Signal | Typical Technique | Critical Constraint to Verify First! |
+| --- | --- | --- |
+| *"Static sum of range [L, R] repeatedly"* | Prefix Sum / Suffix Sum | Does data change? Mixed updates/queries exceed static arrays! |
+| *"Add v to [L, R] q times before final query"* | Difference Array | Are all updates offline prior to materialization? |
+| *"Find pair in sorted array summing to K"* | Two Pointers | Is input ascending sorted? Never skip sorting on unsorted data! |
+| *"Shortest subarray with sum >= K"* | Sliding Window vs Prefix + Deque | Are all elements non-negative? Negative numbers break shrinking! |
+| *"Fixed-length k subarray max sum / average"* | Sliding Window | Fixed subtraction works for signed numbers cleanly! |
+| *"Maximum contiguous sum (unbounded width)"* | Kadane's Algorithm | Are empty subarrays excluded? Never start nonempty max at `0`! |
+| *"Group 0/1/2 or < p, = p, > p in-place"* | Dutch National Flag | Is tie stability required? Canonical DNF is unstable! |
+| *"Cyclic shift by k in-place"* | Array Rotation (Reversal / GCD) | Handle `n === 0` before computing `k % n`! |
+
+<References
+  items={[
+    {
+      title: "Competitive Programmer's Handbook",
+      author: "Antti Laaksonen",
+      organization: "University of Helsinki",
+    },
+  ]}
+/>

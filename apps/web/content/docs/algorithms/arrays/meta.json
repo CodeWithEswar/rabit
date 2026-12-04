@@ -1,6 +1,31 @@
 {
   "title": "Arrays",
-  "description": "Foundational contiguous array algorithms covering Array Traversal, capacity-aware Array Insertion, and Array Deletion with left shifting & stable compaction.",
+  "description": "Complete Array Algorithms curriculum covering memory fundamentals, traversal, insertion/deletion, transformations, cumulative arrays, problem-solving patterns, comparisons, and 60 verified practice problems.",
   "pagesIndex": "index",
-  "pages": ["array-traversal", "array-insertion", "array-deletion"]
+  "pages": [
+    "---Array Fundamentals---",
+    "fundamentals",
+    "array-traversal",
+    "array-insertion",
+    "array-deletion",
+    "---Transformations---",
+    "array-reversal",
+    "array-rotation",
+    "---Cumulative Computation---",
+    "prefix-sum",
+    "suffix-sum",
+    "difference-array",
+    "---Problem-Solving Patterns---",
+    "two-pointers",
+    "sliding-window",
+    "kadane",
+    "dutch-national-flag",
+    "---Resources---",
+    "mathematical-foundations",
+    "complexity",
+    "comparison",
+    "choosing",
+    "interview-preparation",
+    "practice"
+  ]
 }

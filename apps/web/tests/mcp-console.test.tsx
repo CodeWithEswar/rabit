@@ -1,15 +1,34 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen, fireEvent } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/settings/mcp",
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: vi.fn(),
+    refresh: vi.fn(),
+  }),
+}))
 import {
   buildDocsManifestFromDirectory,
   CapabilityRegistry,
+  createDiscoveryLearningAdapter,
+  createDiscoveryThemeAdapter,
+  createDiscoveryWorkspaceAdapter,
   DocumentationService,
   getServerInformation,
   listSupportedScopes,
   mcpClientCatalog,
+  registerAccountCapabilities,
+  registerAlgorithmCapabilities,
+  registerAptitudeCapabilities,
   registerDocumentationCapabilities,
+  registerLearningCapabilities,
+  registerThemeCapabilities,
+  registerWorkspaceCapabilities,
 } from "@rabit/mcp-core"
 import { csv } from "@rabit/foundation/browser"
 import path from "node:path"
@@ -26,6 +45,9 @@ import {
   validateSchemaValue,
 } from "@/features/mcp/components/schema-form"
 import { ResponseViewer } from "@/features/mcp/components/response-viewer"
+import { McpOverviewPanel } from "@/features/mcp/components/mcp-overview-panel"
+import { ClientSetupDetailPanel } from "@/features/mcp/components/client-setup-panel"
+import { PromptExplorerPanel } from "@/features/mcp/components/explorers"
 
 describe("Phase 13 Rabit MCP Console contracts & components", () => {
   it("isolates private query keys per authenticated user identity", () => {
@@ -90,6 +112,35 @@ describe("Phase 13 Rabit MCP Console contracts & components", () => {
     assertPlainRscTree(info.tools)
     assertPlainRscTree(info.resources)
     assertPlainRscTree(info.prompts)
+
+    // Verify full console registry matches all 7 active capability domains
+    const fullRegistry = new CapabilityRegistry()
+    registerDocumentationCapabilities(
+      fullRegistry,
+      new DocumentationService(manifest),
+    )
+    registerAccountCapabilities(fullRegistry, {
+      isConfigured: () => true,
+      getProfile: async () => null,
+    })
+    registerThemeCapabilities(fullRegistry, createDiscoveryThemeAdapter())
+    registerWorkspaceCapabilities(
+      fullRegistry,
+      createDiscoveryWorkspaceAdapter(),
+      new DocumentationService(manifest),
+    )
+    registerLearningCapabilities(fullRegistry, createDiscoveryLearningAdapter())
+    registerAlgorithmCapabilities(fullRegistry)
+    registerAptitudeCapabilities(fullRegistry, createDiscoveryLearningAdapter())
+    const fullInfo = getServerInformation(fullRegistry, "http://127.0.0.1:3100/mcp")
+    expect(fullInfo.counts.tools).toBe(fullInfo.tools.length)
+    expect(fullInfo.tools.some((t) => t.name === "list_aptitude_categories")).toBe(
+      true,
+    )
+    expect(fullInfo.tools.some((t) => t.name === "get_learning_progression")).toBe(
+      true,
+    )
+    expect(fullInfo.counts.tools).toBeGreaterThan(100)
   })
 
   it("groups shared scopes and never injects credentials into client snippets", () => {
@@ -203,5 +254,237 @@ describe("Phase 13 Rabit MCP Console contracts & components", () => {
     ])
     expect(out).toContain('"\'=cmd|calc"')
     expect(out).toContain('"\'+1+1"')
+  })
+
+  it("renders McpOverviewPanel with framed BevelFrame cards and non-wrapping McpSectionHeader structure", () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+
+    const { container } = render(
+      <QueryClientProvider client={queryClient}>
+        <McpOverviewPanel
+          userId="user-test"
+          initialHealth={{
+            status: "unavailable",
+            endpoint: "http://127.0.0.1:3100/mcp",
+            isLocalDevelopment: true,
+            docsReady: null,
+            oauthConfigured: null,
+            statusCode: null,
+            message: "MCP server did not respond to health probe.",
+            checkedAt: "2026-12-04T16:18:00.000Z",
+          }}
+          serverMeta={{
+            name: "rabit",
+            version: "1.0.0",
+            protocolVersion: "2025-11-25",
+            authorizationMethod: "OAuth 2.1 (PKCE + RFC 9728)",
+            transport: ["streamable-http", "stdio"],
+            counts: {
+              tools: 93,
+              resources: 20,
+              resourceTemplates: 6,
+              prompts: 23,
+              enabledScopes: 14,
+            },
+          }}
+          connections={[]}
+          recentActivity={[]}
+        />
+      </QueryClientProvider>,
+    )
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Rabit MCP Console" }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Server status" }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Check health" }),
+    ).toHaveClass("mcp-responsive-action")
+    const framedCards = container.querySelectorAll(
+      'section.ui-surface.mcp-section-frame[data-surface="framed"] > .ui-bevel-frame-inner.mcp-section',
+    )
+    expect(framedCards.length).toBe(5)
+    expect(
+      container.querySelectorAll(".mcp-section-header-top").length,
+    ).toBe(5)
+  })
+
+  it("renders ClientSetupDetailPanel with header breadcrumb, centered hero icon aura, and details", () => {
+    const cursorGuide = mcpClientCatalog.find((c) => c.id === "cursor")!
+    const { container } = render(
+      <ClientSetupDetailPanel
+        client={cursorGuide}
+        authenticated={true}
+        endpoint="https://rabit-mcp.vercel.app/mcp"
+        isLocalDevelopment={false}
+      />,
+    )
+
+    expect(
+      screen.getByRole("navigation", { name: "Breadcrumb" }),
+    ).toBeInTheDocument()
+    expect(container.querySelector(".mcp-setup-hero")).toBeInTheDocument()
+    expect(container.querySelector(".mcp-setup-hero-aura")).toBeInTheDocument()
+    expect(container.querySelector(".mcp-setup-hero-icon")).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Cursor" }),
+    ).toBeInTheDocument()
+    expect(screen.getAllByText(/\.cursor\/mcp\.json/).length).toBeGreaterThan(0)
+    expect(container.querySelector(".rc-code-title")?.textContent).toBe(
+      ".cursor/mcp.json",
+    )
+    expect(
+      screen.getAllByText(/https:\/\/rabit-mcp\.vercel\.app\/mcp/).length,
+    ).toBeGreaterThan(0)
+  })
+
+  it("renders searchable Combobox controls for required tool and prompt catalog fields", () => {
+    const originalResizeObserver = globalThis.ResizeObserver
+    const originalScrollIntoView = Element.prototype.scrollIntoView
+    globalThis.ResizeObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as typeof ResizeObserver
+    Element.prototype.scrollIntoView = () => {}
+
+    try {
+      const catalog = {
+        byField: {
+          articleId: [
+            {
+              value: "getting-started/reading",
+              label: "Reading Guide",
+              description: "getting-started · getting-started/reading",
+            },
+            {
+              value: "algorithms/binary-search",
+              label: "Binary Search",
+              description: "algorithms · algorithms/binary-search",
+            },
+          ],
+          algorithm: [
+            {
+              value: "Merge sort",
+              label: "Merge sort",
+              description: "sorting · Intermediate",
+            },
+            {
+              value: "Quicksort",
+              label: "Quicksort",
+              description: "sorting · Intermediate",
+            },
+          ],
+        },
+        defaultPromptArgs: {
+          teach_algorithm: { algorithm: "Merge sort" },
+        },
+      }
+
+      const onSchemaChange = vi.fn()
+      render(
+        <SchemaForm
+          schema={{
+            type: "object",
+            required: ["articleId"],
+            properties: {
+              articleId: {
+                type: "string",
+                description: "Target article ID",
+              },
+            },
+          }}
+          value={{}}
+          catalog={catalog}
+          toolName="get_article"
+          onChange={onSchemaChange}
+          onReset={vi.fn()}
+        />,
+      )
+
+      const schemaTrigger = screen.getByRole("button", {
+        name: "articleId",
+      })
+      fireEvent.click(schemaTrigger)
+      const searchInput = screen.getByPlaceholderText(
+        "Search articleId or enter custom…",
+      )
+      fireEvent.change(searchInput, { target: { value: "Binary" } })
+      fireEvent.click(screen.getByText("Binary Search"))
+      expect(onSchemaChange).toHaveBeenCalledWith({
+        articleId: "algorithms/binary-search",
+      })
+
+      render(
+        <PromptExplorerPanel
+          prompts={[
+            {
+              name: "teach_algorithm",
+              title: "Teach Algorithm Step by Step",
+              description: "Step-by-step teaching template.",
+              visibility: "public",
+              scopes: ["docs:read"],
+              arguments: [{ name: "algorithm", required: true }],
+            },
+          ]}
+          catalog={catalog}
+        />,
+      )
+
+      const promptTrigger = screen.getByRole("button", {
+        name: /algorithm: Merge sort/i,
+      })
+      fireEvent.click(promptTrigger)
+      const promptSearch = screen.getByPlaceholderText(
+        "Search algorithm or enter custom…",
+      )
+      fireEvent.change(promptSearch, { target: { value: "Heap sort" } })
+      expect(screen.getByText(/Custom value/)).toBeInTheDocument()
+    } finally {
+      globalThis.ResizeObserver = originalResizeObserver
+      Element.prototype.scrollIntoView = originalScrollIntoView
+    }
+  })
+
+  it("renders JSON tool responses cleanly in Rendered tab without nesting <div> inside <p>", () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+    try {
+      const { container } = render(
+        <ResponseViewer
+          state="completed"
+          defaultPresentation="markdown"
+          errorMessage={null}
+          response={{
+            requestId: "req-json-1",
+            durationMs: 14,
+            isError: false,
+            kind: "tool",
+            target: "search_docs",
+            byteLength: 88,
+            content: [
+              {
+                type: "text",
+                text: '{"query":"mermaid","excerpt":"Inline math $$a+b$$"}',
+              },
+            ],
+            structuredContent: {
+              query: "mermaid",
+            },
+          }}
+        />,
+      )
+
+      expect(container.querySelector("p div")).toBeNull()
+      expect(container.querySelector(".rc-code-title")?.textContent).toBe(
+        "search_docs.json",
+      )
+      expect(errorSpy).not.toHaveBeenCalled()
+    } finally {
+      errorSpy.mockRestore()
+    }
   })
 })

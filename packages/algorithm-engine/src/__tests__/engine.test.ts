@@ -46,6 +46,15 @@ describe("@rabit/algorithm-engine — Core & State Reconstruction", () => {
       "array-traversal",
       "array-insertion",
       "array-deletion",
+      "array-reversal",
+      "array-rotation",
+      "prefix-sum",
+      "suffix-sum",
+      "difference-array",
+      "two-pointers",
+      "sliding-window",
+      "kadane",
+      "dutch-national-flag",
     ])
     expect(registry.listFixtures()).toHaveLength(2)
     expect(registry.resolve("fixture-array-engine-probe")).toBeUndefined()

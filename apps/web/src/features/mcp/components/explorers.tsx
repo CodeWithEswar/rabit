@@ -7,20 +7,30 @@ import {
   Badge,
   Button,
   Checkbox,
+  Combobox,
   CopyButton,
   FormField,
   InlineMessage,
   Input,
   SearchInput,
-  SelectField,
   toast,
 } from "@rabit/ui"
-import { Icon } from "@rabit/ui/icons"
 import { useMemo, useRef, useState } from "react"
 import { RabitIllustration } from "@/components/illustrations"
-import type { McpExplorerExecuteResponse, McpPreferences } from "../contracts"
+import {
+  resolveMcpFieldOptions,
+  type McpExplorerCatalog,
+  type McpExplorerExecuteResponse,
+  type McpFieldOption,
+  type McpPreferences,
+} from "../contracts"
 import { executeMcpExplorerClient } from "../mcp.client"
-import { McpConsoleLayout } from "./mcp-console-layout"
+import {
+  McpConsoleLayout,
+  McpResponsiveAction,
+  McpSection,
+  McpSectionHeader,
+} from "./mcp-console-layout"
 import { ResponseViewer, type ExplorerExecutionState } from "./response-viewer"
 import { SchemaForm, validateSchemaValue } from "./schema-form"
 import "@rabit/content/styles.css"
@@ -65,6 +75,7 @@ export interface ConsolePromptDescriptor {
     required: boolean
     description?: string
   }[]
+  argsSchema?: Record<string, unknown>
 }
 
 const defaultToolPayloads: Record<string, Record<string, unknown>> = {
@@ -80,10 +91,16 @@ const defaultToolPayloads: Record<string, Record<string, unknown>> = {
 export function ToolExplorerPanel({
   tools,
   preferences,
+  catalog,
 }: {
   tools: readonly ConsoleToolDescriptor[]
   preferences: McpPreferences
+  catalog?: McpExplorerCatalog
 }) {
+  const toolDefaults = useMemo(
+    () => ({ ...defaultToolPayloads, ...catalog?.defaultToolPayloads }),
+    [catalog],
+  )
   const { confirm, dialog: confirmDialog } = useConfirmation()
   const [search, setSearch] = useState("")
   const [domainFilter, setDomainFilter] = useState("all")
@@ -96,7 +113,7 @@ export function ToolExplorerPanel({
     "themes:read",
   ])
   const [inputState, setInputState] = useState<Record<string, unknown>>(
-    () => defaultToolPayloads[tools[0]?.name ?? "search_docs"] ?? {},
+    () => toolDefaults[tools[0]?.name ?? "search_docs"] ?? {},
   )
   const [execState, setExecState] = useState<ExplorerExecutionState>("ready")
   const [response, setResponse] = useState<McpExplorerExecuteResponse | null>(
@@ -133,7 +150,7 @@ export function ToolExplorerPanel({
 
   function selectTool(name: string) {
     setSelectedToolName(name)
-    setInputState(defaultToolPayloads[name] ?? {})
+    setInputState(toolDefaults[name] ?? {})
     setResponse(null)
     setExecError(null)
     setExecState("ready")
@@ -235,14 +252,14 @@ export function ToolExplorerPanel({
   return (
     <McpConsoleLayout
       section="tools"
-      title="Tool explorer"
+      title="Tools"
       description="Inspect registered MCP tool schemas and execute live protocol calls with explicit scope enforcement."
       actions={
         selectedTool && (
-          <Button
-            size="sm"
+          <McpResponsiveAction
+            icon="download"
+            label="Export schema"
             variant="outline"
-            leading={<Icon name="download" size={16} />}
             onClick={() =>
               downloadFile(
                 JSON.stringify(
@@ -258,13 +275,11 @@ export function ToolExplorerPanel({
                 "application/json",
               )
             }
-          >
-            Export schema
-          </Button>
+          />
         )
       }
     >
-      <section className="mcp-section">
+      <McpSection>
         <div
           style={{
             display: "flex",
@@ -285,8 +300,15 @@ export function ToolExplorerPanel({
             <span style={{ fontSize: "0.8125rem", fontWeight: 600 }}>
               Session explorer scopes:
             </span>
-            {(["docs:read", "profile:read", "themes:read"] as const).map(
-              (s) => (
+            {(
+              [
+                "docs:read",
+                "profile:read",
+                "themes:read",
+                "learning:read",
+                "workspace:read",
+              ] as const
+            ).map((s) => (
                 <label
                   key={s}
                   style={{
@@ -304,31 +326,44 @@ export function ToolExplorerPanel({
                   />
                   <span>{s}</span>
                 </label>
-              ),
-            )}
+            ))}
           </div>
           <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
             Executed via `@modelcontextprotocol/sdk` + RLS user client
           </span>
         </div>
-      </section>
+      </McpSection>
 
       <div className="mcp-explorer-layout">
-        <section className="mcp-section mcp-explorer-picker">
+        <McpSection innerClassName="mcp-explorer-picker">
           <SearchInput
             placeholder="Search tools…"
             aria-label="Search registered MCP tools"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <SelectField
+          <Combobox
             label="Filter tools by domain"
             value={domainFilter}
+            placeholder="All domains"
+            searchPlaceholder="Search domains…"
             options={domains.map((d) => ({
               value: d,
               label: d === "all" ? "All domains" : d,
             }))}
             onValueChange={setDomainFilter}
+          />
+          <Combobox
+            label="Quick select tool"
+            value={selectedTool?.name}
+            placeholder="Select or search a tool…"
+            searchPlaceholder="Search tools by name or title…"
+            options={filteredTools.map((t) => ({
+              value: t.name,
+              label: t.name,
+              description: `${t.domain} · ${t.title}`,
+            }))}
+            onValueChange={selectTool}
           />
 
           {filteredTools.length === 0 ? (
@@ -369,43 +404,46 @@ export function ToolExplorerPanel({
               ))}
             </div>
           )}
-        </section>
+        </McpSection>
 
         {selectedTool && (
           <div style={{ display: "grid", gap: "1rem", minInlineSize: 0 }}>
-            <section className="mcp-section">
-              <div className="mcp-section-header">
-                <div>
-                  <h2 style={{ fontFamily: "var(--font-mono)" }}>
+            <McpSection>
+              <McpSectionHeader
+                className="mcp-explorer-detail-header"
+                title={
+                  <span style={{ fontFamily: "var(--font-mono)" }}>
                     {selectedTool.name}
-                  </h2>
-                  <p>{selectedTool.description}</p>
-                </div>
-                <div
-                  style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap" }}
-                >
-                  <Badge tone="note">
-                    {selectedTool.operation === "write" ? "Write" : "Read-only"}
-                  </Badge>
-                  {selectedTool.scopes.map((scope) => (
-                    <Badge key={scope} tone="information">
-                      {scope}
+                  </span>
+                }
+                description={selectedTool.description}
+                actions={
+                  <div className="mcp-resource-meta">
+                    <Badge tone="note">
+                      {selectedTool.operation === "write" ? "Write" : "Read-only"}
                     </Badge>
-                  ))}
-                </div>
-              </div>
+                    {selectedTool.scopes.map((scope) => (
+                      <Badge key={scope} tone="information">
+                        {scope}
+                      </Badge>
+                    ))}
+                  </div>
+                }
+              />
 
               <SchemaForm
                 schema={selectedTool.inputSchema}
                 value={inputState}
                 indent={preferences.jsonIndent}
+                catalog={catalog}
+                toolName={selectedTool.name}
                 onChange={setInputState}
                 onReset={() =>
-                  setInputState(defaultToolPayloads[selectedTool.name] ?? {})
+                  setInputState(toolDefaults[selectedTool.name] ?? {})
                 }
               />
 
-              <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+              <div className="mcp-explorer-actions">
                 <Button
                   type="button"
                   variant="primary"
@@ -426,17 +464,13 @@ export function ToolExplorerPanel({
                   </Button>
                 )}
               </div>
-            </section>
+            </McpSection>
 
-            <section className="mcp-section">
-              <div className="mcp-section-header">
-                <div>
-                  <h2>Response</h2>
-                  <p>
-                    Live protocol output validated against tool output schema.
-                  </p>
-                </div>
-              </div>
+            <McpSection>
+              <McpSectionHeader
+                title="Response"
+                description="Live protocol output validated against tool output schema."
+              />
               <ResponseViewer
                 state={execState}
                 response={response}
@@ -445,23 +479,17 @@ export function ToolExplorerPanel({
                 jsonIndent={preferences.jsonIndent}
                 jsonExpandedDepth={preferences.jsonExpandedDepth}
               />
-            </section>
+            </McpSection>
 
             {history.length > 0 && (
-              <section className="mcp-section">
-                <div className="mcp-section-header">
-                  <h2>Session invocations</h2>
-                </div>
+              <McpSection>
+                <McpSectionHeader title="Session invocations" />
                 <div style={{ display: "grid", gap: "0.35rem" }}>
                   {history.map((item) => (
                     <div
                       key={item.id}
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        fontSize: "0.75rem",
-                        fontFamily: "var(--font-mono)",
-                      }}
+                      className="mcp-activity-preview-row"
+                      style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem" }}
                     >
                       <span>{item.tool}</span>
                       <span>
@@ -470,7 +498,7 @@ export function ToolExplorerPanel({
                     </div>
                   ))}
                 </div>
-              </section>
+              </McpSection>
             )}
           </div>
         )}
@@ -483,10 +511,13 @@ export function ToolExplorerPanel({
 export function ResourceExplorerPanel({
   resources,
   preferences,
+  catalog,
 }: {
   resources: readonly ConsoleResourceDescriptor[]
   preferences: McpPreferences
+  catalog?: McpExplorerCatalog
 }) {
+  const [resourceSearch, setResourceSearch] = useState("")
   const [selectedUri, setSelectedUri] = useState(
     resources[0]?.uri ?? "rabit://docs/index",
   )
@@ -494,6 +525,8 @@ export function ResourceExplorerPanel({
     () => ({
       subject: "authoring",
       articleId: "getting-started/reading",
+      article: "getting-started/reading",
+      roadmapId: catalog?.byField.roadmapId?.[0]?.value ?? "cs-foundations",
     }),
   )
   const [execState, setExecState] = useState<ExplorerExecutionState>("ready")
@@ -502,7 +535,22 @@ export function ResourceExplorerPanel({
   )
   const [execError, setExecError] = useState<string | null>(null)
 
-  const selected = resources.find((r) => r.uri === selectedUri) ?? resources[0]
+  const filteredResources = useMemo(() => {
+    const q = resourceSearch.trim().toLowerCase()
+    if (!q) return resources
+    return resources.filter(
+      (r) =>
+        r.name.toLowerCase().includes(q) ||
+        r.title.toLowerCase().includes(q) ||
+        r.uri.toLowerCase().includes(q) ||
+        r.description.toLowerCase().includes(q),
+    )
+  }, [resources, resourceSearch])
+
+  const selected =
+    resources.find((r) => r.uri === selectedUri) ??
+    filteredResources[0] ??
+    resources[0]
 
   const resolvedUri = useMemo(() => {
     if (!selected) return ""
@@ -528,7 +576,9 @@ export function ResourceExplorerPanel({
     const res = await executeMcpExplorerClient({
       kind: "resource",
       uri: resolvedUri,
-      grantedScopes: ["docs:read", "profile:read", "themes:read"],
+      grantedScopes: Array.from(
+        new Set(["docs:read", "profile:read", "themes:read", ...selected.scopes]),
+      ),
     })
     if (!res.ok) {
       setExecError(res.error.message)
@@ -542,13 +592,36 @@ export function ResourceExplorerPanel({
   return (
     <McpConsoleLayout
       section="resources"
-      title="Resource explorer"
+      title="Resources"
       description="Browse static resources and parameterized Rabit resource templates via MCP resources/read."
     >
       <div className="mcp-explorer-layout">
-        <section className="mcp-section mcp-explorer-picker">
+        <McpSection innerClassName="mcp-explorer-picker">
+          <SearchInput
+            placeholder="Search resources…"
+            aria-label="Search MCP resources"
+            value={resourceSearch}
+            onChange={(e) => setResourceSearch(e.target.value)}
+          />
+          <Combobox
+            label="Quick select resource"
+            value={selected?.uri}
+            placeholder="Select or search a resource…"
+            searchPlaceholder="Search resources by name or URI…"
+            options={filteredResources.map((r) => ({
+              value: r.uri,
+              label: r.title,
+              description: r.uri,
+            }))}
+            onValueChange={(uri) => {
+              setSelectedUri(uri)
+              setResponse(null)
+              setExecError(null)
+              setExecState("ready")
+            }}
+          />
           <div className="mcp-capability-list" data-native-scrollbar="compact">
-            {resources.map((item) => (
+            {filteredResources.map((item) => (
               <button
                 key={item.uri}
                 type="button"
@@ -574,48 +647,77 @@ export function ResourceExplorerPanel({
               </button>
             ))}
           </div>
-        </section>
+        </McpSection>
 
         {selected && (
           <div style={{ display: "grid", gap: "1rem", minInlineSize: 0 }}>
-            <section className="mcp-section">
-              <div className="mcp-section-header">
-                <div className="mcp-resource-intro">
-                  <h2>{selected.title}</h2>
-                  <p>{selected.description}</p>
-                </div>
-                <div className="mcp-resource-meta">
-                  <Badge tone="note">{selected.mimeType}</Badge>
-                  {selected.scopes.map((s) => (
-                    <Badge key={s} tone="information">
-                      {s}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
+            <McpSection>
+              <McpSectionHeader
+                className="mcp-explorer-detail-header"
+                title={selected.title}
+                description={selected.description}
+                actions={
+                  <div className="mcp-resource-meta">
+                    <Badge tone="note">{selected.mimeType}</Badge>
+                    {selected.scopes.map((s) => (
+                      <Badge key={s} tone="information">
+                        {s}
+                      </Badge>
+                    ))}
+                  </div>
+                }
+              />
 
               {templateVars.length > 0 && (
                 <div style={{ display: "grid", gap: "0.625rem" }}>
-                  {templateVars.map((varName) => (
-                    <FormField
-                      key={varName}
-                      id={`resource-var-${varName}`}
-                      label={`Template parameter: ${varName}`}
-                    >
-                      {(props) => (
-                        <Input
-                          {...props}
-                          value={templateParams[varName] ?? ""}
-                          onChange={(e) =>
-                            setTemplateParams((prev) => ({
-                              ...prev,
-                              [varName]: e.target.value,
-                            }))
-                          }
-                        />
-                      )}
-                    </FormField>
-                  ))}
+                  {templateVars.map((varName) => {
+                    const options = resolveMcpFieldOptions(
+                      catalog,
+                      "tool",
+                      undefined,
+                      varName,
+                    )
+                    return (
+                      <FormField
+                        key={varName}
+                        id={`resource-var-${varName}`}
+                        label={`Template parameter: ${varName}`}
+                      >
+                        {(props) =>
+                          options.length > 0 ? (
+                            <Combobox
+                              id={props.id}
+                              invalid={Boolean(props["aria-invalid"])}
+                              describedBy={props["aria-describedby"]}
+                              label={`Template parameter: ${varName}`}
+                              value={templateParams[varName] || undefined}
+                              placeholder={`Select or search ${varName}…`}
+                              searchPlaceholder={`Search ${varName} or enter custom…`}
+                              allowCustomValue
+                              options={options}
+                              onValueChange={(next) =>
+                                setTemplateParams((prev) => ({
+                                  ...prev,
+                                  [varName]: next,
+                                }))
+                              }
+                            />
+                          ) : (
+                            <Input
+                              {...props}
+                              value={templateParams[varName] ?? ""}
+                              onChange={(e) =>
+                                setTemplateParams((prev) => ({
+                                  ...prev,
+                                  [varName]: e.target.value,
+                                }))
+                              }
+                            />
+                          )
+                        }
+                      </FormField>
+                    )
+                  })}
                 </div>
               )}
 
@@ -629,7 +731,7 @@ export function ResourceExplorerPanel({
                 <CopyButton value={resolvedUri} label="Copy resource URI" />
               </div>
 
-              <div className="mcp-resource-actions">
+              <div className="mcp-resource-actions mcp-explorer-actions">
                 <Button
                   type="button"
                   variant="primary"
@@ -639,12 +741,10 @@ export function ResourceExplorerPanel({
                   {execState === "executing" ? "Reading…" : "Read resource"}
                 </Button>
               </div>
-            </section>
+            </McpSection>
 
-            <section className="mcp-section">
-              <div className="mcp-section-header">
-                <h2>Resource content</h2>
-              </div>
+            <McpSection>
+              <McpSectionHeader title="Resource content" />
               <ResponseViewer
                 state={execState}
                 response={response}
@@ -657,7 +757,7 @@ export function ResourceExplorerPanel({
                 jsonIndent={preferences.jsonIndent}
                 jsonExpandedDepth={preferences.jsonExpandedDepth}
               />
-            </section>
+            </McpSection>
           </div>
         )}
       </div>
@@ -665,11 +765,47 @@ export function ResourceExplorerPanel({
   )
 }
 
+function getPromptSchemaEnumOptions(
+  prompt: ConsolePromptDescriptor | undefined,
+  argName: string,
+): McpFieldOption[] {
+  const props = prompt?.argsSchema?.properties as
+    | Record<string, { enum?: readonly unknown[] }>
+    | undefined
+  const enumVals = props?.[argName]?.enum
+  if (!Array.isArray(enumVals) || enumVals.length === 0) return []
+  return enumVals.map((v) => ({
+    value: String(v),
+    label: String(v),
+  }))
+}
+
+function getPromptArgOptions(
+  catalog: McpExplorerCatalog | undefined,
+  prompt: ConsolePromptDescriptor | undefined,
+  argName: string,
+  argValues: Record<string, string>,
+): readonly McpFieldOption[] {
+  const schemaEnum = getPromptSchemaEnumOptions(prompt, argName)
+  if (schemaEnum.length > 0) return schemaEnum
+  const options = resolveMcpFieldOptions(catalog, "prompt", prompt?.name, argName)
+  if (argName === "nodeId" && argValues.roadmapId) {
+    const filtered = options.filter((o) =>
+      o.description?.startsWith(`${argValues.roadmapId} ·`),
+    )
+    if (filtered.length > 0) return filtered
+  }
+  return options
+}
+
 export function PromptExplorerPanel({
   prompts,
+  catalog,
 }: {
   prompts: readonly ConsolePromptDescriptor[]
+  catalog?: McpExplorerCatalog
 }) {
+  const [promptSearch, setPromptSearch] = useState("")
   const [selectedName, setSelectedName] = useState(
     prompts[0]?.name ?? "explain_concept",
   )
@@ -681,6 +817,7 @@ export function PromptExplorerPanel({
     second: "Quicksort",
     subject: "authoring",
     system: "OAuth 2.1 Token Exchange",
+    ...Object.assign({}, ...Object.values(catalog?.defaultPromptArgs ?? {})),
   }))
   const [execState, setExecState] = useState<ExplorerExecutionState>("ready")
   const [response, setResponse] = useState<McpExplorerExecuteResponse | null>(
@@ -688,7 +825,45 @@ export function PromptExplorerPanel({
   )
   const [execError, setExecError] = useState<string | null>(null)
 
-  const selected = prompts.find((p) => p.name === selectedName) ?? prompts[0]
+  const filteredPrompts = useMemo(() => {
+    const q = promptSearch.trim().toLowerCase()
+    if (!q) return prompts
+    return prompts.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.title.toLowerCase().includes(q) ||
+        p.description.toLowerCase().includes(q),
+    )
+  }, [prompts, promptSearch])
+
+  const selected =
+    prompts.find((p) => p.name === selectedName) ??
+    filteredPrompts[0] ??
+    prompts[0]
+
+  function handleSelectPrompt(prompt: ConsolePromptDescriptor) {
+    setSelectedName(prompt.name)
+    setResponse(null)
+    setExecError(null)
+    setExecState("ready")
+
+    const promptDefaults = catalog?.defaultPromptArgs?.[prompt.name]
+    setArgValues((prev) => {
+      const next = { ...prev }
+      for (const arg of prompt.arguments) {
+        const presetVal = promptDefaults?.[arg.name]
+        if (presetVal && !next[arg.name]?.trim()) {
+          next[arg.name] = presetVal
+          continue
+        }
+        if (arg.required && !next[arg.name]?.trim()) {
+          const opts = getPromptArgOptions(catalog, prompt, arg.name, next)
+          if (opts[0]) next[arg.name] = opts[0].value
+        }
+      }
+      return next
+    })
+  }
 
   async function handleRenderPrompt() {
     if (!selected) return
@@ -709,7 +884,7 @@ export function PromptExplorerPanel({
       kind: "prompt",
       name: selected.name,
       arguments: bodyArgs,
-      grantedScopes: ["docs:read"],
+      grantedScopes: Array.from(new Set(["docs:read", ...selected.scopes])),
     })
     if (!res.ok) {
       setExecError(res.error.message)
@@ -723,24 +898,40 @@ export function PromptExplorerPanel({
   return (
     <McpConsoleLayout
       section="prompts"
-      title="Prompt explorer"
+      title="Prompts"
       description="Inspect and render structured Rabit prompt templates via MCP prompts/get without invoking any external model."
     >
       <div className="mcp-explorer-layout">
-        <section className="mcp-section mcp-explorer-picker">
+        <McpSection innerClassName="mcp-explorer-picker">
+          <SearchInput
+            placeholder="Search prompts…"
+            aria-label="Search MCP prompts"
+            value={promptSearch}
+            onChange={(e) => setPromptSearch(e.target.value)}
+          />
+          <Combobox
+            label="Quick select prompt"
+            value={selected?.name}
+            placeholder="Select or search a prompt…"
+            searchPlaceholder="Search prompts by name or topic…"
+            options={filteredPrompts.map((p) => ({
+              value: p.name,
+              label: p.title,
+              description: `${p.name} · ${p.arguments.length} args`,
+            }))}
+            onValueChange={(nextName) => {
+              const match = prompts.find((p) => p.name === nextName)
+              if (match) handleSelectPrompt(match)
+            }}
+          />
           <div className="mcp-capability-list" data-native-scrollbar="compact">
-            {prompts.map((prompt) => (
+            {filteredPrompts.map((prompt) => (
               <button
                 key={prompt.name}
                 type="button"
                 className="mcp-capability-row"
                 data-selected={selected?.name === prompt.name}
-                onClick={() => {
-                  setSelectedName(prompt.name)
-                  setResponse(null)
-                  setExecError(null)
-                  setExecState("ready")
-                }}
+                onClick={() => handleSelectPrompt(prompt)}
               >
                 <span className="mcp-capability-row-head">
                   <code title={prompt.name}>{prompt.name}</code>
@@ -752,44 +943,89 @@ export function PromptExplorerPanel({
               </button>
             ))}
           </div>
-        </section>
+        </McpSection>
 
         {selected && (
           <div style={{ display: "grid", gap: "1rem", minInlineSize: 0 }}>
-            <section className="mcp-section">
-              <div className="mcp-section-header">
-                <div>
-                  <h2>{selected.title}</h2>
-                  <p>{selected.description}</p>
-                </div>
-              </div>
+            <McpSection>
+              <McpSectionHeader
+                title={selected.title}
+                description={selected.description}
+              />
 
-              <div style={{ display: "grid", gap: "0.75rem" }}>
-                {selected.arguments.map((arg) => (
-                  <FormField
-                    key={arg.name}
-                    id={`prompt-arg-${arg.name}`}
-                    label={arg.name}
-                    required={arg.required}
-                    description={arg.description}
-                  >
-                    {(props) => (
-                      <Input
-                        {...props}
-                        value={argValues[arg.name] ?? ""}
-                        onChange={(e) =>
-                          setArgValues((prev) => ({
-                            ...prev,
-                            [arg.name]: e.target.value,
-                          }))
+              {selected.arguments.length === 0 ? (
+                <InlineMessage variant="note">
+                  This prompt template requires no arguments. Click Render prompt
+                  to inspect the returned messages.
+                </InlineMessage>
+              ) : (
+                <div style={{ display: "grid", gap: "0.75rem" }}>
+                  {selected.arguments.map((arg) => {
+                    const options = getPromptArgOptions(
+                      catalog,
+                      selected,
+                      arg.name,
+                      argValues,
+                    )
+                    const currentVal = argValues[arg.name] ?? ""
+                    const placeholder = arg.required
+                      ? `Select or search ${arg.name}…`
+                      : `Optional ${arg.name}…`
+                    return (
+                      <FormField
+                        key={arg.name}
+                        id={`prompt-arg-${arg.name}`}
+                        label={arg.name}
+                        required={arg.required}
+                        description={arg.description}
+                      >
+                        {(props) =>
+                          options.length > 0 ? (
+                            <Combobox
+                              id={props.id}
+                              invalid={Boolean(props["aria-invalid"])}
+                              describedBy={props["aria-describedby"]}
+                              label={arg.name}
+                              value={currentVal || undefined}
+                              placeholder={placeholder}
+                              searchPlaceholder={`Search ${arg.name} or enter custom…`}
+                              allowCustomValue
+                              clearable={!arg.required}
+                              options={options}
+                              onValueChange={(next) =>
+                                setArgValues((prev) => ({
+                                  ...prev,
+                                  [arg.name]: next,
+                                }))
+                              }
+                              onClear={() =>
+                                setArgValues((prev) => ({
+                                  ...prev,
+                                  [arg.name]: "",
+                                }))
+                              }
+                            />
+                          ) : (
+                            <Input
+                              {...props}
+                              value={currentVal}
+                              placeholder={placeholder}
+                              onChange={(e) =>
+                                setArgValues((prev) => ({
+                                  ...prev,
+                                  [arg.name]: e.target.value,
+                                }))
+                              }
+                            />
+                          )
                         }
-                      />
-                    )}
-                  </FormField>
-                ))}
-              </div>
+                      </FormField>
+                    )
+                  })}
+                </div>
+              )}
 
-              <div>
+              <div className="mcp-explorer-actions">
                 <Button
                   type="button"
                   variant="primary"
@@ -799,31 +1035,29 @@ export function PromptExplorerPanel({
                   {execState === "executing" ? "Rendering…" : "Render prompt"}
                 </Button>
               </div>
-            </section>
+            </McpSection>
 
-            <section className="mcp-section">
-              <div className="mcp-section-header">
-                <div>
-                  <h2>Rendered messages</h2>
-                </div>
-                {response?.messages && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    leading={<Icon name="copy" size={16} />}
-                    onClick={async () => {
-                      await copyText(
-                        response
-                          .messages!.map((m) => `[${m.role}]\n${m.text}`)
-                          .join("\n\n"),
-                      )
-                      toast.success("Copied rendered prompt messages")
-                    }}
-                  >
-                    Copy messages
-                  </Button>
-                )}
-              </div>
+            <McpSection>
+              <McpSectionHeader
+                title="Rendered messages"
+                actions={
+                  response?.messages && (
+                    <McpResponsiveAction
+                      icon="copy"
+                      label="Copy messages"
+                      variant="outline"
+                      onClick={async () => {
+                        await copyText(
+                          response
+                            .messages!.map((m) => `[${m.role}]\n${m.text}`)
+                            .join("\n\n"),
+                        )
+                        toast.success("Copied rendered prompt messages")
+                      }}
+                    />
+                  )
+                }
+              />
 
               {execError && (
                 <InlineMessage variant="danger">{execError}</InlineMessage>
@@ -837,17 +1071,7 @@ export function PromptExplorerPanel({
               ) : (
                 <div style={{ display: "grid", gap: "0.75rem" }}>
                   {response.messages.map((msg, idx) => (
-                    <div
-                      key={idx}
-                      style={{
-                        padding: "0.875rem",
-                        border: "1px solid var(--border)",
-                        borderRadius: "10px",
-                        background: "var(--background)",
-                        display: "grid",
-                        gap: "0.5rem",
-                      }}
-                    >
+                    <div key={idx} className="mcp-subcard">
                       <div>
                         <Badge tone="information">{msg.role}</Badge>
                       </div>
@@ -856,7 +1080,7 @@ export function PromptExplorerPanel({
                   ))}
                 </div>
               )}
-            </section>
+            </McpSection>
           </div>
         )}
       </div>

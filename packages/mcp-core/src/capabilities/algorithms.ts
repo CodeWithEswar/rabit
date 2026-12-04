@@ -246,9 +246,182 @@ export function registerAlgorithmCapabilities(
               "first-occurrence",
               "separate-chaining",
               "linear-probing",
+              "construction",
+              "range-query",
+              "multiple-queries",
+              "range-average",
+              "frequency-prefix",
+              "subarray-sum",
+              "matrix-prefix",
+              "suffix-average",
+              "frequency-suffix",
+              "prefix-suffix",
+              "equilibrium-index",
+              "equal-partition",
+              "minimum-partition-difference",
+              "product-except-self",
+              "reconstruction",
+              "single-update",
+              "multiple-updates",
+              "direct-comparison",
+              "boundary-cancellation",
+              "range-coverage",
+              "maximum-overlap",
+              "matrix-construction",
+              "matrix-update",
+              "matrix-reconstruction",
+              "opposite-direction",
+              "same-direction",
+              "pair-sum",
+              "triplet-sum",
+              "array-reversal",
+              "palindrome",
+              "remove-duplicates",
+              "remove-element",
+              "move-zeroes",
+              "merge-sorted",
+              "sorted-intersection",
+              "sorted-squares",
+              "container-water",
+              "trapping-rain-water",
+              "cycle-detection",
+              "maximum-fixed-sum",
+              "minimum-fixed-sum",
+              "maximum-average",
+              "first-negative",
+              "distinct-count",
+              "maximum-consecutive-ones",
+              "longest-unique-substring",
+              "at-most-k-distinct",
+              "exactly-k-distinct",
+              "minimum-subarray-sum",
+              "permutation-in-string",
+              "find-anagrams",
+              "minimum-window-substring",
+              "character-replacement",
+              "sliding-maximum",
+              "sliding-minimum",
+              "maximum-subarray",
+              "minimum-subarray",
+              "maximum-circular-subarray",
+              "sort-three-values",
+              "partition-around-pivot",
             ])
             .optional(),
-          strategy: z.enum(["separate-chaining", "linear-probing"]).optional(),
+          dnf_variant: z
+            .enum(["canonical", "counting-overwrite", "stable-buckets"])
+            .optional(),
+          pivot: z.number().int().optional(),
+          subarray_policy: z.enum(["nonempty", "allow-empty"]).optional(),
+          kadane_variant: z
+            .enum([
+              "space-optimized",
+              "dp-table",
+              "prefix-minimum",
+              "divide-and-conquer",
+              "quadratic-brute-force",
+              "cubic-brute-force",
+            ])
+            .optional(),
+          array_b: z.array(z.number().int()).max(128).optional(),
+          text_input: z.string().max(256).optional(),
+          pattern_input: z.string().max(256).optional(),
+          window_size: z.number().int().min(1).max(128).optional(),
+          target_sum: z.number().int().min(1).max(1_000_000_000).optional(),
+          distinct_limit: z.number().int().min(0).max(256).optional(),
+          budget_k: z.number().int().min(0).max(256).optional(),
+          normalize_case: z.boolean().optional(),
+          null_display_as_zero: z.boolean().optional(),
+          palindrome_normalize: z.boolean().optional(),
+          sort_and_search: z.boolean().optional(),
+          find_all_matches: z.boolean().optional(),
+          unique_triplets: z.boolean().optional(),
+          remove_target_value: z.number().int().optional(),
+          merge_direction: z.enum(["forward", "backward"]).optional(),
+          intersection_mode: z.enum(["unique", "multiset"]).optional(),
+          next_indices: z.array(z.number().int()).max(64).optional(),
+          cycle_start_index: z.number().int().min(0).optional(),
+          representation: z
+            .enum(["inclusive", "exclusive", "padded-inclusive", "standard", "padded"])
+            .optional(),
+          endpoint_convention: z.enum(["inclusive", "half-open"]).optional(),
+          updates: z
+            .array(
+              z.object({
+                id: z.string().optional(),
+                left: z.number().int(),
+                right: z.number().int(),
+                delta: z.number().int(),
+                enabled: z.boolean().optional(),
+              }),
+            )
+            .max(128)
+            .optional(),
+          rectangles: z
+            .array(
+              z.object({
+                id: z.string().optional(),
+                r1: z.number().int(),
+                c1: z.number().int(),
+                r2: z.number().int(),
+                c2: z.number().int(),
+                delta: z.number().int(),
+                enabled: z.boolean().optional(),
+              }),
+            )
+            .max(128)
+            .optional(),
+          deferred_reconstruction: z.boolean().optional(),
+          reconstruct_at_end: z.boolean().optional(),
+          equilibrium_strategy: z.enum(["optimized", "precomputed"]).optional(),
+          equilibrium_target: z.enum(["all", "first"]).optional(),
+          product_strategy: z.enum(["optimized", "two-buffer"]).optional(),
+          split_boundary: z.number().int().min(0).optional(),
+          query: z
+            .object({
+              id: z.string().optional(),
+              left: z.number().int().min(0),
+              right: z.number().int().min(0),
+            })
+            .optional(),
+          queries: z
+            .array(
+              z.object({
+                id: z.string().optional(),
+                left: z.number().int().min(0),
+                right: z.number().int().min(0),
+              }),
+            )
+            .max(128)
+            .optional(),
+          frequency_target: z.number().int().optional(),
+          target_k: z.number().int().optional(),
+          subarray_strategy: z
+            .enum(["optimized-map", "quadratic-prefix"])
+            .optional(),
+          matrix: z.array(z.array(z.number().int())).optional(),
+          rectangle: z
+            .object({
+              id: z.string().optional(),
+              top: z.number().int().min(0),
+              left: z.number().int().min(0),
+              bottom: z.number().int().min(0),
+              right: z.number().int().min(0),
+            })
+            .optional(),
+          strategy: z
+            .enum([
+              "separate-chaining",
+              "linear-probing",
+              "iterative",
+              "recursive",
+              "out-of-place",
+              "repeated-shift",
+              "auxiliary-buffer",
+              "reversal",
+              "juggling",
+            ])
+            .optional(),
           capacity: z.number().int().min(0).max(256).optional(),
           insertion_index: z.number().int().min(0).max(128).optional(),
           insertion_value: z.number().int().min(-999_999).max(999_999).optional(),
@@ -256,8 +429,11 @@ export function registerAlgorithmCapabilities(
           occurrence: z.enum(["first", "all"]).optional(),
           shrink_policy: z.enum(["disabled", "quarter-full"]).optional(),
           storage_mode: z.enum(["fixed", "dynamic"]).optional(),
+          range_start: z.number().int().min(0).max(127).optional(),
+          range_end: z.number().int().min(0).max(127).optional(),
+          distance: z.number().int().min(-1_000_000_000).max(1_000_000_000).optional(),
           implementation: z.enum(["iterative", "recursive"]).optional(),
-          direction: z.enum(["forward", "reverse"]).optional(),
+          direction: z.enum(["forward", "reverse", "left", "right"]).optional(),
           stride: z.number().int().min(1).max(128).optional(),
           operation: z
             .enum([
@@ -389,6 +565,256 @@ export function registerAlgorithmCapabilities(
               ...(input.options?.storage_mode !== undefined
                 ? { storageMode: input.options.storage_mode }
                 : {}),
+              ...(algo.id === "array-reversal" &&
+              input.options?.strategy !== undefined
+                ? { strategy: input.options.strategy }
+                : {}),
+              ...(algo.id === "array-rotation" &&
+              input.options?.strategy !== undefined
+                ? { strategy: input.options.strategy }
+                : {}),
+              ...(algo.id === "array-rotation" &&
+              input.options?.distance !== undefined
+                ? { distance: input.options.distance }
+                : {}),
+              ...(algo.id === "array-reversal" &&
+              input.options?.range_start !== undefined &&
+              input.options?.range_end !== undefined
+                ? {
+                    rangeMode: {
+                      kind: "partial",
+                      start: input.options.range_start,
+                      end: input.options.range_end,
+                    },
+                  }
+                : algo.id === "array-reversal"
+                  ? { rangeMode: { kind: "full" } }
+                  : {}),
+              ...(algo.id === "prefix-sum"
+                ? {
+                    ...(input.options?.representation !== undefined
+                      ? { representation: input.options.representation }
+                      : {}),
+                    ...(input.options?.query !== undefined
+                      ? {
+                          query: {
+                            id: input.options.query.id ?? "q-mcp",
+                            left: input.options.query.left,
+                            right: input.options.query.right,
+                          },
+                        }
+                      : {}),
+                    ...(input.options?.queries !== undefined
+                      ? {
+                          queries: input.options.queries.map((q, idx) => ({
+                            id: q.id ?? `q-mcp-${idx + 1}`,
+                            left: q.left,
+                            right: q.right,
+                          })),
+                        }
+                      : {}),
+                    ...(input.options?.frequency_target !== undefined
+                      ? { frequencyTarget: input.options.frequency_target }
+                      : {}),
+                    ...(input.options?.target_k !== undefined
+                      ? { targetK: input.options.target_k }
+                      : {}),
+                    ...(input.options?.subarray_strategy !== undefined
+                      ? { subarrayStrategy: input.options.subarray_strategy }
+                      : {}),
+                    ...(input.options?.matrix !== undefined
+                      ? { matrix: input.options.matrix }
+                      : {}),
+                    ...(input.options?.rectangle !== undefined
+                      ? {
+                          rectangle: {
+                            id: input.options.rectangle.id ?? "rect-mcp",
+                            top: input.options.rectangle.top,
+                            left: input.options.rectangle.left,
+                            bottom: input.options.rectangle.bottom,
+                            right: input.options.rectangle.right,
+                          },
+                        }
+                      : {}),
+                  }
+                : algo.id === "suffix-sum"
+                  ? {
+                      ...(input.options?.representation !== undefined
+                        ? { representation: input.options.representation }
+                        : {}),
+                      ...(input.options?.query !== undefined
+                        ? {
+                            query: {
+                              id: input.options.query.id ?? "sq-mcp",
+                              left: input.options.query.left,
+                              right: input.options.query.right,
+                            },
+                          }
+                        : {}),
+                      ...(input.options?.queries !== undefined
+                        ? {
+                            queries: input.options.queries.map((q, idx) => ({
+                              id: q.id ?? `sq-mcp-${idx + 1}`,
+                              left: q.left,
+                              right: q.right,
+                            })),
+                          }
+                        : {}),
+                      ...(input.options?.frequency_target !== undefined
+                        ? { frequencyTarget: input.options.frequency_target }
+                        : {}),
+                      ...(input.options?.equilibrium_strategy !== undefined
+                        ? { equilibriumStrategy: input.options.equilibrium_strategy }
+                        : {}),
+                      ...(input.options?.equilibrium_target !== undefined
+                        ? { equilibriumTarget: input.options.equilibrium_target }
+                        : {}),
+                      ...(input.options?.product_strategy !== undefined
+                        ? { productStrategy: input.options.product_strategy }
+                        : {}),
+                      ...(input.options?.split_boundary !== undefined
+                        ? { splitBoundary: input.options.split_boundary }
+                        : {}),
+                    }
+                  : algo.id === "difference-array"
+                    ? {
+                        ...(input.options?.representation !== undefined
+                          ? { representation: input.options.representation }
+                          : {}),
+                        ...(input.options?.endpoint_convention !== undefined
+                          ? { endpointConvention: input.options.endpoint_convention }
+                          : {}),
+                        ...(input.options?.updates !== undefined
+                          ? {
+                              updates: input.options.updates.map((u, idx) => ({
+                                id: u.id ?? `du-mcp-${idx + 1}`,
+                                left: u.left,
+                                right: u.right,
+                                delta: u.delta,
+                                enabled: u.enabled,
+                              })),
+                            }
+                          : {}),
+                        ...(input.options?.matrix !== undefined
+                          ? { matrix: input.options.matrix }
+                          : {}),
+                        ...(input.options?.rectangles !== undefined
+                          ? {
+                              rectangles: input.options.rectangles.map((r, idx) => ({
+                                id: r.id ?? `rect-mcp-${idx + 1}`,
+                                r1: r.r1,
+                                c1: r.c1,
+                                r2: r.r2,
+                                c2: r.c2,
+                                delta: r.delta,
+                                enabled: r.enabled,
+                              })),
+                            }
+                          : {}),
+                        ...(input.options?.deferred_reconstruction !== undefined
+                          ? {
+                              deferredReconstruction:
+                                input.options.deferred_reconstruction,
+                            }
+                          : {}),
+                        ...(input.options?.reconstruct_at_end !== undefined
+                          ? { reconstructAtEnd: input.options.reconstruct_at_end }
+                          : {}),
+                      }
+                    : algo.id === "two-pointers"
+                      ? {
+                          ...(input.options?.mode !== undefined
+                            ? { mode: input.options.mode }
+                            : {}),
+                          ...(input.options?.array_b !== undefined
+                            ? { arrayB: input.options.array_b }
+                            : {}),
+                          ...(input.options?.text_input !== undefined
+                            ? { textInput: input.options.text_input }
+                            : {}),
+                          ...(input.options?.palindrome_normalize !== undefined
+                            ? { palindromeNormalize: input.options.palindrome_normalize }
+                            : {}),
+                          ...(input.options?.sort_and_search !== undefined
+                            ? { sortAndSearch: input.options.sort_and_search }
+                            : {}),
+                          ...(input.options?.find_all_matches !== undefined
+                            ? { findAllMatches: input.options.find_all_matches }
+                            : {}),
+                          ...(input.options?.unique_triplets !== undefined
+                            ? { uniqueTriplets: input.options.unique_triplets }
+                            : {}),
+                          ...(input.options?.remove_target_value !== undefined
+                            ? { removeTargetValue: input.options.remove_target_value }
+                            : {}),
+                          ...(input.options?.merge_direction !== undefined
+                            ? { mergeDirection: input.options.merge_direction }
+                            : {}),
+                          ...(input.options?.intersection_mode !== undefined
+                            ? { intersectionMode: input.options.intersection_mode }
+                            : {}),
+                          ...(input.options?.next_indices !== undefined
+                            ? { nextIndices: input.options.next_indices }
+                            : {}),
+                          ...(input.options?.cycle_start_index !== undefined
+                            ? { cycleStartIndex: input.options.cycle_start_index }
+                            : {}),
+                        }
+                    : algo.id === "sliding-window"
+                      ? {
+                          ...(input.options?.mode !== undefined
+                            ? { mode: input.options.mode }
+                            : {}),
+                          ...(input.options?.text_input !== undefined
+                            ? { textInput: input.options.text_input }
+                            : {}),
+                          ...(input.options?.pattern_input !== undefined
+                            ? { patternInput: input.options.pattern_input }
+                            : {}),
+                          ...(input.options?.window_size !== undefined
+                            ? { windowSize: input.options.window_size }
+                            : {}),
+                          ...(input.options?.target_sum !== undefined
+                            ? { targetSum: input.options.target_sum }
+                            : {}),
+                          ...(input.options?.distinct_limit !== undefined
+                            ? { distinctLimit: input.options.distinct_limit }
+                            : {}),
+                          ...(input.options?.budget_k !== undefined
+                            ? { budgetK: input.options.budget_k }
+                            : {}),
+                          ...(input.options?.normalize_case !== undefined
+                            ? { normalizeCase: input.options.normalize_case }
+                            : {}),
+                          ...(input.options?.null_display_as_zero !== undefined
+                            ? { nullDisplayAsZero: input.options.null_display_as_zero }
+                            : {}),
+                        }
+                    : algo.id === "dutch-national-flag"
+                      ? {
+                          ...(input.options?.mode !== undefined
+                            ? { mode: input.options.mode }
+                            : {}),
+                          ...(input.options?.dnf_variant !== undefined
+                            ? { variant: input.options.dnf_variant }
+                            : {}),
+                          ...(input.options?.pivot !== undefined
+                            ? { pivot: input.options.pivot }
+                            : {}),
+                        }
+                    : algo.id === "kadane"
+                      ? {
+                          ...(input.options?.mode !== undefined
+                            ? { mode: input.options.mode }
+                            : {}),
+                          ...(input.options?.kadane_variant !== undefined
+                            ? { variant: input.options.kadane_variant }
+                            : {}),
+                          ...(input.options?.subarray_policy !== undefined
+                            ? { subarrayPolicy: input.options.subarray_policy }
+                            : {}),
+                        }
+                    : {}),
             }
           : input.input
       const outcome = generateExecutionTrace(algo, normalizedInput, {

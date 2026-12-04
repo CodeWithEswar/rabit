@@ -465,6 +465,651 @@ export const INPUT_PRESET_DEFINITIONS: readonly {
     label: "Shrink threshold [10..50] (Cap 16)",
     description: "Five elements in capacity 16 where removing one crosses 4n <= C (4/16 = 25%).",
   },
+  {
+    id: "reversal-even",
+    label: "Even length [10, 20, 30, 40, 50, 60]",
+    description: "Even-length array demonstrating 3 symmetric swaps and crossed pointers.",
+  },
+  {
+    id: "reversal-odd",
+    label: "Odd length [10, 20, 30, 40, 50, 60, 70]",
+    description: "Odd-length array where pointers meet at fixed center element 40.",
+  },
+  {
+    id: "reversal-partial",
+    label: "Partial range [10, 20, 30, 40, 50, 60, 70, 80]",
+    description: "Eight-element array for reversing subrange [2..5] while preserving boundaries.",
+  },
+  {
+    id: "reversal-all-equal",
+    label: "All equal [5, 5, 5, 5]",
+    description: "All equal values verifying pointers and swaps reverse IDs without early skip.",
+  },
+  {
+    id: "reversal-palindrome",
+    label: "Palindrome [1, 2, 3, 2, 1]",
+    description: "Palindromic sequence verifying same values still swap identities into reversed indices.",
+  },
+  {
+    id: "rotation-left-3",
+    label: "Left 3 [1..8]",
+    description: "Classic 8-element left rotation by 3 positions (GCD(8,3)=1, 7 swaps in reversal).",
+  },
+  {
+    id: "rotation-right-3",
+    label: "Right 3 [1..8]",
+    description: "Classic 8-element right rotation by 3 positions demonstrating reversed phase order.",
+  },
+  {
+    id: "rotation-multiple-cycles",
+    label: "Multiple cycles [1..6] Left 2",
+    description: "Six-element left rotation by 2 decomposing into GCD(6,2) = 2 cycles of length 3.",
+  },
+  {
+    id: "rotation-coprime",
+    label: "Coprime [1..7] Left 3",
+    description: "Seven-element array with coprime distance 3 forming 1 Hamiltonian cycle of length 7.",
+  },
+  {
+    id: "rotation-four-cycles",
+    label: "Four cycles [1..12] Left 4",
+    description: "Twelve-element rotation by 4 forming GCD(12,4) = 4 cycles of length 3.",
+  },
+  {
+    id: "rotation-large-distance",
+    label: "Large distance [1..5] Left 17",
+    description: "Large distance 17 normalizing to k = 17 mod 5 = 2.",
+  },
+  {
+    id: "rotation-negative-distance",
+    label: "Negative distance [1..5] Left -2",
+    description: "Signed negative distance -2 normalizing to positive left rotation k = 3.",
+  },
+  {
+    id: "rotation-duplicates",
+    label: "Duplicates [4, 7, 4, 7] Left 1",
+    description: "Duplicate values verifying identical final element-ID rotation order.",
+  },
+  {
+    id: "rotation-all-equal",
+    label: "All equal [5, 5, 5, 5] Right 1",
+    description: "Uniform values verifying element IDs rotate faithfully without skipping writes.",
+  },
+  {
+    id: "rotation-noop",
+    label: "No-op [1, 2, 3, 4] Left 8",
+    description: "Distance divisible by length normalizing to k = 0 with 0 element operations.",
+  },
+  {
+    id: "prefix-basic",
+    label: "Classic [3, 1, 4, 2, 5, 6, 2]",
+    description: "7 positive integers answering O(1) range queries and cumulative construction.",
+  },
+  {
+    id: "prefix-signed",
+    label: "Signed [4, -2, 3, -5, 6]",
+    description: "Positive and negative values causing non-monotonic cumulative prefix sums.",
+  },
+  {
+    id: "prefix-all-negative",
+    label: "All negative [-2, -4, -1, -3]",
+    description: "Strictly negative integers testing signed prefix subtraction and decreasing sums.",
+  },
+  {
+    id: "prefix-all-zero",
+    label: "All zero [0, 0, 0, 0]",
+    description: "Zero elements yielding n(n+1)/2 = 10 matching subarrays for target K = 0.",
+  },
+  {
+    id: "prefix-duplicates",
+    label: "Duplicates [2, 1, 2, 3, 2, 2]",
+    description: "Frequency prefix counting occurrences of target 2 across range [1, 4].",
+  },
+  {
+    id: "prefix-repeated",
+    label: "Repeated prefixes [1, -1, 1, -1]",
+    description: "Recurring cumulative sum 0 proving why frequency maps (not sets) are required.",
+  },
+  {
+    id: "prefix-subarray-target",
+    label: "Subarray K=3 [1, 2, 1, 2, 1]",
+    description: "Classic Subarray Sum Equals K benchmark with 4 matching intervals.",
+  },
+  {
+    id: "prefix-matrix-classic",
+    label: "3×3 Matrix [[1..3],[4..6],[7..9]]",
+    description: "Canonical 3×3 matrix building a 4×4 padded prefix sum table.",
+  },
+  {
+    id: "prefix-matrix-row",
+    label: "Single row matrix [[3, 1, 4, 2]]",
+    description: "1×4 edge-case matrix verifying 1D-equivalent padded prefix construction.",
+  },
+  {
+    id: "prefix-matrix-col",
+    label: "Single column matrix [[3],[1],[4],[2]]",
+    description: "4×1 edge-case matrix verifying column-only padded prefix accumulation.",
+  },
+  {
+    id: "prefix-matrix-signed",
+    label: "Signed matrix [[2,-1,3],[-4,5,-2],[1,2,-3]]",
+    description: "3×3 signed integer matrix checking negative inclusion-exclusion sums.",
+  },
+  {
+    id: "suffix-basic",
+    label: "Suffix Basic [3,1,4,2,5,6,2] · Query [2,5]",
+    description: "Canonical padded suffix [23,20,19,15,13,8,2,0] with range query S[2] - S[6] = 17.",
+  },
+  {
+    id: "suffix-classic",
+    label: "Suffix Classic [3,1,4,2,5]",
+    description: "Canonical 5-element reverse accumulation fixture S = [15,12,11,7,5,0].",
+  },
+  {
+    id: "suffix-signed",
+    label: "Suffix Signed [4,-2,3,-5,6]",
+    description: "Non-monotonic signed reverse accumulation verifying negative cancellation.",
+  },
+  {
+    id: "suffix-all-negative",
+    label: "Suffix All Negative [-2,-4,-1,-3]",
+    description: "All-negative reverse suffix accumulation.",
+  },
+  {
+    id: "suffix-all-zero",
+    label: "Suffix All Zero [0,0,0,0]",
+    description: "All-zero equilibrium and partition verification.",
+  },
+  {
+    id: "suffix-duplicates",
+    label: "Suffix Duplicates [2,1,2,3,2,2] · Target 2",
+    description: "Frequency suffix count array [4,3,3,2,2,1,0] with query [1,4] = 2.",
+  },
+  {
+    id: "suffix-equilibrium",
+    label: "Equilibrium [1,7,3,6,5,6]",
+    description: "Canonical equilibrium pivot at index 3 (left sum 11 == right sum 11).",
+  },
+  {
+    id: "suffix-multiple-equilibrium",
+    label: "Multiple Equilibria [0,0,0]",
+    description: "Every index [0,1,2] balances left and right sums.",
+  },
+  {
+    id: "suffix-equal-partition",
+    label: "Equal Partition [1,2,3,3,3]",
+    description: "Disjoint split boundary k = 3 where Left [1,2,3] == Right [3,3] = 6.",
+  },
+  {
+    id: "suffix-min-difference",
+    label: "Minimum Difference [3,1,4,2,5]",
+    description: "Contiguous split minimizing |P[k] - S[k]| at boundary k = 3 (difference 1).",
+  },
+  {
+    id: "suffix-product",
+    label: "Product Except Self [1,2,3,4]",
+    description: "Canonical bidirectional exclusive products [24,12,8,6] without division.",
+  },
+  {
+    id: "suffix-product-zero",
+    label: "Product One Zero [1,2,0,4]",
+    description: "Single zero produces [0,0,8,0] cleanly without division-by-zero errors.",
+  },
+  {
+    id: "suffix-product-two-zeroes",
+    label: "Product Two Zeroes [0,2,0,4]",
+    description: "Two zeroes zero out every Product Except Self slot [0,0,0,0].",
+  },
+  {
+    id: "suffix-singleton",
+    label: "Singleton [42]",
+    description: "Single element: equilibrium [0], product [1], no valid 2-part partition.",
+  },
+  {
+    id: "suffix-empty",
+    label: "Empty []",
+    description: "Empty input: padded suffix [0], inclusive/exclusive [], product [].",
+  },
+  {
+    id: "diff-basic",
+    label: "Diff Basic [2,4,6,8,10,12] · [1,3] +5",
+    description: "Padded D=[2,2,2,2,2,2,-12] updated by +5 on [1,3] -> [2,9,11,13,10,12].",
+  },
+  {
+    id: "diff-constant",
+    label: "Diff Constant [5,5,5,5,5] · [1,3] -2",
+    description: "Constant baseline [5,5,5,5,5] with negative update -2 over [1,3].",
+  },
+  {
+    id: "diff-signed",
+    label: "Diff Signed [4,-2,3,-5,6]",
+    description: "Signed sequence producing mixed negative/positive adjacent differences.",
+  },
+  {
+    id: "diff-decreasing",
+    label: "Diff Decreasing [10,8,6,4,2]",
+    description: "Strictly decreasing sequence yielding -2 interior differences.",
+  },
+  {
+    id: "diff-zero",
+    label: "Diff Zero [0,0,0,0,0,0]",
+    description: "Zero baseline ready for overlapping batch range additions.",
+  },
+  {
+    id: "diff-overlapping",
+    label: "Overlapping [1,3]+5, [2,5]+2, [0,2]-1",
+    description: "Three overlapping updates collapsing to D=[-1,5,2,1,-5,0,-2] and [-1,4,6,7,2,2].",
+  },
+  {
+    id: "diff-cancellation",
+    label: "Opposite Cancellation [1,3]+7 & [1,3]-7",
+    description: "Additive inverse updates restoring exact original difference array.",
+  },
+  {
+    id: "diff-point",
+    label: "Point Update [2,2]+10 on [2,4,6,8]",
+    description: "Degenerate point update using uniform L = R range-add kernel.",
+  },
+  {
+    id: "diff-full-range",
+    label: "Full Array [0,2]+4 on [1,2,3]",
+    description: "Full-array addition updating D[0] and closing sentinel D[n].",
+  },
+  {
+    id: "diff-coverage",
+    label: "Coverage Length 7 · [1,3],[2,5],[4,6]",
+    description: "Interval coverage [0,1,2,2,2,2,1] with peak overlap 2 at indices [2,3,4,5].",
+  },
+  {
+    id: "diff-singleton",
+    label: "Diff Singleton [42] · [0,0]+8",
+    description: "Single-element padded D=[42,-42] updated by +8 to [50].",
+  },
+  {
+    id: "diff-empty",
+    label: "Diff Empty []",
+    description: "Empty input with standard [] and padded [0].",
+  },
+  {
+    id: "diff-matrix-classic",
+    label: "2D Matrix 3×3 · Rect (0,1)..(1,2)+5",
+    description: "Classic 3×3 matrix with 4-corner +5 rectangle update.",
+  },
+  {
+    id: "diff-matrix-zero",
+    label: "2D Matrix 4×4 Zero · 2 Rects",
+    description: "4×4 zero matrix with overlapping +3 and +2 rectangles.",
+  },
+  {
+    id: "diff-matrix-signed",
+    label: "2D Signed Matrix · Rect -4",
+    description: "Signed 3×3 matrix with negative rectangle update.",
+  },
+  {
+    id: "diff-matrix-row",
+    label: "2D Single-Row 1×4",
+    description: "Single-row matrix in 2×5 padded difference representation.",
+  },
+  {
+    id: "diff-matrix-col",
+    label: "2D Single-Column 4×1",
+    description: "Single-column matrix in 5×2 padded difference representation.",
+  },
+  {
+    id: "diff-matrix-singleton",
+    label: "2D Singleton [[7]] · Rect -3",
+    description: "1×1 matrix updated by -3 via [[4,-4],[-4,4]].",
+  },
+  {
+    id: "tp-pair-classic",
+    label: "Pair Sum Match ([1,2,4,6,9,11,14], T=13)",
+    description: "Sorted pair sum converging cleanly onto indices [1, 5].",
+  },
+  {
+    id: "tp-pair-movement",
+    label: "Left & Right Shrink (T=18)",
+    description: "Exercises both left and right shrinkage steps on sorted numbers.",
+  },
+  {
+    id: "tp-pair-missing",
+    label: "No Matching Pair (T=19)",
+    description: "Exhausts sorted window until left === right without match.",
+  },
+  {
+    id: "tp-pair-duplicate",
+    label: "Duplicate Pair Matches (T=6)",
+    description: "Sorted duplicates discovering all unique pairs summing to 6.",
+  },
+  {
+    id: "tp-triplet-classic",
+    label: "3Sum Standard ([-4,-1,-1,0,1,2])",
+    description: "Classic 3Sum with duplicate anchor and inner pointer deduplication.",
+  },
+  {
+    id: "tp-triplet-zeroes",
+    label: "3Sum All Zeroes ([0,0,0,0])",
+    description: "Edge case producing one unique triplet [0,0,0].",
+  },
+  {
+    id: "tp-reversal",
+    label: "In-Place Reversal ([3,6,9,12,15])",
+    description: "Opposite-direction in-place swaps reusing reverseRangeKernel.",
+  },
+  {
+    id: "tp-palindrome",
+    label: "Unicode Alphanumeric Palindrome",
+    description: "Normalizes punctuation and case for palindrome verification.",
+  },
+  {
+    id: "tp-dedup",
+    label: "Remove Duplicates ([0,0,1,1,1,2,2,3,3,4])",
+    description: "Compacts sorted runs in-place down to unique prefix length k = 5.",
+  },
+  {
+    id: "tp-remove-element",
+    label: "Remove Value 2 ([0,1,2,2,3,0,4,2])",
+    description: "Same-direction write compaction filtering out target value 2.",
+  },
+  {
+    id: "tp-move-zeroes",
+    label: "Move Zeroes ([0,1,0,3,12])",
+    description: "Preserves non-zero ordering and packs zeroes at the tail.",
+  },
+  {
+    id: "tp-merge",
+    label: "Merge Sorted ([1,3,5,7] + [2,4,6,8])",
+    description: "Merges two ascending arrays via forward buffer or backward in-place writes.",
+  },
+  {
+    id: "tp-intersection",
+    label: "Sorted Intersection ([1,2,2,4,6] & [2,2,3,6])",
+    description: "Dual-pointer sorted array intersection emitting common elements.",
+  },
+  {
+    id: "tp-squares",
+    label: "Sorted Squares ([-7,-3,2,3,11])",
+    description: "Squares signed ascending array choosing larger magnitude from ends.",
+  },
+  {
+    id: "tp-container",
+    label: "Container With Most Water ([1,8,6,2,5,4,8,3,7])",
+    description: "Classic 9-bar height profile achieving peak rectangular area = 49.",
+  },
+  {
+    id: "tp-rain-water",
+    label: "Trapping Rain Water ([0,1,0,2,1,0,1,3,2,1,2,1])",
+    description: "Classic elevation terrain accumulating 6 units of trapped rainwater.",
+  },
+  {
+    id: "tp-cycle",
+    label: "Floyd Cycle (Entry Index 2)",
+    description: "6-node successor chain entering a cycle of length 4 at index 2.",
+  },
+  {
+    id: "tp-acyclic",
+    label: "Acyclic Chain ([1,2,3,-1])",
+    description: "Linear pointer chain terminating at null (-1) with no cycle.",
+  },
+  {
+    id: "tp-self-loop",
+    label: "Self Loop ([0])",
+    description: "Immediate cycle at entry 0 with cycle length 1.",
+  },
+  {
+    id: "tp-empty",
+    label: "Empty Input ([])",
+    description: "Boundary case verifying safe O(1) zero-step termination.",
+  },
+  {
+    id: "tp-singleton",
+    label: "Singleton ([42])",
+    description: "Boundary case for single-element termination.",
+  },
+  {
+    id: "sw-fixed-classic",
+    label: "Max Sum ([2,1,5,1,3,2], K=3)",
+    description: "Classic fixed-window rolling sum achieving max 9 at [2, 5).",
+  },
+  {
+    id: "sw-fixed-negative",
+    label: "Negative Fixed Sum ([-8,-3,-6,-2,-5], K=2)",
+    description: "All-negative window sums probing minimum-loss fixed window.",
+  },
+  {
+    id: "sw-min-fixed",
+    label: "Minimum Fixed Sum ([2,1,5,1,3,2], K=3)",
+    description: "Minimum rolling sum 6 at [3, 6).",
+  },
+  {
+    id: "sw-max-average",
+    label: "Maximum Average ([1,12,-5,-6,50,3], K=4)",
+    description: "Maximizes fixed sum (51) with single final division -> 12.75.",
+  },
+  {
+    id: "sw-first-negative",
+    label: "First Negative ([12,-1,-7,8,-15,30,16,28], K=3)",
+    description: "Bounded queue tracking negative element indices per complete window.",
+  },
+  {
+    id: "sw-distinct-count",
+    label: "Distinct Count ([1,2,1,3,4,2,3], K=4)",
+    description: "Live frequency-map distinct count [3, 4, 4, 3].",
+  },
+  {
+    id: "sw-consecutive-ones",
+    label: "Max Consecutive Ones (K=2)",
+    description: "Longest binary window with at most 2 zero flips -> 6.",
+  },
+  {
+    id: "sw-unique-substring",
+    label: "Unique Substring ('abcabcbb')",
+    description: "Variable contraction finding earliest unique window 'abc'.",
+  },
+  {
+    id: "sw-unique-abba",
+    label: "Last-Seen Guard ('abba')",
+    description: "Prevents backward left jump via left = max(left, prev + 1).",
+  },
+  {
+    id: "sw-at-most-k",
+    label: "At Most K Distinct ('eceba', K=2)",
+    description: "Contracts whenever live distinct kinds exceed 2 -> 'ece'.",
+  },
+  {
+    id: "sw-exactly-k",
+    label: "Exactly K Distinct ('aabacbebebe', K=3)",
+    description: "Evaluates strictly when distinct count equals K -> 'cbebebe'.",
+  },
+  {
+    id: "sw-min-subarray",
+    label: "Minimum Subarray Sum ([2,3,1,2,4,3], T=7)",
+    description: "Shortest non-negative range summing >= 7 -> length 2 [4, 6).",
+  },
+  {
+    id: "sw-permutation",
+    label: "Permutation in String ('eidbaooo' / 'ab')",
+    description: "Matches contiguous permutation multiplicity window [3, 5).",
+  },
+  {
+    id: "sw-anagrams",
+    label: "Find All Anagrams ('cbaebabacd' / 'abc')",
+    description: "Emits every anagram start index [0, 6].",
+  },
+  {
+    id: "sw-min-window",
+    label: "Minimum Window ('ADOBECODEBANC' / 'ABC')",
+    description: "Minimum substring covering all multiplicities -> 'BANC'.",
+  },
+  {
+    id: "sw-char-replacement",
+    label: "Character Replacement ('AABABBA', K=1)",
+    description: "Longest repeating window with budget 1 -> 4.",
+  },
+  {
+    id: "sw-sliding-max",
+    label: "Sliding Window Max ([1,3,-1,-3,5,3,6,7], K=3)",
+    description: "Decreasing monotonic circular deque extrema -> [3,3,5,5,6,7].",
+  },
+  {
+    id: "sw-sliding-min",
+    label: "Sliding Window Min ([1,3,-1,-3,5,3,6,7], K=3)",
+    description: "Increasing monotonic circular deque extrema -> [-1,-3,-3,-3,3,3].",
+  },
+  {
+    id: "kadane-classic",
+    label: "Classic Maximum ([-2,1,-3,4,-1,2,1,-5,4])",
+    description: "Max sum 6 at [3, 7) with 2 restarts and 6 extensions.",
+  },
+  {
+    id: "kadane-all-negative",
+    label: "All Negative ([-8,-3,-6,-2,-5,-4])",
+    description: "Selects least-negative singleton -2 at [3, 4).",
+  },
+  {
+    id: "kadane-all-positive",
+    label: "All Positive ([1,2,3,4,5])",
+    description: "Entire array [0, 5) sum 15 with 0 restarts.",
+  },
+  {
+    id: "kadane-mixed",
+    label: "Mixed Signal ([5,-2,3,-1,2,-6,4])",
+    description: "Retains profitable prefix across mild dips.",
+  },
+  {
+    id: "kadane-equal-ties",
+    label: "Equal Sum Ties ([1,-1,1])",
+    description: "Canonical earliest-range policy selects [0, 1) (sum 1).",
+  },
+  {
+    id: "kadane-zero-prefix",
+    label: "Zero Prefix ([0,2])",
+    description: "Extends on tied transition sum -> [0, 2) sum 2.",
+  },
+  {
+    id: "kadane-all-zero",
+    label: "All Zeroes ([0,0,0])",
+    description: "Nonempty picks [0, 1); allow-empty selects [0, 0).",
+  },
+  {
+    id: "kadane-singleton",
+    label: "Singleton ([-7])",
+    description: "Base case n=1 with zero comparisons and additions.",
+  },
+  {
+    id: "kadane-empty",
+    label: "Empty Array ([])",
+    description: "Nonempty returns null; allow-empty returns 0 at [0, 0).",
+  },
+  {
+    id: "kadane-minimum",
+    label: "Minimum Subarray ([3,-4,2,-3,-1,7,-5])",
+    description: "Minimum subarray sum -6 at [1, 5).",
+  },
+  {
+    id: "kadane-circular-classic",
+    label: "Circular Wrap ([5,-3,5])",
+    description: "Wrapping complement 10 over segments [2, 3), [0, 1).",
+  },
+  {
+    id: "kadane-circular-complement",
+    label: "Circular Complement ([8,-1,-3,8])",
+    description: "Complement 16 from excluding [1, 3) (-4) from total 12.",
+  },
+  {
+    id: "kadane-circular-ties",
+    label: "Circular Ties ([3,-2,2,-3])",
+    description: "Selects linear [0, 1) when complement ties linear maximum.",
+  },
+  {
+    id: "kadane-circular-negative",
+    label: "Circular All Negative ([-3,-2,-5])",
+    description: "Rejects empty complement -> linear -2 at [1, 2).",
+  },
+  {
+    id: "kadane-circular-singleton",
+    label: "Circular Singleton ([7])",
+    description: "Single element circular input -> 7 at [0, 1), wraps = false.",
+  },
+  {
+    id: "kadane-max-size",
+    label: "Deterministic 32-Element Wave",
+    description: "32-element signed wave preset.",
+  },
+  {
+    id: "dnf-classic",
+    label: "Classic 0/1/2 ([2,0,2,1,1,0])",
+    description: "Mixed 0/1/2 trace demonstrating all three pointer moves and self-swap skips.",
+  },
+  {
+    id: "dnf-mixed",
+    label: "Mixed Distribution ([2,1,0,2,0,1,2,0])",
+    description: "Interleaved 8-element 0/1/2 array.",
+  },
+  {
+    id: "dnf-sorted",
+    label: "Already Sorted ([0,0,1,1,2,2])",
+    description: "Pre-sorted 0/1/2 input.",
+  },
+  {
+    id: "dnf-reverse",
+    label: "Reverse Order ([2,2,1,1,0,0])",
+    description: "Reverse-ordered 0/1/2 array.",
+  },
+  {
+    id: "dnf-all-zero",
+    label: "All Below Pivot ([0,0,0,0])",
+    description: "All elements belong to the less region.",
+  },
+  {
+    id: "dnf-all-one",
+    label: "All Equal to Pivot ([1,1,1,1])",
+    description: "All elements belong to the equal region.",
+  },
+  {
+    id: "dnf-all-two",
+    label: "All Above Pivot ([2,2,2,2])",
+    description: "All elements belong to the greater region.",
+  },
+  {
+    id: "dnf-missing-equal",
+    label: "Missing Pivot Category ([2,0,2,0])",
+    description: "Zero elements equal the pivot.",
+  },
+  {
+    id: "dnf-mid-counterexample",
+    label: "Mid Counterexample ([1,2,0])",
+    description: "Demonstrates why mid stays unchanged after swapping with high.",
+  },
+  {
+    id: "dnf-instability",
+    label: "Instability Demo ([2a,2b,0])",
+    description: "Demonstrates non-stable tie reversal among duplicate 2s.",
+  },
+  {
+    id: "dnf-generalized-signed",
+    label: "Signed Partition ([-3,5,0,-1,5,8,-7], p=0)",
+    description: "Generalized 3-way partition around signed pivot 0.",
+  },
+  {
+    id: "dnf-duplicate-heavy",
+    label: "Duplicate-Heavy ([5,5,2,5,8,5,1,5], p=5)",
+    description: "Groups duplicate pivot keys together cleanly.",
+  },
+  {
+    id: "dnf-empty",
+    label: "Empty Array ([])",
+    description: "Terminates immediately with 0 swaps.",
+  },
+  {
+    id: "dnf-singleton-greater",
+    label: "Singleton Greater ([2])",
+    description: "Skips self-swap when mid === high.",
+  },
+  {
+    id: "dnf-max-size",
+    label: "Deterministic 24-Element 0/1/2",
+    description: "24-element 0/1/2 preset.",
+  },
 ]
 
 export function createSeededRng(seed: number): () => number {
@@ -1001,6 +1646,247 @@ export function generatePresetArray(params: {
       return [5, 5, 5, 5]
     case "deletion-no-matching":
       return [10, 20, 30, 40]
+    case "reversal-even":
+      return [10, 20, 30, 40, 50, 60]
+    case "reversal-odd":
+      return [10, 20, 30, 40, 50, 60, 70]
+    case "reversal-partial":
+      return [10, 20, 30, 40, 50, 60, 70, 80]
+    case "reversal-all-equal":
+      return [5, 5, 5, 5]
+    case "reversal-palindrome":
+      return [1, 2, 3, 2, 1]
+    case "rotation-left-3":
+    case "rotation-right-3":
+      return [1, 2, 3, 4, 5, 6, 7, 8]
+    case "rotation-multiple-cycles":
+      return [1, 2, 3, 4, 5, 6]
+    case "rotation-coprime":
+      return [1, 2, 3, 4, 5, 6, 7]
+    case "rotation-four-cycles":
+      return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    case "rotation-large-distance":
+    case "rotation-negative-distance":
+      return [1, 2, 3, 4, 5]
+    case "rotation-duplicates":
+      return [4, 7, 4, 7]
+    case "rotation-all-equal":
+      return [5, 5, 5, 5]
+    case "rotation-noop":
+      return [1, 2, 3, 4]
+    case "prefix-basic":
+      return [3, 1, 4, 2, 5, 6, 2]
+    case "prefix-signed":
+      return [4, -2, 3, -5, 6]
+    case "prefix-all-negative":
+      return [-2, -4, -1, -3]
+    case "prefix-all-zero":
+      return [0, 0, 0, 0]
+    case "prefix-duplicates":
+      return [2, 1, 2, 3, 2, 2]
+    case "prefix-repeated":
+      return [1, -1, 1, -1]
+    case "prefix-subarray-target":
+      return [1, 2, 1, 2, 1]
+    case "prefix-matrix-classic":
+      return [1, 2, 3, 4, 5, 6, 7, 8, 9]
+    case "prefix-matrix-row":
+      return [3, 1, 4, 2]
+    case "prefix-matrix-col":
+      return [3, 1, 4, 2]
+    case "prefix-matrix-signed":
+      return [2, -1, 3, -4, 5, -2, 1, 2, -3]
+    case "suffix-basic":
+      return [3, 1, 4, 2, 5, 6, 2]
+    case "suffix-classic":
+    case "suffix-min-difference":
+      return [3, 1, 4, 2, 5]
+    case "suffix-signed":
+      return [4, -2, 3, -5, 6]
+    case "suffix-all-negative":
+      return [-2, -4, -1, -3]
+    case "suffix-all-zero":
+      return [0, 0, 0, 0]
+    case "suffix-duplicates":
+      return [2, 1, 2, 3, 2, 2]
+    case "suffix-equilibrium":
+      return [1, 7, 3, 6, 5, 6]
+    case "suffix-multiple-equilibrium":
+      return [0, 0, 0]
+    case "suffix-equal-partition":
+      return [1, 2, 3, 3, 3]
+    case "suffix-product":
+      return [1, 2, 3, 4]
+    case "suffix-product-zero":
+      return [1, 2, 0, 4]
+    case "suffix-product-two-zeroes":
+      return [0, 2, 0, 4]
+    case "suffix-singleton":
+      return [42]
+    case "suffix-empty":
+      return []
+    case "diff-basic":
+      return [2, 4, 6, 8, 10, 12]
+    case "diff-constant":
+      return [5, 5, 5, 5, 5]
+    case "diff-signed":
+      return [4, -2, 3, -5, 6]
+    case "diff-decreasing":
+      return [10, 8, 6, 4, 2]
+    case "diff-zero":
+    case "diff-overlapping":
+      return [0, 0, 0, 0, 0, 0]
+    case "diff-cancellation":
+      return [1, 2, 3, 4]
+    case "diff-point":
+      return [2, 4, 6, 8]
+    case "diff-full-range":
+      return [1, 2, 3]
+    case "diff-coverage":
+      return [0, 0, 0, 0, 0, 0, 0]
+    case "diff-singleton":
+      return [42]
+    case "diff-empty":
+      return []
+    case "diff-matrix-classic":
+      return [1, 2, 3, 4, 5, 6, 7, 8, 9]
+    case "diff-matrix-zero":
+      return Array.from({ length: 16 }, () => 0)
+    case "diff-matrix-signed":
+      return [2, -1, 3, -4, 5, -2, 1, 2, -3]
+    case "diff-matrix-row":
+    case "diff-matrix-col":
+      return [3, 1, 4, 2]
+    case "diff-matrix-singleton":
+      return [7]
+    case "tp-pair-classic":
+      return [1, 2, 4, 6, 9, 11, 14]
+    case "tp-pair-movement":
+      return [2, 5, 7, 11, 15, 20]
+    case "tp-pair-missing":
+      return [2, 5, 7, 11, 15]
+    case "tp-pair-duplicate":
+      return [1, 2, 2, 3, 4, 4, 5]
+    case "tp-triplet-classic":
+      return [-4, -1, -1, 0, 1, 2]
+    case "tp-triplet-zeroes":
+      return [0, 0, 0, 0]
+    case "tp-reversal":
+      return [3, 6, 9, 12, 15]
+    case "tp-palindrome":
+      return [1, 2, 3, 2, 1]
+    case "tp-dedup":
+      return [0, 0, 1, 1, 1, 2, 2, 3, 3, 4]
+    case "tp-remove-element":
+      return [0, 1, 2, 2, 3, 0, 4, 2]
+    case "tp-move-zeroes":
+      return [0, 1, 0, 3, 12]
+    case "tp-merge":
+      return [1, 3, 5, 7]
+    case "tp-intersection":
+      return [1, 2, 2, 4, 6]
+    case "tp-squares":
+      return [-7, -3, 2, 3, 11]
+    case "tp-container":
+      return [1, 8, 6, 2, 5, 4, 8, 3, 7]
+    case "tp-rain-water":
+      return [0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1]
+    case "tp-cycle":
+      return [1, 2, 3, 4, 5, 2]
+    case "tp-acyclic":
+      return [1, 2, 3, -1]
+    case "tp-self-loop":
+      return [0]
+    case "tp-empty":
+      return []
+    case "tp-singleton":
+      return [42]
+    case "sw-fixed-classic":
+    case "sw-min-fixed":
+      return [2, 1, 5, 1, 3, 2]
+    case "sw-fixed-negative":
+      return [-8, -3, -6, -2, -5]
+    case "sw-max-average":
+      return [1, 12, -5, -6, 50, 3]
+    case "sw-first-negative":
+      return [12, -1, -7, 8, -15, 30, 16, 28]
+    case "sw-distinct-count":
+      return [1, 2, 1, 3, 4, 2, 3]
+    case "sw-consecutive-ones":
+      return [1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 0]
+    case "sw-min-subarray":
+      return [2, 3, 1, 2, 4, 3]
+    case "sw-sliding-max":
+    case "sw-sliding-min":
+      return [1, 3, -1, -3, 5, 3, 6, 7]
+    case "kadane-classic":
+      return [-2, 1, -3, 4, -1, 2, 1, -5, 4]
+    case "kadane-all-negative":
+      return [-8, -3, -6, -2, -5, -4]
+    case "kadane-all-positive":
+      return [1, 2, 3, 4, 5]
+    case "kadane-mixed":
+      return [5, -2, 3, -1, 2, -6, 4]
+    case "kadane-equal-ties":
+      return [1, -1, 1]
+    case "kadane-zero-prefix":
+      return [0, 2]
+    case "kadane-all-zero":
+      return [0, 0, 0]
+    case "kadane-singleton":
+      return [-7]
+    case "kadane-empty":
+      return []
+    case "kadane-minimum":
+      return [3, -4, 2, -3, -1, 7, -5]
+    case "kadane-circular-classic":
+      return [5, -3, 5]
+    case "kadane-circular-complement":
+      return [8, -1, -3, 8]
+    case "kadane-circular-ties":
+      return [3, -2, 2, -3]
+    case "kadane-circular-negative":
+      return [-3, -2, -5]
+    case "kadane-circular-singleton":
+      return [7]
+    case "kadane-max-size":
+      return [
+        4, -6, 8, -2, 5, -9, 12, -3, 7, -4, 6, -11, 3, 9, -2, 4,
+        -8, 5, 7, -1, -5, 10, -3, 2, -7, 6, 4, -5, 8, -4, 3, -2,
+      ]
+    case "dnf-classic":
+      return [2, 0, 2, 1, 1, 0]
+    case "dnf-mixed":
+      return [2, 1, 0, 2, 0, 1, 2, 0]
+    case "dnf-sorted":
+      return [0, 0, 1, 1, 2, 2]
+    case "dnf-reverse":
+      return [2, 2, 1, 1, 0, 0]
+    case "dnf-all-zero":
+      return [0, 0, 0, 0]
+    case "dnf-all-one":
+      return [1, 1, 1, 1]
+    case "dnf-all-two":
+      return [2, 2, 2, 2]
+    case "dnf-missing-equal":
+      return [2, 0, 2, 0]
+    case "dnf-mid-counterexample":
+      return [1, 2, 0]
+    case "dnf-instability":
+      return [2, 2, 0]
+    case "dnf-generalized-signed":
+      return [-3, 5, 0, -1, 5, 8, -7]
+    case "dnf-duplicate-heavy":
+      return [5, 5, 2, 5, 8, 5, 1, 5]
+    case "dnf-empty":
+      return []
+    case "dnf-singleton-greater":
+      return [2]
+    case "dnf-max-size":
+      return [
+        2, 1, 0, 2, 1, 1, 0, 2, 0, 1, 2, 0,
+        1, 2, 0, 0, 2, 1, 2, 1, 0, 2, 0, 1,
+      ]
     case "random":
     default:
       return Array.from({ length: safeLength }, () => randInt(low, high))

@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export default async function McpPromptsPage() {
   const identity = await requireMcpConsoleIdentity("/settings/mcp/prompts")
   const userId = identity.user!.id
-  const { info } = await getConsoleCapabilitiesSummary(userId)
+  const { info, catalog } = await getConsoleCapabilitiesSummary(userId)
 
-  return <PromptExplorerPanel prompts={info.prompts} />
+  return <PromptExplorerPanel prompts={info.prompts} catalog={catalog} />
 }

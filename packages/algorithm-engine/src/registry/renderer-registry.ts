@@ -35,6 +35,14 @@ export const RENDERER_REGISTRY: Readonly<
     implemented: true,
     supportsPanZoom: true,
   },
+  "array-circular": {
+    id: "array-circular",
+    label: "Circular array",
+    description:
+      "Cyclic index topology mapping logical positions clockwise around a ring with fixed index anchors and modular transfer paths.",
+    implemented: true,
+    supportsPanZoom: true,
+  },
   "partition-regions": {
     id: "partition-regions",
     label: "Partition regions",
@@ -86,8 +94,9 @@ export const RENDERER_REGISTRY: Readonly<
   "matrix-grid": {
     id: "matrix-grid",
     label: "Matrix grid",
-    description: "2D tabular grid renderer (reserved for DP and matrix algorithms).",
-    implemented: false,
+    description:
+      "2D tabular grid renderer showing original matrix cells, zero-padded prefix sums, and four-region inclusion-exclusion overlays.",
+    implemented: true,
     supportsPanZoom: true,
   },
   "linked-list": {
@@ -157,6 +166,34 @@ export const RENDERER_REGISTRY: Readonly<
     id: "prefix-sum",
     label: "Prefix sum",
     description: "In-place cumulative sum transformation and key output interval inspector.",
+    implemented: true,
+    supportsPanZoom: false,
+  },
+  "suffix-sum": {
+    id: "suffix-sum",
+    label: "Suffix sum",
+    description: "Reverse cumulative suffix accumulation, bidirectional prefix-suffix splits, equilibrium pivots, partitions, and bounded BigInt Product Except Self.",
+    implemented: true,
+    supportsPanZoom: false,
+  },
+  "difference-array": {
+    id: "difference-array",
+    label: "Difference array",
+    description: "Synchronized original array, discrete difference buffer, boundary update markers, deferred reconstruction, interval coverage, and 2D four-corner matrix view.",
+    implemented: true,
+    supportsPanZoom: false,
+  },
+  "two-pointers": {
+    id: "two-pointers",
+    label: "Two pointers",
+    description: "Synchronized opposite/same-direction pointers, dual sorted merge arrays, water/rain terrain, candidate elimination grids, and Floyd successor graphs.",
+    implemented: true,
+    supportsPanZoom: false,
+  },
+  "sliding-window": {
+    id: "sliding-window",
+    label: "Sliding window",
+    description: "Half-open active window overlay, incoming/outgoing boundary transitions, rolling formulas, frequency maps, and bounded circular monotonic deques.",
     implemented: true,
     supportsPanZoom: false,
   },
@@ -383,6 +420,22 @@ export const RENDERER_REGISTRY: Readonly<
     description: "Binary register bit cells.",
     implemented: false,
     supportsPanZoom: false,
+  },
+  kadane: {
+    id: "kadane",
+    label: "Kadane subarray",
+    description:
+      "Signed subarray bars, restart vs extend transition inspector, DP state timeline, current vs global best chart, and circular complement ring.",
+    implemented: true,
+    supportsPanZoom: true,
+  },
+  "dutch-national-flag": {
+    id: "dutch-national-flag",
+    label: "Three-way partition",
+    description:
+      "Four-region partition canvas with low/mid/high pointers, collision badges, identity-preserving swaps, and loop-invariant verification.",
+    implemented: true,
+    supportsPanZoom: true,
   },
 }
 

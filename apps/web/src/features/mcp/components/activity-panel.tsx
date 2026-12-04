@@ -5,13 +5,12 @@ import { DataTable, type ColumnDef } from "@rabit/foundation/table"
 import {
   Badge,
   Button,
-  Drawer,
+  CopyButton,
+  Dialog,
   InlineMessage,
-  Loader,
   SearchInput,
   SelectField,
 } from "@rabit/ui"
-import { Icon } from "@rabit/ui/icons"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useMemo, useState } from "react"
 import { RabitIllustration } from "@/components/illustrations"
@@ -23,7 +22,12 @@ import {
   type McpUsageSummary,
 } from "../contracts"
 import { fetchMcpActivity } from "../mcp.client"
-import { McpConsoleLayout } from "./mcp-console-layout"
+import {
+  McpConsoleLayout,
+  McpResponsiveAction,
+  McpSection,
+  McpSectionHeader,
+} from "./mcp-console-layout"
 import "@rabit/foundation/styles.css"
 
 const emptyEvents: McpActivityEvent[] = []
@@ -35,6 +39,12 @@ const dayLabel = new Intl.DateTimeFormat("en", {
   timeZone: "UTC",
 })
 
+function outcomeBadgeTone(outcome: McpActivityEvent["outcome"]) {
+  if (outcome === "success") return "success"
+  if (outcome === "denied") return "warning"
+  return "danger"
+}
+
 function UsageAnalyticsSection({ usage }: { usage: McpUsageSummary }) {
   const maxDayTotal = Math.max(1, ...usage.dailySeries.map((d) => d.total))
   const maxCapCount = Math.max(1, ...usage.topCapabilities.map((c) => c.count))
@@ -43,19 +53,18 @@ function UsageAnalyticsSection({ usage }: { usage: McpUsageSummary }) {
   const firstDayMs = firstDay ? Date.parse(firstDay.bucket) : 0
 
   return (
-    <section className="mcp-section" aria-labelledby="mcp-usage-heading">
-      <div className="mcp-section-header">
-        <div>
-          <h2 id="mcp-usage-heading">Usage telemetry</h2>
-          <p>
-            Recorded MCP requests over the last{" "}
-            {usage.days === 1 ? "24 hours" : `${usage.days} days`}.
-          </p>
-        </div>
-        <span className="mcp-usage-note">
-          Policy limits: 60/min public · 120/min read · 20/min write
-        </span>
-      </div>
+    <McpSection aria-labelledby="mcp-usage-heading">
+      <McpSectionHeader
+        className="mcp-usage-header"
+        titleId="mcp-usage-heading"
+        title="Telemetry"
+        description={`Recorded MCP requests over the last ${usage.days === 1 ? "24 hours" : `${usage.days} days`}.`}
+        actions={
+          <span className="mcp-usage-note">
+            Limits: 60/m public · 120/m read · 20/m write
+          </span>
+        }
+      />
 
       <div className="mcp-metric-strip mcp-usage-metrics">
         <div className="mcp-metric-pill">
@@ -166,7 +175,7 @@ function UsageAnalyticsSection({ usage }: { usage: McpUsageSummary }) {
           </div>
         </div>
       )}
-    </section>
+    </McpSection>
   )
 }
 
@@ -323,15 +332,7 @@ export function ActivityPanel({
         enableSorting: false,
         size: 88,
         cell: ({ row }) => (
-          <Badge
-            tone={
-              row.original.outcome === "success"
-                ? "success"
-                : row.original.outcome === "denied"
-                  ? "warning"
-                  : "danger"
-            }
-          >
+          <Badge tone={outcomeBadgeTone(row.original.outcome)}>
             {row.original.outcome}
           </Badge>
         ),
@@ -355,33 +356,32 @@ export function ActivityPanel({
   return (
     <McpConsoleLayout
       section="activity"
-      title="Request activity"
+      title="Activity"
       description="Operational request logs and usage metrics recorded exclusively for your account. Raw credentials and full private payloads are omitted."
       actions={
-        <div style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap" }}>
-          <Button
-            size="sm"
+        <div style={{ display: "flex", gap: "0.45rem" }}>
+          <McpResponsiveAction
+            icon="refresh"
+            label="Refresh"
             variant="outline"
-            disabled={activityQuery.isFetching}
-            leading={
-              activityQuery.isFetching ? (
-                <Loader size="xs" label="Refreshing activity" />
-              ) : (
-                <Icon name="refresh" size={16} />
-              )
-            }
+            loading={activityQuery.isFetching}
+            loadingLabel="Refreshing activity"
             onClick={() => void activityQuery.refetch()}
-          >
-            Refresh
-          </Button>
+          />
           {events.length > 0 && (
             <>
-              <Button size="sm" variant="outline" onClick={handleExportCsv}>
-                Export CSV
-              </Button>
-              <Button size="sm" variant="outline" onClick={handleExportJson}>
-                Export JSON
-              </Button>
+              <McpResponsiveAction
+                icon="download"
+                label="Export CSV"
+                variant="outline"
+                onClick={handleExportCsv}
+              />
+              <McpResponsiveAction
+                icon="code"
+                label="Export JSON"
+                variant="outline"
+                onClick={handleExportJson}
+              />
             </>
           )}
         </div>
@@ -389,13 +389,11 @@ export function ActivityPanel({
     >
       {usage && <UsageAnalyticsSection usage={usage} />}
 
-      <section
-        className="mcp-section mcp-activity-log"
+      <McpSection
+        innerClassName="mcp-activity-log"
         aria-labelledby="mcp-activity-log-heading"
       >
-        <div className="mcp-section-header">
-          <h2 id="mcp-activity-log-heading">Request log</h2>
-        </div>
+        <McpSectionHeader titleId="mcp-activity-log-heading" title="Request log" />
         <DataTable
           title="Recorded MCP requests"
           data={events}
@@ -410,7 +408,9 @@ export function ActivityPanel({
           stackedOnNarrow
           readState={
             activityQuery.isError
-              ? "error"
+              ? events.length > 0
+                ? "offline"
+                : "error"
               : activityQuery.isPending
                 ? "loading"
                 : "ready"
@@ -478,9 +478,11 @@ export function ActivityPanel({
             </Button>
           )}
         />
-      </section>
+      </McpSection>
 
-      <Drawer
+      <Dialog
+        responsiveSheet
+        className="mcp-inspect-dialog"
         open={Boolean(selectedEvent)}
         onOpenChange={(open) => {
           if (!open) setSelectedEvent(null)
@@ -489,46 +491,67 @@ export function ActivityPanel({
         description="Permitted operational metadata for this MCP request."
       >
         {selectedEvent && (
-          <div className="mcp-meta-grid">
-            <div className="mcp-meta-cell">
-              <span className="mcp-meta-label">Request reference</span>
-              <span className="mcp-meta-value">{selectedEvent.requestId}</span>
-            </div>
-            <div className="mcp-meta-cell">
-              <span className="mcp-meta-label">Client</span>
-              <span className="mcp-meta-value">
-                {selectedEvent.clientName || selectedEvent.clientId}
+          <div className="mcp-inspect-stack">
+            <div className="mcp-inspect-summary">
+              <Badge tone={outcomeBadgeTone(selectedEvent.outcome)}>
+                {selectedEvent.outcome}
+              </Badge>
+              <span className="mcp-inspect-tag">
+                {selectedEvent.capabilityType}
               </span>
-            </div>
-            <div className="mcp-meta-cell">
-              <span className="mcp-meta-label">Timestamp</span>
-              <span className="mcp-meta-value">
-                {formatMcpTimestamp(selectedEvent.occurredAt)}
-              </span>
-            </div>
-            <div className="mcp-meta-cell">
-              <span className="mcp-meta-label">Outcome / Auth</span>
-              <span className="mcp-meta-value">
-                {selectedEvent.outcome} ({selectedEvent.authOutcome})
-              </span>
-            </div>
-            <div className="mcp-meta-cell">
-              <span className="mcp-meta-label">Duration / Transport</span>
-              <span className="mcp-meta-value">
+              <span className="mcp-inspect-tag">
                 {selectedEvent.durationMs}ms · {selectedEvent.transport}
               </span>
             </div>
-            {selectedEvent.errorCode && (
-              <div className="mcp-meta-cell">
-                <span className="mcp-meta-label">Error code</span>
-                <span className="mcp-meta-value">
-                  {selectedEvent.errorCode}
-                </span>
+
+            <div className="mcp-inspect-ref-card">
+              <span className="mcp-meta-label">Request reference</span>
+              <div className="mcp-inspect-ref-row">
+                <code className="mcp-inspect-ref-value">
+                  {selectedEvent.requestId}
+                </code>
+                <CopyButton
+                  value={selectedEvent.requestId}
+                  label="Copy request reference"
+                />
               </div>
-            )}
+            </div>
+
+            <dl className="mcp-inspect-grid">
+              <div className="mcp-inspect-cell">
+                <dt className="mcp-meta-label">Client</dt>
+                <dd className="mcp-meta-value">
+                  {selectedEvent.clientName || selectedEvent.clientId}
+                </dd>
+              </div>
+              <div className="mcp-inspect-cell">
+                <dt className="mcp-meta-label">Timestamp</dt>
+                <dd className="mcp-meta-value">
+                  {formatMcpTimestamp(selectedEvent.occurredAt)}
+                </dd>
+              </div>
+              <div className="mcp-inspect-cell">
+                <dt className="mcp-meta-label">Auth outcome</dt>
+                <dd className="mcp-meta-value">
+                  {selectedEvent.authOutcome}
+                </dd>
+              </div>
+              <div className="mcp-inspect-cell">
+                <dt className="mcp-meta-label">Duration / Transport</dt>
+                <dd className="mcp-meta-value">
+                  {selectedEvent.durationMs}ms · {selectedEvent.transport}
+                </dd>
+              </div>
+              {selectedEvent.errorCode && (
+                <div className="mcp-inspect-cell mcp-inspect-cell--full mcp-inspect-cell--error">
+                  <dt className="mcp-meta-label">Error code</dt>
+                  <dd className="mcp-meta-value">{selectedEvent.errorCode}</dd>
+                </div>
+              )}
+            </dl>
           </div>
         )}
-      </Drawer>
+      </Dialog>
     </McpConsoleLayout>
   )
 }

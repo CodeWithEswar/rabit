@@ -1,0 +1,209 @@
+---
+id: "cs.algorithms.arrays.prefix-sum"
+title: "Prefix Sum"
+description: "Precompute cumulative totals in Θ(n) using inclusive (n) or sentinel-padded exclusive (n + 1) prefix arrays to answer range sums, averages, frequency queries, Subarray Sum = K with hash maps, and 2D rectangle sums in Θ(1)."
+subject: "algorithms"
+chapter: "arrays"
+order: 6
+difficulty: "beginner"
+status: "published"
+estimatedMinutes: 30
+prerequisites:
+  - "cs.algorithms.arrays.array-traversal"
+related:
+  - "cs.algorithms.arrays.array-traversal"
+  - "cs.algorithms.arrays.array-rotation"
+  - "cs.algorithms.arrays.array-reversal"
+  - "cs.algorithms.searching.linear-search"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Cumulative Aggregation & Preprocessing"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+  - title: "Competitive Programmer's Handbook — Chapter 9: Range Queries"
+    author: "Antti Laaksonen"
+    organization: "Springer"
+---
+
+<AlgorithmHero algorithmId="prefix-sum" preset="prefix-basic" />
+
+<LearningObjectives
+  items={[
+    "Distinguish inclusive prefix arrays P[i] = sum(A[0..i]) of length n from sentinel-padded exclusive prefix arrays P[0] = 0, P[i] = sum(A[0..i-1]) of length n + 1.",
+    "Prove inclusive and exclusive recurrences by mathematical induction and track exact input reads, prefix reads, additions, subtractions, and sentinel writes.",
+    "Cancel unwanted leading terms via RangeSum(L, R) = P[R + 1] - P[L] in Θ(1) query time while reusing an immutable prefix snapshot across multiple queries.",
+    "Extend cumulative aggregation to range averages (preserving exact numerator and denominator), indicator-based frequency prefix arrays, and Θ(n) Subarray Sum Equals K via hash maps.",
+    "Generalize prefix sums to (r + 1) × (c + 1) 2D prefix matrices supporting Θ(1) rectangle queries via inclusion-exclusion."
+  ]}
+/>
+
+## 1. Interactive Prefix Sum Workspace
+
+Launch the synchronized workspace below to step through **Exclusive** ($n + 1$) and **Inclusive** ($n$) cumulative construction, inspect reusable snapshots across repeated queries, count target occurrences, solve **Subarray Sum Equals K**, and explore **2D inclusion-exclusion matrices**.
+
+<AlgorithmEmbed
+  algorithmId="prefix-sum"
+  preset="prefix-basic"
+  mode="full"
+/>
+
+## 2. Inclusive vs. Exclusive Prefix Definitions
+
+Given an integer array $A = [a_0, a_1, \dots, a_{n-1}]$:
+
+- **Inclusive Prefix Array** ($n$ slots):
+
+$$
+P_{\text{incl}}[i] = \sum_{j=0}^{i} A[j] \qquad (0 \le i < n)
+$$
+
+Recurrence: $P[0] = A[0]$ and $P[i] = P[i - 1] + A[i]$ for $i \ge 1$. For `A = [3, 1, 4, 2, 5]`, $P_{\text{incl}} = [3, 4, 8, 10, 15]$.
+
+- **Exclusive (Sentinel-Padded) Prefix Array** ($n + 1$ slots, default):
+
+$$
+P[0] = 0, \qquad P[i] = \sum_{j=0}^{i-1} A[j] \qquad (1 \le i \le n)
+$$
+
+Recurrence: $P[0] = 0$ and $P[i + 1] = P[i] + A[i]$ for $0 \le i < n$. For `A = [3, 1, 4, 2, 5]`, $P_{\text{excl}} = [0, 3, 4, 8, 10, 15]$. Setting the empty-prefix sentinel `P[0] = 0` eliminates the `L === 0` branch during every range query.
+
+<PrefixConstructionExplorer />
+
+## 3. Correctness Proof by Induction
+
+1. **Base case ($i = 0$):** In exclusive form, $P[0] = 0$, which equals the empty sum $\sum_{j=0}^{-1} A[j]$.
+2. **Inductive step:** Assume $P[i] = \sum_{j=0}^{i-1} A[j]$. Then computing $P[i + 1] = P[i] + A[i]$ adds $A[i]$ to the sum of the first $i$ elements, yielding $\sum_{j=0}^{i} A[j]$.
+3. **Exact operation counts for $n > 0$:**
+   - **Inclusive:** $n$ input reads, $n - 1$ prefix reads, $n - 1$ additions, $n$ prefix writes, $n$ allocated slots.
+   - **Exclusive:** $n$ input reads, $n$ prefix reads, $n$ additions, $n + 1$ prefix writes ($1$ sentinel write $+ n$ computed writes), $n + 1$ allocated slots.
+
+## 4. Range Sum Derivation &amp; Unwanted Prefix Cancellation
+
+For inclusive endpoints $0 \le L \le R < n$:
+
+$$
+P[R + 1] = \underbrace{A[0] + \dots + A[L - 1]}_{P[L]} + \underbrace{A[L] + \dots + A[R]}_{\text{Query } [L, R]}
+$$
+
+Subtracting $P[L]$ cancels every element strictly before index $L$:
+
+$$
+\boxed{\operatorname{RangeSum}(L, R) = P[R + 1] - P[L]}
+$$
+
+On `A = [3, 1, 4, 2, 5, 6, 2]`, $P = [0, 3, 4, 8, 10, 15, 21, 23]$. Query `[2, 5]` reads `P[6] = 21` and `P[2] = 4`, returning `21 - 4 = 17` in $\Theta(1)$ time with `2` prefix reads and `1` subtraction. In inclusive arrays, query `[0, R]` avoids index `-1` by returning `P[R]` directly with `1` prefix read and `0` subtractions.
+
+<RangeQueryExplorer />
+
+## 5. Preprocessing Complexity &amp; Reusable Snapshots
+
+Construction plus the very first query always costs $\Theta(n)$ preprocessing time and $\Theta(n)$ space. Only once the immutable prefix snapshot is built and cached for the current array representation do $q$ independent queries execute in $\Theta(q)$ total time — giving $\Theta(n + q)$ overall vs. $\Theta(q \cdot \text{len})$ for direct re-scanning.
+
+<PreprocessingCostExplorer />
+
+<PrefixAlgorithmComparison />
+
+## 6. Frequency Prefix &amp; Range Averages
+
+Replacing numeric values with an indicator sequence $B[i] = [A[i] = t] \in \{0, 1\}$ turns cumulative sums into a **Frequency Prefix** $F[i + 1] = F[i] + B[i]$. Any interval count equals $\operatorname{Count}(L, R, t) = F[R + 1] - F[L]$ in $\Theta(1)$. Similarly, range average computes $(P[R + 1] - P[L]) / (R - L + 1)$ while preserving the exact rational numerator and denominator.
+
+## 7. Subarray Sum Equals K with Hash Maps
+
+When values may be negative or zero, sliding windows cannot shrink monotonically. Instead, scan `i = 0..n-1` maintaining `running += A[i]` and counting prior prefix sums equal to `complement = running - K` **before** inserting `running` into `freq`:
+
+- Seed `freq[0] = 1` so prefixes starting at index `0` match without special cases.
+- At `A = [1, 2, 1, 2, 1]` and `K = 3`, `4` matching subarrays are detected in $\Theta(n)$ expected time.
+- Compared with the $\Theta(n^2)$ double loop over exclusive prefixes, hash-map lookup replaces inner scanning with $\Theta(1)$ expected map lookups.
+
+<SubarraySumExplorer />
+
+## 8. 2D Prefix Sum &amp; Inclusion-Exclusion
+
+For an $r \times c$ matrix $M$, build a $(r + 1) \times (c + 1)$ zero-padded prefix matrix $P$:
+
+$$
+P[i + 1][j + 1] = M[i][j] + P[i][j + 1] + P[i + 1][j] - P[i][j]
+$$
+
+Any rectangle $(r_1, c_1) \dots (r_2, c_2)$ evaluates in $\Theta(1)$ via four lookups:
+
+$$
+\boxed{\operatorname{RectSum} = P[r_2 + 1][c_2 + 1] - P[r_1][c_2 + 1] - P[r_2 + 1][c_1] + P[r_1][c_1]}
+$$
+
+<MatrixInclusionExclusionExplorer />
+
+## 9. Complexity Reference
+
+| Operation / Mode | Time | Auxiliary Space |
+| --- | --- | --- |
+| Inclusive prefix construction | $\Theta(n)$ | $\Theta(n)$ |
+| Exclusive prefix construction ($P[0]=0$) | $\Theta(n)$ | $\Theta(n)$ |
+| Range sum / average / frequency query (cached) | $\Theta(1)$ | $\Theta(1)$ |
+| Multiple queries ($q$ queries on built snapshot) | $\Theta(n + q)$ total | $\Theta(n)$ |
+| Subarray Sum = K (hash map) | $\Theta(n)$ expected | $\Theta(n)$ distinct keys |
+| Subarray Sum = K (quadratic prefix pairs) | $\Theta(n^2)$ | $\Theta(n)$ |
+| 2D prefix construction &amp; rectangle query | Build $\Theta(r \cdot c)$ / Query $\Theta(1)$ | $\Theta(r \cdot c)$ |
+
+## 10. Multilingual Source Code &amp; Execution Walkthrough
+
+<CodeWalkthrough algorithmId="prefix-sum" preset="prefix-basic" />
+
+<SourceCodeTabs algorithmId="prefix-sum" />
+
+## 11. Trace Checkpoints &amp; Metric Prediction
+
+<ExecutionTraceTable algorithmId="prefix-sum" preset="prefix-basic" maxRows={14} />
+
+<PredictionChallenge
+  algorithmId="prefix-sum"
+  variant="range-query"
+  sampleValues={[3, 1, 4, 2, 5, 6, 2]}
+  insertionIndex={2}
+  deletionIndex={5}
+  targetMetric="prefixWrites"
+  prompt="Predict the total number of prefixWrites executed by Exclusive Prefix Sum on [3, 1, 4, 2, 5, 6, 2] (including P[0] = 0):"
+/>
+
+## 12. Common Pitfalls &amp; Dynamic Limitations
+
+<AlgorithmLimitations algorithmId="prefix-sum" />
+
+- **Reversed range bounds `[L, R]` (`L > R`):** Always reject invalid bounds explicitly rather than silently reordering them.
+- **Sliding window with negatives:** Negative entries break prefix monotonicity, so Subarray Sum Equals K with signed numbers requires a complement hash map rather than two-pointer window shrinking.
+- **Map insert before lookup:** Updating `freq[running]` before querying `freq[running - K]` falsely matches an empty interval when `K = 0`.
+
+## 13. Knowledge Check
+
+<KnowledgeCheck
+  id="kc-prefix-sum-sentinels"
+  title="Exclusive vs. Inclusive Sentinels"
+  question="Why does an exclusive prefix sum allocate n + 1 slots with P[0] = 0?"
+  options={[
+    "So every query RangeSum(L, R) evaluates P[R + 1] - P[L] uniformly without a special case for L = 0",
+    "Because JavaScript arrays require 1-based indexing for arithmetic",
+    "To make point updates A[i] += delta run in O(1) time",
+    "So P[i] strictly decreases even on positive integers"
+  ]}
+  correctIndex={0}
+  explanation="Storing P[0] = 0 represents the empty prefix [0..0), letting RangeSum(0, R) compute P[R + 1] - P[0] cleanly without an if (L === 0) branch."
+/>
+
+<KnowledgeCheck
+  id="kc-prefix-sum-subarray-k"
+  title="Subarray Sum Equals K Map Seeding"
+  question="Why must freq[0] = 1 be initialized before scanning A for Subarray Sum Equals K?"
+  options={[
+    "To match every valid prefix [0..i] whose running sum directly equals K (complement running - K = 0)",
+    "To handle empty arrays by returning 1 match",
+    "To prevent hash collisions on odd indices",
+    "To sort the prefix array before searching"
+  ]}
+  correctIndex={0}
+  explanation="Whenever A[0..i] sums directly to K, running - K equals 0; seeding freq[0] = 1 ensures those prefix subarrays are counted without inserting empty intervals after lookup."
+/>
+
+## 14. Related Algorithms &amp; References
+
+<RelatedAlgorithms algorithmId="prefix-sum" />
+
+<AlgorithmPlaygroundLink algorithmId="prefix-sum" preset="prefix-basic" label="Open Full Prefix Sum Playground" />

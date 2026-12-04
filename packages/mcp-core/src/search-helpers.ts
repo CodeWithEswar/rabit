@@ -35,6 +35,20 @@ export const SEARCH_SYNONYM_MAP: Readonly<Record<string, readonly string[]>> = {
   arrayinsertion: ["array insertion", "array insert", "right shift", "array capacity", "logical length"],
   dynamicarray: ["array insertion", "dynamic capacity", "geometric doubling", "memory relocation", "amortized"],
   amortized: ["array insertion", "amortized complexity", "array append", "dynamic array"],
+  arraydeletion: ["array deletion", "left shift", "stable compaction", "array remove"],
+  arrayreversal: ["array reversal", "two-pointer swap", "reverse subarray", "involution"],
+  arrayrotation: ["array rotation", "cyclic shift", "juggling algorithm", "three-reversal"],
+  prefixsum: ["prefix sum", "cumulative sum", "range query", "exclusive prefix"],
+  cumulativesum: ["prefix sum", "suffix sum", "cumulative computation", "range query"],
+  suffixsum: ["suffix sum", "reverse cumulative", "equilibrium index", "partition split"],
+  equilibrium: ["suffix sum", "equilibrium index", "pivot index", "prefix suffix"],
+  differencearray: ["difference array", "range update", "boundary cancellation", "deferred reconstruction"],
+  twopointers: ["two pointers", "pair sum", "sorted pair search", "opposite pointers"],
+  slidingwindow: ["sliding window", "fixed window", "rolling sum", "variable window"],
+  kadane: ["kadane", "maximum subarray", "contiguous sum", "dynamic programming"],
+  dutchnationalflag: ["dutch national flag", "sort colors", "three-way partition", "dnf"],
+  dnf: ["dutch national flag", "sort colors", "three-way partition"],
+  sortcolors: ["dutch national flag", "three-way partition", "sort 0s 1s 2s"],
 }
 
 /**

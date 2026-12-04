@@ -65,6 +65,15 @@ describe("Phase 20.1.01 & 20.1.02 Bubble Sort + Selection Sort MCP Tools", () =>
       "array-traversal",
       "array-insertion",
       "array-deletion",
+      "array-reversal",
+      "array-rotation",
+      "prefix-sum",
+      "suffix-sum",
+      "difference-array",
+      "two-pointers",
+      "sliding-window",
+      "kadane",
+      "dutch-national-flag",
     ])
 
     const traceTool = registry.findTool("get_algorithm_execution_trace")!
@@ -220,6 +229,312 @@ describe("Phase 20.1.01 & 20.1.02 Bubble Sort + Selection Sort MCP Tools", () =>
     expect(deletionOut.finalMetrics.slotClears).toBe(1)
     expect(deletionOut.finalMetrics.relocationCopies).toBe(4)
     expect(deletionOut.finalMetrics.allocationCount).toBe(1)
+
+    const reversalOut = (await traceTool.handler(
+      {
+        algorithmId: "array-reversal",
+        input: { values: [10, 20, 30, 40, 50, 60] },
+        options: {
+          capacity: 8,
+          strategy: "iterative",
+          range_start: 1,
+          range_end: 4,
+        },
+      },
+      ctx,
+    )) as {
+      algorithmId: string
+      finalMetrics: {
+        swaps: number
+        reads: number
+        writes: number
+        tempAssignments: number
+      }
+    }
+    expect(reversalOut.algorithmId).toBe("array-reversal")
+    expect(reversalOut.finalMetrics.swaps).toBe(2)
+    expect(reversalOut.finalMetrics.reads).toBe(4)
+    expect(reversalOut.finalMetrics.writes).toBe(4)
+    expect(reversalOut.finalMetrics.tempAssignments).toBe(2)
+
+    const rotationOut = (await traceTool.handler(
+      {
+        algorithmId: "array-rotation",
+        input: { values: [10, 20, 30, 40, 50, 60, 70, 80] },
+        options: {
+          capacity: 8,
+          distance: 3,
+          direction: "left",
+          strategy: "juggling",
+        },
+      },
+      ctx,
+    )) as {
+      algorithmId: string
+      finalMetrics: {
+        completedCycles: number
+        swaps: number
+        reads: number
+        writes: number
+        gcdRemainderOperations: number
+      }
+    }
+    expect(rotationOut.algorithmId).toBe("array-rotation")
+    expect(rotationOut.finalMetrics.completedCycles).toBe(1)
+    expect(rotationOut.finalMetrics.reads).toBe(8)
+    expect(rotationOut.finalMetrics.writes).toBe(8)
+    expect(rotationOut.finalMetrics.gcdRemainderOperations).toBe(3)
+
+    const prefixRangeOut = (await traceTool.handler(
+      {
+        algorithmId: "prefix-sum",
+        input: { values: [3, 1, 4, 2, 5, 6, 2] },
+        options: {
+          mode: "range-query",
+          representation: "exclusive",
+          capacity: 8,
+          query: { left: 2, right: 5 },
+        },
+      },
+      ctx,
+    )) as {
+      algorithmId: string
+      finalMetrics: {
+        inputReads: number
+        prefixReads: number
+        additions: number
+        subtractions: number
+        prefixWrites: number
+        sentinelWrites: number
+        rangeQueriesCompleted: number
+      }
+    }
+    expect(prefixRangeOut.algorithmId).toBe("prefix-sum")
+    expect(prefixRangeOut.finalMetrics.inputReads).toBe(7)
+    expect(prefixRangeOut.finalMetrics.sentinelWrites).toBe(1)
+    expect(prefixRangeOut.finalMetrics.prefixWrites).toBe(8)
+    expect(prefixRangeOut.finalMetrics.subtractions).toBe(1)
+    expect(prefixRangeOut.finalMetrics.rangeQueriesCompleted).toBe(1)
+
+    const prefixSubarrayOut = (await traceTool.handler(
+      {
+        algorithmId: "prefix-sum",
+        input: { values: [1, 2, 1, 2, 1] },
+        options: {
+          mode: "subarray-sum",
+          target_k: 3,
+          subarray_strategy: "optimized-map",
+        },
+      },
+      ctx,
+    )) as {
+      algorithmId: string
+      finalMetrics: { matchesCounted: number }
+    }
+    expect(prefixSubarrayOut.algorithmId).toBe("prefix-sum")
+    expect(prefixSubarrayOut.finalMetrics.matchesCounted).toBe(4)
+
+    const prefixMatrixOut = (await traceTool.handler(
+      {
+        algorithmId: "prefix-sum",
+        input: { values: [] },
+        options: {
+          mode: "matrix-prefix",
+          matrix: [
+            [1, 2, 3],
+            [4, 5, 6],
+            [7, 8, 9],
+          ],
+          rectangle: { top: 1, left: 1, bottom: 2, right: 2 },
+        },
+      },
+      ctx,
+    )) as {
+      algorithmId: string
+      finalMetrics: { rangeQueriesCompleted: number; subtractions: number }
+    }
+    expect(prefixMatrixOut.algorithmId).toBe("prefix-sum")
+    expect(prefixMatrixOut.finalMetrics.rangeQueriesCompleted).toBe(1)
+    expect(prefixMatrixOut.finalMetrics.subtractions).toBe(11)
+
+    const suffixOut = (await traceTool.handler(
+      {
+        algorithmId: "suffix-sum",
+        input: { values: [3, 1, 4, 2, 5, 6, 2] },
+        options: {
+          mode: "range-query",
+          representation: "padded-inclusive",
+          capacity: 8,
+          query: { left: 2, right: 5 },
+        },
+      },
+      ctx,
+    )) as {
+      algorithmId: string
+      finalMetrics: {
+        inputReads: number
+        suffixReads: number
+        additions: number
+        subtractions: number
+        suffixWrites: number
+        sentinelWrites: number
+        rangeQueriesCompleted: number
+      }
+    }
+    expect(suffixOut.algorithmId).toBe("suffix-sum")
+    expect(suffixOut.finalMetrics.inputReads).toBe(7)
+    expect(suffixOut.finalMetrics.sentinelWrites).toBe(1)
+    expect(suffixOut.finalMetrics.suffixWrites).toBe(8)
+    expect(suffixOut.finalMetrics.subtractions).toBe(1)
+    expect(suffixOut.finalMetrics.rangeQueriesCompleted).toBe(1)
+
+    const suffixProdOut = (await traceTool.handler(
+      {
+        algorithmId: "suffix-sum",
+        input: { values: [1, 2, 3, 4] },
+        options: {
+          mode: "product-except-self",
+          product_strategy: "optimized",
+        },
+      },
+      ctx,
+    )) as {
+      algorithmId: string
+      finalMetrics: {
+        inputReads: number
+        outputReads: number
+        outputWrites: number
+        multiplications: number
+      }
+    }
+    expect(suffixProdOut.algorithmId).toBe("suffix-sum")
+    expect(suffixProdOut.finalMetrics.inputReads).toBe(8)
+    expect(suffixProdOut.finalMetrics.outputReads).toBe(4)
+    expect(suffixProdOut.finalMetrics.outputWrites).toBe(8)
+    expect(suffixProdOut.finalMetrics.multiplications).toBe(12)
+
+    const diffOut = (await traceTool.handler(
+      {
+        algorithmId: "difference-array",
+        input: { values: [2, 4, 6, 8, 10, 12] },
+        options: {
+          mode: "single-update",
+          representation: "padded",
+          updates: [{ id: "mcp-du-1", left: 1, right: 3, delta: 5 }],
+          reconstruct_at_end: true,
+        },
+      },
+      ctx,
+    )) as {
+      algorithmId: string
+      finalMetrics: {
+        boundaryWrites: number
+        outputWrites: number
+      }
+    }
+    expect(diffOut.algorithmId).toBe("difference-array")
+    expect(diffOut.finalMetrics.boundaryWrites).toBe(2)
+    expect(diffOut.finalMetrics.outputWrites).toBe(6)
+
+    const tpOut = (await traceTool.handler(
+      {
+        algorithmId: "two-pointers",
+        input: { values: [1, 2, 4, 6, 9, 11, 14], target: 13 },
+        options: {
+          mode: "pair-sum",
+        },
+      },
+      ctx,
+    )) as {
+      algorithmId: string
+      finalMetrics: {
+        comparisons: number
+        matchesFound: number
+      }
+    }
+    expect(tpOut.algorithmId).toBe("two-pointers")
+    expect(tpOut.finalMetrics.matchesFound).toBe(1)
+    expect(tpOut.finalMetrics.comparisons).toBeGreaterThan(0)
+
+    const swOut = (await traceTool.handler(
+      {
+        algorithmId: "sliding-window",
+        input: { values: [1, 3, -1, -3, 5, 3, 6, 7] },
+        options: {
+          mode: "sliding-maximum",
+          window_size: 3,
+        },
+      },
+      ctx,
+    )) as {
+      algorithmId: string
+      finalMetrics: {
+        outputWrites: number
+        queueOperations: number
+      }
+    }
+    expect(swOut.algorithmId).toBe("sliding-window")
+    expect(swOut.finalMetrics.outputWrites).toBe(6)
+    expect(swOut.finalMetrics.queueOperations).toBeGreaterThan(0)
+
+    const kadaneOut = (await traceTool.handler(
+      {
+        algorithmId: "kadane",
+        input: { values: [8, -1, -3, 8] },
+        options: {
+          mode: "maximum-circular-subarray",
+          subarray_policy: "nonempty",
+        },
+      },
+      ctx,
+    )) as {
+      algorithmId: string
+      finalMetrics: {
+        reads: number
+        additions: number
+        circularEligibilityChecks: number
+        finalCandidateComparisons: number
+      }
+      finalState?: {
+        kadaneState?: {
+          circularResult?: {
+            sum: number
+            wraps: boolean
+            segments: Array<{ start: number; endExclusive: number }>
+          }
+        }
+      }
+    }
+    expect(kadaneOut.algorithmId).toBe("kadane")
+    expect(kadaneOut.finalMetrics.reads).toBe(4)
+    expect(kadaneOut.finalMetrics.additions).toBe(9)
+    expect(kadaneOut.finalMetrics.circularEligibilityChecks).toBe(1)
+    expect(kadaneOut.finalMetrics.finalCandidateComparisons).toBe(1)
+
+    const dnfOut = (await traceTool.handler(
+      {
+        algorithmId: "dutch-national-flag",
+        input: { values: [2, 0, 2, 1, 1, 0] },
+        options: {
+          mode: "sort-three-values",
+          dnf_variant: "canonical",
+        },
+      },
+      ctx,
+    )) as {
+      algorithmId: string
+      finalMetrics: {
+        iterations: number
+        physicalSwaps: number
+        skippedSelfSwaps: number
+        writes: number
+      }
+    }
+    expect(dnfOut.algorithmId).toBe("dutch-national-flag")
+    expect(dnfOut.finalMetrics.iterations).toBe(6)
+    expect(dnfOut.finalMetrics.physicalSwaps).toBe(2)
+    expect(dnfOut.finalMetrics.skippedSelfSwaps).toBe(2)
+    expect(dnfOut.finalMetrics.writes).toBe(4)
 
     // Fixtures must never be executable via MCP production tools
     await expect(

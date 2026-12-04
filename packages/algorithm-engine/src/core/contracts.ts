@@ -27,6 +27,15 @@ import type { HashSearchVisualizationState } from "../structures/search/hash-sea
 import type { ArrayTraversalVisualizationState } from "../structures/arrays/array-traversal-state"
 import type { ArrayInsertionVisualizationState } from "../structures/arrays/array-insertion-state"
 import type { ArrayDeletionVisualizationState } from "../structures/arrays/array-deletion-state"
+import type { ArrayReversalVisualizationState } from "../structures/arrays/array-reversal-state"
+import type { ArrayRotationVisualizationState } from "../structures/arrays/array-rotation-state"
+import type { PrefixSumVisualizationState } from "../structures/arrays/prefix-sum-state"
+import type { SuffixSumVisualizationState } from "../structures/arrays/suffix-sum-state"
+import type { DifferenceArrayVisualizationState } from "../structures/arrays/difference-array-state"
+import type { TwoPointersVisualizationState } from "../structures/arrays/two-pointers-state"
+import type { SlidingWindowVisualizationState } from "../structures/arrays/sliding-window-state"
+import type { KadaneVisualizationState } from "../structures/arrays/kadane-state"
+import type { DNFVisualizationState } from "../structures/arrays/dnf-state"
 import type {
   RecursionFrame,
   RecursionNodeState,
@@ -196,6 +205,7 @@ export const RENDERER_FAMILIES = [
   "array-bars",
   "array-cells",
   "array-memory",
+  "array-circular",
   "partition-regions",
   "pass-matrix",
   "candidate-history",
@@ -215,6 +225,8 @@ export const RENDERER_FAMILIES = [
   "counting-pipeline",
   "frequency-histogram",
   "prefix-sum",
+  "suffix-sum",
+  "difference-array",
   "stable-placement",
   "radix-pipeline",
   "digit-extraction",
@@ -245,6 +257,10 @@ export const RENDERER_FAMILIES = [
   "bit-grid",
   "memory",
   "string-sequence",
+  "two-pointers",
+  "sliding-window",
+  "kadane",
+  "dutch-national-flag",
 ] as const
 
 export type RendererFamily = (typeof RENDERER_FAMILIES)[number]
@@ -382,6 +398,52 @@ export const METRIC_KEYS = [
   "relocationWrites",
   "slotClears",
   "removedElements",
+  "conditionEvaluations",
+  "pointerUpdates",
+  "tempAssignments",
+  "finalizedElements",
+  "recursiveReturns",
+  "outputCopies",
+  "internalMovements",
+  "wraparoundWrites",
+  "indexMappings",
+  "moduloEvaluations",
+  "reversalPhases",
+  "gcdRemainderOperations",
+  "cycleNextCalculations",
+  "cycleClosureChecks",
+  "inputReads",
+  "prefixReads",
+  "additions",
+  "subtractions",
+  "divisions",
+  "prefixWrites",
+  "sentinelWrites",
+  "initializationWrites",
+  "rangeQueriesCompleted",
+  "frequencyMatchLookups",
+  "frequencyUpdateLookups",
+  "frequencyWrites",
+  "distinctPrefixKeys",
+  "matchesCounted",
+  "directInputReads",
+  "directAdditions",
+  "suffixReads",
+  "suffixWrites",
+  "multiplications",
+  "prefixMultiplications",
+  "suffixMultiplications",
+  "combinationMultiplications",
+  "outputReads",
+  "prefixBufferWrites",
+  "suffixBufferWrites",
+  "bufferReads",
+  "equilibriumIndicesFound",
+  "partitionsEvaluated",
+  "differenceReads",
+  "differenceWrites",
+  "boundaryWrites",
+  "negations",
   "baseCases",
   "iterations",
   "passes",
@@ -397,6 +459,29 @@ export const METRIC_KEYS = [
   "queueOperations",
   "stackOperations",
   "auxiliaryStorageUnits",
+  "pointerMovements",
+  "successorReads",
+  "duplicateSkips",
+  "bestUpdates",
+  "transitionComparisons",
+  "globalBestComparisons",
+  "restartDecisions",
+  "extensionDecisions",
+  "dpWrites",
+  "startTableWrites",
+  "minimumPrefixUpdates",
+  "circularEligibilityChecks",
+  "finalCandidateComparisons",
+  "physicalSwaps",
+  "skippedSelfSwaps",
+  "classificationReads",
+  "swapReads",
+  "lessComparisons",
+  "pointerComparisons",
+  "loopEvaluations",
+  "lowIncrements",
+  "midIncrements",
+  "highDecrements",
 ] as const
 
 export type MetricKey = (typeof METRIC_KEYS)[number]
@@ -539,6 +624,135 @@ export type InputPresetId =
   | "deletion-all-matching"
   | "deletion-no-matching"
   | "deletion-shrink-threshold"
+  | "reversal-even"
+  | "reversal-odd"
+  | "reversal-partial"
+  | "reversal-all-equal"
+  | "reversal-palindrome"
+  | "rotation-left-3"
+  | "rotation-right-3"
+  | "rotation-multiple-cycles"
+  | "rotation-coprime"
+  | "rotation-four-cycles"
+  | "rotation-large-distance"
+  | "rotation-negative-distance"
+  | "rotation-duplicates"
+  | "rotation-all-equal"
+  | "rotation-noop"
+  | "prefix-basic"
+  | "prefix-signed"
+  | "prefix-all-negative"
+  | "prefix-all-zero"
+  | "prefix-duplicates"
+  | "prefix-repeated"
+  | "prefix-subarray-target"
+  | "prefix-matrix-classic"
+  | "prefix-matrix-row"
+  | "prefix-matrix-col"
+  | "prefix-matrix-signed"
+  | "suffix-basic"
+  | "suffix-classic"
+  | "suffix-signed"
+  | "suffix-all-negative"
+  | "suffix-all-zero"
+  | "suffix-duplicates"
+  | "suffix-equilibrium"
+  | "suffix-multiple-equilibrium"
+  | "suffix-equal-partition"
+  | "suffix-min-difference"
+  | "suffix-product"
+  | "suffix-product-zero"
+  | "suffix-product-two-zeroes"
+  | "suffix-singleton"
+  | "suffix-empty"
+  | "diff-basic"
+  | "diff-constant"
+  | "diff-signed"
+  | "diff-decreasing"
+  | "diff-zero"
+  | "diff-overlapping"
+  | "diff-cancellation"
+  | "diff-point"
+  | "diff-full-range"
+  | "diff-coverage"
+  | "diff-singleton"
+  | "diff-empty"
+  | "diff-matrix-classic"
+  | "diff-matrix-zero"
+  | "diff-matrix-signed"
+  | "diff-matrix-row"
+  | "diff-matrix-col"
+  | "diff-matrix-singleton"
+  | "tp-pair-classic"
+  | "tp-pair-movement"
+  | "tp-pair-missing"
+  | "tp-pair-duplicate"
+  | "tp-triplet-classic"
+  | "tp-triplet-zeroes"
+  | "tp-reversal"
+  | "tp-palindrome"
+  | "tp-dedup"
+  | "tp-remove-element"
+  | "tp-move-zeroes"
+  | "tp-merge"
+  | "tp-intersection"
+  | "tp-squares"
+  | "tp-container"
+  | "tp-rain-water"
+  | "tp-cycle"
+  | "tp-acyclic"
+  | "tp-self-loop"
+  | "tp-empty"
+  | "tp-singleton"
+  | "sw-fixed-classic"
+  | "sw-fixed-negative"
+  | "sw-min-fixed"
+  | "sw-max-average"
+  | "sw-first-negative"
+  | "sw-distinct-count"
+  | "sw-consecutive-ones"
+  | "sw-unique-substring"
+  | "sw-unique-abba"
+  | "sw-at-most-k"
+  | "sw-exactly-k"
+  | "sw-min-subarray"
+  | "sw-permutation"
+  | "sw-anagrams"
+  | "sw-min-window"
+  | "sw-char-replacement"
+  | "sw-sliding-max"
+  | "sw-sliding-min"
+  | "kadane-classic"
+  | "kadane-all-negative"
+  | "kadane-all-positive"
+  | "kadane-mixed"
+  | "kadane-equal-ties"
+  | "kadane-zero-prefix"
+  | "kadane-all-zero"
+  | "kadane-singleton"
+  | "kadane-empty"
+  | "kadane-minimum"
+  | "kadane-circular-classic"
+  | "kadane-circular-complement"
+  | "kadane-circular-ties"
+  | "kadane-circular-negative"
+  | "kadane-circular-singleton"
+  | "kadane-max-size"
+  | "dnf-classic"
+  | "dnf-mixed"
+  | "dnf-sorted"
+  | "dnf-reverse"
+  | "dnf-all-zero"
+  | "dnf-all-one"
+  | "dnf-all-two"
+  | "dnf-missing-equal"
+  | "dnf-mid-counterexample"
+  | "dnf-instability"
+  | "dnf-generalized-signed"
+  | "dnf-duplicate-heavy"
+  | "dnf-empty"
+  | "dnf-singleton-greater"
+  | "dnf-max-size"
 
 export interface ExecutionLimits {
   minArrayLength: number
@@ -780,6 +994,15 @@ export interface UniversalVisualizationState {
   arrayTraversalState: ArrayTraversalVisualizationState | null
   arrayInsertionState: ArrayInsertionVisualizationState | null
   arrayDeletionState: ArrayDeletionVisualizationState | null
+  arrayReversalState: ArrayReversalVisualizationState | null
+  arrayRotationState: ArrayRotationVisualizationState | null
+  prefixSumState: PrefixSumVisualizationState | null
+  suffixSumState: SuffixSumVisualizationState | null
+  differenceArrayState: DifferenceArrayVisualizationState | null
+  twoPointersState: TwoPointersVisualizationState | null
+  slidingWindowState: SlidingWindowVisualizationState | null
+  kadaneState: KadaneVisualizationState | null
+  dnfState: DNFVisualizationState | null
   currentAuxiliarySlots: number
   peakAuxiliarySlots: number
   cumulativeAuxiliarySlots: number

@@ -246,7 +246,7 @@ function getServerSearchIndex(): CachedServerSearchIndex {
       title: `Connect ${client.name} to Rabit MCP`,
       subtitle: client.category,
       description: client.summary,
-      href: `/settings/mcp/setup?client=${encodeURIComponent(client.id)}`,
+      href: `/settings/mcp/setup/${encodeURIComponent(client.id)}`,
       breadcrumb: "MCP Setup Guides",
       category: "MCP Setup",
       icon: "share",

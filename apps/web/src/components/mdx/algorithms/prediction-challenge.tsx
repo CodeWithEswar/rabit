@@ -4,6 +4,10 @@ import {
   generateExecutionTrace,
   type ArrayStorageMode,
   type DeletionOperation,
+  type ReversalRangeMode,
+  type ReversalStrategy,
+  type RotationDirection,
+  type RotationStrategy,
   type ShrinkPolicy,
   type TraversalDirection,
   type TraversalOperation,
@@ -27,6 +31,10 @@ export function PredictionChallenge({
   deletionOccurrence,
   shrinkPolicy,
   storageMode,
+  strategy,
+  rangeMode,
+  distance,
+  rotationDirection,
   prompt,
   targetMetric = "comparisons",
 }: {
@@ -44,6 +52,10 @@ export function PredictionChallenge({
   deletionOccurrence?: "first" | "all"
   shrinkPolicy?: ShrinkPolicy
   storageMode?: ArrayStorageMode
+  strategy?: ReversalStrategy | RotationStrategy
+  rangeMode?: ReversalRangeMode
+  distance?: number
+  rotationDirection?: RotationDirection
   prompt?: string
   targetMetric?:
     | "comparisons"
@@ -63,6 +75,34 @@ export function PredictionChallenge({
     | "slotClears"
     | "removedElements"
     | "compactionWrites"
+    | "tempAssignments"
+    | "auxiliaryWrites"
+    | "completedCycles"
+    | "gcdRemainderOperations"
+    | "internalMovements"
+    | "wraparoundWrites"
+    | "reversalPhases"
+    | "inputReads"
+    | "prefixReads"
+    | "additions"
+    | "subtractions"
+    | "prefixWrites"
+    | "sentinelWrites"
+    | "rangeQueriesCompleted"
+    | "matchesCounted"
+    | "suffixReads"
+    | "suffixWrites"
+    | "multiplications"
+    | "differenceReads"
+    | "differenceWrites"
+    | "boundaryWrites"
+    | "equilibriumIndicesFound"
+    | "partitionsEvaluated"
+    | "pointerMovements"
+    | "successorReads"
+    | "duplicateSkips"
+    | "bestUpdates"
+    | "eliminatedElements"
 }) {
   const def = useMemo(
     () => resolveValidatedAlgorithm({ algorithmId, variant }),
@@ -91,7 +131,99 @@ export function PredictionChallenge({
           }
 
     const input =
-      def.id === "array-deletion"
+      def.id === "dutch-national-flag"
+        ? {
+            mode: "sort-three-values" as const,
+            variant: "canonical" as const,
+            values: sampleValues ? values : [2, 0, 2, 1, 1, 0],
+            pivot: 1,
+          }
+        : def.id === "kadane"
+        ? {
+            mode: "maximum-subarray" as const,
+            variant: "space-optimized" as const,
+            subarrayPolicy: "nonempty" as const,
+            values: sampleValues ? values : [-2, 1, -3, 4, -1, 2, 1, -5, 4],
+          }
+        : def.id === "sliding-window"
+        ? {
+            mode: "maximum-fixed-sum" as const,
+            values: sampleValues ? values : [2, 1, 5, 1, 3, 2],
+            windowSize: 3,
+          }
+        : def.id === "two-pointers"
+        ? {
+            mode: (strategy as "pair-sum" | "container-water") ?? "pair-sum",
+            values: sampleValues ? values : [1, 2, 4, 6, 9, 11, 14],
+            target: sampleTarget ?? 13,
+          }
+        : def.id === "difference-array"
+        ? {
+            values,
+            capacity: capacity ?? Math.max(8, values.length),
+            mode:
+              (strategy as
+                | "construction"
+                | "reconstruction"
+                | "single-update"
+                | "multiple-updates") ?? "single-update",
+            representation: direction === "reverse" ? "standard" : "padded",
+            endpointConvention: "inclusive",
+            updates: [
+              {
+                id: "pred-u1",
+                left: insertionIndex ?? 1,
+                right:
+                  deletionIndex ??
+                  Math.min(Math.max(0, values.length - 1), 3),
+                delta: sampleTarget ?? 5,
+              },
+            ],
+            deferredReconstruction: true,
+            reconstructAtEnd: true,
+          }
+        : def.id === "suffix-sum"
+        ? {
+            values,
+            capacity: capacity ?? Math.max(8, values.length),
+            mode: (strategy as "construction" | "range-query" | "equilibrium-index" | "product-except-self") ?? (variant as "construction" | "range-query" | "equilibrium-index" | "product-except-self") ?? "construction",
+            representation: direction === "reverse" ? "exclusive" : "padded-inclusive",
+            query: {
+              id: "sq-pred",
+              left: insertionIndex ?? 2,
+              right: deletionIndex ?? Math.min(Math.max(0, values.length - 1), 5),
+            },
+          }
+        : def.id === "prefix-sum"
+        ? {
+            values,
+            capacity: capacity ?? Math.max(8, values.length),
+            mode: (strategy as "construction" | "range-query" | "subarray-sum") ?? (variant as "construction" | "range-query" | "subarray-sum") ?? "range-query",
+            representation: direction === "reverse" ? "inclusive" : "exclusive",
+            query: {
+              id: "q-pred",
+              left: insertionIndex ?? 2,
+              right: deletionIndex ?? Math.min(Math.max(0, values.length - 1), 5),
+            },
+            targetK: sampleTarget ?? 3,
+            subarrayStrategy: "optimized-map",
+          }
+        : def.id === "array-rotation"
+        ? {
+            values,
+            capacity: capacity ?? Math.max(8, values.length),
+            distance: distance ?? 3,
+            direction: rotationDirection ?? "left",
+            strategy: (strategy as RotationStrategy) ?? (variant as RotationStrategy) ?? "reversal",
+          }
+        : def.id === "array-reversal"
+        ? {
+            values,
+            capacity: capacity ?? Math.max(8, values.length),
+            strategy: strategy ?? (variant as ReversalStrategy) ?? "iterative",
+            rangeMode: rangeMode ?? { kind: "full" },
+          }
+        : def.id === "array-deletion"
         ? {
             values,
             capacity: capacity ?? Math.max(8, values.length),
@@ -129,12 +261,17 @@ export function PredictionChallenge({
     deletionIndex,
     deletionOccurrence,
     direction,
+    distance,
     insertionIndex,
     insertionValue,
     operation,
+    rotationDirection,
     sampleTarget,
+    sampleValues,
     shrinkPolicy,
     storageMode,
+    strategy,
+    rangeMode,
     stride,
     targetMetric,
     values,

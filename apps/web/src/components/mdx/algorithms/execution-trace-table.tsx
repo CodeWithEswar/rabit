@@ -50,6 +50,21 @@ export function ExecutionTraceTable({
     state = applyUniversalEvent(state, evt)
     const isHighlight =
       evt.type === "element.swap" ||
+      evt.type === "element.swap.completed" ||
+      evt.type === "rotation.normalized" ||
+      evt.type === "rotation.no-op" ||
+      evt.type === "rotation.result" ||
+      evt.type === "rotation.phase.started" ||
+      evt.type === "rotation.phase.completed" ||
+      evt.type === "math.gcd.completed" ||
+      evt.type === "rotation.cycle.started" ||
+      evt.type === "rotation.cycle.closed" ||
+      evt.type === "reversal.output.allocated" ||
+      evt.type === "rotation.mapping.calculated" ||
+      evt.type === "rotation.shift.completed" ||
+      evt.type === "reversal.center.finalized" ||
+      evt.type === "reversal.output.written" ||
+      evt.type === "reversal.result" ||
       evt.type === "element.shift" ||
       evt.type === "key.inserted" ||
       evt.type === "pass.completed" ||
@@ -109,6 +124,23 @@ export function ExecutionTraceTable({
       evt.type === "insertion.value.written" ||
       evt.type === "array.length.updated" ||
       evt.type === "insertion.result" ||
+      evt.type === "prefix.initialized" ||
+      evt.type === "prefix.value.computed" ||
+      evt.type === "prefix.construction.completed" ||
+      evt.type === "prefix.query.completed" ||
+      evt.type === "suffix.initialized" ||
+      evt.type === "suffix.value.computed" ||
+      evt.type === "suffix.construction.completed" ||
+      evt.type === "suffix.query.completed" ||
+      evt.type === "equilibrium.index.found" ||
+      evt.type === "partition.difference.computed" ||
+      evt.type === "product.suffix.updated" ||
+      evt.type === "suffix.result" ||
+      evt.type === "difference.construction.completed" ||
+      evt.type === "difference.update.completed" ||
+      evt.type === "difference.reconstruction.completed" ||
+      evt.type === "difference.matrix.rectangle.completed" ||
+      evt.type === "difference.result" ||
       evt.type === "execution.completed"
     if (isHighlight && rows.length < maxRows) {
       const hs = state.hashSearchState

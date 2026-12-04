@@ -1,0 +1,228 @@
+---
+id: "cs.algorithms.arrays.kadane"
+title: "Kadane's Algorithm"
+description: "Solve maximum, minimum, and circular contiguous subarray problems in Theta(n) time and Theta(1) space via dynamic programming optimal substructure, greedy negative-prefix elimination, and complement reconstruction."
+subject: "algorithms"
+chapter: "arrays"
+order: 10
+difficulty: "intermediate"
+status: "published"
+tags:
+  [
+    "Algorithms",
+    "Arrays",
+    "Kadane's Algorithm",
+    "Dynamic Programming",
+    "Maximum Subarray",
+    "Circular Subarray",
+    "Prefix Minimum",
+    "Divide and Conquer",
+  ]
+prerequisites:
+  - "cs.algorithms.arrays.index"
+  - "cs.algorithms.arrays.prefix-sum"
+  - "cs.algorithms.arrays.sliding-window"
+objectives:
+  - "Distinguish contiguous subarrays from subsequences and derive n(n+1)/2 candidate counts"
+  - "Prove Kadane's dynamic programming recurrence dp[i] = max(A[i], dp[i - 1] + A[i]) by mathematical induction"
+  - "Show that restarting at A[i] outperforms extending iff previous running sum is negative"
+  - "Reduce the Theta(n) dp and starts tables to five scalar variables without changing any step result"
+  - "Handle all-negative, all-zero, singleton, empty-array, nonempty, and allow-empty policies"
+  - "Derive Circular Kadane via T - m in a fused single traversal with empty-complement rejection"
+related:
+  - "cs.algorithms.arrays.prefix-sum"
+  - "cs.algorithms.arrays.sliding-window"
+  - "cs.algorithms.arrays.two-pointers"
+  - "cs.algorithms.arrays.array-traversal"
+references:
+  - title: "Programming Pearls (2nd ed.) — Column 8: Algorithm Design Techniques"
+    author: "Jon Bentley"
+    organization: "Addison-Wesley (Jay Kadane's linear-time solution)"
+  - title: "Introduction to Algorithms (4th ed.) — Chapter 4: Divide-and-Conquer & Maximum Subarray"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+<AlgorithmHero algorithmId="kadane" preset="kadane-classic" />
+
+<LearningObjectives
+  items={[
+    "Distinguish contiguous subarrays from subsequences and derive cubic, quadratic, and linear operation bounds",
+    "Prove dp[i] = max(A[i], dp[i - 1] + A[i]) inductively and justify A[i] > current + A[i] iff current < 0",
+    "Trace both explicit Theta(n) DP tables and constant-space Theta(1) scalar Kadane with deterministic earliest-range ties",
+    "Verify nonempty vs. allow-empty policies alongside all-negative, all-positive, zero, and empty inputs",
+    "Solve Circular Maximum Subarray via fused single-pass Total - ExcludedMin with empty-complement safeguards",
+  ]}
+/>
+
+## Problem Fundamentals: Subarrays vs. Subsequences
+
+Given an integer array $A[0 \ldots n - 1]$, a **contiguous subarray** `[start, endExclusive)` consists of adjacent elements with $0 \le \text{start} \le \text{endExclusive} \le n$ and length $\text{endExclusive} - \text{start}$. Unlike a **subsequence**, which may skip elements arbitrarily (meaning maximizing sum would simply pick every positive entry), a subarray must remain contiguous.
+
+On `A = [-2, 1, -3, 4, -1, 2, 1, -5, 4]`:
+
+- **Maximum contiguous sum**: `6`
+- **Optimal subarray**: `[4, -1, 2, 1]`
+- **Half-open range**: `[3, 7)` (length `4`)
+
+In practice, maximum subarray models peak cumulative profit windows across signed daily returns, signal burst intensity over baseline noise, and 1D strips inside higher-dimensional maximum-sum submatrix algorithms.
+
+## Counting Subarrays & Brute-Force Baselines
+
+For length $n$: there are $n$ subarrays of length $1$, $n - 1$ of length $2$, down to $1$ of length $n$:
+
+$$
+\text{Total nonempty subarrays} = \sum_{L=1}^{n} (n - L + 1) = \frac{n(n + 1)}{2}
+$$
+
+For $n = 5$, that yields $5(6)/2 = 15$ candidate ranges.
+
+### Cubic ($\Theta(n^3)$) vs. Quadratic ($\Theta(n^2)$) Enumeration
+
+- **Cubic brute force** enumerates `[start, end]` and recomputes each sum from zero using $\sum_{k=1}^{n} k(n - k + 1) = \frac{n(n+1)(n+2)}{6}$ element reads and additions ($35$ reads at $n = 5$).
+- **Quadratic accumulation** reuses the running sum as `end` advances, reducing reads and additions to $\frac{n(n+1)}{2}$ ($15$ reads at $n = 5$) with $\Theta(1)$ auxiliary space.
+
+<KadaneComplexityExplorer />
+
+## Dynamic Programming Derivation & Inductive Proof
+
+Define state:
+
+$$
+dp[i] = \text{maximum sum of any nonempty contiguous subarray ending at index } i
+$$
+
+Every nonempty subarray ending at $i$ takes exactly one of two forms:
+
+1. **Restart**: singleton `[i, i + 1)` with sum $A[i]$
+2. **Extend**: append $A[i]$ onto a nonempty subarray ending at $i - 1$
+
+By **optimal substructure**, extending the best subarray ending at $i - 1$ yields the largest extension sum:
+
+$$
+dp[i] = \max\big(A[i],\; dp[i - 1] + A[i]\big), \qquad dp[0] = A[0]
+$$
+
+And the global maximum is $\boxed{\max_{0 \le i < n} dp[i]}$.
+
+### Proof by Induction
+
+- **Base case ($i = 0$)**: The only nonempty subarray ending at $0$ is `[0, 1)`, so $dp[0] = A[0]$.
+- **Inductive hypothesis**: Assume $dp[i - 1]$ equals the maximum sum among all nonempty subarrays ending at $i - 1$.
+- **Inductive step**: Every nonempty subarray ending at $i$ either has length $1$ (sum $A[i]$) or extends some nonempty subarray ending at $i - 1$ (whose sum is at most $dp[i - 1] + A[i]$, achieved by extending the optimal one). Taking $\max(A[i], dp[i - 1] + A[i])$ establishes $dp[i]$. Since every nonempty subarray ends at some $0 \le i < n$, taking the maximum over all $dp[i]$ finds the global optimum.
+
+## Greedy Interpretation: Harmful Prefix Elimination
+
+Notice the algebraic equivalence:
+
+$$
+A[i] > \text{current} + A[i] \iff \text{current} < 0
+$$
+
+- If the preceding sum $\text{current} < 0$, prefixing it strictly weakens $A[i]$, so restarting at $i$ is strictly better.
+- If $\text{current} > 0$, extending strictly improves $A[i]$.
+- If $\text{current} = 0$, both sums match; under Rabit's **earliest-range tie policy**, extending retains the earlier `currentStart`.
+
+<KadaneRecurrenceExplorer />
+
+## DP Table ($\Theta(n)$) vs. Space Optimization ($\Theta(1)$)
+
+Because $dp[i]$ depends exclusively on $dp[i - 1]$, storing full `dp[]` and `starts[]` arrays consumes $\Theta(n)$ auxiliary space unnecessarily. Replacing them with five scalar variables (`currentSum`, `currentStart`, `bestSum`, `bestStart`, `bestEnd`) yields exact $\Theta(1)$ auxiliary workspace—while UI trace playback may separately retain history arrays for inspection.
+
+| Index `i` | Value `A[i]` | `currentSum` (`dp[i]`) | `start[i]` | `bestSum` | Best Range | Decision |
+| --- | --- | --- | --- | --- | --- | --- |
+| `0` | `-2` | `-2` | `0` | `-2` | `[0, 1)` | Initialize |
+| `1` | `1` | `1` | `1` | `1` | `[1, 2)` | Restart |
+| `2` | `-3` | `-2` | `1` | `1` | `[1, 2)` | Extend |
+| `3` | `4` | `4` | `3` | `4` | `[3, 4)` | Restart |
+| `4` | `-1` | `3` | `3` | `4` | `[3, 4)` | Extend |
+| `5` | `2` | `5` | `3` | `5` | `[3, 6)` | Extend |
+| `6` | `1` | `6` | `3` | `6` | `[3, 7)` | Extend |
+| `7` | `-5` | `1` | `3` | `6` | `[3, 7)` | Extend |
+| `8` | `4` | `5` | `3` | `6` | `[3, 7)` | Extend |
+
+<KadaneDpTableExplorer />
+
+<KadaneMemoryExplorer />
+
+## Embedded Kadane Playground
+
+<AlgorithmEmbed
+  algorithmId="kadane"
+  preset="kadane-classic"
+  mode="guided"
+  title="Classic Maximum Subarray ([-2, 1, -3, 4, -1, 2, 1, -5, 4])"
+/>
+
+## Critical Edge Cases & Subarray Policies
+
+1. **All-negative arrays** (`[-8, -3, -6, -2, -5, -4]`): Never initialize `bestSum = 0` in nonempty mode! Starting from $A[0]$ guarantees returning `-2` at `[3, 4)`.
+2. **All-positive arrays** (`[1, 2, 3, 4, 5]`): Zero restarts, $n - 1$ extensions, full `[0, 5)` sum `15`.
+3. **Zero-valued arrays** (`[0, 0, 0]`): Nonempty tie policy returns `[0, 1)` (sum `0`). With **Allow Empty** policy, `[0, 0)` (sum `0`) compares cleanly against the nonempty result at completion.
+4. **Empty array (`[]`)**: Nonempty returns `null` without reading `A[0]`; **Allow Empty** returns `{ sum: 0, start: 0, endExclusive: 0, length: 0 }`.
+5. **Minimum Subarray**: Replacing strict `>` with strict `<` computes `dpMin[i] = min(A[i], dpMin[i - 1] + A[i])` using the exact same shared transition kernel (`[3, -4, 2, -3, -1, 7, -5]` -> `-6` at `[1, 5)`).
+
+## Circular Maximum Subarray (`maximum-circular-subarray`)
+
+Every valid circular subarray (using each index at most once) is either:
+
+1. A nonwrapping linear subarray with maximum sum $M$
+2. A wrapping suffix + prefix whose excluded middle elements form a **proper** contiguous subarray of minimum sum $m$
+
+With total array sum $T = \sum A[i]$:
+
+$$
+\text{Complement sum} = T - m \implies \boxed{\text{Answer} = \max(M,\; T - m)}
+$$
+
+- **All-negative empty-complement safeguard**: If the excluded minimum range spans all $n$ elements (`excludedLen === n`), its complement $T - m = 0$ would contain zero elements, which is invalid under nonempty circular semantics. Always reject it and return linear maximum $M$ (on `[-3, -2, -5]`, total `-10`, excluded `[0, 3)`, answer `-2` at `[1, 2)`).
+- **Fused single traversal**: Compute `totalSum`, `maxLinear`, and `minLinear` together in one pass: $n$ reads, $3(n - 1)$ sum additions, $4(n - 1)$ value comparisons, plus $1$ complement eligibility check.
+- **Worked wrap (`[8, -1, -3, 8]`)**: $T = 12$, $M = 12$, $m = -4$ at `[1, 3)`, complement $= 12 - (-4) = 16 > 12$ across wrapping segments `[3, 4)` and `[0, 1)` (`start = 3`, `length = 2`, `wraps = true`).
+
+<KadaneCircularExplorer />
+
+## Alternative Solvers & Trade-Offs
+
+- **Prefix-Minimum (`Θ(n) · Θ(1)`)**: Maintains prefix $P[j]$ and tracks $\min_{0 \le i < j} P[i]$ *after* evaluating candidate $P[j] - \text{minimumPrefix}$ so empty ranges cannot enter nonempty mode.
+- **Divide & Conquer (`Θ(n log n) · Θ(log n)`)**: Solves left half `[lo, mid)`, right half `[mid, hi)`, and optimal crossing suffix + prefix around `mid` using $T(n) = T(\lfloor n/2 \rfloor) + T(\lceil n/2 \rceil) + \Theta(n)$.
+- **Kadane vs. Sliding Window**: Fixed-width windows (`length === k`) and monotone non-negative target constraints fit Sliding Window; arbitrary signed unbounded-length maximum sums require Kadane (while arbitrary signed target-constrained shortest subarrays require Prefix Sum + Monotonic Deque). Note also that Maximum Product Subarray requires tracking both max and min products due to negative × negative sign flips.
+
+<KadaneComparisonWorkspace />
+
+## Source Walkthrough & Exact Metrics
+
+<CodeWalkthrough algorithmId="kadane" preset="kadane-classic" />
+
+<SourceCodeTabs algorithmId="kadane" />
+
+<ExecutionTraceTable algorithmId="kadane" preset="kadane-classic" maxRows={16} />
+
+## Check Your Understanding & Practice
+
+<PredictionChallenge
+  algorithmId="kadane"
+  sampleValues={[-2, 1, -3, 4, -1, 2, 1, -5, 4]}
+  sampleTarget={6}
+  targetMetric="bestUpdates"
+  prompt="On [-2, 1, -3, 4, -1, 2, 1, -5, 4], how many strict improvements to bestSum occur after base initialization?"
+/>
+
+<KnowledgeCheck
+  question="In Circular Kadane on [-3, -2, -5], why must T - m = 0 be rejected in favor of M = -2?"
+  options={[
+    "Because the excluded minimum range [0, 3) covers all n elements, leaving an empty 0-element complement that violates nonempty semantics",
+    "Because Kadane only supports arrays containing at least one positive number",
+    "Because circular arrays duplicate every element twice",
+    "Because minimum subarray sum cannot be negative",
+  ]}
+  correctIndex={0}
+  explanation="When excludedLength equals n, totalSum - linearMinSum corresponds to excluding every index and selecting zero elements. Rejecting empty complements preserves valid nonempty circular selection (-2 at [1, 2))."
+/>
+
+## Limitations & Common Mistakes
+
+<AlgorithmLimitations algorithmId="kadane" />
+
+<AlgorithmPlaygroundLink algorithmId="kadane" />
+
+<RelatedAlgorithms algorithmId="kadane" />

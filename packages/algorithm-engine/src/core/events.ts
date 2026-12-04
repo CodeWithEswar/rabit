@@ -78,6 +78,98 @@ import type {
   DeletionOperation,
   DeletionResult,
 } from "../structures/arrays/array-deletion-state"
+import type {
+  ReversalRangeMode,
+  ReversalResult,
+  ReversalStrategy,
+} from "../structures/arrays/array-reversal-state"
+import type {
+  RotationDirection,
+  RotationGcdStep,
+  RotationResult,
+  RotationStrategy,
+} from "../structures/arrays/array-rotation-state"
+import type {
+  CompletedQueryResult,
+  CompletedRectangleResult,
+  PrefixRepresentation,
+  PrefixResultSummary,
+  PrefixSubarrayStrategy,
+  PrefixSumMode,
+  RangeQuerySpec,
+  RectangleQuerySpec,
+  SubarrayTraceRow,
+} from "../structures/arrays/prefix-sum-state"
+import type {
+  EquilibriumStrategy,
+  EquilibriumTarget,
+  ProductStrategy,
+  SuffixRepresentation,
+  SuffixResultSummary,
+  SuffixSumMode,
+} from "../structures/arrays/suffix-sum-state"
+import type {
+  CoverageResult,
+  DifferenceArrayMode,
+  DifferenceComparisonMetrics,
+  DifferenceRepresentation,
+  EndpointConvention,
+  MatrixCornerDetail,
+  MatrixDifferenceConstructionOperand,
+  MatrixOperandBreakdown,
+  RangeUpdateHistoryEntry,
+  RangeUpdateSpec,
+  RectangleUpdateHistoryEntry,
+  RectangleUpdateSpec,
+} from "../structures/arrays/difference-array-state"
+import type {
+  CandidateEliminationEntry,
+  TwoPointerInvariantStatus,
+  TwoPointerMode,
+  TwoPointerOperationDetail,
+  TwoPointerPositions,
+  TwoPointersMetrics,
+  TwoPointersPhase,
+  TwoPointersResultSummary,
+} from "../structures/arrays/two-pointers-state"
+import type {
+  DequeEntryView,
+  DequeRemovalNote,
+  FrequencyEntryState,
+  SlidingWindowInvariantStatus,
+  SlidingWindowMetrics,
+  SlidingWindowMode,
+  SlidingWindowOperationDetail,
+  SlidingWindowPhase,
+  SlidingWindowResultSummary,
+  SlidingWindowVariant,
+  WindowRange,
+} from "../structures/arrays/sliding-window-state"
+import type {
+  CircularSubarrayResult,
+  KadaneCircularViewState,
+  KadaneDecision,
+  KadaneInvariantStatus,
+  KadaneMetrics,
+  KadaneMode,
+  KadaneOperationDetail,
+  KadanePhase,
+  KadanePrefixMinimumViewState,
+  KadaneRecursionViewState,
+  KadaneVariant,
+  KadaneWindowRange,
+  LinearSubarrayResult,
+  SubarrayPolicy,
+} from "../structures/arrays/kadane-state"
+import type {
+  DNFInvariantStatus,
+  DNFMetrics,
+  DNFMode,
+  DNFOperationDetail,
+  DNFPhase,
+  DNFResult,
+  DNFVariant,
+} from "../structures/arrays/dnf-state"
 
 export const EXECUTION_EVENT_TYPES = [
   "execution.started",
@@ -322,6 +414,113 @@ export const EXECUTION_EVENT_TYPES = [
   "capacity.updated",
   "deletion.shrink.skipped",
   "deletion.result",
+  "reversal.initialized",
+  "condition.evaluated",
+  "element.swap.completed",
+  "range.finalized",
+  "reversal.center.finalized",
+  "function.call",
+  "function.base-case",
+  "reversal.output.allocated",
+  "reversal.source.mapped",
+  "reversal.output.written",
+  "reversal.result",
+  "math.gcd.started",
+  "math.gcd.remainder",
+  "math.gcd.completed",
+  "rotation.normalized",
+  "rotation.no-op",
+  "rotation.shift.started",
+  "rotation.shift.completed",
+  "rotation.mapping.calculated",
+  "rotation.phase.started",
+  "rotation.phase.completed",
+  "rotation.cycle.started",
+  "rotation.cycle.next-index",
+  "rotation.cycle.closure-checked",
+  "rotation.cycle.closed",
+  "rotation.result",
+  "prefix.initialized",
+  "prefix.construction.started",
+  "prefix.value.computed",
+  "prefix.construction.completed",
+  "prefix.query.started",
+  "prefix.query.operand-read",
+  "prefix.query.subtracted",
+  "prefix.query.completed",
+  "prefix.snapshot.invalidated",
+  "frequency.indicator.computed",
+  "frequency.lookup.completed",
+  "frequency.updated",
+  "subarray.required-prefix.computed",
+  "subarray.matches.added",
+  "matrix.prefix.cell-computed",
+  "matrix.rectangle.operand-read",
+  "matrix.rectangle.completed",
+  "prefix.result",
+  "suffix.initialized",
+  "suffix.construction.started",
+  "suffix.operand.read",
+  "suffix.value.computed",
+  "suffix.construction.completed",
+  "suffix.query.started",
+  "suffix.query.operand-read",
+  "suffix.query.subtracted",
+  "suffix.query.completed",
+  "suffix.snapshot.invalidated",
+  "suffix.frequency.indicator-computed",
+  "prefix.suffix.boundary-selected",
+  "equilibrium.total-sum.completed",
+  "equilibrium.pivot.selected",
+  "equilibrium.sums.compared",
+  "equilibrium.index.found",
+  "equilibrium.left-sum.updated",
+  "partition.boundary.selected",
+  "partition.sums.computed",
+  "partition.difference.computed",
+  "partition.best.updated",
+  "product.prefix.updated",
+  "product.suffix.updated",
+  "product.output.combined",
+  "suffix.result",
+  "difference.initialized",
+  "difference.construction.started",
+  "difference.operand.read",
+  "difference.value.computed",
+  "difference.construction.completed",
+  "difference.update.started",
+  "difference.boundary.read",
+  "difference.boundary.updated",
+  "difference.update.completed",
+  "difference.update.rejected",
+  "difference.output.invalidated",
+  "difference.reconstruction.started",
+  "difference.accumulator.updated",
+  "difference.output.written",
+  "difference.reconstruction.completed",
+  "matrix.difference.computed",
+  "matrix.rectangle.started",
+  "matrix.corner.updated",
+  "difference.matrix.rectangle.completed",
+  "matrix.reconstruction.cell-computed",
+  "difference.result",
+  "tp.initialized",
+  "tp.preprocessed",
+  "tp.pointers.moved",
+  "tp.pair.compared",
+  "tp.match.recorded",
+  "tp.array.written",
+  "tp.cycle.stepped",
+  "tp.result",
+  "sw.initialized",
+  "sw.window.updated",
+  "sw.result",
+  "kadane.initialized",
+  "kadane.step",
+  "kadane.result",
+  "dnf.initialized",
+  "dnf.step",
+  "dnf.result",
   "checkpoint.created",
 ] as const
 
@@ -2584,6 +2783,1159 @@ export type ExecutionEvent =
         result: DeletionResult
       }
     >
+  | EventEnvelopeBase<
+      "reversal.initialized",
+      {
+        values: readonly number[]
+        length: number
+        capacity: number
+        strategy: ReversalStrategy
+        rangeMode: ReversalRangeMode
+        start: number
+        end: number
+        expectedSwaps: number
+      }
+    >
+  | EventEnvelopeBase<
+      "condition.evaluated",
+      {
+        left: number
+        right: number
+        holds: boolean
+        kind: "while-left-lt-right" | "base-case-ge"
+        iteration?: number
+      }
+    >
+  | EventEnvelopeBase<
+      "element.swap.completed",
+      {
+        leftIndex: number
+        rightIndex: number
+        leftValue: number
+        rightValue: number
+        swapNumber: number
+        totalSwaps: number
+      }
+    >
+  | EventEnvelopeBase<
+      "range.finalized",
+      {
+        leftIndex: number
+        rightIndex: number
+        rangeStart: number
+        rangeEnd: number
+        finalizedIndices: readonly number[]
+      }
+    >
+  | EventEnvelopeBase<
+      "reversal.center.finalized",
+      {
+        centerIndex: number
+        value: number
+      }
+    >
+  | EventEnvelopeBase<
+      "function.call",
+      {
+        frameId: string
+        parentFrameId: string | null
+        functionName: string
+        left: number
+        right: number
+        depth: number
+      }
+    >
+  | EventEnvelopeBase<
+      "function.base-case",
+      {
+        frameId: string
+        left: number
+        right: number
+        depth: number
+        reason: string
+      }
+    >
+  | EventEnvelopeBase<
+      "reversal.output.allocated",
+      {
+        capacity: number
+        logicalLength: number
+      }
+    >
+  | EventEnvelopeBase<
+      "reversal.source.mapped",
+      {
+        outputIndex: number
+        sourceIndex: number
+        inRange: boolean
+        start: number
+        end: number
+      }
+    >
+  | EventEnvelopeBase<
+      "reversal.output.written",
+      {
+        outputIndex: number
+        sourceIndex: number
+        element: ArrayItemState
+        value: number
+      }
+    >
+  | EventEnvelopeBase<
+      "reversal.result",
+      {
+        result: ReversalResult
+      }
+    >
+  | EventEnvelopeBase<
+      "math.gcd.started",
+      {
+        a: number
+        b: number
+      }
+    >
+  | EventEnvelopeBase<
+      "math.gcd.remainder",
+      {
+        step: number
+        dividend: number
+        divisor: number
+        quotient: number
+        remainder: number
+        nextA: number
+        nextB: number
+      }
+    >
+  | EventEnvelopeBase<
+      "math.gcd.completed",
+      {
+        initialA: number
+        initialB: number
+        gcd: number
+        remainderOperations: number
+        steps: readonly RotationGcdStep[]
+      }
+    >
+  | EventEnvelopeBase<
+      "rotation.normalized",
+      {
+        values: readonly number[]
+        length: number
+        capacity: number
+        direction: RotationDirection
+        strategy: RotationStrategy
+        requestedDistance: number
+        normalizedDistance: number
+        effectiveLeftDistance: number
+      }
+    >
+  | EventEnvelopeBase<
+      "rotation.no-op",
+      {
+        reason: "empty" | "singleton" | "zero-distance"
+        detail: string
+      }
+    >
+  | EventEnvelopeBase<
+      "rotation.shift.started",
+      {
+        shiftNumber: number
+        totalShifts: number
+        direction: RotationDirection
+      }
+    >
+  | EventEnvelopeBase<
+      "rotation.shift.completed",
+      {
+        shiftNumber: number
+        totalShifts: number
+      }
+    >
+  | EventEnvelopeBase<
+      "rotation.mapping.calculated",
+      {
+        destinationIndex: number
+        sourceIndex: number
+        effectiveLeftDistance: number
+        length: number
+        wrapped: boolean
+      }
+    >
+  | EventEnvelopeBase<
+      "rotation.phase.started",
+      {
+        phaseId: string
+        phaseNumber: number
+        title: string
+        start: number
+        end: number
+      }
+    >
+  | EventEnvelopeBase<
+      "rotation.phase.completed",
+      {
+        phaseId: string
+        phaseNumber: number
+        start: number
+        end: number
+        swaps: number
+        reads: number
+        writes: number
+      }
+    >
+  | EventEnvelopeBase<
+      "rotation.cycle.started",
+      {
+        cycleIndex: number
+        startIndex: number
+        totalCycles: number
+        cycleLength: number
+        sequence: readonly number[]
+      }
+    >
+  | EventEnvelopeBase<
+      "rotation.cycle.next-index",
+      {
+        cycleIndex: number
+        currentIndex: number
+        nextIndex: number
+        effectiveLeftDistance: number
+        length: number
+        wrapped: boolean
+      }
+    >
+  | EventEnvelopeBase<
+      "rotation.cycle.closure-checked",
+      {
+        cycleIndex: number
+        currentIndex: number
+        nextIndex: number
+        startIndex: number
+        closed: boolean
+      }
+    >
+  | EventEnvelopeBase<
+      "rotation.cycle.closed",
+      {
+        cycleIndex: number
+        startIndex: number
+        closingWriteIndex: number
+      }
+    >
+  | EventEnvelopeBase<
+      "rotation.result",
+      {
+        result: RotationResult
+      }
+    >
+  | EventEnvelopeBase<
+      "prefix.initialized",
+      {
+        mode: PrefixSumMode
+        representation: PrefixRepresentation
+        subarrayStrategy: PrefixSubarrayStrategy
+        input: readonly number[]
+        capacity: number
+        targetK: number | null
+        frequencyTarget: number | null
+        matrixInput: readonly (readonly number[])[] | null
+        inputVersion: string
+        reusedSnapshot: boolean
+        prefilledPrefix?: readonly number[]
+        prefilledMatrixPrefix?: readonly (readonly number[])[]
+        allocatedSlots: number
+        initializationWrites: number
+        sentinelWrites: number
+        initialPrefixWrites: number
+      }
+    >
+  | EventEnvelopeBase<
+      "prefix.construction.started",
+      {
+        mode: PrefixSumMode
+        representation: PrefixRepresentation
+        length: number
+      }
+    >
+  | EventEnvelopeBase<
+      "prefix.value.computed",
+      {
+        inputIndex: number
+        prefixIndex: number
+        inputValue: number
+        previousPrefixIndex: number | null
+        previousPrefixValue: number | null
+        writtenValue: number
+        formula: string
+        inputReadsDelta: number
+        prefixReadsDelta: number
+        additionsDelta: number
+        prefixWritesDelta: number
+      }
+    >
+  | EventEnvelopeBase<
+      "prefix.construction.completed",
+      {
+        representation: PrefixRepresentation
+        prefix: readonly number[]
+      }
+    >
+  | EventEnvelopeBase<
+      "prefix.query.started",
+      {
+        query: RangeQuerySpec
+        representation: PrefixRepresentation
+      }
+    >
+  | EventEnvelopeBase<
+      "prefix.query.operand-read",
+      {
+        side: "left" | "right"
+        prefixIndex: number
+        value: number
+      }
+    >
+  | EventEnvelopeBase<
+      "prefix.query.subtracted",
+      {
+        left: number
+        right: number
+        sum: number
+        length: number
+        average: number
+        formula: string
+        subtractionsDelta: number
+        additionsDelta: number
+        divisionsDelta: number
+      }
+    >
+  | EventEnvelopeBase<
+      "prefix.query.completed",
+      {
+        result: CompletedQueryResult
+      }
+    >
+  | EventEnvelopeBase<
+      "prefix.snapshot.invalidated",
+      {
+        reason: string
+      }
+    >
+  | EventEnvelopeBase<
+      "frequency.indicator.computed",
+      {
+        inputIndex: number
+        inputValue: number
+        target: number
+        indicatorValue: 0 | 1
+      }
+    >
+  | EventEnvelopeBase<
+      "frequency.lookup.completed",
+      {
+        inputIndex: number
+        runningPrefix: number
+        requiredPrefix: number
+        key: number
+        countFound: number
+        formula: string
+        matchLookupsDelta: number
+        updateLookupsDelta: number
+      }
+    >
+  | EventEnvelopeBase<
+      "frequency.updated",
+      {
+        inputIndex: number
+        key: number
+        newCount: number
+        entries: readonly [number, number][]
+        frequencyWritesDelta: number
+        frequencyIncrementsDelta: number
+      }
+    >
+  | EventEnvelopeBase<
+      "subarray.required-prefix.computed",
+      {
+        inputIndex: number
+        inputValue: number
+        runningPrefix: number
+        targetK: number
+        requiredPrefix: number
+        inputReadsDelta: number
+        runningAdditionsDelta: number
+        requiredSubtractionsDelta: number
+      }
+    >
+  | EventEnvelopeBase<
+      "subarray.matches.added",
+      {
+        matchesAdded: number
+        totalMatches: number
+        resultAdditionsDelta: number
+        quadraticCandidatesDelta: number
+        quadraticRange?: readonly [number, number]
+        row?: SubarrayTraceRow
+        newRanges?: readonly [number, number][]
+      }
+    >
+  | EventEnvelopeBase<
+      "matrix.prefix.cell-computed",
+      {
+        inputRow: number
+        inputCol: number
+        prefixRow: number
+        prefixCol: number
+        inputValue: number
+        above: number
+        left: number
+        overlap: number
+        value: number
+        formula: string
+      }
+    >
+  | EventEnvelopeBase<
+      "matrix.rectangle.operand-read",
+      {
+        rectangle: RectangleQuerySpec
+        role: "full" | "above" | "left" | "overlap"
+        label: string
+        row: number
+        col: number
+        sign: "+" | "-"
+        value: number
+      }
+    >
+  | EventEnvelopeBase<
+      "matrix.rectangle.completed",
+      {
+        result: CompletedRectangleResult
+      }
+    >
+  | EventEnvelopeBase<
+      "prefix.result",
+      {
+        summary: PrefixResultSummary
+      }
+    >
+  | EventEnvelopeBase<
+      "suffix.initialized",
+      {
+        mode: SuffixSumMode
+        representation: SuffixRepresentation
+        equilibriumStrategy: EquilibriumStrategy
+        equilibriumTarget: EquilibriumTarget
+        productStrategy: ProductStrategy
+        input: readonly number[]
+        capacity: number
+        frequencyTarget: number | null
+        inputVersion: string
+        reusedSnapshot: boolean
+        prefilledSuffix?: readonly number[]
+        prefilledPrefixCompare?: readonly number[]
+        allocatedSlots: number
+        sentinelWrites: number
+        initializationWrites: number
+        initialSuffixWrites: number
+      }
+    >
+  | EventEnvelopeBase<
+      "suffix.construction.started",
+      {
+        mode: SuffixSumMode
+        representation: SuffixRepresentation
+      }
+    >
+  | EventEnvelopeBase<
+      "suffix.operand.read",
+      {
+        inputIndex: number
+        inputValue: number
+        nextSuffixIndex: number | null
+        nextSuffixValue: number | null
+      }
+    >
+  | EventEnvelopeBase<
+      "suffix.value.computed",
+      {
+        index: number
+        value: number
+        inputValue: number | null
+        nextSuffixValue: number | null
+        formulaText: string
+        isSentinel?: boolean
+      }
+    >
+  | EventEnvelopeBase<
+      "suffix.construction.completed",
+      {
+        representation: SuffixRepresentation
+        suffix: readonly number[]
+      }
+    >
+  | EventEnvelopeBase<
+      "suffix.query.started",
+      {
+        queryId: string
+        left: number
+        right: number
+        representation: SuffixRepresentation
+        isSuffixAverage?: boolean
+      }
+    >
+  | EventEnvelopeBase<
+      "suffix.query.operand-read",
+      {
+        operandRole: "left-bound" | "right-bound" | "first-input" | "singleton"
+        source: "suffix" | "input"
+        index: number
+        value: number
+      }
+    >
+  | EventEnvelopeBase<
+      "suffix.query.subtracted",
+      {
+        left: number
+        right: number
+        leftVal: number
+        rightVal: number
+        sum: number
+      }
+    >
+  | EventEnvelopeBase<
+      "suffix.query.completed",
+      {
+        result: CompletedQueryResult
+      }
+    >
+  | EventEnvelopeBase<
+      "suffix.snapshot.invalidated",
+      {
+        previousVersion: string
+        nextVersion: string
+        reason: string
+      }
+    >
+  | EventEnvelopeBase<
+      "suffix.frequency.indicator-computed",
+      {
+        index: number
+        value: number
+        target: number
+        bit: 0 | 1
+      }
+    >
+  | EventEnvelopeBase<
+      "prefix.suffix.boundary-selected",
+      {
+        boundary: number
+        prefixSum: number
+        suffixSum: number
+        totalSum: number
+      }
+    >
+  | EventEnvelopeBase<
+      "equilibrium.total-sum.completed",
+      {
+        totalSum: number
+        inputReads: number
+        additions: number
+      }
+    >
+  | EventEnvelopeBase<
+      "equilibrium.pivot.selected",
+      {
+        index: number
+        value: number
+        leftSum: number
+        rightSum: number
+        strategy: EquilibriumStrategy
+      }
+    >
+  | EventEnvelopeBase<
+      "equilibrium.sums.compared",
+      {
+        index: number
+        leftSum: number
+        rightSum: number
+        matched: boolean
+      }
+    >
+  | EventEnvelopeBase<
+      "equilibrium.index.found",
+      {
+        index: number
+        leftSum: number
+        rightSum: number
+        indices: readonly number[]
+      }
+    >
+  | EventEnvelopeBase<
+      "equilibrium.left-sum.updated",
+      {
+        index: number
+        value: number
+        nextLeftSum: number
+      }
+    >
+  | EventEnvelopeBase<
+      "partition.boundary.selected",
+      {
+        boundary: number
+        leftSum: number
+        rightSum: number
+        totalSum: number
+      }
+    >
+  | EventEnvelopeBase<
+      "partition.sums.computed",
+      {
+        boundary: number
+        leftSum: number
+        rightSum: number
+        totalSum: number
+      }
+    >
+  | EventEnvelopeBase<
+      "partition.difference.computed",
+      {
+        boundary: number
+        leftSum: number
+        rightSum: number
+        difference: number
+        isEqual: boolean
+      }
+    >
+  | EventEnvelopeBase<
+      "partition.best.updated",
+      {
+        bestDifference: number
+        bestBoundaries: readonly number[]
+        reset: boolean
+      }
+    >
+  | EventEnvelopeBase<
+      "product.prefix.updated",
+      {
+        index: number
+        inputValue: number
+        writtenPrefix: string
+        nextPrefixAcc: string
+        strategy: ProductStrategy
+      }
+    >
+  | EventEnvelopeBase<
+      "product.suffix.updated",
+      {
+        index: number
+        inputValue: number
+        writtenSuffix: string
+        nextSuffixAcc: string
+        strategy: ProductStrategy
+      }
+    >
+  | EventEnvelopeBase<
+      "product.output.combined",
+      {
+        index: number
+        prefixValue: string
+        suffixValue: string
+        outputValue: string
+        strategy: ProductStrategy
+      }
+    >
+  | EventEnvelopeBase<
+      "suffix.result",
+      {
+        summary: SuffixResultSummary
+      }
+    >
+  | EventEnvelopeBase<
+      "difference.initialized",
+      {
+        mode: DifferenceArrayMode
+        representation: DifferenceRepresentation
+        endpointConvention: EndpointConvention
+        inputVersion: string
+        reusedSnapshot: boolean
+        original: readonly number[]
+        capacity: number
+        updates: readonly RangeUpdateSpec[]
+        matrixInput: readonly (readonly number[])[]
+        allocatedSlots: number
+        initializationWrites: number
+        prefilledDifference?: readonly number[]
+        prefilledMatrixDifference?: readonly (readonly number[])[]
+      }
+    >
+  | EventEnvelopeBase<
+      "difference.construction.started",
+      {
+        representation: DifferenceRepresentation
+        length: number
+        allocatedSlots: number
+      }
+    >
+  | EventEnvelopeBase<
+      "difference.operand.read",
+      {
+        targetIndex: number
+        readIndices: readonly number[]
+        readValues: readonly number[]
+        readCount: number
+        formula: string
+      }
+    >
+  | EventEnvelopeBase<
+      "difference.value.computed",
+      {
+        targetIndex: number
+        value: number
+        isSubtraction: boolean
+        isNegation: boolean
+        isSentinel: boolean
+        formula: string
+        detail: string
+      }
+    >
+  | EventEnvelopeBase<
+      "difference.construction.completed",
+      {
+        representation: DifferenceRepresentation
+        difference: readonly number[]
+        closedSignalSum: number | null
+        closedSignalValid: boolean | null
+      }
+    >
+  | EventEnvelopeBase<
+      "difference.update.started",
+      {
+        updateId: string
+        kind: "apply" | "undo" | "redo"
+        left: number
+        right: number
+        endpointConvention: EndpointConvention
+        delta: number
+        startIndex: number
+        cancelIndex: number | null
+        inclusiveRange: readonly [number, number]
+        affectedCount: number
+      }
+    >
+  | EventEnvelopeBase<
+      "difference.boundary.read",
+      {
+        index: number
+        role: "start" | "cancel"
+        value: number
+      }
+    >
+  | EventEnvelopeBase<
+      "difference.boundary.updated",
+      {
+        index: number
+        role: "start" | "cancel"
+        op: "add" | "subtract"
+        before: number
+        after: number
+        delta: number
+        isSentinel: boolean
+        formula: string
+        directWrittenCount?: number
+        directSnapshot?: readonly number[]
+      }
+    >
+  | EventEnvelopeBase<
+      "difference.output.invalidated",
+      {
+        reason: string
+      }
+    >
+  | EventEnvelopeBase<
+      "difference.update.completed",
+      {
+        entry: RangeUpdateHistoryEntry
+        outputIsCurrent: boolean
+        closedSignalSum: number | null
+        closedSignalValid: boolean | null
+      }
+    >
+  | EventEnvelopeBase<
+      "difference.update.rejected",
+      {
+        entry: RangeUpdateHistoryEntry
+      }
+    >
+  | EventEnvelopeBase<
+      "difference.reconstruction.started",
+      {
+        logicalLength: number
+        representation: DifferenceRepresentation
+      }
+    >
+  | EventEnvelopeBase<
+      "difference.accumulator.updated",
+      {
+        index: number
+        diffValue: number
+        prevRunningSum: number
+        nextRunningSum: number
+      }
+    >
+  | EventEnvelopeBase<
+      "difference.output.written",
+      {
+        index: number
+        value: number
+      }
+    >
+  | EventEnvelopeBase<
+      "difference.reconstruction.completed",
+      {
+        output: readonly number[]
+        sentinelVerified: boolean
+        closedTotal: number | null
+      }
+    >
+  | EventEnvelopeBase<
+      "matrix.difference.computed",
+      {
+        operand: MatrixDifferenceConstructionOperand
+      }
+    >
+  | EventEnvelopeBase<
+      "matrix.rectangle.started",
+      {
+        rectangle: RectangleUpdateSpec
+        affectedCells: number
+      }
+    >
+  | EventEnvelopeBase<
+      "matrix.corner.updated",
+      {
+        rectangleId: string
+        corner: MatrixCornerDetail
+        delta: number
+      }
+    >
+  | EventEnvelopeBase<
+      "difference.matrix.rectangle.completed",
+      {
+        historyEntry: RectangleUpdateHistoryEntry
+        directMatrix: readonly (readonly number[])[]
+        matrixOutputIsCurrent: boolean
+      }
+    >
+  | EventEnvelopeBase<
+      "matrix.reconstruction.cell-computed",
+      {
+        operand: MatrixOperandBreakdown
+      }
+    >
+  | EventEnvelopeBase<
+      "difference.result",
+      {
+        difference?: readonly number[]
+        output?: readonly (number | null)[]
+        outputIsCurrent: boolean
+        directOutput?: readonly number[]
+        comparison?: DifferenceComparisonMetrics
+        coverageResult?: CoverageResult
+        matrixDifference?: readonly (readonly number[])[]
+        matrixOutput?: readonly (readonly (number | null)[])[]
+        directMatrixOutput?: readonly (readonly number[])[]
+        matrixOutputIsCurrent: boolean
+        summaryFormula: string
+        summaryDetail: string
+      }
+    >
+  | EventEnvelopeBase<
+      "tp.initialized",
+      {
+        mode: TwoPointerMode
+        values: readonly number[]
+        arrayB?: readonly number[]
+        textInput?: string
+        normalizedChars?: readonly string[]
+        nextIndices?: readonly number[]
+        cycleStartIndex?: number
+        target?: number
+        removeTargetValue?: number
+        mergeDirection?: "forward" | "backward"
+        intersectionMode?: "unique" | "multiset"
+        reversalStrategy?: "iterative" | "recursive"
+        palindromeNormalize?: boolean
+        findAllMatches?: boolean
+        uniqueTriplets?: boolean
+        phase?: TwoPointersPhase
+        pointers?: Partial<TwoPointerPositions>
+        invariant?: TwoPointerInvariantStatus
+        detail?: TwoPointerOperationDetail
+      }
+    >
+  | EventEnvelopeBase<
+      "tp.preprocessed",
+      {
+        values?: readonly number[]
+        originalIndices?: readonly number[]
+        normalizedChars?: readonly string[]
+        sortedByPreprocessing?: boolean
+        preprocessingOps?: number
+        pointers?: Partial<TwoPointerPositions>
+        invariant?: TwoPointerInvariantStatus
+        detail: TwoPointerOperationDetail
+      }
+    >
+  | EventEnvelopeBase<
+      "tp.pointers.moved",
+      {
+        phase?: TwoPointersPhase
+        pointers: Partial<TwoPointerPositions>
+        activePair?: readonly [number, number] | null
+        eliminatedIndices?: readonly number[]
+        duplicateSkippedIndices?: readonly number[]
+        finalizedIndices?: readonly number[]
+        invariant?: TwoPointerInvariantStatus | null
+        detail: TwoPointerOperationDetail
+        metricsDelta?: Partial<Record<keyof TwoPointersMetrics, number>>
+      }
+    >
+  | EventEnvelopeBase<
+      "tp.pair.compared",
+      {
+        phase?: TwoPointersPhase
+        currentSum?: number
+        currentArea?: number
+        bestArea?: number
+        bestContainer?: readonly [number, number] | null
+        leftMax?: number
+        rightMax?: number
+        leftMaxIndex?: number
+        leftMaxValue?: number
+        rightMaxIndex?: number
+        rightMaxValue?: number
+        activePair?: readonly [number, number] | null
+        candidateEntry?: CandidateEliminationEntry
+        eliminatedIndices?: readonly number[]
+        invariant?: TwoPointerInvariantStatus | null
+        detail: TwoPointerOperationDetail
+        metricsDelta?: Partial<Record<keyof TwoPointersMetrics, number>>
+      }
+    >
+  | EventEnvelopeBase<
+      "tp.match.recorded",
+      {
+        pair?: readonly [number, number]
+        triplet?: readonly [number, number, number]
+        outputAppend?: number
+        waterIndex?: number
+        waterAmount?: number
+        totalWater?: number
+        isPalindrome?: boolean
+        mismatchPair?: readonly [number, number] | null
+        matchedIndices?: readonly number[]
+        invariant?: TwoPointerInvariantStatus | null
+        detail: TwoPointerOperationDetail
+        metricsDelta?: Partial<Record<keyof TwoPointersMetrics, number>>
+      }
+    >
+  | EventEnvelopeBase<
+      "tp.array.written",
+      {
+        phase?: TwoPointersPhase
+        values?: readonly number[]
+        outputValues?: readonly (number | null)[]
+        outputIndex?: number
+        outputValue?: number
+        retainedLength?: number | null
+        matchedIndices?: readonly number[]
+        finalizedIndices?: readonly number[]
+        invariant?: TwoPointerInvariantStatus | null
+        detail: TwoPointerOperationDetail
+        metricsDelta?: Partial<Record<keyof TwoPointersMetrics, number>>
+      }
+    >
+  | EventEnvelopeBase<
+      "tp.cycle.stepped",
+      {
+        phase: TwoPointersPhase
+        tortoise: number | null
+        hare: number | null
+        visitedIndices?: readonly number[]
+        hasCycle?: boolean
+        meetingIndex?: number | null
+        entryIndex?: number | null
+        cycleLength?: number | null
+        invariant?: TwoPointerInvariantStatus | null
+        detail: TwoPointerOperationDetail
+        metricsDelta?: Partial<Record<keyof TwoPointersMetrics, number>>
+      }
+    >
+  | EventEnvelopeBase<
+      "tp.result",
+      {
+        result: TwoPointersResultSummary
+        finalValues?: readonly number[]
+        finalOutputValues?: readonly (number | null)[]
+        retainedLength?: number | null
+        invariant?: TwoPointerInvariantStatus | null
+        detail: TwoPointerOperationDetail
+      }
+    >
+  | EventEnvelopeBase<
+      "sw.initialized",
+      {
+        mode: SlidingWindowMode
+        variant: SlidingWindowVariant
+        values: readonly number[]
+        symbols: readonly string[]
+        patternSymbols: readonly string[]
+        windowSize: number
+        targetSum: number
+        distinctLimit: number
+        budgetK: number
+        frequencies?: readonly FrequencyEntryState[]
+        requiredKinds?: number | null
+        satisfiedKinds?: number | null
+        invariant?: SlidingWindowInvariantStatus
+        detail: SlidingWindowOperationDetail
+      }
+    >
+  | EventEnvelopeBase<
+      "sw.window.updated",
+      {
+        phase: SlidingWindowPhase
+        activeRange: WindowRange
+        bestRange?: WindowRange | null
+        incomingIndex?: number | null
+        outgoingIndex?: number | null
+        windowValid?: boolean
+        currentSum?: number | null
+        bestSum?: number | null
+        currentAverage?: number | null
+        bestAverage?: number | null
+        zeroCount?: number | null
+        historicalMaxFrequency?: number | null
+        actualMaxFrequency?: number | null
+        requiredKinds?: number | null
+        satisfiedKinds?: number | null
+        frequencies?: readonly FrequencyEntryState[]
+        lastSeenMap?: ReadonlyArray<{ key: string; index: number }>
+        dequeEntries?: readonly DequeEntryView[]
+        recentDequeRemoval?: DequeRemovalNote | null
+        outputAppend?: number | null
+        windowSumAppend?: number
+        invariant?: SlidingWindowInvariantStatus | null
+        detail: SlidingWindowOperationDetail
+        metricsDelta?: Partial<Record<keyof SlidingWindowMetrics, number>>
+      }
+    >
+  | EventEnvelopeBase<
+      "sw.result",
+      {
+        result: SlidingWindowResultSummary
+        detail: SlidingWindowOperationDetail
+      }
+    >
+  | EventEnvelopeBase<
+      "kadane.initialized",
+      {
+        mode: KadaneMode
+        variant: KadaneVariant
+        subarrayPolicy: SubarrayPolicy
+        values: readonly number[]
+        detail: KadaneOperationDetail
+      }
+    >
+  | EventEnvelopeBase<
+      "kadane.step",
+      {
+        phase: KadanePhase
+        activeIndex?: number | null
+        dependencyIndex?: number | null
+        currentSum?: number | null
+        currentRange?: KadaneWindowRange | null
+        bestSum?: number | null
+        bestRange?: KadaneWindowRange | null
+        restartCandidate?: number | null
+        extendCandidate?: number | null
+        decision?: KadaneDecision | null
+        historyPoint?: {
+          index: number
+          value: number
+          currentSum: number
+          bestSum: number
+          decision: KadaneDecision
+        }
+        dpWrite?: {
+          index: number
+          dpValue: number
+          startIndex: number
+        }
+        circularState?: KadaneCircularViewState
+        prefixMinState?: KadanePrefixMinimumViewState
+        recursionState?: KadaneRecursionViewState
+        invariant?: KadaneInvariantStatus | null
+        detail: KadaneOperationDetail
+        metricsDelta?: Partial<Record<keyof KadaneMetrics, number>>
+      }
+    >
+  | EventEnvelopeBase<
+      "kadane.result",
+      {
+        linearResult: LinearSubarrayResult | null
+        circularResult: CircularSubarrayResult | null
+        summary: string
+        detail: KadaneOperationDetail
+        metricsDelta?: Partial<Record<keyof KadaneMetrics, number>>
+      }
+    >
+  | EventEnvelopeBase<
+      "dnf.initialized",
+      {
+        mode: DNFMode
+        variant: DNFVariant
+        values: readonly number[]
+        pivot: number
+        invariant?: DNFInvariantStatus | null
+        detail: DNFOperationDetail
+      }
+    >
+  | EventEnvelopeBase<
+      "dnf.step",
+      {
+        phase: DNFPhase
+        low: number
+        mid: number
+        high: number
+        activeIndex: number | null
+        activeElementId: string | null
+        activeValue: number | null
+        classification: "less" | "equal" | "greater" | null
+        elementsSnapshot?: readonly ArrayItemState[]
+        swapInfo?: { a: number; b: number; skipped: boolean; note: string } | null
+        countingBuckets?: readonly [number, number, number]
+        stableBuckets?: {
+          less: readonly ArrayItemState[]
+          equal: readonly ArrayItemState[]
+          greater: readonly ArrayItemState[]
+        }
+        invariant?: DNFInvariantStatus | null
+        detail: DNFOperationDetail
+        metricsDelta?: Partial<Record<keyof DNFMetrics, number>>
+      }
+    >
+  | EventEnvelopeBase<
+      "dnf.result",
+      {
+        result: DNFResult
+        elementsSnapshot?: readonly ArrayItemState[]
+        invariant?: DNFInvariantStatus | null
+        summary: string
+        detail: DNFOperationDetail
+        metricsDelta?: Partial<Record<keyof DNFMetrics, number>>
+      }
+    >
   | EventEnvelopeBase<"checkpoint.created", { reason: string }>
 
 export type ExecutionEventDraft = DistributiveOmit<
@@ -3920,6 +5272,507 @@ export function buildDeterministicExplanation(
           draft.payload.result.status === "deleted"
             ? `Deleted ${draft.payload.result.removedCount} element(s); result [${draft.payload.result.updatedArray.join(", ")}] (len=${draft.payload.result.logicalLength}/${draft.payload.result.capacity}).`
             : `Target not found; array remained unchanged at [${draft.payload.result.updatedArray.join(", ")}].`,
+      }
+    case "reversal.initialized":
+      return {
+        key: "reversal.initialized",
+        summary: `Initialized ${draft.payload.strategy} reversal on [${draft.payload.start}..${draft.payload.end}] (${draft.payload.expectedSwaps} expected swaps).`,
+      }
+    case "condition.evaluated":
+      return {
+        key: "condition.evaluated",
+        summary:
+          draft.payload.kind === "base-case-ge"
+            ? `Check left (${draft.payload.left}) < right (${draft.payload.right}): ${draft.payload.holds ? "recurse" : "base case"}.`
+            : `Check while left (${draft.payload.left}) < right (${draft.payload.right}): ${draft.payload.holds ? "true" : "false"}.`,
+      }
+    case "element.swap.completed":
+      return {
+        key: "element.swap.completed",
+        summary: `Completed swap ${draft.payload.swapNumber}/${draft.payload.totalSwaps}: A[${draft.payload.leftIndex}] <-> A[${draft.payload.rightIndex}] (${draft.payload.leftValue}, ${draft.payload.rightValue}).`,
+      }
+    case "range.finalized":
+      return {
+        key: "range.finalized",
+        summary: `Finalized symmetric indices {${draft.payload.leftIndex}, ${draft.payload.rightIndex}}.`,
+      }
+    case "reversal.center.finalized":
+      return {
+        key: "reversal.center.finalized",
+        summary: `Center element A[${draft.payload.centerIndex}] = ${draft.payload.value} stays fixed.`,
+      }
+    case "function.call":
+      return {
+        key: "function.call",
+        summary: `Enter ${draft.payload.functionName}(left=${draft.payload.left}, right=${draft.payload.right}) [depth ${draft.payload.depth}].`,
+      }
+    case "function.base-case":
+      return {
+        key: "function.base-case",
+        summary: `Base case ${draft.payload.left} >= ${draft.payload.right}: ${draft.payload.reason}`,
+      }
+    case "reversal.output.allocated":
+      return {
+        key: "reversal.output.allocated",
+        summary: `Allocated output buffer B[${draft.payload.capacity}] for ${draft.payload.logicalLength} elements.`,
+      }
+    case "reversal.source.mapped":
+      return {
+        key: "reversal.source.mapped",
+        summary: draft.payload.inRange
+          ? `Map B[${draft.payload.outputIndex}] <- A[${draft.payload.sourceIndex}] (symmetrical index).`
+          : `Map B[${draft.payload.outputIndex}] <- A[${draft.payload.sourceIndex}] (preserved outside range).`,
+      }
+    case "reversal.output.written":
+      return {
+        key: "reversal.output.written",
+        summary: `Copied ${draft.payload.value} from A[${draft.payload.sourceIndex}] into B[${draft.payload.outputIndex}].`,
+      }
+    case "reversal.result":
+      return {
+        key: "reversal.result",
+        summary: `Completed ${draft.payload.result.strategy} reversal on [${draft.payload.result.start}..${draft.payload.result.end}] -> [${draft.payload.result.reversedArray.join(", ")}].`,
+      }
+    case "math.gcd.started":
+      return {
+        key: "math.gcd.started",
+        summary: `Initialize Euclidean GCD(${draft.payload.a}, ${draft.payload.b}).`,
+      }
+    case "math.gcd.remainder":
+      return {
+        key: "math.gcd.remainder",
+        summary: `${draft.payload.dividend} = ${draft.payload.quotient} × ${draft.payload.divisor} + ${draft.payload.remainder}.`,
+      }
+    case "math.gcd.completed":
+      return {
+        key: "math.gcd.completed",
+        summary: `GCD(${draft.payload.initialA}, ${draft.payload.initialB}) = ${draft.payload.gcd}.`,
+      }
+    case "rotation.normalized":
+      return {
+        key: "rotation.normalized",
+        summary: `Normalized ${draft.payload.direction} rotation distance ${draft.payload.requestedDistance} -> k=${draft.payload.normalizedDistance} (effective left d=${draft.payload.effectiveLeftDistance}).`,
+      }
+    case "rotation.no-op":
+      return {
+        key: "rotation.no-op",
+        summary: draft.payload.detail,
+      }
+    case "rotation.shift.started":
+      return {
+        key: "rotation.shift.started",
+        summary: `Starting ${draft.payload.direction} shift ${draft.payload.shiftNumber}/${draft.payload.totalShifts}.`,
+      }
+    case "rotation.shift.completed":
+      return {
+        key: "rotation.shift.completed",
+        summary: `Completed shift ${draft.payload.shiftNumber}/${draft.payload.totalShifts}.`,
+      }
+    case "rotation.mapping.calculated":
+      return {
+        key: "rotation.mapping.calculated",
+        summary: `Map B[${draft.payload.destinationIndex}] <- A[${draft.payload.sourceIndex}].`,
+      }
+    case "rotation.phase.started":
+      return {
+        key: "rotation.phase.started",
+        summary: `Phase ${draft.payload.phaseNumber}/3: reverse(${draft.payload.start}, ${draft.payload.end}) — ${draft.payload.title}.`,
+      }
+    case "rotation.phase.completed":
+      return {
+        key: "rotation.phase.completed",
+        summary: `Completed phase ${draft.payload.phaseNumber}/3 (${draft.payload.swaps} swaps).`,
+      }
+    case "rotation.cycle.started":
+      return {
+        key: "rotation.cycle.started",
+        summary: `Start juggling cycle ${draft.payload.cycleIndex}/${draft.payload.totalCycles} at index ${draft.payload.startIndex}.`,
+      }
+    case "rotation.cycle.next-index":
+      return {
+        key: "rotation.cycle.next-index",
+        summary: `Next source index: (${draft.payload.currentIndex} + ${draft.payload.effectiveLeftDistance}) mod ${draft.payload.length} = ${draft.payload.nextIndex}.`,
+      }
+    case "rotation.cycle.closure-checked":
+      return {
+        key: "rotation.cycle.closure-checked",
+        summary: draft.payload.closed
+          ? `next (${draft.payload.nextIndex}) == start (${draft.payload.startIndex}): cycle closes.`
+          : `next (${draft.payload.nextIndex}) != start (${draft.payload.startIndex}): continue shifting.`,
+      }
+    case "rotation.cycle.closed":
+      return {
+        key: "rotation.cycle.closed",
+        summary: `Closed juggling cycle ${draft.payload.cycleIndex} with final write to A[${draft.payload.closingWriteIndex}].`,
+      }
+    case "rotation.result":
+      return {
+        key: "rotation.result",
+        summary:
+          draft.payload.result.status === "no-op"
+            ? `No-op (${draft.payload.result.noOpReason}): [${draft.payload.result.rotatedArray.join(", ")}].`
+            : `Completed ${draft.payload.result.direction} rotation by ${draft.payload.result.normalizedDistance} (${draft.payload.result.strategy}) -> [${draft.payload.result.rotatedArray.join(", ")}].`,
+      }
+    case "prefix.initialized":
+      return {
+        key: "prefix.initialized",
+        summary: draft.payload.reusedSnapshot
+          ? `Reused built ${draft.payload.representation} prefix snapshot (${draft.payload.inputVersion}).`
+          : `Initialized ${draft.payload.mode} (${draft.payload.representation}) for n=${draft.payload.input.length}.`,
+      }
+    case "prefix.construction.started":
+      return {
+        key: "prefix.construction.started",
+        summary: `Starting ${draft.payload.representation} prefix construction for ${draft.payload.length} elements.`,
+      }
+    case "prefix.value.computed":
+      return {
+        key: "prefix.value.computed",
+        summary: `Computed ${draft.payload.formula} = ${draft.payload.writtenValue}.`,
+      }
+    case "prefix.construction.completed":
+      return {
+        key: "prefix.construction.completed",
+        summary: `Completed ${draft.payload.representation} prefix array [${draft.payload.prefix.join(", ")}].`,
+      }
+    case "prefix.query.started":
+      return {
+        key: "prefix.query.started",
+        summary: `Executing ${draft.payload.representation} range query [${draft.payload.query.left}, ${draft.payload.query.right}].`,
+      }
+    case "prefix.query.operand-read":
+      return {
+        key: "prefix.query.operand-read",
+        summary: `Read ${draft.payload.side} prefix operand P[${draft.payload.prefixIndex}] = ${draft.payload.value}.`,
+      }
+    case "prefix.query.subtracted":
+      return {
+        key: "prefix.query.subtracted",
+        summary: `Evaluated ${draft.payload.formula} = ${draft.payload.sum}.`,
+      }
+    case "prefix.query.completed":
+      return {
+        key: "prefix.query.completed",
+        summary: `Query [${draft.payload.result.left}, ${draft.payload.result.right}] = ${draft.payload.result.sum} (avg ${draft.payload.result.average}).`,
+      }
+    case "prefix.snapshot.invalidated":
+      return {
+        key: "prefix.snapshot.invalidated",
+        summary: `Prefix snapshot invalidated: ${draft.payload.reason}.`,
+      }
+    case "frequency.indicator.computed":
+      return {
+        key: "frequency.indicator.computed",
+        summary: `Indicator(${draft.payload.inputValue} == ${draft.payload.target}) = ${draft.payload.indicatorValue} at index ${draft.payload.inputIndex}.`,
+      }
+    case "frequency.lookup.completed":
+      return {
+        key: "frequency.lookup.completed",
+        summary: `${draft.payload.formula} -> found ${draft.payload.countFound}.`,
+      }
+    case "frequency.updated":
+      return {
+        key: "frequency.updated",
+        summary: `Updated frequency map: freq[${draft.payload.key}] = ${draft.payload.newCount}.`,
+      }
+    case "subarray.required-prefix.computed":
+      return {
+        key: "subarray.required-prefix.computed",
+        summary: `At index ${draft.payload.inputIndex}: running=${draft.payload.runningPrefix}, required=${draft.payload.requiredPrefix}.`,
+      }
+    case "subarray.matches.added":
+      return {
+        key: "subarray.matches.added",
+        summary: `Added ${draft.payload.matchesAdded} match(es); total matching subarrays = ${draft.payload.totalMatches}.`,
+      }
+    case "matrix.prefix.cell-computed":
+      return {
+        key: "matrix.prefix.cell-computed",
+        summary: `${draft.payload.formula} = ${draft.payload.value}.`,
+      }
+    case "matrix.rectangle.operand-read":
+      return {
+        key: "matrix.rectangle.operand-read",
+        summary: `Read ${draft.payload.label} P[${draft.payload.row}][${draft.payload.col}] = ${draft.payload.value} (${draft.payload.sign}).`,
+      }
+    case "matrix.rectangle.completed":
+      return {
+        key: "matrix.rectangle.completed",
+        summary: `Rectangle (${draft.payload.result.top},${draft.payload.result.left})..(${draft.payload.result.bottom},${draft.payload.result.right}) sum = ${draft.payload.result.sum}.`,
+      }
+    case "prefix.result":
+      return {
+        key: "prefix.result",
+        summary: `Completed Prefix Sum execution (${draft.payload.summary.mode}, ${draft.payload.summary.representation}).`,
+      }
+    case "suffix.initialized":
+      return {
+        key: "suffix.initialized",
+        summary: draft.payload.reusedSnapshot
+          ? `Reused cached ${draft.payload.representation} suffix snapshot (${draft.payload.inputVersion}).`
+          : `Initialized Suffix Sum (${draft.payload.mode}, ${draft.payload.representation}).`,
+      }
+    case "suffix.construction.started":
+      return {
+        key: "suffix.construction.started",
+        summary: `Started right-to-left ${draft.payload.representation} suffix construction.`,
+      }
+    case "suffix.operand.read":
+      return {
+        key: "suffix.operand.read",
+        summary: `Read A[${draft.payload.inputIndex}] = ${draft.payload.inputValue}${
+          draft.payload.nextSuffixIndex !== null
+            ? ` and S[${draft.payload.nextSuffixIndex}] = ${draft.payload.nextSuffixValue}.`
+            : "."
+        }`,
+      }
+    case "suffix.value.computed":
+      return {
+        key: "suffix.value.computed",
+        summary: `${draft.payload.formulaText}.`,
+      }
+    case "suffix.construction.completed":
+      return {
+        key: "suffix.construction.completed",
+        summary: `Completed ${draft.payload.representation} suffix array [${draft.payload.suffix.join(", ")}].`,
+      }
+    case "suffix.query.started":
+      return {
+        key: "suffix.query.started",
+        summary: `Started suffix query on [${draft.payload.left}, ${draft.payload.right}].`,
+      }
+    case "suffix.query.operand-read":
+      return {
+        key: "suffix.query.operand-read",
+        summary: `Read ${draft.payload.source === "input" ? "A" : "S"}[${draft.payload.index}] = ${draft.payload.value}.`,
+      }
+    case "suffix.query.subtracted":
+      return {
+        key: "suffix.query.subtracted",
+        summary: `Subtracted trailing suffix: ${draft.payload.leftVal} - ${draft.payload.rightVal} = ${draft.payload.sum}.`,
+      }
+    case "suffix.query.completed":
+      return {
+        key: "suffix.query.completed",
+        summary: `Completed [${draft.payload.result.left}, ${draft.payload.result.right}] = ${draft.payload.result.sum}.`,
+      }
+    case "suffix.snapshot.invalidated":
+      return {
+        key: "suffix.snapshot.invalidated",
+        summary: `Invalidated cached suffix snapshot: ${draft.payload.reason}.`,
+      }
+    case "suffix.frequency.indicator-computed":
+      return {
+        key: "suffix.frequency.indicator-computed",
+        summary: `B[${draft.payload.index}] = (${draft.payload.value} === ${draft.payload.target}) = ${draft.payload.bit}.`,
+      }
+    case "prefix.suffix.boundary-selected":
+      return {
+        key: "prefix.suffix.boundary-selected",
+        summary: `Boundary k=${draft.payload.boundary}: P[${draft.payload.boundary}] (${draft.payload.prefixSum}) + S[${draft.payload.boundary}] (${draft.payload.suffixSum}) = ${draft.payload.totalSum}.`,
+      }
+    case "equilibrium.total-sum.completed":
+      return {
+        key: "equilibrium.total-sum.completed",
+        summary: `Computed total sum T = ${draft.payload.totalSum} across ${draft.payload.inputReads} reads.`,
+      }
+    case "equilibrium.pivot.selected":
+      return {
+        key: "equilibrium.pivot.selected",
+        summary: `Selected pivot index ${draft.payload.index} (A[${draft.payload.index}] = ${draft.payload.value}).`,
+      }
+    case "equilibrium.sums.compared":
+      return {
+        key: "equilibrium.sums.compared",
+        summary: `Index ${draft.payload.index}: left=${draft.payload.leftSum} vs right=${draft.payload.rightSum} (${draft.payload.matched ? "match" : "mismatch"}).`,
+      }
+    case "equilibrium.index.found":
+      return {
+        key: "equilibrium.index.found",
+        summary: `Verified equilibrium index ${draft.payload.index} (${draft.payload.leftSum} == ${draft.payload.rightSum}).`,
+      }
+    case "equilibrium.left-sum.updated":
+      return {
+        key: "equilibrium.left-sum.updated",
+        summary: `Updated running left sum after index ${draft.payload.index} to ${draft.payload.nextLeftSum}.`,
+      }
+    case "partition.boundary.selected":
+      return {
+        key: "partition.boundary.selected",
+        summary: `Evaluating partition boundary k = ${draft.payload.boundary} ([0..${draft.payload.boundary - 1}] | [${draft.payload.boundary}..n-1]).`,
+      }
+    case "partition.sums.computed":
+      return {
+        key: "partition.sums.computed",
+        summary: `k = ${draft.payload.boundary}: left=${draft.payload.leftSum}, right=${draft.payload.rightSum}.`,
+      }
+    case "partition.difference.computed":
+      return {
+        key: "partition.difference.computed",
+        summary: `D(${draft.payload.boundary}) = |${draft.payload.leftSum} - ${draft.payload.rightSum}| = ${draft.payload.difference}.`,
+      }
+    case "partition.best.updated":
+      return {
+        key: "partition.best.updated",
+        summary: `Best partition diff = ${draft.payload.bestDifference} at boundaries [${draft.payload.bestBoundaries.join(", ")}].`,
+      }
+    case "product.prefix.updated":
+      return {
+        key: "product.prefix.updated",
+        summary: `Pass 1 [${draft.payload.index}]: L[${draft.payload.index}] = ${draft.payload.writtenPrefix}, prefix -> ${draft.payload.nextPrefixAcc}.`,
+      }
+    case "product.suffix.updated":
+      return {
+        key: "product.suffix.updated",
+        summary: `Pass 2 [${draft.payload.index}]: ${draft.payload.strategy === "two-buffer" ? `R[${draft.payload.index}] = ${draft.payload.writtenSuffix}` : `B[${draft.payload.index}] *= ${draft.payload.writtenSuffix}`}, suffix -> ${draft.payload.nextSuffixAcc}.`,
+      }
+    case "product.output.combined":
+      return {
+        key: "product.output.combined",
+        summary: `Combine [${draft.payload.index}]: ${draft.payload.prefixValue} * ${draft.payload.suffixValue} = ${draft.payload.outputValue}.`,
+      }
+    case "suffix.result":
+      return {
+        key: "suffix.result",
+        summary: `Completed Suffix Sum (${draft.payload.summary.mode}, ${draft.payload.summary.representation}).`,
+      }
+    case "difference.initialized":
+      return {
+        key: "difference.initialized",
+        summary: `Initialized Difference Array (${draft.payload.mode}, ${draft.payload.representation}).`,
+      }
+    case "difference.construction.started":
+      return {
+        key: "difference.construction.started",
+        summary: `Started ${draft.payload.representation} difference construction (n = ${draft.payload.length}).`,
+      }
+    case "difference.operand.read":
+      return {
+        key: "difference.operand.read",
+        summary: `Read operands [${draft.payload.readIndices.join(", ")}] for D[${draft.payload.targetIndex}].`,
+      }
+    case "difference.value.computed":
+      return {
+        key: "difference.value.computed",
+        summary: draft.payload.formula,
+      }
+    case "difference.construction.completed":
+      return {
+        key: "difference.construction.completed",
+        summary: `Constructed ${draft.payload.representation} difference array [${draft.payload.difference.join(", ")}].`,
+      }
+    case "difference.update.started":
+      return {
+        key: "difference.update.started",
+        summary: `Started update [${draft.payload.left}, ${draft.payload.right}] (${draft.payload.delta >= 0 ? "+" : ""}${draft.payload.delta}).`,
+      }
+    case "difference.boundary.read":
+      return {
+        key: "difference.boundary.read",
+        summary: `Read ${draft.payload.role} boundary D[${draft.payload.index}] = ${draft.payload.value}.`,
+      }
+    case "difference.boundary.updated":
+      return {
+        key: "difference.boundary.updated",
+        summary: draft.payload.formula,
+      }
+    case "difference.output.invalidated":
+      return {
+        key: "difference.output.invalidated",
+        summary: draft.payload.reason,
+      }
+    case "difference.update.completed":
+      return {
+        key: "difference.update.completed",
+        summary: `Committed update ${draft.payload.entry.updateId} (${draft.payload.entry.boundaryWrites} boundary write(s)).`,
+      }
+    case "difference.update.rejected":
+      return {
+        key: "difference.update.rejected",
+        summary: draft.payload.entry.reason ?? "Rejected invalid range update.",
+      }
+    case "difference.reconstruction.started":
+      return {
+        key: "difference.reconstruction.started",
+        summary: `Started prefix reconstruction for n = ${draft.payload.logicalLength}.`,
+      }
+    case "difference.accumulator.updated":
+      return {
+        key: "difference.accumulator.updated",
+        summary: `Running[${draft.payload.index}] = ${draft.payload.prevRunningSum} + (${draft.payload.diffValue}) = ${draft.payload.nextRunningSum}.`,
+      }
+    case "difference.output.written":
+      return {
+        key: "difference.output.written",
+        summary: `Output[${draft.payload.index}] = ${draft.payload.value}.`,
+      }
+    case "difference.reconstruction.completed":
+      return {
+        key: "difference.reconstruction.completed",
+        summary: `Reconstructed output [${draft.payload.output.join(", ")}].`,
+      }
+    case "matrix.difference.computed":
+      return {
+        key: "matrix.difference.computed",
+        summary: draft.payload.operand.formula,
+      }
+    case "matrix.rectangle.started":
+      return {
+        key: "matrix.rectangle.started",
+        summary: `Started rectangle (${draft.payload.rectangle.r1},${draft.payload.rectangle.c1})..(${draft.payload.rectangle.r2},${draft.payload.rectangle.c2}) (${draft.payload.rectangle.delta >= 0 ? "+" : ""}${draft.payload.rectangle.delta}).`,
+      }
+    case "matrix.corner.updated":
+      return {
+        key: "matrix.corner.updated",
+        summary: `${draft.payload.corner.label}: ${draft.payload.corner.before} -> ${draft.payload.corner.after}.`,
+      }
+    case "difference.matrix.rectangle.completed":
+      return {
+        key: "difference.matrix.rectangle.completed",
+        summary: `Committed 4-corner rectangle update affecting ${draft.payload.historyEntry.affectedCells} cells.`,
+      }
+    case "matrix.reconstruction.cell-computed":
+      return {
+        key: "matrix.reconstruction.cell-computed",
+        summary: draft.payload.operand.formula,
+      }
+    case "difference.result":
+      return {
+        key: "difference.result",
+        summary: draft.payload.summaryDetail,
+      }
+    case "tp.initialized":
+    case "tp.preprocessed":
+    case "tp.pointers.moved":
+    case "tp.pair.compared":
+    case "tp.match.recorded":
+    case "tp.array.written":
+    case "tp.cycle.stepped":
+    case "tp.result":
+      return {
+        key: draft.type,
+        summary: draft.payload.detail?.detail ?? `Executed ${draft.type}`,
+      }
+    case "sw.initialized":
+    case "sw.window.updated":
+    case "sw.result":
+      return {
+        key: draft.type,
+        summary: draft.payload.detail?.detail ?? `Executed ${draft.type}`,
+      }
+    case "kadane.initialized":
+    case "kadane.step":
+    case "kadane.result":
+      return {
+        key: draft.type,
+        summary: draft.payload.detail?.detail ?? `Executed ${draft.type}`,
+      }
+    case "dnf.initialized":
+    case "dnf.step":
+    case "dnf.result":
+      return {
+        key: draft.type,
+        summary: draft.payload.detail?.detail ?? `Executed ${draft.type}`,
       }
     case "checkpoint.created":
       return {

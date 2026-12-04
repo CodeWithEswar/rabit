@@ -21,6 +21,28 @@ export function safeFilename(value: string | undefined, fallback: string) {
     : name
 }
 
+export function safeDisplayFilename(
+  value: string | undefined,
+  fallback: string,
+) {
+  if (
+    !value ||
+    value.length > 96 ||
+    value.includes("..") ||
+    /[^\p{L}\p{N}._ ()+/-]/u.test(value)
+  ) {
+    return fallback
+  }
+  const normalized = value.trim().replace(/^\/+|\/+$/g, "")
+  if (!normalized || /^[.]+$/.test(normalized)) {
+    return fallback
+  }
+  const base = normalized.split("/").pop() ?? normalized
+  return /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(base)
+    ? fallback
+    : normalized
+}
+
 function ranges(value: string) {
   const lines = new Set<number>()
   for (const part of value.split(",").slice(0, 100)) {

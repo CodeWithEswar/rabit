@@ -13,6 +13,7 @@ import {
   PIVOT_STRATEGY_METADATA,
   type PivotStrategy,
 } from "../../../structures/partition/partition-state"
+import { runThreeWayPartitionKernel } from "../../../structures/arrays/three-way-partition"
 import {
   createRecursionFrameId,
   type RecursionBranchSide,
@@ -206,6 +207,210 @@ function* executeQuickSort(
       },
       locationKey: "select_pivot",
     })
+
+    if (strategy === "three-way") {
+      const pivotVal = selection.pivotValue
+      let partitionSwaps = 0
+      let partitionComparisons = 0
+
+      yield ctx.record({
+        type: "pointer.initialized",
+        payload: {
+          frameId,
+          i: lo,
+          j: lo,
+          lo,
+          hi,
+          pivotIndex: lo,
+        },
+        locationKey: "initialize_boundary",
+      })
+
+      const threeWayResult = yield* runThreeWayPartitionKernel({
+        items,
+        lo,
+        hi,
+        pivot: pivotVal,
+        emitEvents: true,
+        context: ctx,
+        *onStep(step) {
+          ctx.checkCancelled()
+          const cmpCount = step.metricDeltas.totalValueComparisons ?? 1
+          partitionComparisons += cmpCount
+          const outcome: "lt" | "eq" | "gt" =
+            step.classification === "less"
+              ? "lt"
+              : step.classification === "equal"
+                ? "eq"
+                : "gt"
+          const scanIdx = step.activeIndex ?? step.mid
+          const scannedValue = step.activeValue ?? pivotVal
+
+          yield ctx.record({
+            type: "pointer.move",
+            payload: { name: "j", index: scanIdx, role: "primary" },
+            locationKey: "advance_scan",
+          })
+
+          yield ctx.record({
+            type: "element.compare",
+            payload: {
+              leftIndex: scanIdx,
+              rightIndex: lo,
+              leftValue: scannedValue,
+              rightValue: pivotVal,
+              outcome,
+            },
+            metricDeltas: { comparisons: cmpCount, reads: 1 },
+            locationKey: "compare_element",
+            explanation: {
+              key: "element.compare",
+              summary: step.detail,
+            },
+          })
+
+          if (step.swapInfo && !step.swapInfo.skipped) {
+            partitionSwaps += 1
+            const { a, b } = step.swapInfo
+            // runThreeWayPartitionKernel already swapped items[a] and items[b],
+            // so pre-swap values are at swapped positions in elementsSnapshot.
+            yield ctx.record({
+              type: "element.swap",
+              payload: {
+                leftIndex: a,
+                rightIndex: b,
+                leftValue: step.elementsSnapshot[b]!.value,
+                rightValue: step.elementsSnapshot[a]!.value,
+              },
+              metricDeltas: { swaps: 1, writes: 2 },
+              locationKey: "swap_elements",
+              explanation: {
+                key: "element.swap",
+                summary: step.swapInfo.note,
+              },
+            })
+          } else if (step.swapInfo?.skipped) {
+            yield ctx.record({
+              type: "swap.skipped",
+              payload: {
+                passNumber: depth + 1,
+                index: step.swapInfo.a,
+                value: scannedValue,
+                reason: step.swapInfo.note,
+              },
+              locationKey: "swap_elements",
+            })
+          }
+        },
+      })
+
+      const { low, mid } = threeWayResult
+      const leftSize = low - lo
+      const rightSize = hi - mid
+      const denom = leftSize + rightSize
+      const balanceScore =
+        denom > 0 ? Number(((2 * Math.min(leftSize, rightSize)) / denom).toFixed(3)) : 1
+
+      yield ctx.record({
+        type: "partition.completed",
+        payload: {
+          frameId,
+          depth,
+          strategy,
+          lo,
+          hi,
+          pivotIndex: low,
+          pivotValue: pivotVal,
+          pivotElementId: selection.pivotElementId,
+          leftSize,
+          rightSize,
+          balanceScore,
+          comparisons: partitionComparisons,
+          swaps: partitionSwaps,
+        },
+        isCheckpointHint: true,
+        locationKey: "return_partition_index",
+      })
+
+      // Left recursion [lo, low) strictly less than pivot
+      const leftChildId = createRecursionFrameId(
+        "quickSort",
+        depth + 1,
+        lo,
+        low,
+        "left",
+      )
+      yield ctx.record({
+        type: "recursion.child_started",
+        payload: {
+          parentId: frameId,
+          childId: leftChildId,
+          branch: "left",
+          lo,
+          hi: low,
+        },
+        locationKey: "recurse_left",
+      })
+      yield* sort(lo, low, depth + 1, frameId, "left")
+      yield ctx.record({
+        type: "recursion.child_completed",
+        payload: {
+          parentId: frameId,
+          childId: leftChildId,
+          branch: "left",
+          lo,
+          hi: low,
+        },
+        locationKey: "recurse_left",
+      })
+
+      // Right recursion [mid, hi) strictly greater than pivot; [low, mid) equal keys are skipped
+      const rightChildId = createRecursionFrameId(
+        "quickSort",
+        depth + 1,
+        mid,
+        hi,
+        "right",
+      )
+      yield ctx.record({
+        type: "recursion.child_started",
+        payload: {
+          parentId: frameId,
+          childId: rightChildId,
+          branch: "right",
+          lo: mid,
+          hi,
+        },
+        locationKey: "recurse_right",
+      })
+      yield* sort(mid, hi, depth + 1, frameId, "right")
+      yield ctx.record({
+        type: "recursion.child_completed",
+        payload: {
+          parentId: frameId,
+          childId: rightChildId,
+          branch: "right",
+          lo: mid,
+          hi,
+        },
+        locationKey: "recurse_right",
+      })
+
+      yield ctx.record({
+        type: "recursion.returned",
+        payload: {
+          frameId,
+          parentId,
+          depth,
+          lo,
+          hi,
+          sortedValues: items.slice(lo, hi).map((x) => x.value),
+        },
+        isCheckpointHint: true,
+        locationKey: "return",
+      })
+      return
+    }
 
     const storageIdx = hi - 1
     let partitionSwaps = 0
@@ -626,6 +831,11 @@ export const quickSortAlgorithm: AlgorithmDefinition<
       id: "median-of-three",
       label: "Median-of-three pivot",
       description: PIVOT_STRATEGY_METADATA["median-of-three"].summary,
+    },
+    {
+      id: "three-way",
+      label: "Three-way (DNF) pivot",
+      description: PIVOT_STRATEGY_METADATA["three-way"].summary,
     },
   ],
   inputFields: [

@@ -1,0 +1,193 @@
+---
+id: "cs.algorithms.arrays.sliding-window"
+title: "Sliding Window"
+description: "Transform quadratic nested subarray and substring loops into amortized linear-time scans using fixed rolling arithmetic, monotonic variable contraction, exact frequency coverage, and a bounded circular monotonic deque."
+subject: "algorithms"
+chapter: "arrays"
+order: 9
+difficulty: "intermediate"
+status: "published"
+tags:
+  [
+    "Algorithms",
+    "Arrays",
+    "Sliding Window",
+    "Rolling Sum",
+    "Frequency Map",
+    "Substring Search",
+    "Monotonic Deque",
+  ]
+prerequisites:
+  - "cs.algorithms.arrays.index"
+  - "cs.algorithms.arrays.prefix-sum"
+  - "cs.algorithms.arrays.two-pointers"
+objectives:
+  - "Maintain half-open [start, endExclusive) window boundaries consistently across fixed and variable algorithms"
+  - "Derive rolling fixed-window recurrence S(i + 1) = S(i) - A[i] + A[i + k] and initialize extrema from the first full window [0, k)"
+  - "Identify when variable window contraction guarantees O(n) amortized cost and when negative values break monotonicity"
+  - "Track Unicode code points via Array.from(s) and exact frequency coverage (satisfiedKinds vs requiredKinds) without re-scanning"
+  - "Distinguish exact-frequency shrinkage from historical-max non-shrinking optimization in Longest Repeating Character Replacement"
+  - "Use a bounded circular monotonic deque storing indices in O(k) space to solve Sliding Window Maximum and Minimum in O(n) time"
+related:
+  - "cs.algorithms.arrays.two-pointers"
+  - "cs.algorithms.arrays.prefix-sum"
+  - "cs.algorithms.arrays.difference-array"
+  - "cs.algorithms.arrays.array-traversal"
+references:
+  - title: "Competitive Programmer's Handbook — Chapter 8: Amortized Analysis"
+    author: "Antti Laaksonen"
+    organization: "University of Helsinki"
+  - title: "Introduction to Algorithms (4th ed.) — Amortized Analysis & Aggregate Method"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+<AlgorithmHero algorithmId="sliding-window" preset="sw-fixed-classic" />
+
+<LearningObjectives
+  items={[
+    "Represent active and best contiguous spans unambiguously as half-open [start, endExclusive) intervals",
+    "Compute rolling fixed-size window sums and averages in Theta(n) time and Theta(1) space",
+    "Explain why both left and right indices advance monotonically for amortized O(n) variable windows",
+    "Apply live frequency maps, zero-count deletion, atMost(K) - atMost(K - 1), and last-seen jumps",
+    "Maintain strict recency and value monotonicity inside a Theta(k)-space bounded circular deque",
+  ]}
+/>
+
+## Intuition: Eliminating Repeated Overlaps
+
+Brute-force solutions enumerate every valid contiguous window `[left, right)` and re-compute its aggregate from scratch in $O(n \cdot k)$ or $O(n^2)$ time. Yet two consecutive windows share almost every element: only **one element enters** on the right and **one element exits** on the left.
+
+A **Sliding Window** stores a minimal summary state over the half-open slice `[left, right)`:
+
+- **Active window length**: `right - left` (zero when empty `[left, left)`)
+- **Fixed window count**: `n - k + 1` completed windows for `1 <= k <= n`
+- **Core invariant**: every index `i` enters the window at most once (`right++`) and exits at most once (`left++`), keeping total boundary moves at most $2n = \Theta(n)$.
+
+## Fixed-Size Rolling Windows
+
+For any fixed-length additive aggregate of width $k$, moving from window `[i, i + k)` to `[i + 1, i + k + 1)` preserves $k - 1$ overlapping elements:
+
+$$
+S(i + 1) = S(i) - A[i] + A[i + k]
+$$
+
+Crucial correctness rules in Rabit's engine:
+
+1. **First-window initialization**: always build `S(0)` over `[0, k)` first and initialize `bestSum = S(0)` instead of `0`, so all-negative inputs (`[-8, -3, -6, -2, -5]`) still report the true maximum (`-8` at `[1, 3)`).
+2. **Maximum Average Subarray**: maximize rolling integer `sum` across all $n - k + 1$ windows and perform **exactly one** final `bestSum / k` division instead of rounding floats inside the loop.
+3. **Boundary guard**: when $k > n$, no valid fixed window exists and the engine exits cleanly with zero window evaluations.
+
+<SwRollingSumExplorer />
+
+### Fixed Queue & Frequency Extensions
+
+- **First Negative in Window (`first-negative`)**: stores indices of negative integers in a bounded circular FIFO queue. Before reading the queue front for window `[left, right)`, expire any front index `&lt; left`.
+- **Distinct Count per Window (`distinct-count`)**: increments `freq[incoming]` and decrements `freq[outgoing]`, **deleting keys immediately when `count === 0`** so `map.size` gives the exact live distinct count in $\Theta(1)$ time.
+
+## Embedded Fixed-Sum Workspace
+
+<AlgorithmEmbed
+  algorithmId="sliding-window"
+  preset="sw-fixed-classic"
+  mode="guided"
+  title="Fixed Rolling Sum (A = [2, 1, 5, 1, 3, 2], k = 3)"
+/>
+
+## Variable-Size Monotonic Windows
+
+When window width is not fixed, the right boundary expands step by step while `left` contracts just enough to preserve (or optimize) a problem predicate:
+
+| Problem | Window Predicate | Contraction Condition | Time / Space |
+| --- | --- | --- | --- |
+| **Minimum Subarray Sum** | `sum >= targetSum` | Shrink `while (sum >= targetSum)` after updating `bestLen` | $\Theta(n)$ / $\Theta(1)$ |
+| **Maximum Consecutive Ones** | `zeroCount <= K` | Shrink `while (zeroCount > K)` decrementing `zeroCount` on `0` | $\Theta(n)$ / $\Theta(1)$ |
+| **Longest Unique Substring** | All counts `<= 1` | Contraction `while (freq[c] > 1)` **or** $O(1)$ jump `left = Math.max(left, lastSeen[c] + 1)` | $\Theta(n)$ / $\Theta(\min(n, \lvert\Sigma\rvert))$ |
+| **At Most / Exactly K Distinct** | `map.size <= K` | Two-pass identity: $\text{exactly}(K) = \text{atMost}(K) - \text{atMost}(K - 1)$ | $\Theta(n)$ / $\Theta(K)$ |
+
+Why **positive values** are mandatory in **Minimum Subarray Sum**: if negative entries exist, expanding `right` can decrease `sum`, meaning a smaller subarray further right might be skipped if `left` already crossed past it. Negative arrays require **Prefix Sums + a Monotonic Deque** instead of greedy two-pointer contraction.
+
+<SwVariableWindowExplorer />
+
+## Unicode Text, Coverage Maps & Historical Max
+
+Rabit tokenizes text inputs using `Array.from(text)` so multi-byte Unicode code points (emoji, accented letters, CJK) never split UTF-16 surrogate pairs.
+
+### Exact Frequency vs. Historical Max (`character-replacement`)
+
+In **Longest Repeating Character Replacement**, a window `[left, right)` is valid with at most $K$ edits iff:
+
+$$
+(right - left) - \max_c \text{freq}[c] \le K
+$$
+
+- **Exact-frequency variant**: recomputes `actualMaxFreq` inside the contraction loop and shrinks `left` whenever `(len - actualMaxFreq) > K`.
+- **Historical-max variant**: keeps `historicalMaxFreq = Math.max(historicalMaxFreq, freq[incoming])` and slides `left` by at most `1` when `(len - historicalMaxFreq) > K`. Because only a strictly larger `maxFreq` can ever produce a strictly wider valid window, a non-shrinking best-width invariant still guarantees exact optimal length in strict $\Theta(n)$ without re-scanning the alphabet.
+
+<SwFrequencyExplorer />
+
+### Exact Pattern Coverage (`minimum-window-substring`, `permutation-in-string`, `find-anagrams`)
+
+All three substring matching modes maintain a pattern target table `need[c]` and increment `satisfiedKinds` only when `have[c]` reaches `need[c]`. Once `satisfiedKinds === requiredKinds`:
+
+- **Minimum Window Substring** shrinks `left` as far as possible while validity holds, updating `bestRange` cleanly whenever `(right - left) < bestLen`.
+- **Permutation in String &amp; Find All Anagrams** clamp window width to `|pattern|` and check `satisfiedKinds === requiredKinds` at each position.
+
+<SwMinWindowExplorer />
+
+## Monotonic Circular Deque (`sliding-maximum` / `sliding-minimum`)
+
+Subtraction can undo addition (`S - outgoing`), but **subtraction cannot undo `max` or `min`**. Re-scanning $k$ elements after losing the maximum would fall back to $O(n \cdot k)$.
+
+Instead, Rabit uses a **bounded circular deque** of capacity $k$ storing array indices (not raw values) so every stored candidate satisfies two invariants simultaneously:
+
+1. **Recency order**: indices inside `[front, back]` strictly increase (`idx0 < idx1 < ...`), and any front index `&lt; windowLeft` is immediately popped from the front.
+2. **Value monotonicity**: before pushing `right`, pop dominated indices from the back whose values can never win while `A[right]` stays inside the window (`A[back] <= A[right]` for max, `A[back] >= A[right]` for min).
+
+Every index enters the deque **once** and exits **at most once**, yielding strict $\Theta(n)$ worst-case time and $\Theta(k)$ auxiliary space.
+
+<SwDequeExplorer />
+
+<SwComplexityExplorer />
+
+## Choosing Between Sliding Window, Two Pointers & Prefix Sum
+
+<SwComparisonWorkspace />
+
+## Code Walkthrough
+
+<CodeWalkthrough algorithmId="sliding-window" preset="sw-fixed-classic" />
+
+<SourceCodeTabs algorithmId="sliding-window" />
+
+<ExecutionTraceTable algorithmId="sliding-window" preset="sw-fixed-classic" maxRows={14} />
+
+## Check Your Understanding
+
+<PredictionChallenge
+  algorithmId="sliding-window"
+  sampleValues={[2, 1, 5, 1, 3, 2]}
+  sampleTarget={9}
+  targetMetric="bestUpdates"
+  prompt="On [2, 1, 5, 1, 3, 2] with k = 3, how many times is bestSum updated (initial window counts as 1)?"
+/>
+
+<KnowledgeCheck
+  question="Why does Sliding Window Maximum pop indices from BOTH the front and back of its deque?"
+  options={[
+    "Front pops evict indices that fell outside [left, right), while back pops discard older elements whose values are already dominated by the newer incoming element",
+    "Front pops keep the array sorted ascending and back pops balance tree height",
+    "Front pops are only needed when k is odd",
+    "Both ends simply rotate the array in-place",
+  ]}
+  correctIndex={0}
+  explanation="An index leaves the window either because its age expires (< left, popped at the front) or because a newer element on the right is >= it (or <= for min), meaning it can never be the extremum for any future window containing right."
+/>
+
+## Limitations & Common Pitfalls
+
+<AlgorithmLimitations algorithmId="sliding-window" />
+
+<AlgorithmPlaygroundLink algorithmId="sliding-window" />
+
+<RelatedAlgorithms algorithmId="sliding-window" />

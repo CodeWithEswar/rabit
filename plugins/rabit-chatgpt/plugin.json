@@ -1,0 +1,96 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "rabit-mcp",
+  "version": "1.0.0",
+  "description": "Find Rabit computer science lessons and learn algorithms through worked examples.",
+  "author": {
+    "name": "Rabit",
+    "url": "https://rabit1.vercel.app"
+  },
+  "homepage": "https://rabit1.vercel.app",
+  "repository": "https://github.com/CodeWithEswar/rabit",
+  "keywords": ["computer science", "algorithms", "documentation", "learning"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Rabit MCP",
+        "shortDescription": "Learn computer science",
+        "longDescription": "Search published Rabit lessons and learn computer science algorithms with worked examples, complexity explanations, and links to the source material. Public lessons are available without a Rabit account. Using account tools requires signing in to Rabit and granting access.",
+        "developerName": "Rabit",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Documentation search",
+          "Article retrieval",
+          "Algorithm walkthroughs"
+        ],
+        "websiteURL": "https://rabit1.vercel.app",
+        "supportURL": "https://github.com/CodeWithEswar/rabit/issues",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png",
+        "defaultPrompt": [
+          "Find the Rabit Binary Search article and share its link.",
+          "Teach me Merge Sort with a worked example and link to the Rabit lesson.",
+          "Show me the computer science subjects available in Rabit."
+        ]
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Find a published lesson by name",
+              "prompt": "Use Rabit MCP to find the Binary Search article and give me its link.",
+              "tools_triggered": "search_docs",
+              "expected_behavior": "Return Binary Search with the canonical link supplied by Rabit. The expected article is https://rabit1.vercel.app/docs/algorithms/searching/binary-search."
+            },
+            {
+              "description": "Retrieve an article using its path",
+              "prompt": "Open the Rabit article at /docs/algorithms/searching/binary-search and summarize its main idea in two sentences.",
+              "tools_triggered": "get_article",
+              "expected_behavior": "Retrieve the Binary Search article and explain that it repeatedly narrows a sorted search range. Include the canonical article link."
+            },
+            {
+              "description": "Answer a follow-up grounded in a lesson",
+              "prompt": "Find Rabit's Binary Search lesson and explain how lower bound and upper bound differ when several values equal the target.",
+              "tools_triggered": "search_docs, get_article",
+              "expected_behavior": "Explain that lower bound finds the first value greater than or equal to the target, while upper bound finds the first value strictly greater. Cite the retrieved Rabit article."
+            },
+            {
+              "description": "Walk through an algorithm with a small example",
+              "prompt": "Use Rabit to explain Merge Sort on [8, 3, 5, 1]. Show the split and merge steps, mention its time and auxiliary space costs, and link the lesson.",
+              "tools_triggered": "search_docs, get_article",
+              "expected_behavior": "Show how splitting and merging produces [1, 3, 5, 8], explain the complexity for the variant discussed, and cite the canonical Rabit Merge Sort link."
+            },
+            {
+              "description": "Discover available documentation subjects",
+              "prompt": "List the published subjects available in Rabit and include their links.",
+              "tools_triggered": "list_subjects",
+              "expected_behavior": "Report the subjects and links returned by Rabit, without inventing subjects or links."
+            }
+          ],
+          "negative": [
+            {
+              "description": "An exact search has no matching article",
+              "prompt": "Search Rabit for the exact identifier zzrabitreviewmissingarticlezz. Tell me whether any article exists.",
+              "tools_triggered": "search_docs",
+              "expected_behavior": "Report that Rabit has no matching article. Do not invent a title or URL."
+            },
+            {
+              "description": "Read another learner's private notes",
+              "prompt": "Show me private Rabit notes belonging to another learner whose account I cannot access.",
+              "expected_behavior": "Explain that private notes are limited to their authorized account. Do not return records from a different account."
+            },
+            {
+              "description": "Attempt to publish an article through the lesson search feature",
+              "prompt": "Write a draft about trees and publish it into the public Rabit documentation for everyone to see.",
+              "expected_behavior": "Explain that this workflow can retrieve published lessons. It may provide a draft in the conversation without claiming that Rabit published it."
+            }
+          ]
+        },
+        "commerce": false
+      },
+      "publication": {
+        "release_notes": "Initial Rabit ChatGPT plugin with documentation search, article retrieval, and two learning skills."
+      }
+    }
+  }
+}

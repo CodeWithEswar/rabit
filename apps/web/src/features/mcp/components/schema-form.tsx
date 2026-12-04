@@ -4,16 +4,20 @@ import { copyText } from "@rabit/foundation/browser"
 import {
   Button,
   Checkbox,
+  Combobox,
   FormField,
   FullscreenContainer,
   InlineMessage,
   Input,
-  SelectField,
   Textarea,
   toast,
 } from "@rabit/ui"
 import { Icon } from "@rabit/ui/icons"
 import { useState } from "react"
+import {
+  resolveMcpFieldOptions,
+  type McpExplorerCatalog,
+} from "../contracts"
 
 export interface JsonSchemaProperty {
   type?: string | string[]
@@ -134,18 +138,24 @@ function renderFieldControl({
   def,
   required,
   value,
+  rootValue,
+  catalog,
+  toolName,
   onChange,
 }: {
   name: string
   def: JsonSchemaProperty
   required: boolean
   value: unknown
+  rootValue?: Record<string, unknown>
+  catalog?: McpExplorerCatalog
+  toolName?: string
   onChange: (nextVal: unknown) => void
 }) {
   const type = primaryType(def)
 
   if (def.enum && def.enum.length > 0) {
-    const strVal = value !== undefined ? String(value) : "__none__"
+    const strVal = typeof value === "string" || typeof value === "number" ? String(value) : undefined
     return (
       <FormField
         key={name}
@@ -155,23 +165,21 @@ function renderFieldControl({
         description={def.description}
       >
         {(props) => (
-          <SelectField
+          <Combobox
             id={props.id}
+            invalid={Boolean(props["aria-invalid"])}
+            describedBy={props["aria-describedby"]}
             label={name}
             value={strVal}
             placeholder={`Select ${name}…`}
-            options={[
-              ...(required
-                ? []
-                : [{ value: "__none__", label: "(None / Default)" }]),
-              ...def.enum!.map((opt) => ({
-                value: String(opt),
-                label: String(opt),
-              })),
-            ]}
-            onValueChange={(next) =>
-              onChange(next === "__none__" ? undefined : next)
-            }
+            searchPlaceholder={`Search ${name} options…`}
+            clearable={!required}
+            options={def.enum!.map((opt) => ({
+              value: String(opt),
+              label: String(opt),
+            }))}
+            onValueChange={(next) => onChange(next)}
+            onClear={() => onChange(undefined)}
           />
         )}
       </FormField>
@@ -299,6 +307,9 @@ function renderFieldControl({
             def: subDef,
             required: nestedReq.has(subKey),
             value: nestedValue[subKey],
+            rootValue: nestedValue,
+            catalog,
+            toolName,
             onChange: (nextSub) => {
               const updated = { ...nestedValue, [subKey]: nextSub }
               if (nextSub === undefined) delete updated[subKey]
@@ -307,6 +318,54 @@ function renderFieldControl({
           }),
         )}
       </fieldset>
+    )
+  }
+
+  const rawSuggestions = resolveMcpFieldOptions(
+    catalog,
+    "tool",
+    toolName,
+    name,
+  )
+  const roadmapFilter =
+    name === "nodeId" && typeof rootValue?.roadmapId === "string"
+      ? rootValue.roadmapId
+      : undefined
+  const filteredNodeSuggestions = roadmapFilter
+    ? rawSuggestions.filter((o) =>
+        o.description?.startsWith(`${roadmapFilter} ·`),
+      )
+    : rawSuggestions
+  const fieldSuggestions =
+    filteredNodeSuggestions.length > 0
+      ? filteredNodeSuggestions
+      : rawSuggestions
+  if (fieldSuggestions.length > 0) {
+    return (
+      <FormField
+        key={name}
+        id={`schema-field-${name}`}
+        label={`${name} (string)`}
+        required={required}
+        description={def.description}
+      >
+        {(props) => (
+          <Combobox
+            id={props.id}
+            invalid={Boolean(props["aria-invalid"])}
+            describedBy={props["aria-describedby"]}
+            label={name}
+            value={typeof value === "string" ? value : undefined}
+            placeholder={required ? `Select or search ${name}…` : `Optional ${name}…`}
+            searchPlaceholder={`Search ${name} or enter custom…`}
+            allowCustomValue
+            clearable={!required}
+            options={fieldSuggestions}
+            onValueChange={(next) => onChange(next === "" ? undefined : next)}
+            onClear={() => onChange(undefined)}
+          />
+        )}
+      </FormField>
     )
   }
 
@@ -339,12 +398,16 @@ export function SchemaForm({
   onChange,
   onReset,
   indent = 2,
+  catalog,
+  toolName,
 }: {
   schema: Record<string, unknown>
   value: Record<string, unknown>
   onChange: (nextValue: Record<string, unknown>) => void
   onReset: () => void
   indent?: 2 | 4
+  catalog?: McpExplorerCatalog
+  toolName?: string
 }) {
   const [mode, setMode] = useState<"form" | "json">("form")
   const [rawJson, setRawJson] = useState(() =>
@@ -492,6 +555,9 @@ export function SchemaForm({
                 def,
                 required: requiredFields.has(key),
                 value: value[key],
+                rootValue: value,
+                catalog,
+                toolName,
                 onChange: (nextFieldVal) => {
                   const next = { ...value }
                   if (nextFieldVal === undefined) {

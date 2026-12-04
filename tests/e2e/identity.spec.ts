@@ -84,8 +84,11 @@ test("enforces 401 and no-store on MCP management APIs and renders public setup 
   await expect(
     page.getByRole("heading", { name: "Client integration guides" }),
   ).toBeVisible()
-  await expect(page.getByRole("tab", { name: "Cursor" })).toBeVisible()
-  await page.getByRole("tab", { name: "Cursor" }).click()
+  const cursorGuideLink = page.getByRole("link", { name: /Cursor/i }).first()
+  await expect(cursorGuideLink).toBeVisible()
+  await cursorGuideLink.click()
+  await page.waitForURL(/\/settings\/mcp\/setup\/cursor$/)
+  await expect(page.getByRole("heading", { name: "Cursor" }).first()).toBeVisible()
   await expect(page.getByText(".cursor/mcp.json").first()).toBeVisible()
 
   for (const viewport of [

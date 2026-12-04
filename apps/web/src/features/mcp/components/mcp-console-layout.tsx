@@ -1,12 +1,21 @@
 "use client"
 
 import type { McpClientId } from "@rabit/mcp-core/contracts"
-import { Button, CopyButton, Drawer, InlineMessage } from "@rabit/ui"
+import {
+  BevelFrame,
+  Button,
+  CopyButton,
+  Drawer,
+  InlineMessage,
+  Loader,
+  type SurfaceDepth,
+} from "@rabit/ui"
 import { Icon, type IconName } from "@rabit/ui/icons"
+import { cn } from "@rabit/ui/lib/utils"
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, Fragment, type ReactNode } from "react"
 import { RabitMcpMark } from "@/components/brand"
 import { useRegisterContextualCommands } from "@/features/search/context"
 import {
@@ -36,16 +45,28 @@ const clientMarkFiles = {
   vscode: "vscode.png",
 } satisfies Record<Exclude<McpClientId, "custom">, string>
 
-export function McpClientBadge({ client }: { client: McpClientId }) {
+export function McpClientBadge({
+  client,
+  size = "md",
+}: {
+  client: McpClientId
+  size?: "md" | "lg"
+}) {
   const src =
     client === "custom"
       ? undefined
       : `/assets/icons/mcp-clients/${clientMarkFiles[client]}`
+  const iconPx = size === "lg" ? 32 : 16
 
   return (
-    <span className="mcp-client-badge" data-client={client} aria-hidden="true">
+    <span
+      className="mcp-client-badge"
+      data-client={client}
+      data-size={size}
+      aria-hidden="true"
+    >
       {!src ? (
-        <Icon name="terminal" size={16} />
+        <Icon name="terminal" size={iconPx} />
       ) : client === "chatgpt" || client === "cursor" ? (
         <span
           className="mcp-client-mark"
@@ -54,13 +75,131 @@ export function McpClientBadge({ client }: { client: McpClientId }) {
       ) : (
         <Image
           src={src}
-          width={16}
-          height={16}
+          width={iconPx}
+          height={iconPx}
           alt=""
           unoptimized={src.endsWith(".svg")}
         />
       )}
     </span>
+  )
+}
+
+export function McpSection({
+  className,
+  innerClassName,
+  depth = "subtle",
+  children,
+  ...props
+}: React.ComponentProps<"section"> & {
+  depth?: SurfaceDepth
+  innerClassName?: string
+}) {
+  return (
+    <BevelFrame
+      as="section"
+      depth={depth}
+      className={cn("mcp-section-frame", className)}
+      innerClassName={cn("mcp-section", innerClassName)}
+      {...props}
+    >
+      {children}
+    </BevelFrame>
+  )
+}
+
+export function McpSectionHeader({
+  title,
+  titleId,
+  description,
+  actions,
+  leading,
+  className,
+}: {
+  title: ReactNode
+  titleId?: string
+  description?: ReactNode
+  actions?: ReactNode
+  leading?: ReactNode
+  className?: string
+}) {
+  return (
+    <div
+      className={cn("mcp-section-header", className)}
+      data-has-actions={actions ? "true" : undefined}
+    >
+      <div className="mcp-section-header-top">
+        <div className="mcp-section-header-title-wrap">
+          {leading}
+          <h2 id={titleId}>{title}</h2>
+        </div>
+        {actions && <div className="mcp-section-header-actions">{actions}</div>}
+      </div>
+      {description && <p className="mcp-section-header-description">{description}</p>}
+    </div>
+  )
+}
+
+export function McpResponsiveAction({
+  href,
+  icon,
+  label,
+  variant = "outline",
+  size = "sm",
+  disabled,
+  loading = false,
+  loadingLabel,
+  onClick,
+}: {
+  href?: string
+  icon: IconName
+  label: string
+  variant?: "primary" | "secondary" | "outline" | "ghost" | "destructive"
+  size?: "xs" | "sm" | "md"
+  disabled?: boolean
+  loading?: boolean
+  loadingLabel?: string
+  onClick?: () => void
+}) {
+  const glyph = loading ? (
+    <Loader size="xs" label={loadingLabel ?? label} />
+  ) : (
+    <Icon name={icon} size={16} />
+  )
+
+  if (href) {
+    return (
+      <Button
+        asChild
+        size={size}
+        variant={variant}
+        disabled={disabled}
+        className="mcp-responsive-action"
+      >
+        <Link href={href} aria-label={label} title={label}>
+          {glyph}
+          <span className="mcp-action-label">{label}</span>
+        </Link>
+      </Button>
+    )
+  }
+
+  return (
+    <Button
+      size={size}
+      variant={variant}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      aria-label={label}
+      title={label}
+      className="mcp-responsive-action"
+      leading={glyph}
+      onClick={onClick}
+    >
+      <span className="mcp-action-label">
+        {loading && loadingLabel ? loadingLabel : label}
+      </span>
+    </Button>
   )
 }
 
@@ -135,17 +274,25 @@ function McpSectionNavigation({
   )
 }
 
+export interface McpBreadcrumbItem {
+  label: string
+  href?: string
+}
+
 export function McpConsoleLayout({
   section,
   title,
-  description,
+  shortTitle,
+  breadcrumb,
   authenticated = true,
   actions,
   children,
 }: {
   section: McpConsoleSectionId
   title: string
-  description: string
+  shortTitle?: string
+  description?: string
+  breadcrumb?: readonly McpBreadcrumbItem[]
   authenticated?: boolean
   actions?: ReactNode
   children: ReactNode
@@ -251,8 +398,43 @@ export function McpConsoleLayout({
         <main className="mcp-console-main">
           <header className="mcp-page-header">
             <div className="mcp-page-header-copy">
-              <h1>{title}</h1>
-              <p>{description}</p>
+              {breadcrumb && breadcrumb.length > 0 && (
+                <nav aria-label="Breadcrumb" className="mcp-breadcrumb">
+                  {breadcrumb.map((crumb, idx) => (
+                    <Fragment key={`${crumb.label}:${idx}`}>
+                      {idx > 0 && (
+                        <span className="mcp-breadcrumb-sep" aria-hidden="true">
+                          /
+                        </span>
+                      )}
+                      {crumb.href ? (
+                        <Link href={crumb.href} className="mcp-breadcrumb-link">
+                          {crumb.label}
+                        </Link>
+                      ) : (
+                        <span
+                          className="mcp-breadcrumb-current"
+                          aria-current="page"
+                        >
+                          {crumb.label}
+                        </span>
+                      )}
+                    </Fragment>
+                  ))}
+                </nav>
+              )}
+              <h1>
+                {shortTitle ? (
+                  <>
+                    <span className="mcp-title-desktop">{title}</span>
+                    <span className="mcp-title-mobile" aria-hidden="true">
+                      {shortTitle}
+                    </span>
+                  </>
+                ) : (
+                  title
+                )}
+              </h1>
             </div>
             {actions && (
               <div className="mcp-page-header-actions">{actions}</div>

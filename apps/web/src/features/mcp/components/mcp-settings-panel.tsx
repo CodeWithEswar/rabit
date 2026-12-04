@@ -13,7 +13,7 @@ import {
 import { useState, type ComponentProps, type FormEvent } from "react"
 import type { McpPreferences } from "../contracts"
 import { updateMcpPreferencesClient } from "../mcp.client"
-import { McpConsoleLayout } from "./mcp-console-layout"
+import { McpConsoleLayout, McpSection } from "./mcp-console-layout"
 
 function PreferenceSelectRow({
   id,
@@ -91,10 +91,7 @@ export function McpSettingsPanel({
       <form className="mcp-settings-form" onSubmit={handleSave}>
         <fieldset className="mcp-settings-grid" disabled={saving}>
           <legend className="sr-only">MCP console preferences</legend>
-          <section
-            className="mcp-section"
-            aria-labelledby="mcp-settings-response"
-          >
+          <McpSection aria-labelledby="mcp-settings-response">
             <SettingsCardHeader
               icon="code"
               titleId="mcp-settings-response"
@@ -149,12 +146,9 @@ export function McpSettingsPanel({
                 }
               />
             </div>
-          </section>
+          </McpSection>
 
-          <section
-            className="mcp-section"
-            aria-labelledby="mcp-settings-activity"
-          >
+          <McpSection aria-labelledby="mcp-settings-activity">
             <SettingsCardHeader
               icon="refresh"
               titleId="mcp-settings-activity"
@@ -205,7 +199,7 @@ export function McpSettingsPanel({
                 }
               />
             </div>
-          </section>
+          </McpSection>
         </fieldset>
 
         {errorMsg && (

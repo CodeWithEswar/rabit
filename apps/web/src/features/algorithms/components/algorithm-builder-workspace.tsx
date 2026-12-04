@@ -70,6 +70,94 @@ import {
   getArrayDeletionPreset,
   normalizeDeletionStorageMode,
   normalizeShrinkPolicy,
+  ARRAY_REVERSAL_CLASSIC_CAPACITY,
+  ARRAY_REVERSAL_INPUT_LIMITS,
+  getArrayReversalPreset,
+  normalizeReversalStrategy,
+  type ReversalRangeMode,
+  type ReversalStrategy,
+  ARRAY_ROTATION_CLASSIC_CAPACITY,
+  ARRAY_ROTATION_CLASSIC_DISTANCE,
+  ARRAY_ROTATION_INPUT_LIMITS,
+  getArrayRotationPreset,
+  normalizeRotationDirection,
+  normalizeRotationStrategy,
+  type RotationDirection,
+  type RotationStrategy,
+  PREFIX_SUM_CLASSIC_CAPACITY,
+  PREFIX_SUM_CLASSIC_MATRIX,
+  PREFIX_SUM_CLASSIC_QUERY,
+  PREFIX_SUM_CLASSIC_QUERIES,
+  PREFIX_SUM_CLASSIC_RECTANGLE,
+  PREFIX_SUM_INPUT_LIMITS,
+  computePrefixInputVersion,
+  getPrefixSumPreset,
+  normalizePrefixMode,
+  normalizePrefixRepresentation,
+  normalizeSubarrayStrategy,
+  type MatrixPrefixSnapshot,
+  type PrefixRepresentation,
+  type PrefixSnapshot,
+  type PrefixSubarrayStrategy,
+  type PrefixSumMode,
+  type RangeQuerySpec,
+  type RectangleQuerySpec,
+  SUFFIX_SUM_CLASSIC_CAPACITY,
+  SUFFIX_SUM_CLASSIC_QUERIES,
+  SUFFIX_SUM_CLASSIC_QUERY,
+  SUFFIX_SUM_INPUT_LIMITS,
+  computeSuffixInputVersion,
+  getSuffixSumPreset,
+  normalizeEquilibriumStrategy,
+  normalizeEquilibriumTarget,
+  normalizeProductStrategy,
+  normalizeSuffixMode,
+  normalizeSuffixRepresentation,
+  type EquilibriumStrategy,
+  type EquilibriumTarget,
+  type ProductStrategy,
+  type SuffixRepresentation,
+  type SuffixSnapshot,
+  type SuffixSumMode,
+  DIFFERENCE_ARRAY_INPUT_LIMITS,
+  DIFFERENCE_CLASSIC_CAPACITY,
+  DIFFERENCE_CLASSIC_MATRIX,
+  DIFFERENCE_CLASSIC_RECTANGLE,
+  DIFFERENCE_CLASSIC_SINGLE_UPDATE,
+  getDifferenceArrayPreset,
+  normalizeDifferenceEndpointConvention,
+  normalizeDifferenceMode,
+  normalizeDifferenceRepresentation,
+  type DifferenceArrayMode,
+  type DifferenceRepresentation,
+  type EndpointConvention,
+  type RangeUpdateSpec,
+  type RectangleUpdateSpec,
+  getTwoPointersPresetInput,
+  normalizeTwoPointerMode,
+  parseNumericArrayText,
+  TWO_POINTERS_CLASSIC_TARGET,
+  TWO_POINTERS_INPUT_LIMITS,
+  TWO_POINTERS_PRESET_SPECS,
+  type TwoPointerMode,
+  getSlidingWindowPresetInput,
+  normalizeSlidingWindowMode,
+  SLIDING_WINDOW_CLASSIC_K,
+  SLIDING_WINDOW_INPUT_LIMITS,
+  SLIDING_WINDOW_PRESET_SPECS,
+  type SlidingWindowMode,
+  type SlidingWindowVariant,
+  getKadanePresetInput,
+  KADANE_INPUT_LIMITS,
+  KADANE_PRESET_SPECS,
+  type KadaneMode,
+  type KadaneVariant,
+  type SubarrayPolicy,
+  getDNFPresetInput,
+  DNF_CLASSIC_VALUES,
+  DNF_INPUT_LIMITS,
+  type DNFMode,
+  type DNFVariant,
   LINEAR_SEARCH_CLASSIC_TARGET,
   LINEAR_SEARCH_INPUT_LIMITS,
   MERGE_SORT_GUIDED_INPUT,
@@ -248,6 +336,61 @@ import {
   ArrayDeletionStatusPanel,
 } from "../arrays/components/array-deletion-visualization"
 import {
+  ArrayReversalChallenge,
+  ArrayReversalComplexityExplorer,
+  ArrayReversalExplanation,
+  ArrayReversalStatusPanel,
+} from "../arrays/components/array-reversal-visualization"
+import {
+  ArrayRotationChallenge,
+  ArrayRotationComplexityExplorer,
+  ArrayRotationExplanation,
+  ArrayRotationStatusPanel,
+} from "../arrays/components/array-rotation-visualization"
+import {
+  PrefixSumChallenge,
+  PrefixSumComplexityExplorer,
+  PrefixSumExplanation,
+  PrefixSumStatusPanel,
+} from "../arrays/components/prefix-sum-visualization"
+import {
+  SuffixSumChallenge,
+  SuffixSumComplexityExplorer,
+  SuffixSumExplanation,
+  SuffixSumStatusPanel,
+} from "../arrays/components/suffix-sum-visualization"
+import {
+  DifferenceArrayChallenge,
+  DifferenceArrayComplexityExplorer,
+  DifferenceArrayExplanation,
+  DifferenceArrayStatusPanel,
+} from "../arrays/components/difference-array-visualization"
+import {
+  TwoPointersChallenge,
+  TwoPointersComplexityExplorer,
+  TwoPointersExplanation,
+  TwoPointersStatusPanel,
+} from "../arrays/components/two-pointers-visualization"
+import {
+  SlidingWindowChallenge,
+  SlidingWindowComplexityExplorer,
+  SlidingWindowExplanation,
+  SlidingWindowStatusPanel,
+} from "../arrays/components/sliding-window-visualization"
+import {
+  KadaneChallenge,
+  KadaneComplexityExplorer,
+  KadaneExplanation,
+  KadaneStatusPanel,
+} from "../arrays/components/kadane-visualization"
+import {
+  DutchNationalFlagChallenge,
+  DutchNationalFlagComplexityExplorer,
+  DutchNationalFlagExplanation,
+  DutchNationalFlagStatusPanel,
+} from "../arrays/components/dutch-national-flag-visualization"
+import { parsePrefixMatrixText } from "./input-config-panel"
+import {
   useAlgorithmSessionStore,
   useVisualizationOption,
   type MobileWorkspaceTab,
@@ -407,6 +550,194 @@ export function AlgorithmBuilderWorkspace({
     positionPreset: "middle",
   })
   const deletionConfigRef = useRef(deletionConfig)
+  const [reversalConfig, setReversalConfig] = useState<{
+    capacity: number
+    strategy: ReversalStrategy
+    rangeKind: "full" | "partial"
+    rangeStart: number
+    rangeEnd: number
+  }>({
+    capacity: ARRAY_REVERSAL_CLASSIC_CAPACITY,
+    strategy: "iterative",
+    rangeKind: "full",
+    rangeStart: 0,
+    rangeEnd: 7,
+  })
+  const reversalConfigRef = useRef(reversalConfig)
+  const [rotationConfig, setRotationConfig] = useState<{
+    capacity: number
+    distance: number
+    direction: RotationDirection
+    strategy: RotationStrategy
+  }>({
+    capacity: ARRAY_ROTATION_CLASSIC_CAPACITY,
+    distance: ARRAY_ROTATION_CLASSIC_DISTANCE,
+    direction: "left",
+    strategy: "reversal",
+  })
+  const rotationConfigRef = useRef(rotationConfig)
+  const [prefixConfig, setPrefixConfig] = useState<{
+    mode: PrefixSumMode
+    representation: PrefixRepresentation
+    capacity: number
+    queryLeft: number
+    queryRight: number
+    queries: RangeQuerySpec[]
+    frequencyTarget: number
+    targetK: number
+    subarrayStrategy: PrefixSubarrayStrategy
+    matrixText: string
+    rectTop: number
+    rectLeft: number
+    rectBottom: number
+    rectRight: number
+  }>({
+    mode: "range-query",
+    representation: "exclusive",
+    capacity: PREFIX_SUM_CLASSIC_CAPACITY,
+    queryLeft: PREFIX_SUM_CLASSIC_QUERY.left,
+    queryRight: PREFIX_SUM_CLASSIC_QUERY.right,
+    queries: PREFIX_SUM_CLASSIC_QUERIES.map((q) => ({ ...q })),
+    frequencyTarget: 2,
+    targetK: 3,
+    subarrayStrategy: "optimized-map",
+    matrixText: PREFIX_SUM_CLASSIC_MATRIX.map((r) => r.join(" ")).join("; "),
+    rectTop: PREFIX_SUM_CLASSIC_RECTANGLE.top,
+    rectLeft: PREFIX_SUM_CLASSIC_RECTANGLE.left,
+    rectBottom: PREFIX_SUM_CLASSIC_RECTANGLE.bottom,
+    rectRight: PREFIX_SUM_CLASSIC_RECTANGLE.right,
+  })
+  const prefixConfigRef = useRef(prefixConfig)
+  const [prefixHasSnapshot, setPrefixHasSnapshot] = useState(false)
+  const prefixSnapshotRef = useRef<PrefixSnapshot | null>(null)
+  const prefixMatrixSnapshotRef = useRef<MatrixPrefixSnapshot | null>(null)
+  const [suffixConfig, setSuffixConfig] = useState<{
+    mode: SuffixSumMode
+    representation: SuffixRepresentation
+    equilibriumStrategy: EquilibriumStrategy
+    equilibriumTarget: EquilibriumTarget
+    productStrategy: ProductStrategy
+    capacity: number
+    queryLeft: number
+    queryRight: number
+    queries: RangeQuerySpec[]
+    frequencyTarget: number
+    splitBoundary: number
+  }>({
+    mode: "construction",
+    representation: "padded-inclusive",
+    equilibriumStrategy: "optimized",
+    equilibriumTarget: "all",
+    productStrategy: "optimized",
+    capacity: SUFFIX_SUM_CLASSIC_CAPACITY,
+    queryLeft: SUFFIX_SUM_CLASSIC_QUERY.left,
+    queryRight: SUFFIX_SUM_CLASSIC_QUERY.right,
+    queries: SUFFIX_SUM_CLASSIC_QUERIES.map((q) => ({ ...q })),
+    frequencyTarget: 2,
+    splitBoundary: 3,
+  })
+  const suffixConfigRef = useRef(suffixConfig)
+  const [suffixHasSnapshot, setSuffixHasSnapshot] = useState(false)
+  const suffixSnapshotRef = useRef<SuffixSnapshot | null>(null)
+  const [differenceConfig, setDifferenceConfig] = useState<{
+    mode: DifferenceArrayMode
+    representation: DifferenceRepresentation
+    endpointConvention: EndpointConvention
+    capacity: number
+    updates: RangeUpdateSpec[]
+    deferredReconstruction: boolean
+    reconstructAtEnd: boolean
+    matrixText: string
+    rectangles: RectangleUpdateSpec[]
+  }>({
+    mode: "single-update",
+    representation: "padded",
+    endpointConvention: "inclusive",
+    capacity: DIFFERENCE_CLASSIC_CAPACITY,
+    updates: [{ ...DIFFERENCE_CLASSIC_SINGLE_UPDATE }],
+    deferredReconstruction: true,
+    reconstructAtEnd: true,
+    matrixText: DIFFERENCE_CLASSIC_MATRIX.map((r) => r.join(" ")).join("; "),
+    rectangles: [{ ...DIFFERENCE_CLASSIC_RECTANGLE }],
+  })
+  const differenceConfigRef = useRef(differenceConfig)
+  const [differenceRedoStack, setDifferenceRedoStack] = useState<RangeUpdateSpec[]>([])
+  const [twoPointersConfig, setTwoPointersConfig] = useState<{
+    mode: TwoPointerMode
+    target: number
+    removeTargetValue: number
+    arrayBText: string
+    textInput: string
+    palindromeNormalize: boolean
+    sortAndSearch: boolean
+    findAllMatches: boolean
+    uniqueTriplets: boolean
+    reversalStrategy: "iterative" | "recursive"
+    mergeDirection: "forward" | "backward"
+    intersectionMode: "unique" | "multiset"
+    nextIndicesText: string
+    cycleStartIndex: number
+  }>({
+    mode: "pair-sum",
+    target: TWO_POINTERS_CLASSIC_TARGET,
+    removeTargetValue: 3,
+    arrayBText: "2, 4, 6, 8",
+    textInput: "A man, a plan, a canal: Panama",
+    palindromeNormalize: true,
+    sortAndSearch: false,
+    findAllMatches: false,
+    uniqueTriplets: true,
+    reversalStrategy: "iterative",
+    mergeDirection: "forward",
+    intersectionMode: "unique",
+    nextIndicesText: "1, 2, 3, 4, 5, 2",
+    cycleStartIndex: 0,
+  })
+  const twoPointersConfigRef = useRef(twoPointersConfig)
+  const [slidingWindowConfig, setSlidingWindowConfig] = useState<{
+    mode: SlidingWindowMode
+    variant: SlidingWindowVariant
+    windowSize: number
+    targetSum: number
+    distinctLimit: number
+    budgetK: number
+    textInput: string
+    patternInput: string
+    normalizeCase: boolean
+    nullDisplayAsZero: boolean
+  }>({
+    mode: "maximum-fixed-sum",
+    variant: "canonical",
+    windowSize: SLIDING_WINDOW_CLASSIC_K,
+    targetSum: 7,
+    distinctLimit: 2,
+    budgetK: 2,
+    textInput: "abcabcbb",
+    patternInput: "abc",
+    normalizeCase: false,
+    nullDisplayAsZero: false,
+  })
+  const slidingWindowConfigRef = useRef(slidingWindowConfig)
+  const [kadaneConfig, setKadaneConfig] = useState<{
+    mode: KadaneMode
+    variant: KadaneVariant
+    subarrayPolicy: SubarrayPolicy
+  }>({
+    mode: "maximum-subarray",
+    variant: "space-optimized",
+    subarrayPolicy: "nonempty",
+  })
+  const kadaneConfigRef = useRef(kadaneConfig)
+  const [dnfConfig, setDnfConfig] = useState<{
+    mode: DNFMode
+    variant: DNFVariant
+    pivot: number
+  }>({
+    mode: "sort-three-values",
+    variant: "canonical",
+    pivot: 1,
+  })
+  const dnfConfigRef = useRef(dnfConfig)
   const [jumpCustomSize, setJumpCustomSize] = useState<number>(4)
   const jumpCustomSizeRef = useRef<number>(4)
   const [binaryImplementation, setBinaryImplementation] =
@@ -502,6 +833,99 @@ export function AlgorithmBuilderWorkspace({
         targetValue: number
         shrinkPolicy: ShrinkPolicy
         positionPreset: DeletionPositionPreset
+      },
+      reversalConfigOverride?: {
+        capacity: number
+        strategy: ReversalStrategy
+        rangeKind: "full" | "partial"
+        rangeStart: number
+        rangeEnd: number
+      },
+      rotationConfigOverride?: {
+        capacity: number
+        distance: number
+        direction: RotationDirection
+        strategy: RotationStrategy
+      },
+      prefixConfigOverride?: {
+        mode: PrefixSumMode
+        representation: PrefixRepresentation
+        capacity: number
+        queryLeft: number
+        queryRight: number
+        queries: RangeQuerySpec[]
+        frequencyTarget: number
+        targetK: number
+        subarrayStrategy: PrefixSubarrayStrategy
+        matrixText: string
+        rectTop: number
+        rectLeft: number
+        rectBottom: number
+        rectRight: number
+        useCachedSnapshot?: boolean
+      },
+      suffixConfigOverride?: {
+        mode: SuffixSumMode
+        representation: SuffixRepresentation
+        equilibriumStrategy: EquilibriumStrategy
+        equilibriumTarget: EquilibriumTarget
+        productStrategy: ProductStrategy
+        capacity: number
+        queryLeft: number
+        queryRight: number
+        queries: RangeQuerySpec[]
+        frequencyTarget: number
+        splitBoundary: number
+        useCachedSnapshot?: boolean
+      },
+      differenceConfigOverride?: {
+        mode: DifferenceArrayMode
+        representation: DifferenceRepresentation
+        endpointConvention: EndpointConvention
+        capacity: number
+        updates: RangeUpdateSpec[]
+        deferredReconstruction: boolean
+        reconstructAtEnd: boolean
+        matrixText: string
+        rectangles: RectangleUpdateSpec[]
+      },
+      twoPointersConfigOverride?: {
+        mode: TwoPointerMode
+        target: number
+        removeTargetValue: number
+        arrayBText: string
+        textInput: string
+        palindromeNormalize: boolean
+        sortAndSearch: boolean
+        findAllMatches: boolean
+        uniqueTriplets: boolean
+        reversalStrategy: "iterative" | "recursive"
+        mergeDirection: "forward" | "backward"
+        intersectionMode: "unique" | "multiset"
+        nextIndicesText: string
+        cycleStartIndex: number
+      },
+      slidingWindowConfigOverride?: {
+        mode: SlidingWindowMode
+        variant: SlidingWindowVariant
+        windowSize: number
+        targetSum: number
+        distinctLimit: number
+        budgetK: number
+        textInput: string
+        patternInput: string
+        normalizeCase: boolean
+        nullDisplayAsZero: boolean
+      },
+      kadaneConfigOverride?: {
+        mode: KadaneMode
+        variant: KadaneVariant
+        subarrayPolicy: SubarrayPolicy
+      },
+      dnfConfigOverride?: {
+        mode: DNFMode
+        variant: DNFVariant
+        pivot: number
       },
     ) => {
       if (!definition) return
@@ -669,12 +1093,419 @@ export function AlgorithmBuilderWorkspace({
         deletionConfigRef.current = deletionPayloadConfig
       }
 
+      const reversalPayloadConfig = reversalConfigOverride ?? reversalConfigRef.current
+      if (definition.id === "array-reversal") {
+        reversalConfigRef.current = reversalPayloadConfig
+      }
+
+      const rotationPayloadConfig = rotationConfigOverride ?? rotationConfigRef.current
+      if (definition.id === "array-rotation") {
+        rotationConfigRef.current = rotationPayloadConfig
+      }
+
+      const prefixPayloadConfig: typeof prefixConfig & {
+        useCachedSnapshot?: boolean
+      } = prefixConfigOverride ?? prefixConfigRef.current
+      const parsedPrefixMatrix = parsePrefixMatrixText(
+        prefixPayloadConfig.matrixText,
+      )
+      const effectivePrefixMode = normalizePrefixMode(
+        definition.id === "prefix-sum"
+          ? effectiveVariant && effectiveVariant !== "default"
+            ? effectiveVariant
+            : prefixPayloadConfig.mode
+          : prefixPayloadConfig.mode,
+      )
+      const desiredPrefixVersion =
+        definition.id === "prefix-sum"
+          ? computePrefixInputVersion({
+              mode: effectivePrefixMode,
+              representation: prefixPayloadConfig.representation,
+              values: valuesToRun,
+              frequencyTarget: prefixPayloadConfig.frequencyTarget,
+              matrix: parsedPrefixMatrix.ok
+                ? parsedPrefixMatrix.matrix
+                : PREFIX_SUM_CLASSIC_MATRIX.map((r) => [...r]),
+            })
+          : ""
+      const reusablePrefixSnapshot =
+        definition.id === "prefix-sum" &&
+        prefixPayloadConfig.useCachedSnapshot &&
+        prefixSnapshotRef.current &&
+        prefixSnapshotRef.current.inputVersion === desiredPrefixVersion
+          ? prefixSnapshotRef.current
+          : undefined
+      const reusablePrefixMatrixSnapshot =
+        definition.id === "prefix-sum" &&
+        prefixPayloadConfig.useCachedSnapshot &&
+        prefixMatrixSnapshotRef.current &&
+        prefixMatrixSnapshotRef.current.inputVersion === desiredPrefixVersion
+          ? prefixMatrixSnapshotRef.current
+          : undefined
+      if (definition.id === "prefix-sum") {
+        prefixConfigRef.current = {
+          mode: effectivePrefixMode,
+          representation: prefixPayloadConfig.representation,
+          capacity: prefixPayloadConfig.capacity,
+          queryLeft: prefixPayloadConfig.queryLeft,
+          queryRight: prefixPayloadConfig.queryRight,
+          queries: prefixPayloadConfig.queries,
+          frequencyTarget: prefixPayloadConfig.frequencyTarget,
+          targetK: prefixPayloadConfig.targetK,
+          subarrayStrategy: prefixPayloadConfig.subarrayStrategy,
+          matrixText: prefixPayloadConfig.matrixText,
+          rectTop: prefixPayloadConfig.rectTop,
+          rectLeft: prefixPayloadConfig.rectLeft,
+          rectBottom: prefixPayloadConfig.rectBottom,
+          rectRight: prefixPayloadConfig.rectRight,
+        }
+      }
+
+      const suffixPayloadConfig: typeof suffixConfig & {
+        useCachedSnapshot?: boolean
+      } = suffixConfigOverride ?? suffixConfigRef.current
+      const effectiveSuffixMode = normalizeSuffixMode(
+        definition.id === "suffix-sum"
+          ? effectiveVariant && effectiveVariant !== "default"
+            ? effectiveVariant
+            : suffixPayloadConfig.mode
+          : suffixPayloadConfig.mode,
+      )
+      const desiredSuffixVersion =
+        definition.id === "suffix-sum"
+          ? computeSuffixInputVersion({
+              mode: effectiveSuffixMode,
+              representation: suffixPayloadConfig.representation,
+              values: valuesToRun,
+              frequencyTarget: suffixPayloadConfig.frequencyTarget,
+              equilibriumStrategy: suffixPayloadConfig.equilibriumStrategy,
+              productStrategy: suffixPayloadConfig.productStrategy,
+            })
+          : ""
+      const reusableSuffixSnapshot =
+        definition.id === "suffix-sum" &&
+        suffixPayloadConfig.useCachedSnapshot &&
+        suffixSnapshotRef.current &&
+        suffixSnapshotRef.current.inputVersion === desiredSuffixVersion
+          ? suffixSnapshotRef.current
+          : undefined
+      if (definition.id === "suffix-sum") {
+        suffixConfigRef.current = {
+          mode: effectiveSuffixMode,
+          representation: suffixPayloadConfig.representation,
+          equilibriumStrategy: suffixPayloadConfig.equilibriumStrategy,
+          equilibriumTarget: suffixPayloadConfig.equilibriumTarget,
+          productStrategy: suffixPayloadConfig.productStrategy,
+          capacity: suffixPayloadConfig.capacity,
+          queryLeft: suffixPayloadConfig.queryLeft,
+          queryRight: suffixPayloadConfig.queryRight,
+          queries: suffixPayloadConfig.queries,
+          frequencyTarget: suffixPayloadConfig.frequencyTarget,
+          splitBoundary: suffixPayloadConfig.splitBoundary,
+        }
+      }
+
+      const diffPayloadConfig =
+        differenceConfigOverride ?? differenceConfigRef.current
+      const effectiveDiffMode = normalizeDifferenceMode(
+        definition.id === "difference-array"
+          ? effectiveVariant && effectiveVariant !== "default"
+            ? effectiveVariant
+            : diffPayloadConfig.mode
+          : diffPayloadConfig.mode,
+      )
+      const parsedDiffMatrix = parsePrefixMatrixText(diffPayloadConfig.matrixText)
+      if (definition.id === "difference-array") {
+        differenceConfigRef.current = {
+          mode: effectiveDiffMode,
+          representation: diffPayloadConfig.representation,
+          endpointConvention: diffPayloadConfig.endpointConvention,
+          capacity: diffPayloadConfig.capacity,
+          updates: diffPayloadConfig.updates.map((u) => ({ ...u })),
+          deferredReconstruction: diffPayloadConfig.deferredReconstruction,
+          reconstructAtEnd: diffPayloadConfig.reconstructAtEnd,
+          matrixText: diffPayloadConfig.matrixText,
+          rectangles: diffPayloadConfig.rectangles.map((r) => ({ ...r })),
+        }
+      }
+
+      const tpPayloadConfig =
+        twoPointersConfigOverride ?? twoPointersConfigRef.current
+      const effectiveTpMode = normalizeTwoPointerMode(
+        definition.id === "two-pointers"
+          ? effectiveVariant && effectiveVariant !== "default"
+            ? effectiveVariant
+            : tpPayloadConfig.mode
+          : tpPayloadConfig.mode,
+      )
+      const parsedTpArrayB = parseNumericArrayText(tpPayloadConfig.arrayBText, {
+        minLength: TWO_POINTERS_INPUT_LIMITS.minArrayLength,
+        maxLength: TWO_POINTERS_INPUT_LIMITS.maxArrayLength,
+        minValue: TWO_POINTERS_INPUT_LIMITS.minValue,
+        maxValue: TWO_POINTERS_INPUT_LIMITS.maxValue,
+        integerOnly: true,
+      })
+      const parsedTpNextIndices = parseNumericArrayText(
+        tpPayloadConfig.nextIndicesText,
+        {
+          minLength: 0,
+          maxLength: TWO_POINTERS_INPUT_LIMITS.maxCycleNodes,
+          minValue: -1,
+          maxValue: TWO_POINTERS_INPUT_LIMITS.maxCycleNodes - 1,
+          integerOnly: true,
+        },
+      )
+      if (definition.id === "two-pointers") {
+        twoPointersConfigRef.current = {
+          ...tpPayloadConfig,
+          mode: effectiveTpMode,
+        }
+      }
+
+      const swPayloadConfig =
+        slidingWindowConfigOverride ?? slidingWindowConfigRef.current
+      const effectiveSwMode = normalizeSlidingWindowMode(
+        definition.id === "sliding-window"
+          ? effectiveVariant && effectiveVariant !== "default"
+            ? effectiveVariant
+            : swPayloadConfig.mode
+          : swPayloadConfig.mode,
+      )
+      if (definition.id === "sliding-window") {
+        slidingWindowConfigRef.current = {
+          ...swPayloadConfig,
+          mode: effectiveSwMode,
+        }
+      }
+
+      const kdPayloadConfig =
+        kadaneConfigOverride ?? kadaneConfigRef.current
+      const effectiveKdMode: KadaneMode =
+        definition.id === "kadane"
+          ? effectiveVariant === "minimum-subarray" ||
+            effectiveVariant === "maximum-circular-subarray" ||
+            effectiveVariant === "maximum-subarray"
+            ? effectiveVariant
+            : kdPayloadConfig.mode
+          : kdPayloadConfig.mode
+      if (definition.id === "kadane") {
+        kadaneConfigRef.current = {
+          ...kdPayloadConfig,
+          mode: effectiveKdMode,
+          variant:
+            effectiveKdMode === "maximum-circular-subarray"
+              ? "space-optimized"
+              : effectiveKdMode === "minimum-subarray" &&
+                  kdPayloadConfig.variant !== "dp-table"
+                ? "space-optimized"
+                : kdPayloadConfig.variant,
+          subarrayPolicy:
+            effectiveKdMode === "maximum-circular-subarray"
+              ? "nonempty"
+              : kdPayloadConfig.subarrayPolicy,
+        }
+      }
+
+      const dnfPayloadConfig =
+        dnfConfigOverride ?? dnfConfigRef.current
+      if (definition.id === "dutch-national-flag") {
+        const effDnfVariant = (
+          effectiveVariant === "canonical" ||
+          effectiveVariant === "counting-overwrite" ||
+          effectiveVariant === "stable-buckets"
+            ? effectiveVariant
+            : dnfPayloadConfig.variant
+        ) as DNFVariant
+        const effDnfMode: DNFMode =
+          effDnfVariant === "counting-overwrite"
+            ? "sort-three-values"
+            : dnfPayloadConfig.mode
+        dnfConfigRef.current = {
+          mode: effDnfMode,
+          variant:
+            effDnfMode === "partition-around-pivot" &&
+            effDnfVariant === "counting-overwrite"
+              ? "canonical"
+              : effDnfVariant,
+          pivot: effDnfMode === "sort-three-values" ? 1 : dnfPayloadConfig.pivot,
+        }
+      }
+
       const result = await workerClient.execute({
         algorithmId: definition.id,
         allowFixtures,
         variant: effectiveVariant,
         input:
-          definition.id === "array-deletion"
+          definition.id === "dutch-national-flag"
+            ? {
+                mode: dnfConfigRef.current.mode,
+                variant: dnfConfigRef.current.variant,
+                values: valuesToRun,
+                pivot: dnfConfigRef.current.pivot,
+              }
+            : definition.id === "kadane"
+            ? {
+                mode: kadaneConfigRef.current.mode,
+                variant: kadaneConfigRef.current.variant,
+                subarrayPolicy: kadaneConfigRef.current.subarrayPolicy,
+                values: valuesToRun,
+              }
+            : definition.id === "sliding-window"
+            ? {
+                mode: effectiveSwMode,
+                variant: swPayloadConfig.variant,
+                values: valuesToRun,
+                windowSize: swPayloadConfig.windowSize,
+                targetSum: swPayloadConfig.targetSum,
+                distinctLimit: swPayloadConfig.distinctLimit,
+                budgetK: swPayloadConfig.budgetK,
+                textInput: swPayloadConfig.textInput,
+                patternInput: swPayloadConfig.patternInput,
+                normalizeCase: swPayloadConfig.normalizeCase,
+                nullDisplayAsZero: swPayloadConfig.nullDisplayAsZero,
+              }
+            : definition.id === "two-pointers"
+            ? {
+                mode: effectiveTpMode,
+                values: valuesToRun,
+                arrayB: parsedTpArrayB.ok ? parsedTpArrayB.values : [2, 4, 6, 8],
+                target: tpPayloadConfig.target,
+                removeTargetValue: tpPayloadConfig.removeTargetValue,
+                textInput: tpPayloadConfig.textInput,
+                palindromeNormalize: tpPayloadConfig.palindromeNormalize,
+                sortAndSearch: tpPayloadConfig.sortAndSearch,
+                findAllMatches: tpPayloadConfig.findAllMatches,
+                uniqueTriplets: tpPayloadConfig.uniqueTriplets,
+                allowSelfPair: false,
+                reversalStrategy: tpPayloadConfig.reversalStrategy,
+                mergeDirection: tpPayloadConfig.mergeDirection,
+                intersectionMode: tpPayloadConfig.intersectionMode,
+                nextIndices: parsedTpNextIndices.ok
+                  ? parsedTpNextIndices.values
+                  : [1, 2, 3, 4, 5, 2],
+                cycleStartIndex: tpPayloadConfig.cycleStartIndex,
+              }
+            : definition.id === "difference-array"
+            ? {
+                values: valuesToRun,
+                capacity: Math.max(valuesToRun.length, diffPayloadConfig.capacity),
+                mode: effectiveDiffMode,
+                representation: normalizeDifferenceRepresentation(
+                  diffPayloadConfig.representation,
+                ),
+                endpointConvention: normalizeDifferenceEndpointConvention(
+                  diffPayloadConfig.endpointConvention,
+                ),
+                updates: diffPayloadConfig.updates.map((u) => ({ ...u })),
+                deferredReconstruction: diffPayloadConfig.deferredReconstruction,
+                reconstructAtEnd: diffPayloadConfig.reconstructAtEnd,
+                rejectInvalidNonMutating: true,
+                verifySentinelAfterReconstruction: false,
+                undoLastApplied: false,
+                redoLastUndone: false,
+                matrix:
+                  parsedDiffMatrix.ok && parsedDiffMatrix.matrix.length > 0
+                    ? parsedDiffMatrix.matrix
+                    : DIFFERENCE_CLASSIC_MATRIX.map((r) => [...r]),
+                rectangles: diffPayloadConfig.rectangles.map((r) => ({ ...r })),
+              }
+            : definition.id === "suffix-sum"
+            ? {
+                values: valuesToRun,
+                capacity: Math.max(
+                  valuesToRun.length,
+                  suffixPayloadConfig.capacity,
+                ),
+                mode: effectiveSuffixMode,
+                representation: normalizeSuffixRepresentation(
+                  suffixPayloadConfig.representation,
+                ),
+                equilibriumStrategy: normalizeEquilibriumStrategy(
+                  suffixPayloadConfig.equilibriumStrategy,
+                ),
+                equilibriumTarget: normalizeEquilibriumTarget(
+                  suffixPayloadConfig.equilibriumTarget,
+                ),
+                productStrategy: normalizeProductStrategy(
+                  suffixPayloadConfig.productStrategy,
+                ),
+                query: {
+                  id: "sq-primary",
+                  left: suffixPayloadConfig.queryLeft,
+                  right: suffixPayloadConfig.queryRight,
+                },
+                queries: suffixPayloadConfig.queries.map((q) => ({ ...q })),
+                frequencyTarget: suffixPayloadConfig.frequencyTarget,
+                splitBoundary: suffixPayloadConfig.splitBoundary,
+                reusableSnapshot: reusableSuffixSnapshot,
+              }
+            : definition.id === "prefix-sum"
+            ? {
+                values: valuesToRun,
+                capacity: Math.max(
+                  valuesToRun.length,
+                  prefixPayloadConfig.capacity,
+                ),
+                mode: effectivePrefixMode,
+                representation: normalizePrefixRepresentation(
+                  prefixPayloadConfig.representation,
+                ),
+                query: {
+                  id: "q-primary",
+                  left: prefixPayloadConfig.queryLeft,
+                  right: prefixPayloadConfig.queryRight,
+                },
+                queries: prefixPayloadConfig.queries.map((q) => ({ ...q })),
+                frequencyTarget: prefixPayloadConfig.frequencyTarget,
+                targetK: prefixPayloadConfig.targetK,
+                subarrayStrategy: normalizeSubarrayStrategy(
+                  prefixPayloadConfig.subarrayStrategy,
+                ),
+                matrix: parsedPrefixMatrix.ok
+                  ? parsedPrefixMatrix.matrix
+                  : PREFIX_SUM_CLASSIC_MATRIX.map((r) => [...r]),
+                rectangle: {
+                  id: "rect-primary",
+                  top: prefixPayloadConfig.rectTop,
+                  left: prefixPayloadConfig.rectLeft,
+                  bottom: prefixPayloadConfig.rectBottom,
+                  right: prefixPayloadConfig.rectRight,
+                },
+                reusableSnapshot: reusablePrefixSnapshot,
+                reusableMatrixSnapshot: reusablePrefixMatrixSnapshot,
+              }
+            : definition.id === "array-rotation"
+            ? {
+                values: valuesToRun,
+                capacity: Math.max(valuesToRun.length, rotationPayloadConfig.capacity),
+                distance: rotationPayloadConfig.distance,
+                direction: normalizeRotationDirection(rotationPayloadConfig.direction),
+                strategy: normalizeRotationStrategy(
+                  effectiveVariant && effectiveVariant !== "default"
+                    ? effectiveVariant
+                    : rotationPayloadConfig.strategy,
+                ),
+              }
+            : definition.id === "array-reversal"
+            ? {
+                values: valuesToRun,
+                capacity: Math.max(valuesToRun.length, reversalPayloadConfig.capacity),
+                strategy: normalizeReversalStrategy(
+                  effectiveVariant && effectiveVariant !== "default"
+                    ? effectiveVariant
+                    : reversalPayloadConfig.strategy,
+                ),
+                rangeMode:
+                  valuesToRun.length > 0 &&
+                  reversalPayloadConfig.rangeKind === "partial"
+                    ? {
+                        kind: "partial",
+                        start: reversalPayloadConfig.rangeStart,
+                        end: reversalPayloadConfig.rangeEnd,
+                      }
+                    : { kind: "full" },
+              }
+            : definition.id === "array-deletion"
             ? {
                 values: valuesToRun,
                 capacity: deletionPayloadConfig.capacity,
@@ -801,6 +1632,29 @@ export function AlgorithmBuilderWorkspace({
         >,
         applyUniversalEvent,
       )
+      if (definition.id === "prefix-sum") {
+        const finalPfx = (
+          result.trace as ExecutionTrace<
+            ArrayFixtureInput,
+            UniversalVisualizationState
+          >
+        ).finalState?.prefixSumState
+        prefixSnapshotRef.current = finalPfx?.builtSnapshot ?? null
+        prefixMatrixSnapshotRef.current = finalPfx?.matrixSnapshot ?? null
+        setPrefixHasSnapshot(
+          Boolean(finalPfx?.builtSnapshot || finalPfx?.matrixSnapshot),
+        )
+      }
+      if (definition.id === "suffix-sum") {
+        const finalSfx = (
+          result.trace as ExecutionTrace<
+            ArrayFixtureInput,
+            UniversalVisualizationState
+          >
+        ).finalState?.suffixSumState
+        suffixSnapshotRef.current = finalSfx?.builtSnapshot ?? null
+        setSuffixHasSnapshot(Boolean(finalSfx?.builtSnapshot))
+      }
     },
     [allowFixtures, controller, definition, workerClient],
   )
@@ -898,14 +1752,238 @@ export function AlgorithmBuilderWorkspace({
           ? "end"
           : "middle") as DeletionPositionPreset,
     }
+    const presetReversal =
+      definition.id === "array-reversal" && initialPreset
+        ? getArrayReversalPreset(initialPreset)
+        : undefined
+    const initRevRange = presetReversal?.rangeMode ?? { kind: "full" as const }
+    const initRevConfig = {
+      capacity:
+        presetReversal?.capacity ??
+        Math.max(ARRAY_REVERSAL_CLASSIC_CAPACITY, nextDefault.length),
+      strategy: normalizeReversalStrategy(
+        presetReversal?.strategy ?? initVariant,
+      ),
+      rangeKind: initRevRange.kind,
+      rangeStart:
+        initRevRange.kind === "partial" ? initRevRange.start : 0,
+      rangeEnd:
+        initRevRange.kind === "partial"
+          ? initRevRange.end
+          : Math.max(0, nextDefault.length - 1),
+    }
+    const presetRotation =
+      definition.id === "array-rotation" && initialPreset
+        ? getArrayRotationPreset(initialPreset)
+        : undefined
+    const initRotConfig = {
+      capacity:
+        presetRotation?.capacity ??
+        Math.max(ARRAY_ROTATION_CLASSIC_CAPACITY, nextDefault.length),
+      distance: presetRotation?.distance ?? ARRAY_ROTATION_CLASSIC_DISTANCE,
+      direction: normalizeRotationDirection(presetRotation?.direction ?? "left"),
+      strategy: normalizeRotationStrategy(
+        presetRotation?.strategy ?? initVariant,
+      ),
+    }
+    const presetPrefix =
+      definition.id === "prefix-sum" && initialPreset
+        ? getPrefixSumPreset(initialPreset)
+        : undefined
+    const initPfxConfig = {
+      mode: normalizePrefixMode(presetPrefix?.mode ?? initVariant),
+      representation: normalizePrefixRepresentation(
+        presetPrefix?.representation ?? "exclusive",
+      ),
+      capacity:
+        presetPrefix?.capacity ??
+        Math.max(PREFIX_SUM_CLASSIC_CAPACITY, nextDefault.length),
+      queryLeft: presetPrefix?.query?.left ?? PREFIX_SUM_CLASSIC_QUERY.left,
+      queryRight:
+        presetPrefix?.query?.right ??
+        Math.min(PREFIX_SUM_CLASSIC_QUERY.right, Math.max(0, nextDefault.length - 1)),
+      queries: (presetPrefix?.queries ?? PREFIX_SUM_CLASSIC_QUERIES).map((q) => ({
+        ...q,
+      })),
+      frequencyTarget: presetPrefix?.frequencyTarget ?? 2,
+      targetK: presetPrefix?.targetK ?? 3,
+      subarrayStrategy: normalizeSubarrayStrategy(
+        presetPrefix?.subarrayStrategy ?? "optimized-map",
+      ),
+      matrixText: (presetPrefix?.matrix ?? PREFIX_SUM_CLASSIC_MATRIX)
+        .map((row) => row.join(" "))
+        .join("; "),
+      rectTop: presetPrefix?.rectangle?.top ?? PREFIX_SUM_CLASSIC_RECTANGLE.top,
+      rectLeft: presetPrefix?.rectangle?.left ?? PREFIX_SUM_CLASSIC_RECTANGLE.left,
+      rectBottom:
+        presetPrefix?.rectangle?.bottom ?? PREFIX_SUM_CLASSIC_RECTANGLE.bottom,
+      rectRight:
+        presetPrefix?.rectangle?.right ?? PREFIX_SUM_CLASSIC_RECTANGLE.right,
+    }
+    const presetSuffix =
+      definition.id === "suffix-sum" && initialPreset
+        ? getSuffixSumPreset(initialPreset)
+        : undefined
+    const initSfxConfig = {
+      mode: normalizeSuffixMode(presetSuffix?.mode ?? initVariant),
+      representation: normalizeSuffixRepresentation(
+        presetSuffix?.representation ?? "padded-inclusive",
+      ),
+      equilibriumStrategy: normalizeEquilibriumStrategy(
+        presetSuffix?.equilibriumStrategy ?? "optimized",
+      ),
+      equilibriumTarget: normalizeEquilibriumTarget(
+        presetSuffix?.equilibriumTarget ?? "all",
+      ),
+      productStrategy: normalizeProductStrategy(
+        presetSuffix?.productStrategy ?? "optimized",
+      ),
+      capacity:
+        presetSuffix?.capacity ??
+        Math.max(SUFFIX_SUM_CLASSIC_CAPACITY, nextDefault.length),
+      queryLeft: presetSuffix?.query?.left ?? SUFFIX_SUM_CLASSIC_QUERY.left,
+      queryRight:
+        presetSuffix?.query?.right ??
+        Math.min(
+          SUFFIX_SUM_CLASSIC_QUERY.right,
+          Math.max(0, nextDefault.length - 1),
+        ),
+      queries: (presetSuffix?.queries ?? SUFFIX_SUM_CLASSIC_QUERIES).map((q) => ({
+        ...q,
+      })),
+      frequencyTarget: presetSuffix?.frequencyTarget ?? 2,
+      splitBoundary:
+        presetSuffix?.splitBoundary ?? Math.min(3, nextDefault.length),
+    }
+    const presetDifference =
+      definition.id === "difference-array" && initialPreset
+        ? getDifferenceArrayPreset(initialPreset)
+        : undefined
+    const initDiffConfig = {
+      mode: normalizeDifferenceMode(presetDifference?.mode ?? initVariant),
+      representation: normalizeDifferenceRepresentation(
+        presetDifference?.representation ?? "padded",
+      ),
+      endpointConvention: normalizeDifferenceEndpointConvention(
+        presetDifference?.endpointConvention ?? "inclusive",
+      ),
+      capacity:
+        presetDifference?.capacity ??
+        Math.max(DIFFERENCE_CLASSIC_CAPACITY, nextDefault.length),
+      updates: (presetDifference?.updates ?? [DIFFERENCE_CLASSIC_SINGLE_UPDATE]).map(
+        (u) => ({ ...u }),
+      ),
+      deferredReconstruction: true,
+      reconstructAtEnd: true,
+      matrixText: (presetDifference?.matrix ?? DIFFERENCE_CLASSIC_MATRIX)
+        .map((r) => r.join(" "))
+        .join("; "),
+      rectangles: (presetDifference?.rectangles ?? [DIFFERENCE_CLASSIC_RECTANGLE]).map(
+        (r) => ({ ...r }),
+      ),
+    }
+    const presetTwoPointers =
+      definition.id === "two-pointers" && initialPreset
+        ? getTwoPointersPresetInput(initialPreset)
+        : null
+    const initTpConfig = {
+      mode: normalizeTwoPointerMode(presetTwoPointers?.mode ?? initVariant),
+      target: presetTwoPointers?.target ?? TWO_POINTERS_CLASSIC_TARGET,
+      removeTargetValue: presetTwoPointers?.removeTargetValue ?? 3,
+      arrayBText: (presetTwoPointers?.arrayB ?? [2, 4, 6, 8]).join(", "),
+      textInput: presetTwoPointers?.textInput ?? "A man, a plan, a canal: Panama",
+      palindromeNormalize: presetTwoPointers?.palindromeNormalize ?? true,
+      sortAndSearch: presetTwoPointers?.sortAndSearch ?? false,
+      findAllMatches: presetTwoPointers?.findAllMatches ?? false,
+      uniqueTriplets: presetTwoPointers?.uniqueTriplets ?? true,
+      reversalStrategy: presetTwoPointers?.reversalStrategy ?? ("iterative" as const),
+      mergeDirection: presetTwoPointers?.mergeDirection ?? ("forward" as const),
+      intersectionMode: presetTwoPointers?.intersectionMode ?? ("unique" as const),
+      nextIndicesText: (presetTwoPointers?.nextIndices ?? [1, 2, 3, 4, 5, 2]).join(", "),
+      cycleStartIndex: presetTwoPointers?.cycleStartIndex ?? 0,
+    }
+    const presetSlidingWindow =
+      definition.id === "sliding-window" && initialPreset
+        ? getSlidingWindowPresetInput(initialPreset)
+        : null
+    const initSwConfig = {
+      mode: normalizeSlidingWindowMode(presetSlidingWindow?.mode ?? initVariant),
+      variant: (presetSlidingWindow?.variant ?? "canonical") as SlidingWindowVariant,
+      windowSize: presetSlidingWindow?.windowSize ?? SLIDING_WINDOW_CLASSIC_K,
+      targetSum: presetSlidingWindow?.targetSum ?? 7,
+      distinctLimit: presetSlidingWindow?.distinctLimit ?? 2,
+      budgetK: presetSlidingWindow?.budgetK ?? 2,
+      textInput: presetSlidingWindow?.textInput ?? "abcabcbb",
+      patternInput: presetSlidingWindow?.patternInput ?? "abc",
+      normalizeCase: presetSlidingWindow?.normalizeCase ?? false,
+      nullDisplayAsZero: presetSlidingWindow?.nullDisplayAsZero ?? false,
+    }
+    const presetKadane =
+      definition.id === "kadane" && initialPreset
+        ? getKadanePresetInput(initialPreset)
+        : null
+    const initKdConfig = {
+      mode: (presetKadane?.mode ??
+        (initVariant === "minimum-subarray" ||
+        initVariant === "maximum-circular-subarray"
+          ? initVariant
+          : "maximum-subarray")) as KadaneMode,
+      variant: (presetKadane?.variant ?? "space-optimized") as KadaneVariant,
+      subarrayPolicy: (presetKadane?.subarrayPolicy ?? "nonempty") as SubarrayPolicy,
+    }
+    kadaneConfigRef.current = initKdConfig
+    const presetDnf =
+      definition.id === "dutch-national-flag" && initialPreset
+        ? getDNFPresetInput(initialPreset)
+        : null
+    const initDnfConfig = {
+      mode: (presetDnf?.mode ?? "sort-three-values") as DNFMode,
+      variant: (presetDnf?.variant ??
+        (initVariant === "counting-overwrite" || initVariant === "stable-buckets"
+          ? initVariant
+          : "canonical")) as DNFVariant,
+      pivot:
+        presetDnf?.mode === "partition-around-pivot"
+          ? (presetDnf.pivot ?? 0)
+          : 1,
+    }
+    dnfConfigRef.current = initDnfConfig
     const effectiveInitVariant =
-      definition.id === "array-deletion" && presetDeletion?.storageMode
-        ? presetDeletion.storageMode
-        : definition.id === "array-insertion" && presetInsertion?.storageMode
-          ? presetInsertion.storageMode
-          : initVariant
+      definition.id === "dutch-national-flag"
+        ? initDnfConfig.variant
+        : definition.id === "kadane" && presetKadane?.mode
+        ? presetKadane.mode
+        : definition.id === "sliding-window" && presetSlidingWindow?.mode
+        ? presetSlidingWindow.mode
+        : definition.id === "two-pointers" && presetTwoPointers?.mode
+        ? presetTwoPointers.mode
+        : definition.id === "difference-array" && presetDifference?.mode
+        ? presetDifference.mode
+        : definition.id === "suffix-sum" && presetSuffix?.mode
+        ? presetSuffix.mode
+        : definition.id === "prefix-sum" && presetPrefix?.mode
+        ? presetPrefix.mode
+        : definition.id === "array-rotation" && presetRotation?.strategy
+        ? presetRotation.strategy
+        : definition.id === "array-reversal" && presetReversal?.strategy
+        ? presetReversal.strategy
+        : definition.id === "array-deletion" && presetDeletion?.storageMode
+          ? presetDeletion.storageMode
+          : definition.id === "array-insertion" && presetInsertion?.storageMode
+            ? presetInsertion.storageMode
+            : initVariant
     insertionConfigRef.current = initInsConfig
     deletionConfigRef.current = initDelConfig
+    reversalConfigRef.current = initRevConfig
+    rotationConfigRef.current = initRotConfig
+    prefixConfigRef.current = initPfxConfig
+    prefixSnapshotRef.current = null
+    prefixMatrixSnapshotRef.current = null
+    suffixConfigRef.current = initSfxConfig
+    suffixSnapshotRef.current = null
+    differenceConfigRef.current = initDiffConfig
+    twoPointersConfigRef.current = initTpConfig
+    slidingWindowConfigRef.current = initSwConfig
     combShrinkFactorRef.current =
       definition.id === "comb-sort"
         ? COMB_SORT_INPUT_LIMITS.defaultShrinkFactor
@@ -920,6 +1998,18 @@ export function AlgorithmBuilderWorkspace({
       setTraversalStride(1)
       setInsertionConfig(initInsConfig)
       setDeletionConfig(initDelConfig)
+      setReversalConfig(initRevConfig)
+      setRotationConfig(initRotConfig)
+      setPrefixConfig(initPfxConfig)
+      setPrefixHasSnapshot(false)
+      setSuffixConfig(initSfxConfig)
+      setSuffixHasSnapshot(false)
+      setDifferenceConfig(initDiffConfig)
+      setDifferenceRedoStack([])
+      setTwoPointersConfig(initTpConfig)
+      setSlidingWindowConfig(initSwConfig)
+      setKadaneConfig(initKdConfig)
+      setDnfConfig(initDnfConfig)
       setExternalDraftVersion((v) => v + 1)
       void runTrace(
         nextDefault,
@@ -934,10 +2024,17 @@ export function AlgorithmBuilderWorkspace({
         1,
         initInsConfig,
         initDelConfig,
+        initRevConfig,
+        initRotConfig,
+        initPfxConfig,
+        initSfxConfig,
+        initDiffConfig,
+        initTpConfig,
+        initSwConfig,
       )
     }, 0)
     return () => window.clearTimeout(timer)
-  }, [defaultValues, definition, initialSeed, initialVariant, runTrace])
+  }, [defaultValues, definition, initialPreset, initialSeed, initialVariant, runTrace])
 
   const handleDraftChange = useCallback(
     (nextValues: number[], nextSeed: number) => {
@@ -948,8 +2045,17 @@ export function AlgorithmBuilderWorkspace({
       setErrorMessage(null)
       setDraftValues(nextValues)
       setSeed(nextSeed)
+      if (definition?.id === "prefix-sum") {
+        prefixSnapshotRef.current = null
+        prefixMatrixSnapshotRef.current = null
+        setPrefixHasSnapshot(false)
+      }
+      if (definition?.id === "suffix-sum") {
+        suffixSnapshotRef.current = null
+        setSuffixHasSnapshot(false)
+      }
     },
-    [controller, workerClient],
+    [controller, definition?.id, workerClient],
   )
 
   const handleTargetDraftChange = useCallback(
@@ -1086,6 +2192,345 @@ export function AlgorithmBuilderWorkspace({
           suggestTernarySearchTargetForPreset(presetId, generated)
         draftTargetRef.current = nextTarget
         setDraftTarget(nextTarget)
+        return
+      }
+      if (definition?.id === "prefix-sum") {
+        const matched = getPrefixSumPreset(presetId)
+        const nextMode = normalizePrefixMode(matched?.mode ?? selectedVariant)
+        const nextRep = normalizePrefixRepresentation(
+          matched?.representation ?? prefixConfigRef.current.representation,
+        )
+        const maxIdx = Math.max(0, generated.length - 1)
+        const nextMatrix = matched?.matrix ?? PREFIX_SUM_CLASSIC_MATRIX
+        const nextRows = nextMatrix.length
+        const nextCols = nextRows > 0 ? (nextMatrix[0]?.length ?? 1) : 1
+        const nextCfg = {
+          mode: nextMode,
+          representation: nextRep,
+          capacity:
+            matched?.capacity ??
+            Math.max(PREFIX_SUM_CLASSIC_CAPACITY, generated.length),
+          queryLeft: Math.min(matched?.query?.left ?? 0, maxIdx),
+          queryRight: Math.min(
+            matched?.query?.right ?? Math.min(3, maxIdx),
+            maxIdx,
+          ),
+          queries: (matched?.queries ?? prefixConfigRef.current.queries).map(
+            (q) => ({
+              ...q,
+              left: Math.min(q.left, maxIdx),
+              right: Math.min(q.right, maxIdx),
+            }),
+          ),
+          frequencyTarget:
+            matched?.frequencyTarget ??
+            prefixConfigRef.current.frequencyTarget,
+          targetK: matched?.targetK ?? prefixConfigRef.current.targetK,
+          subarrayStrategy: normalizeSubarrayStrategy(
+            matched?.subarrayStrategy ??
+              prefixConfigRef.current.subarrayStrategy,
+          ),
+          matrixText: nextMatrix.map((row) => row.join(" ")).join("; "),
+          rectTop: Math.min(
+            matched?.rectangle?.top ?? 0,
+            Math.max(0, nextRows - 1),
+          ),
+          rectLeft: Math.min(
+            matched?.rectangle?.left ?? 0,
+            Math.max(0, nextCols - 1),
+          ),
+          rectBottom: Math.min(
+            matched?.rectangle?.bottom ?? Math.max(0, nextRows - 1),
+            Math.max(0, nextRows - 1),
+          ),
+          rectRight: Math.min(
+            matched?.rectangle?.right ?? Math.max(0, nextCols - 1),
+            Math.max(0, nextCols - 1),
+          ),
+        }
+        prefixSnapshotRef.current = null
+        prefixMatrixSnapshotRef.current = null
+        setPrefixHasSnapshot(false)
+        prefixConfigRef.current = nextCfg
+        setPrefixConfig(nextCfg)
+        if (matched?.mode) {
+          setSelectedVariant(nextMode)
+        }
+        return
+      }
+      if (definition?.id === "suffix-sum") {
+        const matched = getSuffixSumPreset(presetId)
+        const nextMode = normalizeSuffixMode(matched?.mode ?? selectedVariant)
+        const nextRep = normalizeSuffixRepresentation(
+          matched?.representation ?? suffixConfigRef.current.representation,
+        )
+        const maxIdx = Math.max(0, generated.length - 1)
+        const nextCfg = {
+          mode: nextMode,
+          representation: nextRep,
+          equilibriumStrategy: normalizeEquilibriumStrategy(
+            matched?.equilibriumStrategy ??
+              suffixConfigRef.current.equilibriumStrategy,
+          ),
+          equilibriumTarget: normalizeEquilibriumTarget(
+            matched?.equilibriumTarget ??
+              suffixConfigRef.current.equilibriumTarget,
+          ),
+          productStrategy: normalizeProductStrategy(
+            matched?.productStrategy ?? suffixConfigRef.current.productStrategy,
+          ),
+          capacity:
+            matched?.capacity ??
+            Math.max(SUFFIX_SUM_CLASSIC_CAPACITY, generated.length),
+          queryLeft: Math.min(matched?.query?.left ?? 0, maxIdx),
+          queryRight: Math.min(
+            matched?.query?.right ?? Math.min(3, maxIdx),
+            maxIdx,
+          ),
+          queries: (matched?.queries ?? suffixConfigRef.current.queries).map(
+            (q) => ({
+              ...q,
+              left: Math.min(q.left, maxIdx),
+              right: Math.min(q.right, maxIdx),
+            }),
+          ),
+          frequencyTarget:
+            matched?.frequencyTarget ?? suffixConfigRef.current.frequencyTarget,
+          splitBoundary: Math.min(
+            matched?.splitBoundary ?? Math.min(3, generated.length),
+            generated.length,
+          ),
+        }
+        suffixSnapshotRef.current = null
+        setSuffixHasSnapshot(false)
+        suffixConfigRef.current = nextCfg
+        setSuffixConfig(nextCfg)
+        if (matched?.mode) {
+          setSelectedVariant(nextMode)
+        }
+        return
+      }
+      if (definition?.id === "difference-array") {
+        const matched = getDifferenceArrayPreset(presetId)
+        const nextMode = normalizeDifferenceMode(matched?.mode ?? selectedVariant)
+        const nextRep = normalizeDifferenceRepresentation(
+          matched?.representation ?? differenceConfigRef.current.representation,
+        )
+        const nextConv = normalizeDifferenceEndpointConvention(
+          matched?.endpointConvention ??
+            differenceConfigRef.current.endpointConvention,
+        )
+        const maxIdx = Math.max(0, generated.length - 1)
+        const nextUpdates = (matched?.updates ?? differenceConfigRef.current.updates).map(
+          (u) => ({
+            ...u,
+            left: Math.min(u.left, maxIdx),
+            right:
+              nextConv === "half-open"
+                ? Math.min(u.right, generated.length)
+                : Math.min(u.right, maxIdx),
+          }),
+        )
+        const nextMat = matched?.matrix ?? DIFFERENCE_CLASSIC_MATRIX
+        const nextCfg = {
+          mode: nextMode,
+          representation: nextRep,
+          endpointConvention: nextConv,
+          capacity:
+            matched?.capacity ??
+            Math.max(DIFFERENCE_CLASSIC_CAPACITY, generated.length),
+          updates: nextUpdates,
+          deferredReconstruction: true,
+          reconstructAtEnd: true,
+          matrixText: matched?.matrix
+            ? nextMat.map((r) => r.join(" ")).join("; ")
+            : differenceConfigRef.current.matrixText,
+          rectangles: (
+            matched?.rectangles ?? differenceConfigRef.current.rectangles
+          ).map((r) => ({ ...r })),
+        }
+        differenceConfigRef.current = nextCfg
+        setDifferenceConfig(nextCfg)
+        setDifferenceRedoStack([])
+        if (matched?.mode) {
+          setSelectedVariant(nextMode)
+        }
+        return
+      }
+      if (definition?.id === "two-pointers") {
+        const matched = getTwoPointersPresetInput(presetId)
+        const nextMode = normalizeTwoPointerMode(matched?.mode ?? selectedVariant)
+        const nextCfg = {
+          ...twoPointersConfigRef.current,
+          mode: nextMode,
+          target: matched?.target ?? twoPointersConfigRef.current.target,
+          removeTargetValue:
+            matched?.removeTargetValue ??
+            twoPointersConfigRef.current.removeTargetValue,
+          arrayBText: matched?.arrayB
+            ? matched.arrayB.join(", ")
+            : twoPointersConfigRef.current.arrayBText,
+          textInput: matched?.textInput ?? twoPointersConfigRef.current.textInput,
+          palindromeNormalize:
+            matched?.palindromeNormalize ??
+            twoPointersConfigRef.current.palindromeNormalize,
+          sortAndSearch:
+            matched?.sortAndSearch ?? twoPointersConfigRef.current.sortAndSearch,
+          findAllMatches:
+            matched?.findAllMatches ??
+            twoPointersConfigRef.current.findAllMatches,
+          uniqueTriplets:
+            matched?.uniqueTriplets ??
+            twoPointersConfigRef.current.uniqueTriplets,
+          reversalStrategy:
+            matched?.reversalStrategy ??
+            twoPointersConfigRef.current.reversalStrategy,
+          mergeDirection:
+            matched?.mergeDirection ??
+            twoPointersConfigRef.current.mergeDirection,
+          intersectionMode:
+            matched?.intersectionMode ??
+            twoPointersConfigRef.current.intersectionMode,
+          nextIndicesText: matched?.nextIndices
+            ? matched.nextIndices.join(", ")
+            : twoPointersConfigRef.current.nextIndicesText,
+          cycleStartIndex:
+            matched?.cycleStartIndex ??
+            twoPointersConfigRef.current.cycleStartIndex,
+        }
+        twoPointersConfigRef.current = nextCfg
+        setTwoPointersConfig(nextCfg)
+        if (matched?.mode) {
+          setSelectedVariant(nextMode)
+        }
+        return
+      }
+      if (definition?.id === "sliding-window") {
+        const matched = getSlidingWindowPresetInput(presetId)
+        const nextMode = normalizeSlidingWindowMode(matched?.mode ?? selectedVariant)
+        const nextCfg = {
+          ...slidingWindowConfigRef.current,
+          mode: nextMode,
+          variant: (matched?.variant ??
+            slidingWindowConfigRef.current.variant) as SlidingWindowVariant,
+          windowSize:
+            matched?.windowSize ?? slidingWindowConfigRef.current.windowSize,
+          targetSum:
+            matched?.targetSum ?? slidingWindowConfigRef.current.targetSum,
+          distinctLimit:
+            matched?.distinctLimit ??
+            slidingWindowConfigRef.current.distinctLimit,
+          budgetK: matched?.budgetK ?? slidingWindowConfigRef.current.budgetK,
+          textInput:
+            matched?.textInput ?? slidingWindowConfigRef.current.textInput,
+          patternInput:
+            matched?.patternInput ??
+            slidingWindowConfigRef.current.patternInput,
+        }
+        slidingWindowConfigRef.current = nextCfg
+        setSlidingWindowConfig(nextCfg)
+        if (matched?.mode) {
+          setSelectedVariant(nextMode)
+        }
+        return
+      }
+      if (definition?.id === "kadane") {
+        const matched = getKadanePresetInput(presetId)
+        const nextMode = (matched?.mode ?? kadaneConfigRef.current.mode) as KadaneMode
+        const nextCfg = {
+          mode: nextMode,
+          variant: (matched?.variant ??
+            (nextMode === "maximum-circular-subarray"
+              ? "space-optimized"
+              : kadaneConfigRef.current.variant)) as KadaneVariant,
+          subarrayPolicy: (matched?.subarrayPolicy ??
+            (nextMode === "maximum-circular-subarray"
+              ? "nonempty"
+              : kadaneConfigRef.current.subarrayPolicy)) as SubarrayPolicy,
+        }
+        kadaneConfigRef.current = nextCfg
+        setKadaneConfig(nextCfg)
+        if (matched?.mode) {
+          setSelectedVariant(nextMode)
+        }
+        return
+      }
+      if (definition?.id === "dutch-national-flag") {
+        const matched = getDNFPresetInput(presetId)
+        const nextMode = (matched?.mode ?? dnfConfigRef.current.mode) as DNFMode
+        const nextVariant = (matched?.variant ??
+          (nextMode === "partition-around-pivot" &&
+          dnfConfigRef.current.variant === "counting-overwrite"
+            ? "canonical"
+            : dnfConfigRef.current.variant)) as DNFVariant
+        const nextCfg = {
+          mode: nextMode,
+          variant: nextVariant,
+          pivot: nextMode === "sort-three-values" ? 1 : (matched?.pivot ?? dnfConfigRef.current.pivot),
+        }
+        dnfConfigRef.current = nextCfg
+        setDnfConfig(nextCfg)
+        setSelectedVariant(nextVariant)
+        return
+      }
+      if (definition?.id === "array-rotation") {
+        const matched = getArrayRotationPreset(presetId)
+        const nextCapacity =
+          matched?.capacity ??
+          Math.max(ARRAY_ROTATION_CLASSIC_CAPACITY, generated.length)
+        const nextStrategy = normalizeRotationStrategy(
+          matched?.strategy ?? selectedVariant,
+        )
+        const nextDirection = normalizeRotationDirection(
+          matched?.direction ?? rotationConfigRef.current.direction,
+        )
+        const nextDistance =
+          matched?.distance ?? rotationConfigRef.current.distance
+        const nextCfg = {
+          capacity: nextCapacity,
+          distance: nextDistance,
+          direction: nextDirection,
+          strategy: nextStrategy,
+        }
+        rotationConfigRef.current = nextCfg
+        setRotationConfig(nextCfg)
+        if (matched?.strategy) {
+          setSelectedVariant(nextStrategy)
+        }
+        return
+      }
+      if (definition?.id === "array-reversal") {
+        const matched = getArrayReversalPreset(presetId)
+        const nextCapacity =
+          matched?.capacity ?? Math.max(8, generated.length)
+        const nextStrategy = normalizeReversalStrategy(
+          matched?.strategy ?? selectedVariant,
+        )
+        const matchedRange = matched?.rangeMode
+        const nextRangeKind: "full" | "partial" =
+          generated.length > 0 && matchedRange?.kind === "partial"
+            ? "partial"
+            : "full"
+        const nextStart =
+          nextRangeKind === "partial" && matchedRange?.kind === "partial"
+            ? matchedRange.start
+            : 0
+        const nextEnd =
+          nextRangeKind === "partial" && matchedRange?.kind === "partial"
+            ? matchedRange.end
+            : Math.max(0, generated.length - 1)
+        const nextCfg = {
+          capacity: nextCapacity,
+          strategy: nextStrategy,
+          rangeKind: nextRangeKind,
+          rangeStart: nextStart,
+          rangeEnd: nextEnd,
+        }
+        reversalConfigRef.current = nextCfg
+        setReversalConfig(nextCfg)
+        if (matched?.strategy) {
+          setSelectedVariant(nextStrategy)
+        }
         return
       }
       if (definition?.id === "array-deletion") {
@@ -1262,7 +2707,7 @@ export function AlgorithmBuilderWorkspace({
       draftTargetRef.current = nextTarget
       setDraftTarget(nextTarget)
     },
-    [definition],
+    [definition, selectedVariant],
   )
 
   const handleLoadBinarySearchScenario = useCallback(
@@ -1466,6 +2911,585 @@ export function AlgorithmBuilderWorkspace({
       setDeletionConfig(nextCfg)
     },
     [],
+  )
+
+  const handleReversalConfigChange = useCallback(
+    (nextCfg: {
+      capacity: number
+      strategy: ReversalStrategy
+      rangeKind: "full" | "partial"
+      rangeStart: number
+      rangeEnd: number
+    }) => {
+      reversalConfigRef.current = nextCfg
+      setReversalConfig(nextCfg)
+    },
+    [],
+  )
+
+  const handleRotationConfigChange = useCallback(
+    (nextCfg: {
+      capacity: number
+      distance: number
+      direction: RotationDirection
+      strategy: RotationStrategy
+    }) => {
+      rotationConfigRef.current = nextCfg
+      setRotationConfig(nextCfg)
+    },
+    [],
+  )
+
+  const handlePrefixConfigChange = useCallback(
+    (nextCfg: {
+      mode: PrefixSumMode
+      representation: PrefixRepresentation
+      capacity: number
+      queryLeft: number
+      queryRight: number
+      queries: RangeQuerySpec[]
+      frequencyTarget: number
+      targetK: number
+      subarrayStrategy: PrefixSubarrayStrategy
+      matrixText: string
+      rectTop: number
+      rectLeft: number
+      rectBottom: number
+      rectRight: number
+    }) => {
+      prefixConfigRef.current = nextCfg
+      setPrefixConfig(nextCfg)
+      const parsedMat = parsePrefixMatrixText(nextCfg.matrixText)
+      const nextVersion = computePrefixInputVersion({
+        mode: nextCfg.mode,
+        representation: nextCfg.representation,
+        values: draftValues,
+        frequencyTarget: nextCfg.frequencyTarget,
+        matrix: parsedMat.ok ? parsedMat.matrix : [],
+      })
+      if (
+        prefixSnapshotRef.current &&
+        prefixSnapshotRef.current.inputVersion !== nextVersion
+      ) {
+        prefixSnapshotRef.current = null
+      }
+      if (
+        prefixMatrixSnapshotRef.current &&
+        prefixMatrixSnapshotRef.current.inputVersion !== nextVersion
+      ) {
+        prefixMatrixSnapshotRef.current = null
+      }
+      setPrefixHasSnapshot(
+        Boolean(
+          (nextCfg.mode === "matrix-prefix" && prefixMatrixSnapshotRef.current) ||
+            (nextCfg.mode !== "matrix-prefix" && prefixSnapshotRef.current),
+        ),
+      )
+    },
+    [draftValues],
+  )
+
+  const handleExecutePrefixQueryOnly = useCallback(() => {
+    controller.pause()
+    workerClient.cancelActive("Running prefix query on built snapshot.")
+    const cfg = {
+      ...prefixConfigRef.current,
+      useCachedSnapshot: true,
+    }
+    void runTrace(
+      draftValues,
+      seed,
+      cfg.mode,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      cfg,
+    )
+  }, [controller, draftValues, runTrace, seed, workerClient])
+
+  const handleLoadPrefixSumScenario = useCallback(
+    (params: {
+      mode: PrefixSumMode
+      representation: PrefixRepresentation
+      values: number[]
+      capacity: number
+      query?: RangeQuerySpec
+      frequencyTarget?: number
+      targetK?: number
+      matrix?: readonly (readonly number[])[]
+      rectangle?: RectangleQuerySpec
+    }) => {
+      controller.pause()
+      workerClient.cancelActive("Prefix Sum scenario loaded.")
+      const nextMode = normalizePrefixMode(params.mode)
+      const nextRep = normalizePrefixRepresentation(params.representation)
+      setSelectedVariant(nextMode)
+      const prev = prefixConfigRef.current
+      const maxIdx = Math.max(0, params.values.length - 1)
+      const nextCfg = {
+        ...prev,
+        mode: nextMode,
+        representation: nextRep,
+        capacity: Math.max(params.values.length, params.capacity),
+        queryLeft: Math.min(params.query?.left ?? prev.queryLeft, maxIdx),
+        queryRight: Math.min(params.query?.right ?? prev.queryRight, maxIdx),
+        frequencyTarget: params.frequencyTarget ?? prev.frequencyTarget,
+        targetK: params.targetK ?? prev.targetK,
+        matrixText: params.matrix
+          ? params.matrix.map((row) => row.join(" ")).join("; ")
+          : prev.matrixText,
+        rectTop: params.rectangle?.top ?? prev.rectTop,
+        rectLeft: params.rectangle?.left ?? prev.rectLeft,
+        rectBottom: params.rectangle?.bottom ?? prev.rectBottom,
+        rectRight: params.rectangle?.right ?? prev.rectRight,
+      }
+      prefixSnapshotRef.current = null
+      prefixMatrixSnapshotRef.current = null
+      setPrefixHasSnapshot(false)
+      prefixConfigRef.current = nextCfg
+      setPrefixConfig(nextCfg)
+      setDraftValues(params.values)
+      setExternalDraftVersion((v) => v + 1)
+      void runTrace(
+        params.values,
+        seed,
+        nextMode,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        nextCfg,
+      )
+    },
+    [controller, runTrace, seed, workerClient],
+  )
+
+  const handleSuffixConfigChange = useCallback(
+    (nextCfg: {
+      mode: SuffixSumMode
+      representation: SuffixRepresentation
+      equilibriumStrategy: EquilibriumStrategy
+      equilibriumTarget: EquilibriumTarget
+      productStrategy: ProductStrategy
+      capacity: number
+      queryLeft: number
+      queryRight: number
+      queries: RangeQuerySpec[]
+      frequencyTarget: number
+      splitBoundary: number
+    }) => {
+      suffixConfigRef.current = nextCfg
+      setSuffixConfig(nextCfg)
+      const nextVersion = computeSuffixInputVersion({
+        mode: nextCfg.mode,
+        representation: nextCfg.representation,
+        values: draftValues,
+        frequencyTarget: nextCfg.frequencyTarget,
+        equilibriumStrategy: nextCfg.equilibriumStrategy,
+        productStrategy: nextCfg.productStrategy,
+      })
+      if (
+        suffixSnapshotRef.current &&
+        suffixSnapshotRef.current.inputVersion !== nextVersion
+      ) {
+        suffixSnapshotRef.current = null
+      }
+      setSuffixHasSnapshot(Boolean(suffixSnapshotRef.current))
+    },
+    [draftValues],
+  )
+
+  const handleExecuteSuffixQueryOnly = useCallback(() => {
+    controller.pause()
+    workerClient.cancelActive("Running suffix query on built snapshot.")
+    const cfg = {
+      ...suffixConfigRef.current,
+      useCachedSnapshot: true,
+    }
+    void runTrace(
+      draftValues,
+      seed,
+      cfg.mode,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      cfg,
+    )
+  }, [controller, draftValues, runTrace, seed, workerClient])
+
+  const handleLoadSuffixSumScenario = useCallback(
+    (params: {
+      mode: SuffixSumMode
+      representation: SuffixRepresentation
+      values: number[]
+      capacity: number
+      query?: RangeQuerySpec
+      frequencyTarget?: number
+      equilibriumStrategy?: EquilibriumStrategy
+      equilibriumTarget?: EquilibriumTarget
+      productStrategy?: ProductStrategy
+    }) => {
+      controller.pause()
+      workerClient.cancelActive("Suffix Sum scenario loaded.")
+      const nextMode = normalizeSuffixMode(params.mode)
+      const nextRep = normalizeSuffixRepresentation(params.representation)
+      setSelectedVariant(nextMode)
+      const prev = suffixConfigRef.current
+      const maxIdx = Math.max(0, params.values.length - 1)
+      const nextCfg = {
+        ...prev,
+        mode: nextMode,
+        representation: nextRep,
+        capacity: Math.max(params.values.length, params.capacity),
+        queryLeft: Math.min(params.query?.left ?? prev.queryLeft, maxIdx),
+        queryRight: Math.min(params.query?.right ?? prev.queryRight, maxIdx),
+        frequencyTarget: params.frequencyTarget ?? prev.frequencyTarget,
+        equilibriumStrategy: normalizeEquilibriumStrategy(
+          params.equilibriumStrategy ?? prev.equilibriumStrategy,
+        ),
+        equilibriumTarget: normalizeEquilibriumTarget(
+          params.equilibriumTarget ?? prev.equilibriumTarget,
+        ),
+        productStrategy: normalizeProductStrategy(
+          params.productStrategy ?? prev.productStrategy,
+        ),
+      }
+      suffixSnapshotRef.current = null
+      setSuffixHasSnapshot(false)
+      suffixConfigRef.current = nextCfg
+      setSuffixConfig(nextCfg)
+      setDraftValues(params.values)
+      setExternalDraftVersion((v) => v + 1)
+      void runTrace(
+        params.values,
+        seed,
+        nextMode,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        nextCfg,
+      )
+    },
+    [controller, runTrace, seed, workerClient],
+  )
+
+  const handleDifferenceConfigChange = useCallback(
+    (nextCfg: {
+      mode: DifferenceArrayMode
+      representation: DifferenceRepresentation
+      endpointConvention: EndpointConvention
+      capacity: number
+      updates: RangeUpdateSpec[]
+      deferredReconstruction: boolean
+      reconstructAtEnd: boolean
+      matrixText: string
+      rectangles: RectangleUpdateSpec[]
+    }) => {
+      differenceConfigRef.current = nextCfg
+      setDifferenceConfig(nextCfg)
+      setDifferenceRedoStack([])
+    },
+    [],
+  )
+
+  const handleTwoPointersConfigChange = useCallback(
+    (nextCfg: typeof twoPointersConfig) => {
+      twoPointersConfigRef.current = nextCfg
+      setTwoPointersConfig(nextCfg)
+    },
+    [],
+  )
+
+  const handleSlidingWindowConfigChange = useCallback(
+    (nextCfg: typeof slidingWindowConfig) => {
+      slidingWindowConfigRef.current = nextCfg
+      setSlidingWindowConfig(nextCfg)
+    },
+    [],
+  )
+
+  const handleKadaneConfigChange = useCallback(
+    (nextCfg: typeof kadaneConfig) => {
+      kadaneConfigRef.current = nextCfg
+      setKadaneConfig(nextCfg)
+      void runTrace(
+        draftValues,
+        seed,
+        selectedVariant,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        nextCfg,
+      )
+    },
+    [draftValues, runTrace, seed, selectedVariant],
+  )
+
+  const handleDnfConfigChange = useCallback(
+    (nextCfgInput: typeof dnfConfig) => {
+      const nextCfg = { ...nextCfgInput }
+      let nextVals = draftValues
+      if (
+        nextCfg.mode === "sort-three-values" &&
+        nextVals.some((v) => v !== 0 && v !== 1 && v !== 2)
+      ) {
+        nextVals = [...DNF_CLASSIC_VALUES]
+        setDraftValues(nextVals)
+        setExternalDraftVersion((v) => v + 1)
+      }
+      if (nextCfg.mode === "sort-three-values") {
+        nextCfg.pivot = 1
+      }
+      if (
+        nextCfg.mode === "partition-around-pivot" &&
+        nextCfg.variant === "counting-overwrite"
+      ) {
+        nextCfg.variant = "canonical"
+        setSelectedVariant("canonical")
+      }
+      dnfConfigRef.current = nextCfg
+      setDnfConfig(nextCfg)
+      void runTrace(
+        nextVals,
+        seed,
+        nextCfg.variant,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        nextCfg,
+      )
+    },
+    [draftValues, runTrace, seed],
+  )
+
+  const handleDifferenceAction = useCallback(
+    (action: "apply-update" | "reconstruct" | "undo" | "redo" | "reset-updates") => {
+      controller.pause()
+      workerClient.cancelActive(`Difference Array action: ${action}.`)
+      const prev = differenceConfigRef.current
+      let nextCfg = {
+        ...prev,
+        updates: prev.updates.map((u) => ({ ...u })),
+        rectangles: prev.rectangles.map((r) => ({ ...r })),
+      }
+
+      if (action === "apply-update") {
+        nextCfg = {
+          ...nextCfg,
+          deferredReconstruction: true,
+          reconstructAtEnd: false,
+        }
+        setDifferenceRedoStack([])
+      } else if (action === "reconstruct") {
+        nextCfg = {
+          ...nextCfg,
+          deferredReconstruction: false,
+          reconstructAtEnd: true,
+        }
+      } else if (action === "undo") {
+        const last = nextCfg.updates[nextCfg.updates.length - 1]
+        if (!last) return
+        nextCfg = {
+          ...nextCfg,
+          updates: nextCfg.updates.slice(0, -1),
+          reconstructAtEnd: true,
+        }
+        setDifferenceRedoStack((stack) => [...stack, last])
+      } else if (action === "redo") {
+        const top = differenceRedoStack[differenceRedoStack.length - 1]
+        if (!top) return
+        nextCfg = {
+          ...nextCfg,
+          updates: [...nextCfg.updates, top],
+          reconstructAtEnd: true,
+        }
+        setDifferenceRedoStack((stack) => stack.slice(0, -1))
+      } else if (action === "reset-updates") {
+        nextCfg = {
+          ...nextCfg,
+          updates: [],
+          reconstructAtEnd: true,
+        }
+        setDifferenceRedoStack([])
+      }
+
+      differenceConfigRef.current = nextCfg
+      setDifferenceConfig(nextCfg)
+      void runTrace(
+        draftValues,
+        seed,
+        nextCfg.mode,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        nextCfg,
+      )
+    },
+    [controller, differenceRedoStack, draftValues, runTrace, seed, workerClient],
+  )
+
+  const handleLoadArrayReversalScenario = useCallback(
+    (params: {
+      values: number[]
+      capacity: number
+      strategy: ReversalStrategy
+      rangeMode: ReversalRangeMode
+    }) => {
+      controller.pause()
+      workerClient.cancelActive("Array Reversal scenario loaded.")
+      const nextStrategy = normalizeReversalStrategy(params.strategy)
+      setSelectedVariant(nextStrategy)
+      const rangeKind: "full" | "partial" =
+        params.values.length > 0 && params.rangeMode.kind === "partial"
+          ? "partial"
+          : "full"
+      const nextCfg = {
+        capacity: Math.max(params.values.length, params.capacity),
+        strategy: nextStrategy,
+        rangeKind,
+        rangeStart:
+          rangeKind === "partial" && params.rangeMode.kind === "partial"
+            ? params.rangeMode.start
+            : 0,
+        rangeEnd:
+          rangeKind === "partial" && params.rangeMode.kind === "partial"
+            ? params.rangeMode.end
+            : Math.max(0, params.values.length - 1),
+      }
+      reversalConfigRef.current = nextCfg
+      setReversalConfig(nextCfg)
+      setDraftValues(params.values)
+      setExternalDraftVersion((v) => v + 1)
+      void runTrace(
+        params.values,
+        seed,
+        nextStrategy,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        nextCfg,
+      )
+    },
+    [controller, runTrace, seed, workerClient],
+  )
+
+  const handleLoadArrayRotationScenario = useCallback(
+    (params: {
+      values: number[]
+      capacity: number
+      distance: number
+      direction: RotationDirection
+      strategy: RotationStrategy
+    }) => {
+      controller.pause()
+      workerClient.cancelActive("Array Rotation scenario loaded.")
+      const nextStrategy = normalizeRotationStrategy(params.strategy)
+      const nextDirection = normalizeRotationDirection(params.direction)
+      setSelectedVariant(nextStrategy)
+      const nextCfg = {
+        capacity: Math.max(params.values.length, params.capacity),
+        distance: params.distance,
+        direction: nextDirection,
+        strategy: nextStrategy,
+      }
+      rotationConfigRef.current = nextCfg
+      setRotationConfig(nextCfg)
+      setDraftValues(params.values)
+      setExternalDraftVersion((v) => v + 1)
+      void runTrace(
+        params.values,
+        seed,
+        nextStrategy,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        nextCfg,
+      )
+    },
+    [controller, runTrace, seed, workerClient],
   )
 
   const handleLoadArrayDeletionScenario = useCallback(
@@ -1732,6 +3756,265 @@ export function AlgorithmBuilderWorkspace({
         deletionConfigRef.current = nextCfg
         setDeletionConfig(nextCfg)
       }
+      if (definition?.id === "array-reversal") {
+        const nextCfg = {
+          ...reversalConfigRef.current,
+          strategy: normalizeReversalStrategy(nextVariant),
+        }
+        reversalConfigRef.current = nextCfg
+        setReversalConfig(nextCfg)
+      }
+      if (definition?.id === "prefix-sum") {
+        const nextMode = normalizePrefixMode(nextVariant)
+        const nextCfg = {
+          ...prefixConfigRef.current,
+          mode: nextMode,
+        }
+        prefixSnapshotRef.current = null
+        prefixMatrixSnapshotRef.current = null
+        setPrefixHasSnapshot(false)
+        prefixConfigRef.current = nextCfg
+        setPrefixConfig(nextCfg)
+      }
+      if (definition?.id === "suffix-sum") {
+        const nextMode = normalizeSuffixMode(nextVariant)
+        const nextCfg = {
+          ...suffixConfigRef.current,
+          mode: nextMode,
+        }
+        suffixSnapshotRef.current = null
+        setSuffixHasSnapshot(false)
+        suffixConfigRef.current = nextCfg
+        setSuffixConfig(nextCfg)
+      }
+      if (definition?.id === "difference-array") {
+        const nextMode = normalizeDifferenceMode(nextVariant)
+        const nextCfg = {
+          ...differenceConfigRef.current,
+          mode: nextMode,
+        }
+        differenceConfigRef.current = nextCfg
+        setDifferenceConfig(nextCfg)
+      }
+      if (definition?.id === "two-pointers") {
+        const nextMode = normalizeTwoPointerMode(nextVariant)
+        const modePreset = TWO_POINTERS_PRESET_SPECS.find(
+          (p) => p.input.mode === nextMode,
+        )?.input
+        const nextCfg = {
+          ...twoPointersConfigRef.current,
+          mode: nextMode,
+          ...(modePreset?.target !== undefined ? { target: modePreset.target } : {}),
+          ...(modePreset?.removeTargetValue !== undefined
+            ? { removeTargetValue: modePreset.removeTargetValue }
+            : {}),
+          ...(modePreset?.textInput !== undefined
+            ? { textInput: modePreset.textInput }
+            : {}),
+          ...(modePreset?.arrayB !== undefined
+            ? { arrayBText: modePreset.arrayB.join(", ") }
+            : {}),
+          ...(modePreset?.nextIndices !== undefined
+            ? { nextIndicesText: modePreset.nextIndices.join(", ") }
+            : {}),
+        }
+        const nextVals = modePreset?.values ? [...modePreset.values] : draftValues
+        twoPointersConfigRef.current = nextCfg
+        setTwoPointersConfig(nextCfg)
+        if (modePreset?.values) {
+          setDraftValues(nextVals)
+          setExternalDraftVersion((v) => v + 1)
+          void runTrace(
+            nextVals,
+            seed,
+            nextMode,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            nextCfg,
+          )
+          return
+        }
+      }
+      if (definition?.id === "sliding-window") {
+        const nextMode = normalizeSlidingWindowMode(nextVariant)
+        const modePreset = SLIDING_WINDOW_PRESET_SPECS.find(
+          (p) => p.input.mode === nextMode,
+        )?.input
+        const nextCfg = {
+          ...slidingWindowConfigRef.current,
+          mode: nextMode,
+          variant: (modePreset?.variant ?? "canonical") as SlidingWindowVariant,
+          ...(modePreset?.windowSize !== undefined
+            ? { windowSize: modePreset.windowSize }
+            : {}),
+          ...(modePreset?.targetSum !== undefined
+            ? { targetSum: modePreset.targetSum }
+            : {}),
+          ...(modePreset?.distinctLimit !== undefined
+            ? { distinctLimit: modePreset.distinctLimit }
+            : {}),
+          ...(modePreset?.budgetK !== undefined
+            ? { budgetK: modePreset.budgetK }
+            : {}),
+          ...(modePreset?.textInput !== undefined
+            ? { textInput: modePreset.textInput }
+            : {}),
+          ...(modePreset?.patternInput !== undefined
+            ? { patternInput: modePreset.patternInput }
+            : {}),
+        }
+        const nextVals = modePreset?.values ? [...modePreset.values] : draftValues
+        slidingWindowConfigRef.current = nextCfg
+        setSlidingWindowConfig(nextCfg)
+        setDraftValues(nextVals)
+        setExternalDraftVersion((v) => v + 1)
+        void runTrace(
+          nextVals,
+          seed,
+          nextMode,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          nextCfg,
+        )
+        return
+      }
+      if (definition?.id === "kadane") {
+        const nextMode = (
+          nextVariant === "minimum-subarray" ||
+          nextVariant === "maximum-circular-subarray"
+            ? nextVariant
+            : "maximum-subarray"
+        ) as KadaneMode
+        const modePreset = KADANE_PRESET_SPECS.find((p) => p.input.mode === nextMode)?.input
+        const nextCfg = {
+          mode: nextMode,
+          variant: (
+            nextMode === "maximum-circular-subarray"
+              ? "space-optimized"
+              : nextMode === "minimum-subarray" &&
+                  kadaneConfigRef.current.variant !== "dp-table"
+                ? "space-optimized"
+                : kadaneConfigRef.current.variant
+          ) as KadaneVariant,
+          subarrayPolicy: (
+            nextMode === "maximum-circular-subarray"
+              ? "nonempty"
+              : kadaneConfigRef.current.subarrayPolicy
+          ) as SubarrayPolicy,
+        }
+        const nextVals = modePreset?.values ? [...modePreset.values] : draftValues
+        kadaneConfigRef.current = nextCfg
+        setKadaneConfig(nextCfg)
+        setDraftValues(nextVals)
+        setExternalDraftVersion((v) => v + 1)
+        void runTrace(
+          nextVals,
+          seed,
+          nextMode,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          nextCfg,
+        )
+        return
+      }
+      if (definition?.id === "dutch-national-flag") {
+        const nextVariantTyped = (
+          nextVariant === "counting-overwrite" || nextVariant === "stable-buckets"
+            ? nextVariant
+            : "canonical"
+        ) as DNFVariant
+        const nextMode: DNFMode =
+          nextVariantTyped === "counting-overwrite"
+            ? "sort-three-values"
+            : dnfConfigRef.current.mode
+        let nextVals = draftValues
+        if (
+          nextMode === "sort-three-values" &&
+          nextVals.some((v) => v !== 0 && v !== 1 && v !== 2)
+        ) {
+          nextVals = [...DNF_CLASSIC_VALUES]
+          setDraftValues(nextVals)
+          setExternalDraftVersion((v) => v + 1)
+        }
+        const nextCfg = {
+          mode: nextMode,
+          variant: nextVariantTyped,
+          pivot: nextMode === "sort-three-values" ? 1 : dnfConfigRef.current.pivot,
+        }
+        dnfConfigRef.current = nextCfg
+        setDnfConfig(nextCfg)
+        void runTrace(
+          nextVals,
+          seed,
+          nextVariantTyped,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          nextCfg,
+        )
+        return
+      }
+      if (definition?.id === "array-rotation") {
+        const nextCfg = {
+          ...rotationConfigRef.current,
+          strategy: normalizeRotationStrategy(nextVariant),
+        }
+        rotationConfigRef.current = nextCfg
+        setRotationConfig(nextCfg)
+      }
       void runTrace(
         draftValues,
         seed,
@@ -1817,6 +4100,15 @@ export function AlgorithmBuilderWorkspace({
   const isArrayTraversal = definition.id === "array-traversal"
   const isArrayInsertion = definition.id === "array-insertion"
   const isArrayDeletion = definition.id === "array-deletion"
+  const isArrayReversal = definition.id === "array-reversal"
+  const isArrayRotation = definition.id === "array-rotation"
+  const isPrefixSum = definition.id === "prefix-sum"
+  const isSuffixSum = definition.id === "suffix-sum"
+  const isDifferenceArray = definition.id === "difference-array"
+  const isTwoPointers = definition.id === "two-pointers"
+  const isSlidingWindow = definition.id === "sliding-window"
+  const isKadane = definition.id === "kadane"
+  const isDNF = definition.id === "dutch-national-flag"
   const hasRichWorkspace =
     isBubbleSort ||
     isSelectionSort ||
@@ -1840,7 +4132,16 @@ export function AlgorithmBuilderWorkspace({
     isHashSearch ||
     isArrayTraversal ||
     isArrayInsertion ||
-    isArrayDeletion
+    isArrayDeletion ||
+    isArrayReversal ||
+    isArrayRotation ||
+    isPrefixSum ||
+    isSuffixSum ||
+    isDifferenceArray ||
+    isTwoPointers ||
+    isSlidingWindow ||
+    isKadane ||
+    isDNF
   const savedRenderer = preferredRendererByAlgorithm[definition.id]
   const activeRenderer: RendererFamily =
     savedRenderer && definition.supportedRenderers.includes(savedRenderer)
@@ -1851,7 +4152,196 @@ export function AlgorithmBuilderWorkspace({
   const currentState =
     snapshot.state ??
     definition.createInitialState(
-      isArrayDeletion
+      isDNF
+        ? ({
+            values: draftValues,
+            mode: dnfConfig.mode,
+            variant: (
+              selectedVariant === "counting-overwrite" ||
+              selectedVariant === "stable-buckets"
+                ? selectedVariant
+                : dnfConfig.variant
+            ) as DNFVariant,
+            pivot: dnfConfig.mode === "sort-three-values" ? 1 : dnfConfig.pivot,
+          } as unknown as ArrayFixtureInput)
+        : isKadane
+        ? ({
+            values: draftValues,
+            mode: (
+              selectedVariant === "minimum-subarray" ||
+              selectedVariant === "maximum-circular-subarray"
+                ? selectedVariant
+                : kadaneConfig.mode
+            ) as KadaneMode,
+            variant: kadaneConfig.variant,
+            subarrayPolicy: kadaneConfig.subarrayPolicy,
+          } as unknown as ArrayFixtureInput)
+        : isSlidingWindow
+        ? ({
+            values: draftValues,
+            mode: normalizeSlidingWindowMode(
+              selectedVariant && selectedVariant !== "default"
+                ? selectedVariant
+                : slidingWindowConfig.mode,
+            ),
+            variant: slidingWindowConfig.variant,
+            windowSize: slidingWindowConfig.windowSize,
+            targetSum: slidingWindowConfig.targetSum,
+            distinctLimit: slidingWindowConfig.distinctLimit,
+            budgetK: slidingWindowConfig.budgetK,
+            textInput: slidingWindowConfig.textInput,
+            patternInput: slidingWindowConfig.patternInput,
+            normalizeCase: slidingWindowConfig.normalizeCase,
+            nullDisplayAsZero: slidingWindowConfig.nullDisplayAsZero,
+          } as unknown as ArrayFixtureInput)
+        : isTwoPointers
+        ? ({
+            values: draftValues,
+            mode: normalizeTwoPointerMode(
+              selectedVariant && selectedVariant !== "default"
+                ? selectedVariant
+                : twoPointersConfig.mode,
+            ),
+            target: twoPointersConfig.target,
+            removeTargetValue: twoPointersConfig.removeTargetValue,
+            textInput: twoPointersConfig.textInput,
+            palindromeNormalize: twoPointersConfig.palindromeNormalize,
+            sortAndSearch: twoPointersConfig.sortAndSearch,
+            findAllMatches: twoPointersConfig.findAllMatches,
+            uniqueTriplets: twoPointersConfig.uniqueTriplets,
+            reversalStrategy: twoPointersConfig.reversalStrategy,
+            mergeDirection: twoPointersConfig.mergeDirection,
+            intersectionMode: twoPointersConfig.intersectionMode,
+            cycleStartIndex: twoPointersConfig.cycleStartIndex,
+          } as unknown as ArrayFixtureInput)
+        : isDifferenceArray
+        ? ({
+            values: draftValues,
+            capacity: Math.max(draftValues.length, differenceConfig.capacity),
+            mode: normalizeDifferenceMode(
+              selectedVariant && selectedVariant !== "default"
+                ? selectedVariant
+                : differenceConfig.mode,
+            ),
+            representation: normalizeDifferenceRepresentation(
+              differenceConfig.representation,
+            ),
+            endpointConvention: normalizeDifferenceEndpointConvention(
+              differenceConfig.endpointConvention,
+            ),
+            updates: differenceConfig.updates,
+            deferredReconstruction: differenceConfig.deferredReconstruction,
+            reconstructAtEnd: differenceConfig.reconstructAtEnd,
+            rejectInvalidNonMutating: true,
+            verifySentinelAfterReconstruction: false,
+            undoLastApplied: false,
+            redoLastUndone: false,
+            matrix: (() => {
+              const m = parsePrefixMatrixText(differenceConfig.matrixText)
+              return m.ok && m.matrix.length > 0
+                ? m.matrix
+                : DIFFERENCE_CLASSIC_MATRIX.map((r) => [...r])
+            })(),
+            rectangles: differenceConfig.rectangles,
+          } as unknown as ArrayFixtureInput)
+        : isSuffixSum
+        ? ({
+            values: draftValues,
+            capacity: Math.max(draftValues.length, suffixConfig.capacity),
+            mode: normalizeSuffixMode(
+              selectedVariant && selectedVariant !== "default"
+                ? selectedVariant
+                : suffixConfig.mode,
+            ),
+            representation: normalizeSuffixRepresentation(
+              suffixConfig.representation,
+            ),
+            equilibriumStrategy: normalizeEquilibriumStrategy(
+              suffixConfig.equilibriumStrategy,
+            ),
+            equilibriumTarget: normalizeEquilibriumTarget(
+              suffixConfig.equilibriumTarget,
+            ),
+            productStrategy: normalizeProductStrategy(
+              suffixConfig.productStrategy,
+            ),
+            query: {
+              id: "sq-primary",
+              left: suffixConfig.queryLeft,
+              right: suffixConfig.queryRight,
+            },
+            queries: suffixConfig.queries,
+            frequencyTarget: suffixConfig.frequencyTarget,
+            splitBoundary: suffixConfig.splitBoundary,
+          } as unknown as ArrayFixtureInput)
+        : isPrefixSum
+        ? ({
+            values: draftValues,
+            capacity: Math.max(draftValues.length, prefixConfig.capacity),
+            mode: normalizePrefixMode(
+              selectedVariant && selectedVariant !== "default"
+                ? selectedVariant
+                : prefixConfig.mode,
+            ),
+            representation: normalizePrefixRepresentation(
+              prefixConfig.representation,
+            ),
+            query: {
+              id: "q-primary",
+              left: prefixConfig.queryLeft,
+              right: prefixConfig.queryRight,
+            },
+            queries: prefixConfig.queries,
+            frequencyTarget: prefixConfig.frequencyTarget,
+            targetK: prefixConfig.targetK,
+            subarrayStrategy: normalizeSubarrayStrategy(
+              prefixConfig.subarrayStrategy,
+            ),
+            matrix: (() => {
+              const m = parsePrefixMatrixText(prefixConfig.matrixText)
+              return m.ok
+                ? m.matrix
+                : PREFIX_SUM_CLASSIC_MATRIX.map((r) => [...r])
+            })(),
+            rectangle: {
+              id: "rect-primary",
+              top: prefixConfig.rectTop,
+              left: prefixConfig.rectLeft,
+              bottom: prefixConfig.rectBottom,
+              right: prefixConfig.rectRight,
+            },
+          } as unknown as ArrayFixtureInput)
+        : isArrayRotation
+        ? ({
+            values: draftValues,
+            capacity: Math.max(draftValues.length, rotationConfig.capacity),
+            distance: rotationConfig.distance,
+            direction: normalizeRotationDirection(rotationConfig.direction),
+            strategy: normalizeRotationStrategy(
+              selectedVariant && selectedVariant !== "default"
+                ? selectedVariant
+                : rotationConfig.strategy,
+            ),
+          } as unknown as ArrayFixtureInput)
+        : isArrayReversal
+        ? ({
+            values: draftValues,
+            capacity: Math.max(draftValues.length, reversalConfig.capacity),
+            strategy: normalizeReversalStrategy(
+              selectedVariant && selectedVariant !== "default"
+                ? selectedVariant
+                : reversalConfig.strategy,
+            ),
+            rangeMode:
+              draftValues.length > 0 && reversalConfig.rangeKind === "partial"
+                ? {
+                    kind: "partial",
+                    start: reversalConfig.rangeStart,
+                    end: reversalConfig.rangeEnd,
+                  }
+                : { kind: "full" },
+          } as unknown as ArrayFixtureInput)
+        : isArrayDeletion
         ? ({
             values: draftValues,
             capacity: deletionConfig.capacity,
@@ -2188,6 +4678,55 @@ export function AlgorithmBuilderWorkspace({
                                   ? "In-place · Θ(1) aux"
                                   : isHashSearch
                                     ? "Out-of-place table · Θ(n + m) aux"
+                                    : isPrefixSum
+                                      ? normalizePrefixMode(selectedVariant) ===
+                                        "matrix-prefix"
+                                        ? "2D Prefix P · Θ(r·c) aux · Query Θ(1)"
+                                        : normalizePrefixMode(selectedVariant) ===
+                                              "subarray-sum" &&
+                                            prefixConfig.subarrayStrategy ===
+                                              "optimized-map"
+                                          ? "Hash map · Θ(n) time & aux"
+                                          : `${prefixConfig.representation === "inclusive" ? "Inclusive n" : "Exclusive n+1"} · Build Θ(n) · Query Θ(1)`
+                                      : isSuffixSum
+                                        ? normalizeSuffixMode(selectedVariant) ===
+                                            "equilibrium-index" ||
+                                          normalizeSuffixMode(selectedVariant) ===
+                                            "equal-partition" ||
+                                          normalizeSuffixMode(selectedVariant) ===
+                                            "minimum-partition-difference"
+                                          ? suffixConfig.equilibriumStrategy ===
+                                              "precomputed" &&
+                                            normalizeSuffixMode(selectedVariant) ===
+                                              "equilibrium-index"
+                                            ? "Precomputed P+S · Θ(n) aux"
+                                            : "Running sum · Θ(1) aux"
+                                          : normalizeSuffixMode(selectedVariant) ===
+                                              "product-except-self"
+                                            ? suffixConfig.productStrategy ===
+                                              "two-buffer"
+                                              ? "L & R buffers · Θ(n) aux"
+                                              : "Output reuse · Θ(1) aux"
+                                            : `${suffixConfig.representation} · Build Θ(n) · Query Θ(1)`
+                                    : isArrayRotation
+                                      ? normalizeRotationStrategy(selectedVariant) ===
+                                        "auxiliary-buffer"
+                                        ? "Out-of-place · Θ(n) buffer B"
+                                        : normalizeRotationStrategy(selectedVariant) ===
+                                            "juggling"
+                                          ? "In-place · Θ(1) GCD juggling"
+                                          : normalizeRotationStrategy(selectedVariant) ===
+                                              "repeated-shift"
+                                            ? "In-place · Θ(1) aux"
+                                            : "Three-reversal · Θ(1) aux"
+                                    : isArrayReversal
+                                      ? normalizeReversalStrategy(selectedVariant) ===
+                                        "iterative"
+                                        ? "In-place · Θ(1) aux"
+                                        : normalizeReversalStrategy(selectedVariant) ===
+                                            "recursive"
+                                          ? "In-place · Θ(n) stack"
+                                          : "Out-of-place · Θ(n) buffer B"
                                     : isArrayDeletion
                                       ? "Kernel Θ(1) · Resize Θ(C')"
                                       : isArrayInsertion
@@ -2239,6 +4778,17 @@ export function AlgorithmBuilderWorkspace({
                                         ? "Three-way partitioning · Dual midpoints"
                                         : isHashSearch
                                           ? "Non-comparison · Hash bucket lookup"
+                                          : isPrefixSum
+                                            ? "Preprocessing · Cumulative Range Queries"
+                                            : isSuffixSum
+                                              ? "Reverse Accumulation · Bidirectional Aggregation"
+                                          : isArrayRotation
+                                            ? normalizeRotationStrategy(selectedVariant) ===
+                                              "repeated-shift"
+                                              ? "Repeated shift · Θ(n·k)"
+                                              : "Cyclic shift · Θ(n)"
+                                          : isArrayReversal
+                                            ? "Bidirectional · Θ(n)"
                                           : isArrayDeletion
                                             ? "Left-shift & Compaction · Θ(n)"
                                             : isArrayInsertion
@@ -2284,6 +4834,29 @@ export function AlgorithmBuilderWorkspace({
                                   ) === "linear-probing"
                                   ? "Open addressing · Linear probe step +1"
                                   : "Separate chaining · Bucket linked chains"
+                                : isPrefixSum
+                                  ? `${normalizePrefixMode(selectedVariant)} · ${prefixConfig.representation === "inclusive" ? "Inclusive P[i]" : "Exclusive P[0]=0"} · cap ${prefixConfig.capacity}`
+                                  : isSuffixSum
+                                    ? `${normalizeSuffixMode(selectedVariant)} · ${suffixConfig.representation} · cap ${suffixConfig.capacity}`
+                                  : isDifferenceArray
+                                    ? `${normalizeDifferenceMode(selectedVariant)} · ${differenceConfig.representation} · ${differenceConfig.endpointConvention}`
+                                    : isTwoPointers
+                                      ? `${normalizeTwoPointerMode(selectedVariant)} · ${draftValues.length} items`
+                                      : isSlidingWindow
+                                        ? `${normalizeSlidingWindowMode(selectedVariant)} · K=${slidingWindowConfig.windowSize}`
+                                        : isKadane
+                                          ? `${kadaneConfig.mode} · ${kadaneConfig.variant} · ${kadaneConfig.subarrayPolicy}`
+                                          : isDNF
+                                            ? `${dnfConfig.mode} · pivot=${dnfConfig.mode === "sort-three-values" ? 1 : dnfConfig.pivot} · ${dnfConfig.variant}`
+                                : isArrayRotation
+                                  ? `${rotationConfig.direction} ${rotationConfig.distance} · cap ${rotationConfig.capacity} · ${normalizeRotationStrategy(selectedVariant)}`
+                                : isArrayReversal
+                                  ? `${
+                                      reversalConfig.rangeKind === "partial" &&
+                                      draftValues.length > 0
+                                        ? `Partial [${reversalConfig.rangeStart}..${reversalConfig.rangeEnd}]`
+                                        : "Full range"
+                                    } · ${normalizeReversalStrategy(selectedVariant)}`
                                 : isArrayDeletion
                                   ? deletionConfig.deletionMode === "all-occurrences"
                                     ? "Read/Write stable compaction"
@@ -2732,6 +5305,80 @@ export function AlgorithmBuilderWorkspace({
           </div>
         )}
 
+        {isArrayReversal && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <ArrayReversalExplanation
+              onLoadScenario={(params) => {
+                setSectionTab("visualization")
+                handleLoadArrayReversalScenario(params)
+              }}
+            />
+          </div>
+        )}
+
+        {isArrayRotation && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <ArrayRotationExplanation
+              onLoadScenario={(params) => {
+                setSectionTab("visualization")
+                handleLoadArrayRotationScenario(params)
+              }}
+            />
+          </div>
+        )}
+
+        {isPrefixSum && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <PrefixSumExplanation
+              onLoadScenario={(params) => {
+                setSectionTab("visualization")
+                handleLoadPrefixSumScenario(params)
+              }}
+            />
+          </div>
+        )}
+
+        {isSuffixSum && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <SuffixSumExplanation
+              onLoadScenario={(params) => {
+                setSectionTab("visualization")
+                handleLoadSuffixSumScenario(params)
+              }}
+            />
+          </div>
+        )}
+
+        {isDifferenceArray && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <DifferenceArrayExplanation state={currentState} />
+          </div>
+        )}
+
+        {isTwoPointers && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <TwoPointersExplanation />
+          </div>
+        )}
+
+        {isSlidingWindow && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <SlidingWindowExplanation />
+          </div>
+        )}
+
+        {isKadane && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <KadaneExplanation />
+          </div>
+        )}
+
+        {isDNF && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <DutchNationalFlagExplanation />
+          </div>
+        )}
+
         {hasRichWorkspace && sectionTab === "source" && (
           <div className="hidden md:block">
             <SourceCodePanel
@@ -2913,6 +5560,68 @@ export function AlgorithmBuilderWorkspace({
             <ArrayDeletionComplexityExplorer
               arrayLength={draftValues.length}
             />
+          </div>
+        )}
+
+        {isArrayReversal && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <ArrayReversalComplexityExplorer
+              arrayLength={draftValues.length}
+            />
+          </div>
+        )}
+
+        {isArrayRotation && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <ArrayRotationComplexityExplorer
+              arrayLength={draftValues.length}
+            />
+          </div>
+        )}
+
+        {isPrefixSum && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <PrefixSumComplexityExplorer
+              arrayLength={draftValues.length}
+            />
+          </div>
+        )}
+
+        {isSuffixSum && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <SuffixSumComplexityExplorer
+              arrayLength={draftValues.length}
+            />
+          </div>
+        )}
+
+        {isDifferenceArray && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <DifferenceArrayComplexityExplorer />
+          </div>
+        )}
+
+        {isTwoPointers && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <TwoPointersComplexityExplorer />
+          </div>
+        )}
+
+        {isSlidingWindow && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <SlidingWindowComplexityExplorer />
+          </div>
+        )}
+
+        {isKadane && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <KadaneComplexityExplorer />
+          </div>
+        )}
+
+        {isDNF && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <DutchNationalFlagComplexityExplorer />
           </div>
         )}
 
@@ -3437,6 +6146,87 @@ export function AlgorithmBuilderWorkspace({
           </div>
         )}
 
+        {isArrayReversal && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <ArrayReversalChallenge />
+          </div>
+        )}
+
+        {isArrayRotation && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <ArrayRotationChallenge />
+          </div>
+        )}
+
+        {isPrefixSum && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <PrefixSumChallenge />
+          </div>
+        )}
+
+        {isSuffixSum && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <SuffixSumChallenge />
+          </div>
+        )}
+
+        {isDifferenceArray && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <DifferenceArrayChallenge />
+          </div>
+        )}
+
+        {isTwoPointers && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <TwoPointersChallenge />
+          </div>
+        )}
+
+        {isSlidingWindow && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <SlidingWindowChallenge />
+          </div>
+        )}
+
+        {isKadane && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <KadaneChallenge />
+          </div>
+        )}
+
+        {isDNF && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <DutchNationalFlagChallenge />
+          </div>
+        )}
+
         {isCombSort && mobileTab === "gaps" && (
           <div className="flex flex-col gap-4 md:hidden">
             <CombSortVisualization
@@ -3681,6 +6471,106 @@ export function AlgorithmBuilderWorkspace({
           </div>
         )}
 
+        {isArrayReversal && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <ArrayReversalExplanation
+              onLoadScenario={(params) => {
+                setMobileTab("visual")
+                handleLoadArrayReversalScenario(params)
+              }}
+            />
+            <ArrayReversalComplexityExplorer
+              arrayLength={draftValues.length}
+            />
+            <ArrayReversalChallenge />
+          </div>
+        )}
+
+        {isArrayRotation && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <ArrayRotationExplanation
+              onLoadScenario={(params) => {
+                setMobileTab("visual")
+                handleLoadArrayRotationScenario(params)
+              }}
+            />
+            <ArrayRotationComplexityExplorer
+              arrayLength={draftValues.length}
+            />
+            <ArrayRotationChallenge />
+          </div>
+        )}
+
+        {isPrefixSum && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <PrefixSumExplanation
+              onLoadScenario={(params) => {
+                setMobileTab("visual")
+                handleLoadPrefixSumScenario(params)
+              }}
+            />
+            <PrefixSumComplexityExplorer
+              arrayLength={draftValues.length}
+            />
+            <PrefixSumChallenge />
+          </div>
+        )}
+
+        {isSuffixSum && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <SuffixSumExplanation
+              onLoadScenario={(params) => {
+                setMobileTab("visual")
+                handleLoadSuffixSumScenario(params)
+              }}
+            />
+            <SuffixSumComplexityExplorer
+              arrayLength={draftValues.length}
+            />
+            <SuffixSumChallenge />
+          </div>
+        )}
+
+        {isDifferenceArray && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <DifferenceArrayExplanation state={currentState} />
+            <DifferenceArrayComplexityExplorer />
+            <DifferenceArrayChallenge />
+          </div>
+        )}
+
+        {isTwoPointers && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <TwoPointersExplanation />
+            <TwoPointersComplexityExplorer />
+            <TwoPointersChallenge />
+          </div>
+        )}
+
+        {isSlidingWindow && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <SlidingWindowExplanation />
+            <SlidingWindowComplexityExplorer />
+            <SlidingWindowChallenge />
+          </div>
+        )}
+
+        {isKadane && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <KadaneExplanation />
+            <KadaneComplexityExplorer />
+            <KadaneChallenge />
+          </div>
+        )}
+
+        {isDNF && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <DutchNationalFlagExplanation />
+            <DutchNationalFlagComplexityExplorer />
+            <DutchNationalFlagChallenge />
+          </div>
+        )}
+
         {/* Mobile "Learn" tab renders explanation, complexity, comparison & challenge cleanly */}
         {isBubbleSort && mobileTab === "learn" && (
           <div className="flex flex-col gap-4 md:hidden">
@@ -3897,7 +6787,11 @@ export function AlgorithmBuilderWorkspace({
                       ? "Collision strategy"
                       : isArrayInsertion || isArrayDeletion
                         ? "Storage mode"
-                        : isArrayTraversal
+                        : isArrayReversal || isArrayRotation
+                          ? "Strategy"
+                          : isPrefixSum || isSuffixSum || isDifferenceArray || isTwoPointers || isSlidingWindow || isKadane
+                            ? "Learning mode"
+                            : isArrayTraversal
                         ? "Operation"
                         : isLinearSearch ||
                             isBinarySearch ||
@@ -4012,6 +6906,123 @@ export function AlgorithmBuilderWorkspace({
                 }
                 onChangeDeletionConfig={
                   isArrayDeletion ? handleDeletionConfigChange : undefined
+                }
+                reversalConfig={
+                  isArrayReversal
+                    ? {
+                        ...reversalConfig,
+                        strategy: normalizeReversalStrategy(selectedVariant),
+                        maxCapacity: ARRAY_REVERSAL_INPUT_LIMITS.maxCapacity,
+                      }
+                    : undefined
+                }
+                onChangeReversalConfig={
+                  isArrayReversal ? handleReversalConfigChange : undefined
+                }
+                rotationConfig={
+                  isArrayRotation
+                    ? {
+                        ...rotationConfig,
+                        strategy: normalizeRotationStrategy(selectedVariant),
+                        minDistance: ARRAY_ROTATION_INPUT_LIMITS.minDistance,
+                        maxDistance: ARRAY_ROTATION_INPUT_LIMITS.maxDistance,
+                        maxCapacity: ARRAY_ROTATION_INPUT_LIMITS.maxCapacity,
+                      }
+                    : undefined
+                }
+                onChangeRotationConfig={
+                  isArrayRotation ? handleRotationConfigChange : undefined
+                }
+                prefixConfig={
+                  isPrefixSum
+                    ? {
+                        ...prefixConfig,
+                        mode: normalizePrefixMode(selectedVariant),
+                        maxCapacity: PREFIX_SUM_INPUT_LIMITS.maxCapacity,
+                        hasBuiltSnapshot: prefixHasSnapshot,
+                      }
+                    : undefined
+                }
+                onChangePrefixConfig={
+                  isPrefixSum ? handlePrefixConfigChange : undefined
+                }
+                onExecutePrefixQueryOnly={
+                  isPrefixSum ? handleExecutePrefixQueryOnly : undefined
+                }
+                suffixConfig={
+                  isSuffixSum
+                    ? {
+                        ...suffixConfig,
+                        mode: normalizeSuffixMode(selectedVariant),
+                        maxCapacity: SUFFIX_SUM_INPUT_LIMITS.maxCapacity,
+                        hasBuiltSnapshot: suffixHasSnapshot,
+                      }
+                    : undefined
+                }
+                onChangeSuffixConfig={
+                  isSuffixSum ? handleSuffixConfigChange : undefined
+                }
+                onExecuteSuffixQueryOnly={
+                  isSuffixSum ? handleExecuteSuffixQueryOnly : undefined
+                }
+                differenceConfig={
+                  isDifferenceArray
+                    ? {
+                        ...differenceConfig,
+                        mode: normalizeDifferenceMode(selectedVariant),
+                        maxCapacity: DIFFERENCE_ARRAY_INPUT_LIMITS.maxCapacity,
+                        canUndo: differenceConfig.updates.length > 0,
+                        canRedo: differenceRedoStack.length > 0,
+                      }
+                    : undefined
+                }
+                onChangeDifferenceConfig={
+                  isDifferenceArray ? handleDifferenceConfigChange : undefined
+                }
+                onDifferenceAction={
+                  isDifferenceArray ? handleDifferenceAction : undefined
+                }
+                twoPointersConfig={
+                  isTwoPointers
+                    ? {
+                        ...twoPointersConfig,
+                        mode: normalizeTwoPointerMode(selectedVariant),
+                      }
+                    : undefined
+                }
+                onChangeTwoPointersConfig={
+                  isTwoPointers ? handleTwoPointersConfigChange : undefined
+                }
+                slidingWindowConfig={
+                  isSlidingWindow
+                    ? {
+                        ...slidingWindowConfig,
+                        mode: normalizeSlidingWindowMode(selectedVariant),
+                      }
+                    : undefined
+                }
+                onChangeSlidingWindowConfig={
+                  isSlidingWindow ? handleSlidingWindowConfigChange : undefined
+                }
+                kadaneConfig={
+                  isKadane
+                    ? {
+                        ...kadaneConfig,
+                        mode: (
+                          selectedVariant === "minimum-subarray" ||
+                          selectedVariant === "maximum-circular-subarray"
+                            ? selectedVariant
+                            : "maximum-subarray"
+                        ) as KadaneMode,
+                      }
+                    : undefined
+                }
+                onChangeKadaneConfig={
+                  isKadane ? handleKadaneConfigChange : undefined
+                }
+                dnfConfig={isDNF ? dnfConfig : undefined}
+                onChangeDnfConfig={
+                  isDNF ? handleDnfConfigChange : undefined
                 }
                 secondaryActions={
                   isBinarySearch
@@ -4310,6 +7321,28 @@ export function AlgorithmBuilderWorkspace({
                                                 ? ARRAY_INSERTION_INPUT_LIMITS.minValue
                                                 : isArrayDeletion
                                                   ? ARRAY_DELETION_INPUT_LIMITS.minValue
+                                                  : isArrayReversal
+                                                    ? ARRAY_REVERSAL_INPUT_LIMITS.minValue
+                                                    : isArrayRotation
+                                                      ? ARRAY_ROTATION_INPUT_LIMITS.minValue
+                                                      : isPrefixSum
+                                                        ? PREFIX_SUM_INPUT_LIMITS.minValue
+                                                        : isSuffixSum
+                                                          ? normalizeSuffixMode(selectedVariant) === "product-except-self"
+                                                            ? SUFFIX_SUM_INPUT_LIMITS.productMinValue
+                                                            : SUFFIX_SUM_INPUT_LIMITS.minValue
+                                                          : isDifferenceArray
+                                                            ? DIFFERENCE_ARRAY_INPUT_LIMITS.minValue
+                                                            : isTwoPointers
+                                                              ? TWO_POINTERS_INPUT_LIMITS.minValue
+                                                              : isSlidingWindow
+                                                                ? SLIDING_WINDOW_INPUT_LIMITS.minValue
+                                                                : isKadane
+                                                                  ? KADANE_INPUT_LIMITS.minValue
+                                                                  : isDNF
+                                                                    ? dnfConfig.mode === "sort-three-values"
+                                                                      ? 0
+                                                                      : DNF_INPUT_LIMITS.minValue
                                                 : isCountingSort
                                                 ? -1_000_000
                                                 : -999
@@ -4347,6 +7380,28 @@ export function AlgorithmBuilderWorkspace({
                                                 ? ARRAY_INSERTION_INPUT_LIMITS.maxValue
                                                 : isArrayDeletion
                                                   ? ARRAY_DELETION_INPUT_LIMITS.maxValue
+                                                  : isArrayReversal
+                                                    ? ARRAY_REVERSAL_INPUT_LIMITS.maxValue
+                                                    : isArrayRotation
+                                                      ? ARRAY_ROTATION_INPUT_LIMITS.maxValue
+                                                      : isPrefixSum
+                                                        ? PREFIX_SUM_INPUT_LIMITS.maxValue
+                                                        : isSuffixSum
+                                                          ? normalizeSuffixMode(selectedVariant) === "product-except-self"
+                                                            ? SUFFIX_SUM_INPUT_LIMITS.productMaxValue
+                                                            : SUFFIX_SUM_INPUT_LIMITS.maxValue
+                                                          : isDifferenceArray
+                                                            ? DIFFERENCE_ARRAY_INPUT_LIMITS.maxValue
+                                                            : isTwoPointers
+                                                              ? TWO_POINTERS_INPUT_LIMITS.maxValue
+                                                              : isSlidingWindow
+                                                                ? SLIDING_WINDOW_INPUT_LIMITS.maxValue
+                                                                : isKadane
+                                                                  ? KADANE_INPUT_LIMITS.maxValue
+                                                                  : isDNF
+                                                                    ? dnfConfig.mode === "sort-three-values"
+                                                                      ? 2
+                                                                      : DNF_INPUT_LIMITS.maxValue
                                                 : isCountingSort
                                                 ? 1_000_000
                                                 : 999
@@ -4377,7 +7432,16 @@ export function AlgorithmBuilderWorkspace({
                   isHashSearch ||
                   isArrayTraversal ||
                   isArrayInsertion ||
-                  isArrayDeletion
+                  isArrayDeletion ||
+                  isArrayReversal ||
+                  isArrayRotation ||
+                  isPrefixSum ||
+                  isSuffixSum ||
+                  isDifferenceArray ||
+                  isTwoPointers ||
+                  isSlidingWindow ||
+                  isKadane ||
+                  isDNF
                 }
                 generating={isGenerating}
                 onChangeVariant={handleVariantChange}
@@ -4435,7 +7499,13 @@ export function AlgorithmBuilderWorkspace({
                                     sorted,
                                     draftTargetRef.current,
                                   )
-                              : undefined
+                              : isTwoPointers
+                                ? (sorted) => {
+                                    setDraftValues(sorted)
+                                    setExternalDraftVersion((v) => v + 1)
+                                    void runTrace(sorted, seed, selectedVariant)
+                                  }
+                                : undefined
                 }
                 onDraftChange={handleDraftChange}
                 onTargetDraftChange={
@@ -4462,7 +7532,15 @@ export function AlgorithmBuilderWorkspace({
                   isHashSearch ||
                   isArrayTraversal ||
                   isArrayInsertion ||
-                  isArrayDeletion
+                  isArrayDeletion ||
+                  isArrayReversal ||
+                  isArrayRotation ||
+                  isPrefixSum ||
+                  isSuffixSum ||
+                  isTwoPointers ||
+                  isSlidingWindow ||
+                  isKadane ||
+                  isDNF
                     ? handlePresetGenerated
                     : undefined
                 }
@@ -4508,7 +7586,11 @@ export function AlgorithmBuilderWorkspace({
                       ? "Collision strategy"
                       : isArrayInsertion || isArrayDeletion
                         ? "Storage mode"
-                        : isArrayTraversal
+                        : isArrayReversal || isArrayRotation
+                          ? "Strategy"
+                          : isPrefixSum || isSuffixSum || isDifferenceArray || isTwoPointers || isSlidingWindow || isKadane
+                            ? "Learning mode"
+                            : isArrayTraversal
                         ? "Operation"
                         : isLinearSearch ||
                             isBinarySearch ||
@@ -4624,6 +7706,123 @@ export function AlgorithmBuilderWorkspace({
                 onChangeDeletionConfig={
                   isArrayDeletion ? handleDeletionConfigChange : undefined
                 }
+                reversalConfig={
+                  isArrayReversal
+                    ? {
+                        ...reversalConfig,
+                        strategy: normalizeReversalStrategy(selectedVariant),
+                        maxCapacity: ARRAY_REVERSAL_INPUT_LIMITS.maxCapacity,
+                      }
+                    : undefined
+                }
+                onChangeReversalConfig={
+                  isArrayReversal ? handleReversalConfigChange : undefined
+                }
+                rotationConfig={
+                  isArrayRotation
+                    ? {
+                        ...rotationConfig,
+                        strategy: normalizeRotationStrategy(selectedVariant),
+                        minDistance: ARRAY_ROTATION_INPUT_LIMITS.minDistance,
+                        maxDistance: ARRAY_ROTATION_INPUT_LIMITS.maxDistance,
+                        maxCapacity: ARRAY_ROTATION_INPUT_LIMITS.maxCapacity,
+                      }
+                    : undefined
+                }
+                onChangeRotationConfig={
+                  isArrayRotation ? handleRotationConfigChange : undefined
+                }
+                prefixConfig={
+                  isPrefixSum
+                    ? {
+                        ...prefixConfig,
+                        mode: normalizePrefixMode(selectedVariant),
+                        maxCapacity: PREFIX_SUM_INPUT_LIMITS.maxCapacity,
+                        hasBuiltSnapshot: prefixHasSnapshot,
+                      }
+                    : undefined
+                }
+                onChangePrefixConfig={
+                  isPrefixSum ? handlePrefixConfigChange : undefined
+                }
+                onExecutePrefixQueryOnly={
+                  isPrefixSum ? handleExecutePrefixQueryOnly : undefined
+                }
+                suffixConfig={
+                  isSuffixSum
+                    ? {
+                        ...suffixConfig,
+                        mode: normalizeSuffixMode(selectedVariant),
+                        maxCapacity: SUFFIX_SUM_INPUT_LIMITS.maxCapacity,
+                        hasBuiltSnapshot: suffixHasSnapshot,
+                      }
+                    : undefined
+                }
+                onChangeSuffixConfig={
+                  isSuffixSum ? handleSuffixConfigChange : undefined
+                }
+                onExecuteSuffixQueryOnly={
+                  isSuffixSum ? handleExecuteSuffixQueryOnly : undefined
+                }
+                differenceConfig={
+                  isDifferenceArray
+                    ? {
+                        ...differenceConfig,
+                        mode: normalizeDifferenceMode(selectedVariant),
+                        maxCapacity: DIFFERENCE_ARRAY_INPUT_LIMITS.maxCapacity,
+                        canUndo: differenceConfig.updates.length > 0,
+                        canRedo: differenceRedoStack.length > 0,
+                      }
+                    : undefined
+                }
+                onChangeDifferenceConfig={
+                  isDifferenceArray ? handleDifferenceConfigChange : undefined
+                }
+                onDifferenceAction={
+                  isDifferenceArray ? handleDifferenceAction : undefined
+                }
+                twoPointersConfig={
+                  isTwoPointers
+                    ? {
+                        ...twoPointersConfig,
+                        mode: normalizeTwoPointerMode(selectedVariant),
+                      }
+                    : undefined
+                }
+                onChangeTwoPointersConfig={
+                  isTwoPointers ? handleTwoPointersConfigChange : undefined
+                }
+                slidingWindowConfig={
+                  isSlidingWindow
+                    ? {
+                        ...slidingWindowConfig,
+                        mode: normalizeSlidingWindowMode(selectedVariant),
+                      }
+                    : undefined
+                }
+                onChangeSlidingWindowConfig={
+                  isSlidingWindow ? handleSlidingWindowConfigChange : undefined
+                }
+                kadaneConfig={
+                  isKadane
+                    ? {
+                        ...kadaneConfig,
+                        mode: (
+                          selectedVariant === "minimum-subarray" ||
+                          selectedVariant === "maximum-circular-subarray"
+                            ? selectedVariant
+                            : "maximum-subarray"
+                        ) as KadaneMode,
+                      }
+                    : undefined
+                }
+                onChangeKadaneConfig={
+                  isKadane ? handleKadaneConfigChange : undefined
+                }
+                dnfConfig={isDNF ? dnfConfig : undefined}
+                onChangeDnfConfig={
+                  isDNF ? handleDnfConfigChange : undefined
+                }
                 supportedPresets={definition.supportedPresets ?? []}
                 minLength={minLength}
                 maxLength={maxLength}
@@ -4660,6 +7859,28 @@ export function AlgorithmBuilderWorkspace({
                                                 ? ARRAY_INSERTION_INPUT_LIMITS.minValue
                                                 : isArrayDeletion
                                                   ? ARRAY_DELETION_INPUT_LIMITS.minValue
+                                                  : isArrayReversal
+                                                    ? ARRAY_REVERSAL_INPUT_LIMITS.minValue
+                                                    : isArrayRotation
+                                                      ? ARRAY_ROTATION_INPUT_LIMITS.minValue
+                                                      : isPrefixSum
+                                                        ? PREFIX_SUM_INPUT_LIMITS.minValue
+                                                        : isSuffixSum
+                                                          ? normalizeSuffixMode(selectedVariant) === "product-except-self"
+                                                            ? SUFFIX_SUM_INPUT_LIMITS.productMinValue
+                                                            : SUFFIX_SUM_INPUT_LIMITS.minValue
+                                                          : isDifferenceArray
+                                                            ? DIFFERENCE_ARRAY_INPUT_LIMITS.minValue
+                                                            : isTwoPointers
+                                                              ? TWO_POINTERS_INPUT_LIMITS.minValue
+                                                              : isSlidingWindow
+                                                                ? SLIDING_WINDOW_INPUT_LIMITS.minValue
+                                                                : isKadane
+                                                                  ? KADANE_INPUT_LIMITS.minValue
+                                                                  : isDNF
+                                                                    ? dnfConfig.mode === "sort-three-values"
+                                                                      ? 0
+                                                                      : DNF_INPUT_LIMITS.minValue
                                                 : isCountingSort
                                                 ? -1_000_000
                                                 : -999
@@ -4697,6 +7918,28 @@ export function AlgorithmBuilderWorkspace({
                                                 ? ARRAY_INSERTION_INPUT_LIMITS.maxValue
                                                 : isArrayDeletion
                                                   ? ARRAY_DELETION_INPUT_LIMITS.maxValue
+                                                  : isArrayReversal
+                                                    ? ARRAY_REVERSAL_INPUT_LIMITS.maxValue
+                                                    : isArrayRotation
+                                                      ? ARRAY_ROTATION_INPUT_LIMITS.maxValue
+                                                      : isPrefixSum
+                                                        ? PREFIX_SUM_INPUT_LIMITS.maxValue
+                                                        : isSuffixSum
+                                                          ? normalizeSuffixMode(selectedVariant) === "product-except-self"
+                                                            ? SUFFIX_SUM_INPUT_LIMITS.productMaxValue
+                                                            : SUFFIX_SUM_INPUT_LIMITS.maxValue
+                                                          : isDifferenceArray
+                                                            ? DIFFERENCE_ARRAY_INPUT_LIMITS.maxValue
+                                                            : isTwoPointers
+                                                              ? TWO_POINTERS_INPUT_LIMITS.maxValue
+                                                              : isSlidingWindow
+                                                                ? SLIDING_WINDOW_INPUT_LIMITS.maxValue
+                                                                : isKadane
+                                                                  ? KADANE_INPUT_LIMITS.maxValue
+                                                                  : isDNF
+                                                                    ? dnfConfig.mode === "sort-three-values"
+                                                                      ? 2
+                                                                      : DNF_INPUT_LIMITS.maxValue
                                                 : isCountingSort
                                                 ? 1_000_000
                                                 : 999
@@ -4727,7 +7970,16 @@ export function AlgorithmBuilderWorkspace({
                   isHashSearch ||
                   isArrayTraversal ||
                   isArrayInsertion ||
-                  isArrayDeletion
+                  isArrayDeletion ||
+                  isArrayReversal ||
+                  isArrayRotation ||
+                  isPrefixSum ||
+                  isSuffixSum ||
+                  isDifferenceArray ||
+                  isTwoPointers ||
+                  isSlidingWindow ||
+                  isKadane ||
+                  isDNF
                 }
                 generating={isGenerating}
                 onChangeVariant={handleVariantChange}
@@ -4785,7 +8037,13 @@ export function AlgorithmBuilderWorkspace({
                                     sorted,
                                     draftTargetRef.current,
                                   )
-                              : undefined
+                              : isTwoPointers
+                                ? (sorted) => {
+                                    setDraftValues(sorted)
+                                    setExternalDraftVersion((v) => v + 1)
+                                    void runTrace(sorted, seed, selectedVariant)
+                                  }
+                                : undefined
                 }
                 onDraftChange={handleDraftChange}
                 onTargetDraftChange={
@@ -4812,7 +8070,15 @@ export function AlgorithmBuilderWorkspace({
                   isHashSearch ||
                   isArrayTraversal ||
                   isArrayInsertion ||
-                  isArrayDeletion
+                  isArrayDeletion ||
+                  isArrayReversal ||
+                  isArrayRotation ||
+                  isPrefixSum ||
+                  isSuffixSum ||
+                  isTwoPointers ||
+                  isSlidingWindow ||
+                  isKadane ||
+                  isDNF
                     ? handlePresetGenerated
                     : undefined
                 }
@@ -5078,6 +8344,25 @@ export function AlgorithmBuilderWorkspace({
             {isArrayDeletion && (
               <ArrayDeletionStatusPanel state={currentState} />
             )}
+            {isArrayReversal && (
+              <ArrayReversalStatusPanel state={currentState} />
+            )}
+            {isArrayRotation && (
+              <ArrayRotationStatusPanel state={currentState} />
+            )}
+            {isPrefixSum && <PrefixSumStatusPanel state={currentState} />}
+            {isSuffixSum && <SuffixSumStatusPanel state={currentState} />}
+            {isDifferenceArray && (
+              <DifferenceArrayStatusPanel state={currentState} />
+            )}
+            {isTwoPointers && (
+              <TwoPointersStatusPanel state={currentState} />
+            )}
+            {isSlidingWindow && (
+              <SlidingWindowStatusPanel state={currentState} />
+            )}
+            {isKadane && <KadaneStatusPanel state={currentState} />}
+            {isDNF && <DutchNationalFlagStatusPanel state={currentState} />}
 
             {/* Universal Playback & Timeline Scrubber */}
             <PlaybackControls

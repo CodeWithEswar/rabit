@@ -179,7 +179,7 @@ export async function GET() {
     client.listPrompts().catch(() => ({ prompts: [] })),
   ])
 
-  const info = getServerInformation(registry, "http://127.0.0.1:3100/mcp")
+  const info = getServerInformation(registry, "https://rabit-mcp.vercel.app/mcp")
   await client.close()
   await mcpServer.close()
 

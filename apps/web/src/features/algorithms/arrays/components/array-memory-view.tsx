@@ -48,6 +48,14 @@ export interface ArrayMemoryViewProps {
   showCapacityBoundary?: boolean
   showLegend?: boolean
   capacityExceeded?: boolean
+  leftPointerIndex?: number | null
+  rightPointerIndex?: number | null
+  activePair?: readonly [number, number] | null
+  centerIndex?: number | null
+  activeRangeBounds?: readonly [number, number] | null
+  showLeftRightPointers?: boolean
+  showSwapArcs?: boolean
+  swapLabel?: string
   direction?: TraversalDirection
   stride?: number
   pointerLabel?: string
@@ -120,6 +128,14 @@ export function ArrayMemoryView({
   showCapacityBoundary = false,
   showLegend = true,
   capacityExceeded = false,
+  leftPointerIndex = null,
+  rightPointerIndex = null,
+  activePair = null,
+  centerIndex = null,
+  activeRangeBounds = null,
+  showLeftRightPointers = false,
+  showSwapArcs = false,
+  swapLabel,
   direction = "forward",
   stride = 1,
   pointerLabel = "i",
@@ -245,11 +261,16 @@ export function ArrayMemoryView({
     idx: number,
     item: ArrayItemState | null,
   ): ArrayMemoryCellRole => {
-    if (idx === currentIndex || idx === sourceIndex || idx === destinationIndex) {
+    if (
+      idx === currentIndex ||
+      idx === sourceIndex ||
+      idx === destinationIndex ||
+      (activePair !== null && (idx === activePair[0] || idx === activePair[1]))
+    ) {
       return "current"
     }
     if (matchedSet.has(idx) || idx === targetInsertionIndex) return "match"
-    if (completedSet.has(idx)) return "complete"
+    if (completedSet.has(idx) || idx === centerIndex) return "complete"
     if (item === null) return "empty"
     if (showVisitedElements && (visitedSet.has(idx) || shiftedSet.has(idx))) {
       return "visited"
@@ -266,8 +287,18 @@ export function ArrayMemoryView({
     sourceIndex >= 0 &&
     destinationIndex >= 0
 
+  const showSwapOverlay =
+    showSwapArcs &&
+    activePair !== null &&
+    activePair[0] !== activePair[1] &&
+    activePair[0] >= 0 &&
+    activePair[1] >= 0 &&
+    activePair[0] < items.length &&
+    activePair[1] < items.length
+
   const showJumpOverlay =
     showShiftOverlay ||
+    showSwapOverlay ||
     (showTraversalPath &&
       stride > 1 &&
       currentIndex !== null &&
@@ -278,8 +309,16 @@ export function ArrayMemoryView({
       currentIndex < items.length &&
       nextIndex < items.length)
 
-  const overlayStartIdx = showShiftOverlay ? sourceIndex! : (currentIndex ?? 0)
-  const overlayEndIdx = showShiftOverlay ? destinationIndex! : (nextIndex ?? 0)
+  const overlayStartIdx = showShiftOverlay
+    ? sourceIndex!
+    : showSwapOverlay
+      ? activePair![0]
+      : (currentIndex ?? 0)
+  const overlayEndIdx = showShiftOverlay
+    ? destinationIndex!
+    : showSwapOverlay
+      ? activePair![1]
+      : (nextIndex ?? 0)
   const visPosMap = new Map(visibleEntries.map((entry, visPos) => [entry.idx, visPos]))
   const startVisPos = visPosMap.get(overlayStartIdx) ?? overlayStartIdx
   const endVisPos = visPosMap.get(overlayEndIdx) ?? overlayEndIdx
@@ -431,9 +470,11 @@ export function ArrayMemoryView({
               >
                 {showShiftOverlay
                   ? `copy A[${destinationIndex}]←A[${sourceIndex}]`
-                  : direction === "reverse"
-                    ? `-${stride}`
-                    : `+${stride}`}
+                  : showSwapOverlay
+                    ? (swapLabel ?? `swap A[${activePair![0]}]↔A[${activePair![1]}]`)
+                    : direction === "reverse"
+                      ? `-${stride}`
+                      : `+${stride}`}
               </text>
             </svg>
           )}
@@ -445,6 +486,22 @@ export function ArrayMemoryView({
             const isDest = idx === destinationIndex
             const isReadPtr = showReadWritePointers && idx === readIndex
             const isWritePtr = showReadWritePointers && idx === writeIndex
+            const isLeftPtr =
+              showLeftRightPointers &&
+              leftPointerIndex !== null &&
+              idx === leftPointerIndex
+            const isRightPtr =
+              showLeftRightPointers &&
+              rightPointerIndex !== null &&
+              idx === rightPointerIndex
+            const isCenter = centerIndex !== null && idx === centerIndex
+            const isActivePairSlot =
+              activePair !== null &&
+              (idx === activePair[0] || idx === activePair[1])
+            const isOutsideRange =
+              activeRangeBounds !== null &&
+              item !== null &&
+              (idx < activeRangeBounds[0] || idx > activeRangeBounds[1])
             const isRetained =
               showRetainedPrefix &&
               retainedPrefixLength !== null &&
@@ -485,6 +542,45 @@ export function ArrayMemoryView({
                 role="listitem"
               >
                 <div className="rabit-memory-pointer-row">
+                  {isLeftPtr && isRightPtr && (
+                    <span
+                      className="rabit-cell-pointer-chip"
+                      data-role="complete"
+                      data-pointer-kind="left-right"
+                      title={`Left and Right pointers meet at [${idx}]`}
+                    >
+                      L=R
+                    </span>
+                  )}
+                  {isLeftPtr && !isRightPtr && (
+                    <span
+                      className="rabit-cell-pointer-chip"
+                      data-role="primary"
+                      data-pointer-kind="left"
+                      title={`Left pointer L = [${idx}]`}
+                    >
+                      ↓ L
+                    </span>
+                  )}
+                  {isRightPtr && !isLeftPtr && (
+                    <span
+                      className="rabit-cell-pointer-chip"
+                      data-role="secondary"
+                      data-pointer-kind="right"
+                      title={`Right pointer R = [${idx}]`}
+                    >
+                      ↓ R
+                    </span>
+                  )}
+                  {isCenter && !(isLeftPtr && isRightPtr) && (
+                    <span
+                      className="rabit-cell-pointer-chip"
+                      data-role="complete"
+                      title={`Fixed center index [${idx}]`}
+                    >
+                      Center
+                    </span>
+                  )}
                   {isReadPtr && (
                     <span
                       className="rabit-cell-pointer-chip"
@@ -558,6 +654,9 @@ export function ArrayMemoryView({
                   data-role={role}
                   data-retained={isRetained ? "true" : undefined}
                   data-cleared={isCleared ? "true" : undefined}
+                  data-outside-range={isOutsideRange ? "true" : undefined}
+                  data-active-pair={isActivePairSlot ? "true" : undefined}
+                  data-center={isCenter ? "true" : undefined}
                   data-selected={isSelected ? "true" : undefined}
                   aria-pressed={isSelected}
                   aria-label={`Index ${idx}, ${item ? `value ${item.value}` : "empty"}, ${ROLE_LABELS[role]}${

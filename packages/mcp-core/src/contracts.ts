@@ -36,9 +36,9 @@ export interface ScopeDefinition {
 export const scopeRegistry = {
   "docs:read": {
     id: "docs:read",
-    name: "Read documentation",
+    name: "Read documentation, algorithms & public aptitude",
     description:
-      "Search published Rabit articles, code examples, subjects, chapters, and diagrams.",
+      "Search published Rabit articles, algorithm visualizers & benchmarks, aptitude lessons/formulas, and prerequisite graphs.",
     domain: "docs",
     operation: "read",
     risk: "low",
@@ -146,9 +146,9 @@ export const scopeRegistry = {
   },
   "learning:read": {
     id: "learning:read",
-    name: "Read learning progress",
+    name: "Read learning progress & aptitude practice",
     description:
-      "Read learning progress, reading history, and study analytics.",
+      "Read roadmaps, milestones, skill trees, XP history, streaks, quests, achievements, leaderboards, and aptitude practice questions.",
     domain: "learning",
     operation: "read",
     risk: "low",
@@ -157,9 +157,9 @@ export const scopeRegistry = {
   },
   "learning:write": {
     id: "learning:write",
-    name: "Update learning progress",
+    name: "Update learning progress & practice",
     description:
-      "Update learning goals, topic completion, study sessions, and study tasks.",
+      "Update learning objectives, topic completions, study targets, spaced repetition reviews, and aptitude practice submissions.",
     domain: "learning",
     operation: "write",
     risk: "moderate",
@@ -168,9 +168,9 @@ export const scopeRegistry = {
   },
   "workspace:read": {
     id: "workspace:read",
-    name: "Read workspace items",
+    name: "Read workspace items & study plans",
     description:
-      "Read notebooks, private notes, bookmarks, collections, highlights, and knowledge links.",
+      "Read notebooks, private notes, bookmarks, collections, highlights, study sessions, flashcards, planner tasks, and graph links.",
     domain: "workspace",
     operation: "read",
     risk: "moderate",
@@ -179,9 +179,9 @@ export const scopeRegistry = {
   },
   "workspace:write": {
     id: "workspace:write",
-    name: "Modify workspace items",
+    name: "Modify workspace items & study plans",
     description:
-      "Create or edit notebooks, private notes, bookmarks, collections, and highlights.",
+      "Create or edit notebooks, private notes, bookmarks, collections, highlights, flashcards, and study planner tasks.",
     domain: "workspace",
     operation: "write",
     risk: "sensitive",
@@ -190,8 +190,9 @@ export const scopeRegistry = {
   },
   "practice:read": {
     id: "practice:read",
-    name: "Read practice challenges",
-    description: "Read challenges and quiz prompts (upcoming phase).",
+    name: "Read standalone coding practice suites",
+    description:
+      "Read dedicated Phase 21 assessment suites (upcoming phase — Aptitude & Algorithm practice currently uses learning:read and docs:read).",
     domain: "practice",
     operation: "read",
     risk: "low",
@@ -200,8 +201,8 @@ export const scopeRegistry = {
   },
   "practice:write": {
     id: "practice:write",
-    name: "Submit practice assessments",
-    description: "Submit assessment responses (upcoming phase).",
+    name: "Submit standalone coding assessments",
+    description: "Submit Phase 21 assessment responses (upcoming phase).",
     domain: "practice",
     operation: "write",
     risk: "moderate",
@@ -211,7 +212,7 @@ export const scopeRegistry = {
   "community:read": {
     id: "community:read",
     name: "Read community discussions",
-    description: "Read public discussions and profiles (upcoming phase).",
+    description: "Read Phase 17 public discussions and community profiles (upcoming phase).",
     domain: "community",
     operation: "read",
     risk: "low",
@@ -221,7 +222,7 @@ export const scopeRegistry = {
   "community:write": {
     id: "community:write",
     name: "Post in community discussions",
-    description: "Create discussions or replies (upcoming phase).",
+    description: "Create discussions or replies in Phase 17 community feeds (upcoming phase).",
     domain: "community",
     operation: "write",
     risk: "sensitive",

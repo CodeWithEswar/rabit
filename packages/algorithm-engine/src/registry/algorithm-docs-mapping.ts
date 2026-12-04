@@ -68,6 +68,15 @@ const FALLBACK_STRATEGY_BY_ID: Readonly<Record<string, string>> = {
   "array-traversal": "sequential-stride-traversal",
   "array-insertion": "right-shift-capacity-insertion",
   "array-deletion": "left-shift-compaction-shrinking",
+  "array-reversal": "bidirectional-pointer-reversal",
+  "array-rotation": "cyclic-reversal-juggling-rotation",
+  "prefix-sum": "cumulative-prefix-range-query",
+  "suffix-sum": "reverse-cumulative-bidirectional-aggregation",
+  "difference-array": "discrete-difference-boundary-range-updates",
+  "two-pointers": "monotonic-dual-cursor-patterns",
+  "sliding-window": "fixed-variable-frequency-and-monotonic-deque",
+  kadane: "dynamic-programming-and-greedy-prefix-elimination",
+  "dutch-national-flag": "three-way-in-place-partitioning",
 }
 
 export function toAlgorithmDocumentationMapping(

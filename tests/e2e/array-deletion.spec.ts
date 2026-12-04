@@ -5,6 +5,77 @@ const SCREENSHOT_DIR = path.resolve(
   "C:/Users/hp/.gemini/antigravity/brain/0396a011-85cc-4bad-876a-4b25c065e595/scratch",
 )
 
+for (const kind of ["deletion", "insertion", "traversal"] as const) {
+  test(`array ${kind} address controls and complexity fit at narrow widths`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`/algorithms/arrays/array-${kind}`, {
+      waitUntil: "domcontentloaded",
+    })
+    await expect(page.locator("html")).toHaveAttribute("data-theme-motion", "")
+    const visualization = page.getByTestId(`array-${kind}-visualization`)
+    const settings = visualization.getByTestId("simulated-memory-controls")
+    await expect(settings).toBeVisible()
+
+    const baseAddress = settings.getByLabel("Simulated base address")
+    await baseAddress.fill("8192")
+    await expect(baseAddress).toHaveValue("8192")
+    await settings
+      .getByRole("combobox", { name: "Simulated element size" })
+      .click()
+    await page.getByRole("option", { name: "8 bytes", exact: true }).click()
+    await settings.getByRole("button", { name: "Hex", exact: true }).click()
+    await expect(settings.getByRole("button", { name: "Hex" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    )
+    await expect(settings).toContainText("Address(A[i]) = 8192 + i × 8")
+
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 850 })
+      await expect
+        .poll(
+          () =>
+            visualization.evaluate((panel) => {
+              const controls = panel.querySelector(
+                "[data-testid=simulated-memory-controls]",
+              )!
+              const body = panel.querySelector(".rabit-array-stage")!
+              return (
+                controls.scrollWidth <= controls.clientWidth + 1 &&
+                body.scrollWidth <= body.clientWidth + 1
+              )
+            }),
+          { message: `Array ${kind} panel fits at ${width}px` },
+        )
+        .toBe(true)
+    }
+
+    await page.getByRole("tab", { name: "Complexity", exact: true }).click()
+    const explorer = page
+      .getByTestId(`${kind}-complexity-explorer`)
+      .filter({ visible: true })
+    await expect(explorer.locator(".rabit-array-cost-readout")).toBeVisible()
+    await explorer
+      .getByRole("combobox", { name: "Length", exact: true })
+      .click()
+    await page.getByRole("option", { name: "32", exact: true }).click()
+    await expect(
+      explorer.locator(".rabit-array-cost-metric").first().locator("dd strong"),
+    ).toHaveText({ deletion: "29", insertion: "30", traversal: "32" }[kind])
+    await page.setViewportSize({ width: 320, height: 850 })
+    await page.getByRole("tab", { name: "Learn", exact: true }).click()
+    await expect(explorer.locator(".rabit-array-cost-readout")).toBeVisible()
+    expect(
+      await explorer.evaluate(
+        (panel) => panel.scrollWidth <= panel.clientWidth + 1,
+      ),
+    ).toBe(true)
+  })
+}
+
 test.describe("Phase 20.3.03 — Array Deletion Workspace, Stable Compaction, Shrinking & Docs E2E", () => {
   test("verifies indexed/first/all deletion, removed inspector, R/W pointers, shrinking dual-buffers, docs, themes & responsiveness", async ({
     page,

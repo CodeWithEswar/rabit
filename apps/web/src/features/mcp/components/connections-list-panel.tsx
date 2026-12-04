@@ -28,7 +28,12 @@ import {
   type McpConnectionSummary,
 } from "../contracts"
 import { fetchMcpConnections } from "../mcp.client"
-import { McpClientBadge, McpConsoleLayout } from "./mcp-console-layout"
+import {
+  McpClientBadge,
+  McpConsoleLayout,
+  McpResponsiveAction,
+  McpSection,
+} from "./mcp-console-layout"
 
 export function ConnectionsListPanel({
   userId,
@@ -284,7 +289,7 @@ export function ConnectionsListPanel({
   return (
     <McpConsoleLayout
       section="connections"
-      title="Connected applications"
+      title="Connections"
       description="Manage which MCP clients can access your Rabit account."
       actions={
         <>
@@ -305,25 +310,27 @@ export function ConnectionsListPanel({
               size={16}
             />
           </IconButton>
-          <Button asChild size="sm" variant="primary">
-            <Link href="/settings/mcp/setup">Connect client</Link>
-          </Button>
+          <McpResponsiveAction
+            href="/settings/mcp/setup"
+            icon="plus"
+            label="Connect client"
+            variant="primary"
+          />
           {activeCount > 0 && (
             <Tooltip
               label="Revoke all connections"
               description={`Revoke ${activeCount} active MCP authorization grant(s)`}
               side="bottom"
             >
-              <Button
-                size="sm"
+              <McpResponsiveAction
+                icon="close"
+                label={`Revoke all (${activeCount})`}
                 variant="destructive"
                 disabled={revokingAll}
                 loading={revokingAll}
-                loadingText="Revoking…"
+                loadingLabel="Revoking…"
                 onClick={() => void handleRevokeAll()}
-              >
-                Revoke all ({activeCount})
-              </Button>
+              />
             </Tooltip>
           )}
         </>
@@ -333,7 +340,7 @@ export function ConnectionsListPanel({
         <InlineMessage variant="danger">{actionError}</InlineMessage>
       )}
 
-      <section className="mcp-section mcp-connections" aria-label="Connections">
+      <McpSection innerClassName="mcp-connections" aria-label="Connections">
         {connections.length === 0 ? (
           <div className="mcp-empty-card">
             <RabitIllustration name="offline" size="sm" decorative />
@@ -387,7 +394,7 @@ export function ConnectionsListPanel({
             )}
           />
         )}
-      </section>
+      </McpSection>
       {confirmDialog}
       {verificationDialog}
     </McpConsoleLayout>

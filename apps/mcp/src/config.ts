@@ -52,6 +52,10 @@ const configSchema = z.object({
     blankToUndefined,
     z.url({ protocol: /^https?$/ }).optional(),
   ),
+  MCP_OPENAI_APPS_CHALLENGE_TOKEN: z.preprocess(
+    blankToUndefined,
+    z.string().optional(),
+  ),
   MCP_LOG_LEVEL: z.preprocess(
     blankToUndefined,
     z.enum(["debug", "info", "warn", "error"]).default("info"),
@@ -84,6 +88,7 @@ export interface McpConfig {
   maxRequestBytes: number
   oauthIssuer: string | null
   oauthAudience: string | null
+  openAiAppsChallengeToken: string | null
   logLevel: LogLevel
   enableStdio: boolean
   docsDir: string
@@ -166,6 +171,7 @@ export function parseMcpConfig(
     maxRequestBytes: parsed.MCP_MAX_REQUEST_BYTES,
     oauthIssuer,
     oauthAudience: parsed.MCP_OAUTH_AUDIENCE ?? "authenticated",
+    openAiAppsChallengeToken: parsed.MCP_OPENAI_APPS_CHALLENGE_TOKEN ?? null,
     logLevel: parsed.MCP_LOG_LEVEL,
     enableStdio: parsed.MCP_ENABLE_STDIO,
     docsDir: parsed.MCP_DOCS_DIR ?? resolveDefaultDocsDir(),

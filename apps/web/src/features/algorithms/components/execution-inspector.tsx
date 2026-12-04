@@ -194,7 +194,304 @@ export function ExecutionInspector({
           </TabsContent>
 
           <TabsContent value="history" style={{ paddingTop: "0.75rem" }}>
-            {state?.arrayDeletionState &&
+            {state?.differenceArrayState && state.differenceArrayState.historyRows.length > 0 ? (
+              <div
+                className="rabit-history-viewport"
+                role="list"
+                style={{ overflowX: "auto" }}
+              >
+                <div style={{ minWidth: "560px", display: "grid", gap: "0.25rem" }}>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns:
+                        "42px 110px 46px 140px minmax(140px, 1fr)",
+                      gap: "0.4rem",
+                      padding: "0.25rem 0.45rem",
+                      fontSize: "0.68rem",
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      color: "var(--text-secondary)",
+                      borderBottom: "1px solid var(--border)",
+                    }}
+                  >
+                    <span>Step</span>
+                    <span>Phase</span>
+                    <span>Idx</span>
+                    <span>Operation</span>
+                    <span>Explanation</span>
+                  </div>
+                  {state.differenceArrayState.historyRows.map((entry, idx) => (
+                    <button
+                      key={`${entry.stepIndex}-${entry.operation}-${idx}`}
+                      type="button"
+                      className="rabit-history-row"
+                      data-current={
+                        entry.stepIndex === currentStep ? "true" : undefined
+                      }
+                      onClick={() => onSeekStep(entry.stepIndex)}
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns:
+                          "42px 110px 46px 140px minmax(140px, 1fr)",
+                        gap: "0.4rem",
+                        textAlign: "left",
+                        fontVariantNumeric: "tabular-nums",
+                      }}
+                    >
+                      <span style={{ color: "var(--text-secondary)" }}>
+                        #{entry.stepIndex + 1}
+                      </span>
+                      <span>{entry.phase.replaceAll("_", " ")}</span>
+                      <span>{entry.activeIndex ?? "—"}</span>
+                      <span>{entry.operation}</span>
+                      <span>{entry.explanation}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : state?.suffixSumState && state.suffixSumState.history.length > 0 ? (
+              <div
+                className="rabit-history-viewport"
+                role="list"
+                style={{ overflowX: "auto" }}
+              >
+                <div style={{ minWidth: "560px", display: "grid", gap: "0.25rem" }}>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns:
+                        "42px 92px 46px 46px 86px minmax(120px, 1fr)",
+                      gap: "0.4rem",
+                      padding: "0.25rem 0.45rem",
+                      fontSize: "0.68rem",
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      color: "var(--text-secondary)",
+                      borderBottom: "1px solid var(--border)",
+                    }}
+                  >
+                    <span>Step</span>
+                    <span>Phase</span>
+                    <span>In</span>
+                    <span>S</span>
+                    <span>Op</span>
+                    <span>Explanation</span>
+                  </div>
+                  {state.suffixSumState.history.map((entry, idx) => (
+                    <button
+                      key={`${entry.stepIndex}-${entry.operation}-${idx}`}
+                      type="button"
+                      className="rabit-history-row"
+                      data-current={
+                        entry.stepIndex === currentStep ? "true" : undefined
+                      }
+                      onClick={() => onSeekStep(entry.stepIndex)}
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns:
+                          "42px 92px 46px 46px 86px minmax(120px, 1fr)",
+                        gap: "0.4rem",
+                        textAlign: "left",
+                        fontVariantNumeric: "tabular-nums",
+                      }}
+                    >
+                      <span style={{ color: "var(--text-secondary)" }}>
+                        #{entry.stepIndex + 1}
+                      </span>
+                      <span>{entry.phase.replaceAll("_", " ")}</span>
+                      <span>{entry.inputIndex ?? "—"}</span>
+                      <span>{entry.suffixIndex ?? "—"}</span>
+                      <span>{entry.operation}</span>
+                      <span>{entry.explanation}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : state?.prefixSumState &&
+            state.prefixSumState.history.length > 0 ? (
+              <div
+                className="rabit-history-viewport"
+                role="list"
+                style={{ overflowX: "auto" }}
+              >
+                <div style={{ minWidth: "560px", display: "grid", gap: "0.25rem" }}>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns:
+                        "42px 92px 46px 46px 86px minmax(120px, 1fr)",
+                      gap: "0.4rem",
+                      padding: "0.25rem 0.45rem",
+                      fontSize: "0.68rem",
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      color: "var(--text-secondary)",
+                      borderBottom: "1px solid var(--border)",
+                    }}
+                  >
+                    <span>Step</span>
+                    <span>Phase</span>
+                    <span>In</span>
+                    <span>P</span>
+                    <span>Op</span>
+                    <span>Explanation</span>
+                  </div>
+                  {state.prefixSumState.history.map((entry, idx) => (
+                    <button
+                      key={`${entry.stepIndex}-${entry.operation}-${idx}`}
+                      type="button"
+                      className="rabit-history-row"
+                      data-current={
+                        entry.stepIndex === currentStep ? "true" : undefined
+                      }
+                      onClick={() => onSeekStep(entry.stepIndex)}
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns:
+                          "42px 92px 46px 46px 86px minmax(120px, 1fr)",
+                        gap: "0.4rem",
+                        textAlign: "left",
+                        fontVariantNumeric: "tabular-nums",
+                      }}
+                    >
+                      <span style={{ color: "var(--text-secondary)" }}>
+                        #{entry.stepIndex + 1}
+                      </span>
+                      <span>{entry.phase.replaceAll("_", " ")}</span>
+                      <span>{entry.inputIndex ?? "—"}</span>
+                      <span>{entry.prefixIndex ?? "—"}</span>
+                      <span>{entry.operation}</span>
+                      <span>{entry.explanation}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : state?.arrayRotationState &&
+            state.arrayRotationState.history.length > 0 ? (
+              <div
+                className="rabit-history-viewport"
+                role="list"
+                style={{ overflowX: "auto" }}
+              >
+                <div style={{ minWidth: "580px", display: "grid", gap: "0.25rem" }}>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns:
+                        "42px 86px 52px 46px 46px 86px minmax(120px, 1fr)",
+                      gap: "0.4rem",
+                      padding: "0.25rem 0.45rem",
+                      fontSize: "0.68rem",
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      color: "var(--text-secondary)",
+                      borderBottom: "1px solid var(--border)",
+                    }}
+                  >
+                    <span>Step</span>
+                    <span>Phase</span>
+                    <span>Cycle</span>
+                    <span>Src</span>
+                    <span>Dst</span>
+                    <span>Op</span>
+                    <span>Explanation</span>
+                  </div>
+                  {state.arrayRotationState.history.map((entry, idx) => (
+                    <button
+                      key={`${entry.stepIndex}-${entry.operation}-${idx}`}
+                      type="button"
+                      className="rabit-history-row"
+                      data-current={
+                        entry.stepIndex === currentStep ? "true" : undefined
+                      }
+                      onClick={() => onSeekStep(entry.stepIndex)}
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns:
+                          "42px 86px 52px 46px 46px 86px minmax(120px, 1fr)",
+                        gap: "0.4rem",
+                        textAlign: "left",
+                        fontVariantNumeric: "tabular-nums",
+                      }}
+                    >
+                      <span style={{ color: "var(--text-secondary)" }}>
+                        #{entry.stepIndex + 1}
+                      </span>
+                      <span>{entry.phase.replaceAll("_", " ")}</span>
+                      <span>{entry.cycle}</span>
+                      <span>{entry.source}</span>
+                      <span>{entry.destination}</span>
+                      <span>{entry.operation}</span>
+                      <span>{entry.explanation}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : state?.arrayReversalState &&
+            state.arrayReversalState.history.length > 0 ? (
+              <div
+                className="rabit-history-viewport"
+                role="list"
+                style={{ overflowX: "auto" }}
+              >
+                <div style={{ minWidth: "560px", display: "grid", gap: "0.25rem" }}>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns:
+                        "42px 92px 46px 46px 52px 72px 86px minmax(120px, 1fr)",
+                      gap: "0.4rem",
+                      padding: "0.25rem 0.45rem",
+                      fontSize: "0.68rem",
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      color: "var(--text-secondary)",
+                      borderBottom: "1px solid var(--border)",
+                    }}
+                  >
+                    <span>Step</span>
+                    <span>Phase</span>
+                    <span>L</span>
+                    <span>R</span>
+                    <span>Temp</span>
+                    <span>Range</span>
+                    <span>Op</span>
+                    <span>Explanation</span>
+                  </div>
+                  {state.arrayReversalState.history.map((entry, idx) => (
+                    <button
+                      key={`${entry.stepIndex}-${entry.operation}-${idx}`}
+                      type="button"
+                      className="rabit-history-row"
+                      data-current={
+                        entry.stepIndex === currentStep ? "true" : undefined
+                      }
+                      onClick={() => onSeekStep(entry.stepIndex)}
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns:
+                          "42px 92px 46px 46px 52px 72px 86px minmax(120px, 1fr)",
+                        gap: "0.4rem",
+                        textAlign: "left",
+                        fontVariantNumeric: "tabular-nums",
+                      }}
+                    >
+                      <span style={{ color: "var(--text-secondary)" }}>
+                        #{entry.stepIndex + 1}
+                      </span>
+                      <span>{entry.phase.replaceAll("_", " ")}</span>
+                      <span>{entry.leftPointer}</span>
+                      <span>{entry.rightPointer}</span>
+                      <span>{entry.tempValue}</span>
+                      <span>{entry.activeRange}</span>
+                      <span>{entry.operation}</span>
+                      <span>{entry.explanation}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : state?.arrayDeletionState &&
             state.arrayDeletionState.history.length > 0 ? (
               <div
                 className="rabit-history-viewport"

@@ -1,0 +1,201 @@
+---
+id: "cs.algorithms.arrays.two-pointers"
+title: "Two Pointers"
+description: "Coordinate opposite-direction, same-direction, dual-array merge, water-area, and fast/slow tortoise-and-hare pointers to collapse quadratic loops into monotonic linear scans."
+subject: "algorithms"
+chapter: "arrays"
+order: 8
+difficulty: "intermediate"
+status: "published"
+tags:
+  [
+    "Algorithms",
+    "Arrays",
+    "Two Pointers",
+    "Pair Sum",
+    "3Sum",
+    "In-Place Compaction",
+    "Floyd Cycle Detection",
+  ]
+prerequisites:
+  - "cs.algorithms.arrays.index"
+  - "cs.algorithms.arrays.array-reversal"
+  - "cs.algorithms.arrays.array-deletion"
+objectives:
+  - "Recognize opposite-direction, same-direction, dual-sequence, and fast/slow two-pointer invariants"
+  - "Prove why ascending sorted order justifies O(n) monotonic candidate elimination in Pair Sum and 3Sum"
+  - "Compact sorted duplicates, target values, and trailing zeroes in-place in O(n) time and O(1) space"
+  - "Compare forward O(m + n) merging against backward in-place merging without clobbering unread data"
+  - "Apply greedy shorter-boundary proofs for Container With Most Water and O(1)-space Trapping Rain Water"
+  - "Execute Floyd's Tortoise and Hare algorithm to detect cycles, locate exact entries, and measure cycle lengths"
+related:
+  - "cs.algorithms.arrays.array-reversal"
+  - "cs.algorithms.arrays.array-deletion"
+  - "cs.algorithms.arrays.prefix-sum"
+  - "cs.algorithms.searching.binary-search"
+references:
+  - title: "Competitive Programmer's Handbook — Chapter 8: Amortized Analysis & Two Pointers"
+    author: "Antti Laaksonen"
+    organization: "University of Helsinki"
+  - title: "Introduction to Algorithms (4th ed.)"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+<AlgorithmHero algorithmId="two-pointers" preset="tp-pair-classic" />
+
+<LearningObjectives
+  items={[
+    "Coordinate opposite-direction, same-direction, dual-array, and fast/slow pointers in monotonic linear passes",
+    "Enforce explicit sorted preconditions before running sorted pair sum, 3Sum, deduplication, or intersection",
+    "Execute in-place array reversal, compaction, move zeroes, and backward sorted merging with O(1) auxiliary space",
+    "Prove greedy optimality when advancing the shorter wall in Container With Most Water and Trapping Rain Water",
+    "Detect cycles, locate exact entry nodes, and compute cycle length in O(1) space via Floyd's algorithm",
+  ]}
+/>
+
+## Why Two Pointers Eliminates Quadratic Scans
+
+A nested pair loop evaluates $O(n^2)$ combinations even when structure in the data guarantees most candidates cannot succeed. The **Two Pointers** paradigm replaces nested restarts with two indices whose movement is strictly monotonic—meaning each pointer advances across at most $n$ positions over the entire execution, bounding total pointer work to $O(n)$.
+
+```mermaid title="Four core Two Pointers regimes"
+flowchart LR
+  TP["Two Pointers"] --> Opp["Opposite Ends: left -> <- right"]
+  TP --> Same["Same Direction: write <= read"]
+  TP --> Dual["Dual Sorted Sequences: i in A, j in B"]
+  TP --> Floyd["Fast & Slow: slow +1, fast +2"]
+```
+
+<PointerPatternExplorer />
+
+## Opposite-Direction Pattern & Sorted Pair Sum
+
+On an ascending array $A[0 \le i < n]$, start `left = 0` at the smallest value and `right = n - 1` at the largest value. Evaluate `sum = A[left] + A[right]`:
+
+- If `sum === target`: both endpoints satisfy the query and we return `[left, right]`.
+- If `sum < target`: every pair `(left, k)` with `k < right` is strictly smaller than `sum`, so advancing `left++` safely discards index `left` forever.
+- If `sum > target`: every pair `(k, right)` with `k > left` is strictly larger than `sum`, so decrementing `right--` safely discards index `right` forever.
+
+> [!IMPORTANT]
+> Two-pointer pair sum is only sound on ascending sorted arrays. Passing unsorted arrays silently produces missed pairs; always verify ascending order upfront or perform an explicit sort while retaining the original index map.
+
+<PairSumExplorer />
+
+<AlgorithmEmbed
+  algorithmId="two-pointers"
+  preset="tp-pair-classic"
+  title="Sorted Pair Sum (A = [1, 2, 4, 6, 9, 11, 14], target = 13)"
+/>
+
+## Three Sum (3Sum) & Duplicate Skipping
+
+To find all unique triplets summing to a target on a sorted array, fix an anchor `i` from `0` to `n - 3` and search the remaining suffix `[i + 1 .. n - 1]` with opposing pointers `(left, right)` targeting `target - A[i]`:
+
+1. **Duplicate anchor skipping:** If `i > 0` and `A[i] === A[i - 1]`, skipping `i` guarantees unique output triplets without hashing.
+2. **Inner duplicate skipping:** Whenever a matching triplet `[A[i], A[left], A[right]]` is recorded, advance `left++` and `right--` past adjacent identical values.
+3. **Lower-bound early pruning:** Since the array is ascending, if `A[i] + A[i + 1] + A[i + 2] > target`, no remaining triplet can reach `target`.
+
+<TripletSumExplorer />
+
+## Palindrome Verification & In-Place Reversal
+
+Opposite-direction convergence also solves **array reversal** (reusing Rabit's bidirectional `reverseRangeKernel` in $O(n)$ time and $O(1)$ space) and **Unicode palindrome checks**:
+
+- With **NFKC alphanumeric normalization** enabled, punctuation and casing differences normalize cleanly over codepoints (`Array.from`) so surrogate pairs never split.
+- With normalization disabled, exact codepoint equality compares raw characters and exits immediately on the first mismatch.
+
+## Same-Direction Read / Write Compaction
+
+When elements must be filtered or deduplicated in-place, separate the **write boundary** `write` from the **lookahead scanner** `read` (`0 <= write <= read < n`):
+
+- **Remove Duplicates (Sorted):** Because equal elements are contiguous, `write` advances and copies `A[read]` only when `A[read] !== A[write]`, yielding unique prefix length $k = \text{write} + 1$.
+- **Remove Element:** Copy every element where `A[read] !== val` into `A[write++]`.
+- **Move Zeroes:** Swap `A[write]` with `A[read]` whenever `A[read] !== 0`, maintaining relative non-zero ordering while parking all zeroes in `[write .. n - 1]`.
+
+<TwoPointersCompactionExplorer />
+
+## Dual-Sequence Merges & Sorted Squares
+
+When merging two sorted arrays $A$ (length $m$) and $B$ (length $n$):
+
+- **Forward merge** consumes smaller elements from front indices `i` and `j` into an $O(m + n)$ auxiliary buffer.
+- **Backward in-place merge** places pointers at `i = m - 1`, `j = n - 1`, and `write = m + n - 1`, writing largest values down from the back of $A$ so unread elements of $A$ are never overwritten.
+
+For **Sorted Array Intersection**, advance whichever frontier is smaller (`A[i] < B[j] -> i++`, else `j++`), skipping consecutive equal values for unique mode or keeping one match per pair in multiset mode. For **Squares of a Sorted Array**, outer boundaries hold the largest magnitudes $|A[L]|$ and $|A[R]|$, letting us write squares backward from `n - 1` down to `0` in a single pass.
+
+<MergeExplorer />
+
+## Water Area & Trapping Rain Water Optimization
+
+Two geometry classics rely on greedy shorter-wall proofs:
+
+- **Container With Most Water:** Area is $\text{width} \times \min(h[\text{left}], h[\text{right}])$. Keeping the shorter wall fixed while narrowing the width can never increase height above that shorter wall, so the shorter pointer always steps inward.
+- **Trapping Rain Water in O(1) Space:** Maintain running `leftMax` and `rightMax`. When $h[\text{left}] \le h[\text{right}]$, water above index `left` is strictly capped by `leftMax` (since a wall at least as tall sits on the right), settling `water[left] = leftMax - h[left]` immediately without prefix/suffix arrays.
+
+<WaterExplorer />
+
+## Floyd's Tortoise and Hare Cycle Detection
+
+On any discrete successor graph `next[0..n-1]` (where `-1` denotes `null`):
+
+1. **Phase 1 (Detect Cycle):** Start `tortoise = start` (+1 step) and `hare = start` (+2 steps). If `hare` hits `-1`, no cycle exists. Otherwise `hare` closes their modular separation mod cycle length $L$ by 1 per iteration and must meet `tortoise` inside the cycle.
+2. **Phase 2 (Locate Entry):** Because distance from `start` to cycle entry $\mu$ satisfies $\mu \equiv -k \pmod L$ after meeting at step $k$, resetting `tortoise = start` and advancing both by +1 step forces an exact collision at entry node $\mu$.
+3. **Phase 3 (Measure Length):** Walking one pointer around from `entry` back to itself counts exact cycle length $L$.
+
+<CycleExplorer />
+
+## Source Code & Multi-Language Implementations
+
+<SourceCodeTabs algorithmId="two-pointers" />
+
+<CodeWalkthrough algorithmId="two-pointers" preset="tp-pair-classic" />
+
+## Step-by-Step Trace & Operation Accounting
+
+<ExecutionTraceTable algorithmId="two-pointers" preset="tp-pair-classic" />
+
+## Complexity Comparison & Tradeoffs
+
+| Mode / Variant | Time Complexity | Auxiliary Space | Precondition |
+| --- | --- | --- | --- |
+| **Opposite / Same-Direction Scan** | $O(n)$ | $O(1)$ | Random access |
+| **Sorted Pair Sum** | $O(n)$ sorted ($O(n \log n)$ unsorted) | $O(1)$ kernel | Ascending order |
+| **3Sum** | $O(n^2)$ | $O(1)$ auxiliary | Ascending order |
+| **Array Reversal** | $O(n)$ | $O(1)$ iterative · $O(n)$ recursive | None |
+| **In-Place Compaction / Zeroes** | $O(n)$ | $O(1)$ | Deduplication sorted |
+| **Merge Sorted Arrays** | $O(m + n)$ | $O(m + n)$ fwd · $O(1)$ bwd | Both sorted ascending |
+| **Sorted Squares** | $O(n)$ | $O(n)$ output buffer | Sorted ascending |
+| **Container / Rain Water** | $O(n)$ | $O(1)$ | Non-negative heights |
+| **Floyd Cycle Detection** | $O(\lambda + \mu) = O(n)$ | $O(1)$ | Valid successor pointers |
+
+<TwoPointersComparisonWorkspace />
+
+## Check Your Understanding
+
+<PredictionChallenge
+  algorithmId="two-pointers"
+  sampleValues={[1, 2, 4, 6, 9, 11, 14]}
+  sampleTarget={13}
+  targetMetric="comparisons"
+  prompt="How many comparisons does Sorted Pair Sum need to find target 13 in [1, 2, 4, 6, 9, 11, 14]?"
+/>
+
+<KnowledgeCheck
+  question="In Container With Most Water, why is advancing the taller pointer incorrect?"
+  options={[
+    "Advancing the taller pointer decreases the width while leaving the bottleneck height capped by the shorter wall, so optimal pairs involving the taller wall could still exist inward",
+    "The shorter wall always holds negative height",
+    "Two Pointers cannot run on unsorted heights",
+    "Advancing both pointers simultaneously is always faster",
+  ]}
+  correctIndex={0}
+  explanation="The shorter wall limits container height regardless of how tall future inner bars are; only replacing the shorter wall can possibly compensate for the smaller width."
+/>
+
+## Limitations & Common Pitfalls
+
+<AlgorithmLimitations algorithmId="two-pointers" />
+
+<AlgorithmPlaygroundLink algorithmId="two-pointers" />
+
+<RelatedAlgorithms algorithmId="two-pointers" />

@@ -5,7 +5,6 @@ import {
   ARRAY_INSERTION_SCENARIO_PRESETS,
   computeInsertionCost,
   normalizeStorageMode,
-  SIMULATED_ELEMENT_SIZES,
   slotsToNullableItems,
   type ArrayInsertionVisualizationState,
   type ArrayStorageMode,
@@ -19,11 +18,8 @@ import {
   CardContent,
   CardHeader,
   InlineMessage,
-  Input,
   InsetPanel,
-  SelectField,
   Stack,
-  StatCard,
   Text,
 } from "@rabit/ui"
 import { useState } from "react"
@@ -32,6 +28,12 @@ import {
   VisualizationViewOptions,
 } from "../../components/visualization-view-options"
 import { useResolvedVisualizationOptions } from "../../stores/algorithm-session-store"
+import {
+  ArrayCostExplorer,
+  arrayPositionOptions,
+  arraySizeOptions,
+} from "./array-cost-explorer"
+import { ArrayMemoryControls } from "./array-memory-controls"
 import { ArrayMemoryView } from "./array-memory-view"
 
 function formatInsertionStatusBadge(
@@ -254,7 +256,7 @@ export function ArrayInsertionVisualization({
       data-testid="array-insertion-visualization"
     >
       <section
-        className="rabit-algo-card rabit-sort-stage"
+        className="rabit-algo-card rabit-sort-stage rabit-array-stage"
         aria-label="Array Insertion visualization"
       >
         <div className="rabit-sort-stage-heading">
@@ -304,73 +306,14 @@ export function ArrayInsertionVisualization({
         )}
 
         {showAddresses && (
-          <div
-            className="rabit-memory-config-bar"
-            data-testid="simulated-memory-controls"
-          >
-            <label className="rabit-memory-config-field">
-              <span>Base address B</span>
-              <Input
-                type="number"
-                value={String(baseAddress)}
-                min={0}
-                max={1048576}
-                step={4}
-                onChange={(e) => {
-                  const parsed = Number(e.target.value)
-                  if (Number.isFinite(parsed) && parsed >= 0) {
-                    setBaseAddress(Math.trunc(parsed))
-                  }
-                }}
-                aria-label="Simulated base address"
-              />
-            </label>
-
-            <div className="rabit-memory-config-field">
-              <span>Element size w</span>
-              <SelectField
-                label="Simulated element size"
-                value={String(elementSize)}
-                valueLabel={`${elementSize} byte${elementSize > 1 ? "s" : ""}`}
-                onValueChange={(nextVal) => {
-                  const num = Number(nextVal) as SimulatedElementSize
-                  if (SIMULATED_ELEMENT_SIZES.includes(num)) {
-                    setElementSize(num)
-                  }
-                }}
-                options={SIMULATED_ELEMENT_SIZES.map((sz) => ({
-                  value: String(sz),
-                  label: `${sz} byte${sz > 1 ? "s" : ""}`,
-                }))}
-              />
-            </div>
-
-            <div className="rabit-memory-config-field">
-              <span>Format</span>
-              <div style={{ display: "flex", gap: "0.3rem" }}>
-                <Button
-                  size="xs"
-                  variant={addressFormat === "decimal" ? "primary" : "outline"}
-                  onClick={() => setAddressFormat("decimal")}
-                >
-                  Decimal
-                </Button>
-                <Button
-                  size="xs"
-                  variant={addressFormat === "hex" ? "primary" : "outline"}
-                  onClick={() => setAddressFormat("hex")}
-                >
-                  Hex
-                </Button>
-              </div>
-            </div>
-
-            <div className="rabit-memory-formula-chip">
-              <code>
-                Address(A[i]) = {baseAddress} + i × {elementSize}
-              </code>
-            </div>
-          </div>
+          <ArrayMemoryControls
+            baseAddress={baseAddress}
+            elementSize={elementSize}
+            addressFormat={addressFormat}
+            onBaseAddressChange={setBaseAddress}
+            onElementSizeChange={setElementSize}
+            onAddressFormatChange={setAddressFormat}
+          />
         )}
 
         {showDualBuffers && ins.relocation ? (
@@ -669,110 +612,84 @@ export function ArrayInsertionComplexityExplorer({
   const cost = computeInsertionCost(n, clampedP)
   const needsExpand = full && mode === "dynamic"
   const overflowFixed = full && mode === "fixed"
-  const reads = overflowFixed ? 0 : cost.readsWithoutExpansion + (needsExpand ? n : 0)
+  const reads = overflowFixed
+    ? 0
+    : cost.readsWithoutExpansion + (needsExpand ? n : 0)
   const writes = overflowFixed
     ? 0
     : cost.writesWithoutExpansion + (needsExpand ? n : 0)
 
   return (
-    <InsetPanel data-testid="insertion-complexity-explorer">
-      <Stack gap={12}>
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: "0.5rem",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <strong>Insertion Operation Cost Explorer</strong>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
-            {[4, 5, 10, 32].map((len) => (
-              <Button
-                key={len}
-                size="xs"
-                variant={n === len ? "primary" : "outline"}
-                onClick={() => {
-                  setN(len)
-                  setP((prev) => Math.min(prev, len))
-                }}
-              >
-                n = {len}
-              </Button>
-            ))}
-            <Button
-              size="xs"
-              variant={clampedP === 0 ? "primary" : "outline"}
-              onClick={() => setP(0)}
-            >
-              Beg (0)
-            </Button>
-            <Button
-              size="xs"
-              variant={clampedP === Math.floor(n / 2) ? "primary" : "outline"}
-              onClick={() => setP(Math.floor(n / 2))}
-            >
-              Mid ({Math.floor(n / 2)})
-            </Button>
-            <Button
-              size="xs"
-              variant={clampedP === n ? "primary" : "outline"}
-              onClick={() => setP(n)}
-            >
-              End ({n})
-            </Button>
-            <Button
-              size="xs"
-              variant={full ? "primary" : "outline"}
-              onClick={() => setFull((v) => !v)}
-            >
-              {full ? "Full (n == C)" : "Spare (n < C)"}
-            </Button>
-            <Button
-              size="xs"
-              variant={mode === "dynamic" ? "primary" : "outline"}
-              onClick={() =>
-                setMode((m) => (m === "fixed" ? "dynamic" : "fixed"))
-              }
-            >
-              {mode === "dynamic" ? "Dynamic" : "Fixed"}
-            </Button>
-          </div>
-        </div>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(125px, 1fr))",
-            gap: "0.5rem",
-          }}
-        >
-          <StatCard
-            label="Shifts (n - p)"
-            value={overflowFixed ? "0" : String(cost.shifts)}
-            description={overflowFixed ? "Blocked (overflow)" : `Index p = ${clampedP}`}
-          />
-          <StatCard
-            label="Reads / Writes"
-            value={`${reads} / ${writes}`}
-            description={needsExpand ? `+${n} relocation copies` : "No relocation"}
-          />
-          <StatCard
-            label="Time complexity"
-            value={
-              overflowFixed
-                ? "Θ(1) reject"
-                : needsExpand
-                  ? "Θ(n + 1)"
-                  : clampedP === n
-                    ? "Θ(1)"
-                    : "Θ(n - p + 1)"
-            }
-            description={needsExpand ? "Geometric 2x resize" : "Spare capacity"}
-          />
-        </div>
-      </Stack>
-    </InsetPanel>
+    <ArrayCostExplorer
+      title="Insertion cost"
+      testId="insertion-complexity-explorer"
+      controls={[
+        {
+          label: "Length",
+          value: String(n),
+          options: arraySizeOptions(Math.max(1, arrayLength), [4, 5, 10, 32]),
+          onValueChange: (value) => {
+            const length = Number(value)
+            setN(length)
+            setP((previous) => Math.min(previous, length))
+          },
+        },
+        {
+          label: "Insert at",
+          value: String(clampedP),
+          options: arrayPositionOptions(n, Math.floor(n / 2), clampedP),
+          onValueChange: (value) => setP(Number(value)),
+        },
+        {
+          label: "Capacity",
+          value: full ? "full" : "spare",
+          options: [
+            { value: "spare", label: "Spare" },
+            { value: "full", label: "Full" },
+          ],
+          onValueChange: (value) => setFull(value === "full"),
+        },
+        {
+          label: "Storage",
+          value: mode,
+          options: [
+            { value: "fixed", label: "Fixed" },
+            { value: "dynamic", label: "Dynamic" },
+          ],
+          onValueChange: (value) =>
+            setMode(value === "dynamic" ? "dynamic" : "fixed"),
+        },
+      ]}
+      metrics={[
+        {
+          label: "Shifts",
+          value: overflowFixed ? "0" : String(cost.shifts),
+          description: overflowFixed ? "Blocked by capacity" : "n − p",
+        },
+        {
+          label: "Reads / writes",
+          value: [reads, writes].join(" / "),
+          description: needsExpand
+            ? "+" + n + " relocation copies"
+            : "No relocation",
+        },
+        {
+          label: "Time complexity",
+          value: overflowFixed
+            ? "Θ(1) reject"
+            : needsExpand
+              ? "Θ(n + 1)"
+              : clampedP === n
+                ? "Θ(1)"
+                : "Θ(n − p + 1)",
+          description: needsExpand
+            ? "Capacity doubles"
+            : mode === "fixed" && full
+              ? "Fixed capacity is full"
+              : "Spare capacity",
+        },
+      ]}
+    />
   )
 }
 

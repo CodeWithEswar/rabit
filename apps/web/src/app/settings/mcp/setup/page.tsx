@@ -1,6 +1,7 @@
 import { isMfaGateState } from "@rabit/auth"
 import type { McpClientId } from "@rabit/mcp-core/contracts"
 import type { Metadata } from "next"
+import { redirect } from "next/navigation"
 import { getServerIdentityContext } from "@/features/identity/identity.server"
 import { ClientSetupPanel } from "@/features/mcp/components/client-setup-panel"
 import { resolveConfiguredMcpEndpoint } from "@/features/mcp/mcp.server"
@@ -27,10 +28,12 @@ export default async function McpSetupPage({
 }: {
   searchParams: Promise<{ client?: string }>
 }) {
-  const [{ client }, identity] = await Promise.all([
-    searchParams,
-    getServerIdentityContext(),
-  ])
+  const { client } = await searchParams
+  if (client && allowedClients.has(client as McpClientId)) {
+    redirect(`/settings/mcp/setup/${encodeURIComponent(client)}`)
+  }
+
+  const identity = await getServerIdentityContext()
   const { endpoint, isLocalDevelopment } = resolveConfiguredMcpEndpoint()
   const authenticated = Boolean(
     identity.user &&
@@ -38,17 +41,11 @@ export default async function McpSetupPage({
     !isMfaGateState(identity.state),
   )
 
-  const initialClientId =
-    client && allowedClients.has(client as McpClientId)
-      ? (client as McpClientId)
-      : undefined
-
   return (
     <ClientSetupPanel
       authenticated={authenticated}
       endpoint={endpoint}
       isLocalDevelopment={isLocalDevelopment}
-      initialClientId={initialClientId}
     />
   )
 }

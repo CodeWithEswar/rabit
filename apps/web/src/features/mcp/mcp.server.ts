@@ -1,6 +1,13 @@
 import "server-only"
 
 import { isMfaGateState } from "@rabit/auth"
+import { createDefaultAlgorithmRegistry } from "@rabit/algorithm-engine"
+import {
+  aptitudeCategories,
+  listPublishedAptitudeTopics,
+  listPublishedLessonsForTopic,
+  tsdFormulas,
+} from "@rabit/aptitude-engine"
 import { Client } from "@modelcontextprotocol/sdk/client/index.js"
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js"
 import {
@@ -11,6 +18,7 @@ import type { Json } from "@rabit/database"
 import {
   buildDocsManifestFromDirectory,
   CapabilityRegistry,
+  createDiscoveryLearningAdapter,
   createDiscoveryThemeAdapter,
   createDiscoveryWorkspaceAdapter,
   createRateLimitEvaluator,
@@ -24,12 +32,17 @@ import {
   normalizeMcpError,
   registerAccountCapabilities,
   registerAlgorithmCapabilities,
+  registerAptitudeCapabilities,
   registerDocumentationCapabilities,
+  registerLearningCapabilities,
   registerThemeCapabilities,
   registerWorkspaceCapabilities,
+  type DocsManifest,
   type McpPrincipal,
   type RabitScopeId,
 } from "@rabit/mcp-core"
+import { curatedRoadmaps, skillDefinitions } from "@rabit/progression"
+import { builtInThemes, fontCatalog } from "@rabit/theme"
 import { existsSync } from "node:fs"
 import path from "node:path"
 import { publicEnv } from "@/config/env"
@@ -52,8 +65,10 @@ import {
   type McpActivityEvent,
   type McpConnectionDetailResponse,
   type McpConnectionSummary,
+  type McpExplorerCatalog,
   type McpExplorerExecuteRequest,
   type McpExplorerExecuteResponse,
+  type McpFieldOption,
   type McpHealthStatus,
   type McpPreferences,
   type McpUsageSummary,
@@ -106,12 +121,12 @@ function isLoopbackHost(hostname: string): boolean {
   )
 }
 
+export const DEFAULT_PUBLIC_MCP_URL = "https://rabit-mcp.vercel.app/mcp"
+
 export function resolveConfiguredMcpEndpoint() {
   const serverEnv = parseServerEnv(process.env)
   const configuredPublic = publicEnv.NEXT_PUBLIC_MCP_URL ?? null
-  const devFallback =
-    process.env.NODE_ENV === "development" ? "http://127.0.0.1:3100/mcp" : null
-  const endpoint = configuredPublic ?? devFallback
+  const endpoint = configuredPublic ?? DEFAULT_PUBLIC_MCP_URL
 
   let isLocalDevelopment = false
   let probeOrigin: string | null = null
@@ -279,6 +294,372 @@ async function createRlsAccountAdapter(userId: string) {
   }
 }
 
+function dedupeOptions(options: readonly McpFieldOption[]): McpFieldOption[] {
+  const seen = new Set<string>()
+  const result: McpFieldOption[] = []
+  for (const option of options) {
+    if (!option.value || seen.has(option.value)) continue
+    seen.add(option.value)
+    result.push(option)
+  }
+  return result
+}
+
+function buildMcpExplorerCatalog(manifest: DocsManifest): McpExplorerCatalog {
+  const algorithmRegistry = createDefaultAlgorithmRegistry({
+    includeDevFixtures: false,
+  })
+  const productionAlgorithms = algorithmRegistry.listProduction()
+  const publishedAptitudeTopics = listPublishedAptitudeTopics()
+  const publishedAptitudeLessons = publishedAptitudeTopics.flatMap((t) =>
+    listPublishedLessonsForTopic(t.id),
+  )
+
+  const articleOptions: McpFieldOption[] = manifest.articles.map((a) => ({
+    value: a.articleId,
+    label: a.title,
+    description: `${a.subject} · ${a.articleId}`,
+  }))
+
+  const subjectOptions: McpFieldOption[] = manifest.subjects.map((s) => ({
+    value: s.id,
+    label: s.title,
+    description: `${s.id} · ${s.articleCount} articles`,
+  }))
+
+  const algorithmIdOptions: McpFieldOption[] = productionAlgorithms.map((a) => ({
+    value: a.id,
+    label: a.name,
+    description: `${a.category} · ${a.difficulty}`,
+  }))
+
+  const algorithmCategoryOptions: McpFieldOption[] = Array.from(
+    new Set(productionAlgorithms.map((a) => a.category)),
+  )
+    .sort()
+    .map((category) => ({
+      value: category,
+      label: category,
+      description: "Algorithm category",
+    }))
+
+  const aptitudeCategoryOptions: McpFieldOption[] = aptitudeCategories.map(
+    (c) => ({
+      value: c.id,
+      label: c.title,
+      description: c.description,
+    }),
+  )
+
+  const aptitudeTopicOptions: McpFieldOption[] = publishedAptitudeTopics.map(
+    (t) => ({
+      value: t.id,
+      label: t.title,
+      description: `${t.category} topic`,
+    }),
+  )
+
+  const aptitudeLessonOptions: McpFieldOption[] = publishedAptitudeLessons.map(
+    (l) => ({
+      value: l.id,
+      label: l.title,
+      description: `${l.topicId} · ${l.difficulty}`,
+    }),
+  )
+
+  const aptitudeFormulaOptions: McpFieldOption[] = tsdFormulas.map((f) => ({
+    value: f.id,
+    label: f.title,
+    description: `${f.topicId} · ${f.difficulty}`,
+  }))
+
+  const roadmapOptions: McpFieldOption[] = curatedRoadmaps.map((rm) => ({
+    value: rm.id,
+    label: rm.title,
+    description: `${rm.subject} · ${rm.difficulty}`,
+  }))
+
+  const roadmapNodeOptions: McpFieldOption[] = curatedRoadmaps.flatMap((rm) =>
+    rm.nodes.map((node) => ({
+      value: node.id,
+      label: node.title,
+      description: `${rm.id} · ${node.difficulty}`,
+    })),
+  )
+
+  const skillOptions: McpFieldOption[] = skillDefinitions.map((s) => ({
+    value: s.key,
+    label: s.name,
+    description: s.category,
+  }))
+
+  const themeOptions: McpFieldOption[] = builtInThemes.map((t) => ({
+    value: t.id,
+    label: t.name,
+    description: t.collection,
+  }))
+
+  const algorithmPromptOptions: McpFieldOption[] = dedupeOptions([
+    ...productionAlgorithms.map((a) => ({
+      value: a.name,
+      label: a.name,
+      description: `${a.category} · ${a.difficulty}`,
+    })),
+    { value: "Binary search", label: "Binary search", description: "Searching · O(log n)" },
+    { value: "Merge sort", label: "Merge sort", description: "Sorting · O(n log n)" },
+    { value: "Quicksort", label: "Quicksort", description: "Sorting · Divide & conquer" },
+    { value: "Breadth-first search", label: "Breadth-first search", description: "Graph traversal" },
+    { value: "Depth-first search", label: "Depth-first search", description: "Graph traversal" },
+    { value: "Dijkstra's algorithm", label: "Dijkstra's algorithm", description: "Shortest path" },
+    { value: "Dynamic programming", label: "Dynamic programming", description: "Optimization" },
+    { value: "Two pointers", label: "Two pointers", description: "Array technique" },
+    { value: "Sliding window", label: "Sliding window", description: "Subarray pattern" },
+    ...manifest.articles
+      .filter((a) => a.subject === "algorithms")
+      .map((a) => ({
+        value: a.title,
+        label: a.title,
+        description: a.articleId,
+      })),
+  ])
+
+  const systemDesignOptions: McpFieldOption[] = [
+    { value: "OAuth 2.1 Token Exchange", label: "OAuth 2.1 Token Exchange", description: "Identity & security" },
+    { value: "URL Shortener", label: "URL Shortener", description: "Hashing & read-heavy scale" },
+    { value: "Distributed Cache", label: "Distributed Cache", description: "Consistent hashing & eviction" },
+    { value: "API Rate Limiter", label: "API Rate Limiter", description: "Token bucket & sliding window" },
+    { value: "Notification Pipeline", label: "Notification Pipeline", description: "Queues & fan-out" },
+    { value: "Real-Time Chat", label: "Real-Time Messaging", description: "WebSockets & presence" },
+    { value: "Search Autocomplete", label: "Search Autocomplete", description: "Trie & ranking" },
+  ]
+
+  const queryOptions: McpFieldOption[] = dedupeOptions([
+    { value: "mermaid", label: "mermaid", description: "Docs diagrams search" },
+    { value: "binary search", label: "binary search", description: "Algorithm search" },
+    { value: "sorting", label: "sorting", description: "Sorting algorithms" },
+    { value: "two pointers", label: "two pointers", description: "Array pattern" },
+    ...manifest.articles.slice(0, 40).map((a) => ({
+      value: a.title,
+      label: a.title,
+      description: `${a.subjectTitle} article`,
+    })),
+  ])
+
+  const topicPromptOptions: McpFieldOption[] = dedupeOptions([
+    ...manifest.articles.map((a) => ({
+      value: a.title,
+      label: a.title,
+      description: `${a.subjectTitle} · ${a.articleId}`,
+    })),
+    ...subjectOptions,
+    ...algorithmPromptOptions,
+  ])
+
+  const languageOptions: McpFieldOption[] = [
+    { value: "typescript", label: "TypeScript" },
+    { value: "python", label: "Python" },
+    { value: "javascript", label: "JavaScript" },
+    { value: "cpp", label: "C++" },
+    { value: "java", label: "Java" },
+    { value: "go", label: "Go" },
+    { value: "rust", label: "Rust" },
+    { value: "sql", label: "SQL" },
+  ]
+
+  const studyWindowOptions: McpFieldOption[] = [
+    { value: "12w", label: "Last 12 weeks (12w)", description: "Quarterly study window" },
+    { value: "4w", label: "Last 4 weeks (4w)", description: "Monthly study window" },
+    { value: "1w", label: "Last 7 days (1w)", description: "Weekly study window" },
+  ]
+
+  const levelOptions: McpFieldOption[] = [
+    { value: "beginner", label: "Beginner" },
+    { value: "intermediate", label: "Intermediate" },
+    { value: "advanced", label: "Advanced" },
+  ]
+
+  const fontOptions: McpFieldOption[] = fontCatalog.map((f) => ({
+    value: f.id,
+    label: f.name,
+    description: `${f.category} · ${f.roles.join(", ")}`,
+  }))
+
+  const firstArticle = articleOptions[0]?.value ?? "getting-started/reading"
+  const firstSubject = subjectOptions[0]?.value ?? "authoring"
+  const firstAlgorithmId = algorithmIdOptions[0]?.value
+  const secondAlgorithmId = algorithmIdOptions[1]?.value ?? firstAlgorithmId
+  const firstAptitudeTopicId = aptitudeTopicOptions[0]?.value
+  const firstAptitudeLessonId = aptitudeLessonOptions[0]?.value
+  const firstFormulaId = aptitudeFormulaOptions[0]?.value
+  const firstRoadmap = curatedRoadmaps[0]
+  const firstNodeId = firstRoadmap?.nodes[0]?.id
+  const firstThemeId = themeOptions[0]?.value
+
+  const defaultToolPayloads: Record<string, Record<string, unknown>> = {
+    search_docs: { query: "mermaid", limit: 5 },
+    get_article: { articleId: firstArticle },
+    list_subjects: {},
+    list_chapters: { subject: firstSubject },
+    get_subject_outline: { subject: firstSubject },
+    get_code_examples: { articleId: firstArticle },
+    get_related_topics: { articleId: firstArticle },
+    get_diagram: { articleId: firstArticle },
+    get_article_metadata: { articleId: firstArticle },
+    get_prerequisites: { articleId: firstArticle },
+    get_complexity: { articleId: firstArticle },
+    ...(firstAlgorithmId
+      ? {
+          get_algorithm: { algorithmId: firstAlgorithmId },
+          get_algorithm_complexity: { algorithmId: firstAlgorithmId },
+          get_algorithm_source: { algorithmId: firstAlgorithmId },
+          trace_algorithm: { algorithmId: firstAlgorithmId },
+          ...(secondAlgorithmId
+            ? {
+                compare_algorithms: {
+                  leftAlgorithmId: firstAlgorithmId,
+                  rightAlgorithmId: secondAlgorithmId,
+                },
+              }
+            : {}),
+        }
+      : {}),
+    ...(firstAptitudeTopicId
+      ? { get_aptitude_topic: { topicId: firstAptitudeTopicId } }
+      : {}),
+    ...(firstAptitudeLessonId
+      ? { get_aptitude_lesson: { lessonId: firstAptitudeLessonId } }
+      : {}),
+    ...(firstFormulaId
+      ? { get_aptitude_formula: { formulaId: firstFormulaId } }
+      : {}),
+    ...(firstRoadmap
+      ? {
+          get_roadmap: { roadmapId: firstRoadmap.id },
+          get_roadmap_progress: { roadmapId: firstRoadmap.id },
+          get_roadmap_milestones: { roadmapId: firstRoadmap.id },
+          ...(firstNodeId
+            ? {
+                get_roadmap_node: {
+                  roadmapId: firstRoadmap.id,
+                  nodeId: firstNodeId,
+                },
+                get_roadmap_prerequisites: {
+                  roadmapId: firstRoadmap.id,
+                  nodeId: firstNodeId,
+                },
+              }
+            : {}),
+        }
+      : {}),
+    ...(firstThemeId
+      ? {
+          get_theme: { themeId: firstThemeId },
+          export_theme: { themeId: firstThemeId, format: "json" },
+          check_theme_contrast: { themeId: firstThemeId },
+        }
+      : {}),
+  }
+
+  return {
+    byField: {
+      articleId: articleOptions,
+      articleKey: articleOptions,
+      article: articleOptions,
+      targetKey: articleOptions,
+      itemKey: articleOptions,
+      subject: subjectOptions,
+      subjectKey: subjectOptions,
+      conceptId: articleOptions,
+      algorithmId: algorithmIdOptions,
+      leftAlgorithmId: algorithmIdOptions,
+      rightAlgorithmId: algorithmIdOptions,
+      topicId: aptitudeTopicOptions,
+      lessonId: aptitudeLessonOptions,
+      formulaId: aptitudeFormulaOptions,
+      roadmapId: roadmapOptions,
+      nodeId: roadmapNodeOptions,
+      skillKey: skillOptions,
+      skillId: skillOptions,
+      themeId: themeOptions,
+      sourceThemeId: themeOptions,
+      replacementThemeId: themeOptions,
+      presetId: themeOptions,
+      preset: themeOptions,
+      baseTheme: themeOptions,
+      systemLightThemeKey: themeOptions,
+      systemDarkThemeKey: themeOptions,
+      interfaceFontKey: fontOptions,
+      readingFontKey: fontOptions,
+      headingFontKey: fontOptions,
+      codeFontKey: fontOptions,
+      inlineFontKey: fontOptions,
+      terminalFontKey: fontOptions,
+      language: languageOptions,
+      query: queryOptions,
+      topic: topicPromptOptions,
+      algorithm: algorithmPromptOptions,
+      first: algorithmPromptOptions,
+      second: algorithmPromptOptions,
+      system: systemDesignOptions,
+      level: levelOptions,
+    },
+    byToolField: {
+      list_algorithms: {
+        category: algorithmCategoryOptions,
+      },
+      list_aptitude_topics: {
+        category: aptitudeCategoryOptions,
+      },
+      list_aptitude_formulas: {
+        topicId: aptitudeTopicOptions,
+        query: aptitudeFormulaOptions.map((f) => ({
+          value: f.label,
+          label: f.label,
+          description: f.description,
+        })),
+      },
+    },
+    byPromptField: {
+      create_study_notes_from_article: { topic: articleOptions },
+      review_recent_highlights: { topic: articleOptions },
+      plan_weekly_study_schedule: { topic: subjectOptions },
+      explain_learning_gaps: { topic: subjectOptions },
+      reflect_on_study_sessions: {
+        topic: [...studyWindowOptions, ...subjectOptions],
+      },
+    },
+    defaultToolPayloads,
+    defaultPromptArgs: {
+      explain_concept: {
+        topic: manifest.articles[0]?.title ?? "Mermaid diagrams",
+        level: "intermediate",
+      },
+      teach_algorithm: {
+        algorithm: algorithmPromptOptions[0]?.value ?? "Binary search",
+      },
+      compare_algorithms: {
+        first: "Merge sort",
+        second: "Quicksort",
+      },
+      prepare_interview: {
+        subject: firstSubject,
+      },
+      teach_system_design: {
+        system: "OAuth 2.1 Token Exchange",
+      },
+      explain_roadmap_prerequisites: {
+        ...(firstRoadmap ? { roadmapId: firstRoadmap.id } : {}),
+        ...(firstNodeId ? { nodeId: firstNodeId } : {}),
+      },
+      create_study_notes_from_article: { topic: firstArticle },
+      plan_weekly_study_schedule: { topic: firstSubject },
+      review_recent_highlights: { topic: firstArticle },
+      explain_learning_gaps: { topic: firstSubject },
+      reflect_on_study_sessions: { topic: "12w" },
+    },
+  }
+}
+
 export async function getConsoleCapabilitiesSummary(userId?: string | null) {
   const { endpoint } = resolveConfiguredMcpEndpoint()
   const manifest = buildDocsManifestFromDirectory(
@@ -298,11 +679,14 @@ export async function getConsoleCapabilitiesSummary(userId?: string | null) {
   registerAccountCapabilities(registry, accountAdapter)
   registerThemeCapabilities(registry, createDiscoveryThemeAdapter())
   registerWorkspaceCapabilities(registry, createDiscoveryWorkspaceAdapter(), docs)
+  registerLearningCapabilities(registry, createDiscoveryLearningAdapter())
   registerAlgorithmCapabilities(registry)
+  registerAptitudeCapabilities(registry, createDiscoveryLearningAdapter())
 
   return {
     registry,
     info: getServerInformation(registry, endpoint ?? "unconfigured"),
+    catalog: buildMcpExplorerCatalog(manifest),
   }
 }
 

@@ -75,6 +75,16 @@ export default async function AlgorithmCategoryPage({
               <Link href={docsHref}>Read documentation</Link>
             </Button>
           )}
+          {category === "arrays" && (
+            <>
+              <Button asChild variant="outline" size="sm">
+                <Link href="/docs/algorithms/arrays/comparison">Compare algorithms</Link>
+              </Button>
+              <Button asChild variant="outline" size="sm">
+                <Link href="/docs/algorithms/arrays/practice">Practice (60)</Link>
+              </Button>
+            </>
+          )}
           {firstAlgo && (
             <Button asChild variant="primary" size="sm">
               <Link href={`/algorithms/${firstAlgo.category}/${firstAlgo.id}`}>

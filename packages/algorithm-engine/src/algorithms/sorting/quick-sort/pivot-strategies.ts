@@ -11,6 +11,7 @@ export function resolvePivotStrategy(variant?: string): PivotStrategy {
     case "middle":
     case "random":
     case "median-of-three":
+    case "three-way":
     case "last":
       return variant
     default:
@@ -76,7 +77,7 @@ export function* selectPivotForRange(
     }
   }
 
-  if (strategy === "first") {
+  if (strategy === "first" || strategy === "three-way") {
     const item = items[lo]!
     const candidates: PivotCandidateInfo[] = [
       { index: lo, value: item.value, role: "first", itemId: item.id },
@@ -86,7 +87,10 @@ export function* selectPivotForRange(
       payload: { frameId, lo, hi, strategy, candidates },
       locationKey: "select_pivot",
     })
-    const rationale = `First-element strategy picks range start [${lo}] (value ${item.value}) before relocating to [${lastIdx}].`
+    const rationale =
+      strategy === "three-way"
+        ? `Three-way (DNF) strategy selects range head [${lo}] (value ${item.value}) to partition [${lo}, ${hi}) into <, =, > bands.`
+        : `First-element strategy picks range start [${lo}] (value ${item.value}) before relocating to [${lastIdx}].`
     yield ctx.record({
       type: "pivot.selected",
       payload: {

@@ -1,5 +1,6 @@
 "use client"
 
+import { ArrayCostReadout } from "@/features/algorithms/arrays/components/array-cost-explorer"
 import { ArrayMemoryView } from "@/features/algorithms/arrays/components/array-memory-view"
 import {
   ARRAY_TRAVERSAL_CLASSIC_VALUES,
@@ -339,38 +340,32 @@ export function TraversalStrideExplorer({
             compact
           />
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(125px, 1fr))",
-              gap: "0.5rem",
-            }}
-          >
-            <StatCard
-              label="Visit order"
-              value={`[${schedule.scheduledIndices.join(", ")}]`}
-              description={`${schedule.visitedCount} of ${items.length} elements`}
-            />
-            <StatCard
-              label="Skipped indices"
-              value={
-                schedule.skippedIndices.length > 0
+          <ArrayCostReadout
+            metrics={[
+              {
+                label: "Visit order",
+                value: `[${schedule.scheduledIndices.join(", ")}]`,
+                description: `${schedule.visitedCount} of ${items.length} elements`,
+              },
+              {
+                label: "Skipped indices",
+                value: schedule.skippedIndices.length
                   ? `[${schedule.skippedIndices.join(", ")}]`
-                  : "None"
-              }
-              description={`${schedule.skippedCount} skipped`}
-            />
-            <StatCard
-              label="Result"
-              value={resultSummary}
-              description={`Operation: ${operation}`}
-            />
-            <StatCard
-              label="Reads / Writes"
-              value={`${schedule.visitedCount} / 0`}
-              description="Read-only scan"
-            />
-          </div>
+                  : "None",
+                description: `${schedule.skippedCount} skipped`,
+              },
+              {
+                label: "Result",
+                value: resultSummary,
+                description: `Operation: ${operation}`,
+              },
+              {
+                label: "Reads / Writes",
+                value: `${schedule.visitedCount} / 0`,
+                description: "Read-only scan",
+              },
+            ]}
+          />
         </Stack>
       </CardContent>
     </Card>
@@ -503,36 +498,38 @@ export function InsertionCostExplorer({
             </div>
           </div>
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
-              gap: "0.5rem",
-            }}
-          >
-            <StatCard
-              label="Shifts"
-              value={blockedFixed ? "0" : String(cost.shifts)}
-              description={blockedFixed ? "No shifts on overflow" : `S = ${n} - ${clampedP}`}
-            />
-            <StatCard
-              label="Reads"
-              value={String(reads)}
-              description={needsExpand ? `${cost.shifts} shift + ${n} reloc` : "Suffix copy reads"}
-            />
-            <StatCard
-              label="Writes"
-              value={String(writes)}
-              description={blockedFixed ? "Non-mutating failure" : "Shifts + reloc + insert"}
-            />
-            <StatCard
-              label="Resulting capacity"
-              value={String(resultingCapacity)}
-              description={
-                needsExpand ? `${relocationCopies} relocation copies` : "No allocation"
-              }
-            />
-          </div>
+          <ArrayCostReadout
+            metrics={[
+              {
+                label: "Shifts",
+                value: blockedFixed ? "0" : String(cost.shifts),
+                description: blockedFixed
+                  ? "No shifts on overflow"
+                  : `S = ${n} - ${clampedP}`,
+              },
+              {
+                label: "Reads",
+                value: String(reads),
+                description: needsExpand
+                  ? `${cost.shifts} shifts + ${n} relocation reads`
+                  : "Suffix copy reads",
+              },
+              {
+                label: "Writes",
+                value: String(writes),
+                description: blockedFixed
+                  ? "No changes on overflow"
+                  : "Shifts, relocation, and insertion",
+              },
+              {
+                label: "Resulting capacity",
+                value: String(resultingCapacity),
+                description: needsExpand
+                  ? `${relocationCopies} relocation copies`
+                  : "No allocation",
+              },
+            ]}
+          />
         </Stack>
       </CardContent>
     </Card>
@@ -899,38 +896,32 @@ export function DeletionCostExplorer({
             )}
           </div>
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(125px, 1fr))",
-              gap: "0.5rem",
-            }}
-          >
-            <StatCard
-              label="Shifts"
-              value={String(cost.shifts)}
-              description="S = n - p - 1"
-            />
-            <StatCard
-              label="Element reads"
-              value={String(totalReads)}
-              description="1 removed + S shifts (+ reloc)"
-            />
-            <StatCard
-              label="Element writes / Clears"
-              value={`${totalWrites} / 1`}
-              description="Clears exclude value writes"
-            />
-            <StatCard
-              label="Length / Capacity"
-              value={`${cost.finalLength} / ${cost.targetCapacity}`}
-              description={
-                cost.shouldShrink
+          <ArrayCostReadout
+            metrics={[
+              {
+                label: "Shifts",
+                value: String(cost.shifts),
+                description: "S = n - p - 1",
+              },
+              {
+                label: "Element reads",
+                value: String(totalReads),
+                description: "Removed value, shifts, and relocation",
+              },
+              {
+                label: "Element writes / Clears",
+                value: `${totalWrites} / 1`,
+                description: "Clears exclude value writes",
+              },
+              {
+                label: "Length / Capacity",
+                value: `${cost.finalLength} / ${cost.targetCapacity}`,
+                description: cost.shouldShrink
                   ? `Shrinks (${cost.relocationCopies} copies)`
-                  : `Occupancy ${cost.occupancyPercentAfter}%`
-              }
-            />
-          </div>
+                  : `Occupancy ${cost.occupancyPercentAfter}%`,
+              },
+            ]}
+          />
         </Stack>
       </CardContent>
     </Card>

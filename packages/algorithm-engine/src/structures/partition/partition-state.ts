@@ -4,6 +4,7 @@ export const PIVOT_STRATEGIES = [
   "middle",
   "random",
   "median-of-three",
+  "three-way",
 ] as const
 
 export type PivotStrategy = (typeof PIVOT_STRATEGIES)[number]
@@ -58,6 +59,14 @@ export const PIVOT_STRATEGY_METADATA: Readonly<
     behavior: "deterministic",
     summary:
       "Compares first, middle, and last candidates before partitioning to avoid extreme pivots on sorted inputs, though adversarial Θ(n²) inputs remain possible.",
+  },
+  "three-way": {
+    id: "three-way",
+    label: "Three-way (DNF)",
+    rule: "Partition into [lo, low) < pivot, [low, mid) == pivot, [mid, hi) > pivot",
+    behavior: "deterministic",
+    summary:
+      "Uses Dutch National Flag 3-way partitioning around A[lo] to isolate all duplicate pivot keys in [low, mid) and skip them during recursion, achieving Θ(n) on constant or duplicate-heavy arrays.",
   },
 }
 

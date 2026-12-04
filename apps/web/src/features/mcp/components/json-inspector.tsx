@@ -1,7 +1,7 @@
 "use client"
 
 import { copyText } from "@rabit/foundation/browser"
-import { Button, SearchInput, toast } from "@rabit/ui"
+import { DropdownMenu, IconButton, SearchInput, toast } from "@rabit/ui"
 import { Icon } from "@rabit/ui/icons"
 import { useMemo, useState } from "react"
 
@@ -221,18 +221,10 @@ export function JsonInspector({
   }
 
   return (
-    <div style={{ display: "grid", gap: "0.5rem", minInlineSize: 0 }}>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "0.5rem",
-          flexWrap: "wrap",
-        }}
-      >
+    <div className="mcp-json-inspector">
+      <div className="mcp-json-toolbar">
         {searchable && !rawMode ? (
-          <div style={{ flex: "1 1 12rem", maxWidth: "18rem" }}>
+          <div className="mcp-json-search">
             <SearchInput
               placeholder="Filter keys or values…"
               aria-label="Filter JSON tree"
@@ -241,37 +233,68 @@ export function JsonInspector({
             />
           </div>
         ) : (
-          <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
+          <span className="mcp-json-raw-note">
             Formatted JSON ({indent}-space indent)
           </span>
         )}
 
-        <div style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap" }}>
-          <Button
-            size="sm"
+        <div className="mcp-json-actions">
+          <IconButton
             variant="ghost"
+            label={rawMode ? "Switch to tree view" : "Switch to raw JSON"}
+            tooltip={{ label: rawMode ? "Tree view" : "Raw JSON" }}
             onClick={() => setRawMode((prev) => !prev)}
           >
-            {rawMode ? "Tree view" : "Raw JSON"}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            leading={<Icon name="copy" size={16} />}
+            <Icon name="code" size={16} />
+          </IconButton>
+          <IconButton
+            variant="ghost"
+            label="Copy JSON"
+            tooltip={{ label: "Copy JSON" }}
             onClick={() => void handleCopyAll()}
           >
-            Copy JSON
-          </Button>
+            <Icon name="copy" size={16} />
+          </IconButton>
+          <DropdownMenu
+            align="end"
+            trigger={
+              <IconButton
+                variant="outline"
+                label="JSON options"
+                tooltip={{ label: "JSON options" }}
+              >
+                <Icon name="more-vertical" size={16} />
+              </IconButton>
+            }
+            actions={[
+              {
+                id: "copy-json",
+                label: "Copy complete JSON",
+                icon: <Icon name="copy" size={16} />,
+                onSelect: () => void handleCopyAll(),
+              },
+              {
+                id: "toggle-raw",
+                label: rawMode ? "Switch to Tree view" : "Switch to Raw JSON",
+                icon: <Icon name="code" size={16} />,
+                onSelect: () => setRawMode((prev) => !prev),
+              },
+            ]}
+          />
         </div>
       </div>
 
       {rawMode ? (
-        <pre className="mcp-json-tree" style={{ margin: 0 }}>
+        <pre
+          className="mcp-json-tree mcp-json-raw"
+          data-native-scrollbar="compact"
+        >
           <code>{formattedJson}</code>
         </pre>
       ) : (
         <div
           className="mcp-json-tree"
+          data-native-scrollbar="compact"
           role="region"
           aria-label="JSON response tree"
         >

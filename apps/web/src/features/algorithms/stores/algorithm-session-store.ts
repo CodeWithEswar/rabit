@@ -379,8 +379,93 @@ export function useResolvedVisualizationOptions(
       VISUALIZATION_OPTIONS_REGISTRY.showReadWritePointers.defaultValue,
     showRetainedPrefix:
       VISUALIZATION_OPTIONS_REGISTRY.showRetainedPrefix.defaultValue,
+    showLeftRightPointers:
+      VISUALIZATION_OPTIONS_REGISTRY.showLeftRightPointers.defaultValue,
+    showFinalizedPairs:
+      VISUALIZATION_OPTIONS_REGISTRY.showFinalizedPairs.defaultValue,
+    showTempRegister:
+      VISUALIZATION_OPTIONS_REGISTRY.showTempRegister.defaultValue,
+    showSwapArcs:
+      VISUALIZATION_OPTIONS_REGISTRY.showSwapArcs.defaultValue,
+    showCallStack:
+      VISUALIZATION_OPTIONS_REGISTRY.showCallStack.defaultValue,
     showRelocationDetails:
       VISUALIZATION_OPTIONS_REGISTRY.showRelocationDetails.defaultValue,
+    showElementIds:
+      VISUALIZATION_OPTIONS_REGISTRY.showElementIds.defaultValue,
+    showDirection:
+      VISUALIZATION_OPTIONS_REGISTRY.showDirection.defaultValue,
+    showCyclePaths:
+      VISUALIZATION_OPTIONS_REGISTRY.showCyclePaths.defaultValue,
+    showMovementArrows:
+      VISUALIZATION_OPTIONS_REGISTRY.showMovementArrows.defaultValue,
+    showWraparoundPaths:
+      VISUALIZATION_OPTIONS_REGISTRY.showWraparoundPaths.defaultValue,
+    showReversalSegments:
+      VISUALIZATION_OPTIONS_REGISTRY.showReversalSegments.defaultValue,
+    showGcdInspector:
+      VISUALIZATION_OPTIONS_REGISTRY.showGcdInspector.defaultValue,
+    showOutputBuffer:
+      VISUALIZATION_OPTIONS_REGISTRY.showOutputBuffer.defaultValue,
+    showFinalizedElements:
+      VISUALIZATION_OPTIONS_REGISTRY.showFinalizedElements.defaultValue,
+    showCumulativeBars:
+      VISUALIZATION_OPTIONS_REGISTRY.showCumulativeBars.defaultValue,
+    showSelectedRange:
+      VISUALIZATION_OPTIONS_REGISTRY.showSelectedRange.defaultValue,
+    showCancelledPrefix:
+      VISUALIZATION_OPTIONS_REGISTRY.showCancelledPrefix.defaultValue,
+    showCancelledSuffix:
+      VISUALIZATION_OPTIONS_REGISTRY.showCancelledSuffix.defaultValue,
+    showPrefixComparison:
+      VISUALIZATION_OPTIONS_REGISTRY.showPrefixComparison.defaultValue,
+    showPivot: VISUALIZATION_OPTIONS_REGISTRY.showPivot.defaultValue,
+    showPartitionBoundary:
+      VISUALIZATION_OPTIONS_REGISTRY.showPartitionBoundary.defaultValue,
+    showProductAccumulators:
+      VISUALIZATION_OPTIONS_REGISTRY.showProductAccumulators.defaultValue,
+    showFormulas:
+      VISUALIZATION_OPTIONS_REGISTRY.showFormulas.defaultValue,
+    showSentinelEntries:
+      VISUALIZATION_OPTIONS_REGISTRY.showSentinelEntries.defaultValue,
+    showMatrixCoordinates:
+      VISUALIZATION_OPTIONS_REGISTRY.showMatrixCoordinates.defaultValue,
+    showOverlapRegions:
+      VISUALIZATION_OPTIONS_REGISTRY.showOverlapRegions.defaultValue,
+    showFrequencyMap:
+      VISUALIZATION_OPTIONS_REGISTRY.showFrequencyMap.defaultValue,
+    showOperationMetrics:
+      VISUALIZATION_OPTIONS_REGISTRY.showOperationMetrics.defaultValue,
+    showBoundaryMarkers:
+      VISUALIZATION_OPTIONS_REGISTRY.showBoundaryMarkers.defaultValue,
+    showStaleIndicator:
+      VISUALIZATION_OPTIONS_REGISTRY.showStaleIndicator.defaultValue,
+    showCandidateGrid:
+      VISUALIZATION_OPTIONS_REGISTRY.showCandidateGrid.defaultValue,
+    showInvariant:
+      VISUALIZATION_OPTIONS_REGISTRY.showInvariant.defaultValue,
+    showBestWindow:
+      VISUALIZATION_OPTIONS_REGISTRY.showBestWindow.defaultValue,
+    showIncomingOutgoing:
+      VISUALIZATION_OPTIONS_REGISTRY.showIncomingOutgoing.defaultValue,
+    showDequeView:
+      VISUALIZATION_OPTIONS_REGISTRY.showDequeView.defaultValue,
+    showZeroBaseline:
+      VISUALIZATION_OPTIONS_REGISTRY.showZeroBaseline.defaultValue,
+    showCurrentRange:
+      VISUALIZATION_OPTIONS_REGISTRY.showCurrentRange.defaultValue,
+    showDpTable: VISUALIZATION_OPTIONS_REGISTRY.showDpTable.defaultValue,
+    showStartTable: VISUALIZATION_OPTIONS_REGISTRY.showStartTable.defaultValue,
+    showCurrentBestChart:
+      VISUALIZATION_OPTIONS_REGISTRY.showCurrentBestChart.defaultValue,
+    showCircularRing:
+      VISUALIZATION_OPTIONS_REGISTRY.showCircularRing.defaultValue,
+    showUnknownProgress:
+      VISUALIZATION_OPTIONS_REGISTRY.showUnknownProgress.defaultValue,
+    showSelfSwapSkips:
+      VISUALIZATION_OPTIONS_REGISTRY.showSelfSwapSkips.defaultValue,
+    showClassificationDecision:
+      VISUALIZATION_OPTIONS_REGISTRY.showClassificationDecision.defaultValue,
     showComparison: VISUALIZATION_OPTIONS_REGISTRY.showComparison.defaultValue,
     autoScroll: VISUALIZATION_OPTIONS_REGISTRY.autoScroll.defaultValue,
     pauseAtCheckpoints:

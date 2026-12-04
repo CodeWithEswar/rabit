@@ -1,0 +1,100 @@
+---
+id: "cs.algorithms.arrays.fundamentals"
+title: "Array Memory & Indexing Fundamentals"
+description: "Master logical indices, backing capacity, contiguous simulated memory addresses Address(A[i]) = B + i * w, row/column-major matrices, cache locality, and reference semantics."
+subject: "algorithms"
+chapter: "arrays"
+order: 0
+difficulty: "beginner"
+status: "published"
+tags:
+  [
+    "Algorithms",
+    "Arrays",
+    "Memory Layout",
+    "Indexing",
+    "Cache Locality",
+    "Dynamic Arrays",
+  ]
+prerequisites:
+  - "cs.algorithms.arrays.index"
+objectives:
+  - "Compute simulated 1D addresses Address(A[i]) = B + i * w and 2D row-major or column-major offsets"
+  - "Separate logical array length n from allocated capacity C and explain geometric resizing amortization"
+  - "Compare CPU cache locality of sequential unit-stride scans against non-contiguous pointer chasing"
+  - "Distinguish immutable inputs from in-place mutations and shallow reference copies from deep clones"
+related:
+  - "cs.algorithms.arrays.array-traversal"
+  - "cs.algorithms.arrays.array-insertion"
+  - "cs.algorithms.arrays.array-deletion"
+references:
+  - title: "Computer Architecture: A Quantitative Approach"
+    author: "John L. Hennessy and David A. Patterson"
+    organization: "Morgan Kaufmann"
+  - title: "Introduction to Algorithms (4th ed.) — Dynamic Tables"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+## Contiguous Fixed-Width Memory Model
+
+In a contiguous typed array storing `n` elements of uniform width `w` bytes from base address `B`, slot `i` sits at:
+
+$$
+\text{Address}(A[i]) = B + i \times w
+$$
+
+Because multiplying `i * w` and adding `B` execute in constant hardware cycles regardless of `n`, random access `A[i]` requires $\Theta(1)$ time for any valid index $0 \le i < n$.
+
+For a two-dimensional matrix of dimensions $R \times C$:
+
+- **Row-major storage** (C, Rust slices, Python NumPy default): $\text{Address}(A[i][j]) = B + (i \times C + j) \times w$
+- **Column-major storage** (Fortran, Julia, MATLAB): $\text{Address}(A[i][j]) = B + (j \times R + i) \times w$
+
+<Callout tone="information" title="Simulated educational addresses">
+  All hexadecimal and decimal addresses displayed in Rabit are **simulated educational addresses** illustrating contiguous arithmetic. JavaScript `Array` objects are high-level dynamic containers whose internal VM representations vary dynamically; Rabit never exposes real process memory pointers.
+</Callout>
+
+<ArrayMemoryFundamentalsExplorer />
+
+## Logical Length ($n$) vs. Backing Capacity ($C$)
+
+| Property | Logical Length ($n$) | Allocated Capacity ($C$) |
+| --- | --- | --- |
+| Definition | Valid accessible indices `[0, n)` | Total backing slots allocated `[0, C)` |
+| Remaining headroom | `C - n` trailing empty slots | Triggers resize/overflow when `n === C` |
+| Static array | Fixed `C` at allocation | Overflow error when inserting at `n === C` |
+| Dynamic array | Amortized `O(1)` appends via $2\times$ doubling | Copies $n$ items cleanly when resizing |
+
+## Bounds Checking, Mutation, Reference Identity & Cache Locality
+
+- **Bounds safety:** Valid element reads require $0 \le i < n$ (not `i < C`!). Valid insertions permit $0 \le p \le n$ (`p === n` appends).
+- **Spatial & cache locality:** Sequential unit-stride scans (`stride = 1`) bring whole 64-byte cache lines into L1/L2 cache per miss, outperforming random/linked lookups dramatically.
+- **Shallow vs. deep copying:** Cloning `[...arr]` copies object references in $O(n)$, sharing nested objects; deep cloning duplicates nested allocations independently so caller inputs stay untouched (`immutable input` invariant across Rabit engines).
+
+<KnowledgeCheck
+  question="In a contiguous 4-byte int32 array starting at base B = 4096 inside capacity C = 8 with logical length n = 5, what happens at slot A[6]?"
+  options={[
+    "It falls inside physical capacity C = 8 but OUTSIDE logical bounds [0, 5), so reading or writing it is a bounds violation",
+    "It stores an element identically to A[4]",
+    "Its simulated byte address is negative",
+    "Random access takes O(n) to reach index 6",
+  ]}
+  correctIndex={0}
+  explanation="Trailing indices [n, C) are reserved capacity headroom, not valid logical elements; algorithms must enforce 0 <= i < n for reads and deletions."
+/>
+
+<References
+  items={[
+    {
+      title: "Introduction to Algorithms (4th ed.) — Dynamic Tables",
+      author: "Cormen, Leiserson, Rivest, and Stein",
+      organization: "MIT Press",
+    },
+    {
+      title: "Open Data Structures — ArrayStack",
+      author: "Pat Morin",
+      organization: "AU Press",
+    },
+  ]}
+/>

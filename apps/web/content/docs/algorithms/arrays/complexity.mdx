@@ -1,0 +1,66 @@
+---
+id: "cs.algorithms.arrays.complexity"
+title: "Array Algorithms Complexity Reference"
+description: "Strategy-specific time bounds, auxiliary workspace vs. input/output/trace storage, preprocessing vs. query costs, amortized growth, and theoretical operation models."
+subject: "algorithms"
+chapter: "arrays"
+order: 13
+difficulty: "intermediate"
+status: "published"
+tags:
+  [
+    "Algorithms",
+    "Arrays",
+    "Complexity",
+    "Time Complexity",
+    "Space Complexity",
+    "Amortized Analysis",
+  ]
+prerequisites:
+  - "cs.algorithms.arrays.index"
+  - "cs.algorithms.arrays.mathematical-foundations"
+objectives:
+  - "Separate auxiliary kernel workspace from caller input, returned outputs, and trace history storage"
+  - "Account honestly for sorting or construction preprocessing alongside per-query Θ(1) costs"
+  - "Distinguish theoretical Big-Theta growth models from measured wall-clock execution timings"
+related:
+  - "cs.algorithms.arrays.comparison"
+  - "cs.algorithms.arrays.choosing"
+  - "cs.algorithms.arrays.kadane"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Growth of Functions & Amortized Analysis"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+## Separating Workspace From Input, Output & Preprocessing
+
+A clean complexity audit distinguishes four distinct cost layers:
+1. **Input storage:** Caller array $A$ of size $n$ (never mutated by read-only or pure algorithms).
+2. **Auxiliary workspace:** Extra registers or temporary buffers allocated beyond inputs and returned outputs ($\Theta(1)$ for traversal, two pointers, Kadane, DNF, reversal rotation; $\Theta(n)$ for prefix/suffix arrays or stable buckets).
+3. **Output materialization:** Result slices returned to the caller (such as compacted subsets or reconstructed buffers).
+4. **Educational trace storage:** Visualization snapshots in Rabit are playback instrumentation, never algorithm auxiliary complexity.
+
+## Canonical Reference Table
+
+<ArraysComplexityTable />
+
+## Theoretical Growth Models (Not Wall-Clock Timings)
+
+Inspect exact operation growth across `Constant`, `Logarithmic`, `Linear`, `Linearithmic`, and `Quadratic` mathematical models:
+
+<ArraysComplexityExplorer />
+
+<Callout tone="information" title="Boundary and expected-time caveats">
+  Empty-input initialization (`n === 0`) runs in $\Theta(1)$ constant work across every array module without reading unallocated indices. Expected $O(n)$ bounds for hash-assisted subarrays (`subarray-sum`) assume uniform bucket distribution rather than worst-case collision bounds.
+</Callout>
+
+<References
+  items={[
+    {
+      title: "Introduction to Algorithms (4th ed.)",
+      author: "Cormen, Leiserson, Rivest, and Stein",
+      organization: "MIT Press",
+    },
+  ]}
+/>

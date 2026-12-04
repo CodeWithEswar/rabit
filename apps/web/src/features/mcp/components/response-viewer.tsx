@@ -1,6 +1,6 @@
 "use client"
 
-import { MarkdownRenderer } from "@rabit/content"
+import { CodeBlock, MarkdownRenderer } from "@rabit/content"
 import {
   copyText,
   downloadFile,
@@ -8,8 +8,9 @@ import {
 } from "@rabit/foundation/browser"
 import {
   Badge,
-  Button,
+  DropdownMenu,
   FullscreenContainer,
+  IconButton,
   InlineMessage,
   Loader,
   Tabs,
@@ -31,6 +32,17 @@ export type ExplorerExecutionState =
   | "completed"
   | "failed"
   | "timed_out"
+
+function isJsonText(value: string): boolean {
+  const trimmed = value.trim()
+  if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return false
+  try {
+    JSON.parse(trimmed)
+    return true
+  } catch {
+    return false
+  }
+}
 
 export function ResponseViewer({
   state,
@@ -110,6 +122,19 @@ export function ResponseViewer({
     jsonIndent,
   )
 
+  const structuredMarkdownContent =
+    response.structuredContent &&
+    typeof response.structuredContent.content === "string"
+      ? response.structuredContent.content
+      : null
+
+  const markdownSource =
+    response.messages
+      ?.map((m) => `### ${m.role.toUpperCase()}\n\n${m.text}`)
+      .join("\n\n---\n\n") ??
+    structuredMarkdownContent ??
+    (textPayload && !isJsonText(textPayload) ? textPayload : null)
+
   async function handleCopy() {
     await copyText(
       tab === "markdown" && textPayload ? textPayload : serializedJson,
@@ -126,78 +151,88 @@ export function ResponseViewer({
   }
 
   const viewerBody = (
-    <div style={{ display: "grid", gap: "0.75rem", minInlineSize: 0 }}>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: "0.5rem",
-          flexWrap: "wrap",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            gap: "0.4rem",
-            flexWrap: "wrap",
-            alignItems: "center",
-          }}
-        >
+    <div className="mcp-response-viewer">
+      <div className="mcp-response-header">
+        <div className="mcp-response-meta">
           <Badge tone={response.isError ? "danger" : "success"}>
             {response.isError ? "Tool Error" : "Success"}
           </Badge>
-          <span
-            style={{
-              fontFamily: "var(--font-mono)",
-              fontSize: "0.75rem",
-              color: "var(--text-secondary)",
-            }}
-          >
+          <span className="mcp-response-stats">
             {response.durationMs}ms · {formatFileSize(response.byteLength)} ·
             req {response.requestId.slice(0, 8)}
           </span>
         </div>
 
-        <div style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap" }}>
-          <Button
-            size="sm"
+        <div className="mcp-response-actions">
+          <IconButton
             variant="ghost"
-            leading={<Icon name="copy" size={16} />}
+            label="Copy response"
+            tooltip={{ label: "Copy response" }}
             onClick={() => void handleCopy()}
           >
-            Copy
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            leading={<Icon name="download" size={16} />}
-            onClick={handleDownload}
-          >
-            Download
-          </Button>
+            <Icon name="copy" size={16} />
+          </IconButton>
           {!fullscreen && (
-            <Button
-              size="sm"
+            <IconButton
               variant="ghost"
-              leading={<Icon name="expand" size={16} />}
+              label="Open fullscreen"
+              tooltip={{ label: "Open fullscreen" }}
               onClick={() => setFullscreen(true)}
             >
-              Fullscreen
-            </Button>
+              <Icon name="expand" size={16} />
+            </IconButton>
           )}
+          <DropdownMenu
+            align="end"
+            trigger={
+              <IconButton
+                variant="outline"
+                label="Response actions"
+                tooltip={{ label: "More actions" }}
+              >
+                <Icon name="more-vertical" size={16} />
+              </IconButton>
+            }
+            actions={[
+              {
+                id: "copy",
+                label: "Copy response",
+                icon: <Icon name="copy" size={16} />,
+                onSelect: () => void handleCopy(),
+              },
+              {
+                id: "download",
+                label: "Download JSON",
+                icon: <Icon name="download" size={16} />,
+                onSelect: handleDownload,
+              },
+              ...(!fullscreen
+                ? [
+                    {
+                      id: "fullscreen",
+                      label: "Open fullscreen",
+                      icon: <Icon name="expand" size={16} />,
+                      onSelect: () => setFullscreen(true),
+                    },
+                  ]
+                : []),
+            ]}
+          />
         </div>
       </div>
 
-      <Tabs value={tab} onValueChange={setTab}>
-        <TabsList>
-          <TabsTrigger value="structured">Structured JSON</TabsTrigger>
-          <TabsTrigger value="markdown">Rendered Content</TabsTrigger>
-          <TabsTrigger value="raw">Raw Output</TabsTrigger>
+      <Tabs value={tab} onValueChange={setTab} className="mcp-response-tabs">
+        <TabsList
+          className="mcp-response-tabs-list"
+          data-native-scrollbar="compact"
+        >
+          <TabsTrigger value="structured">Structured</TabsTrigger>
+          <TabsTrigger value="markdown">Rendered</TabsTrigger>
+          <TabsTrigger value="raw">Raw</TabsTrigger>
         </TabsList>
 
         <TabsContent value="structured">
-          <div style={{ marginTop: "0.5rem" }}>
+          <div style={{ marginTop: "0.5rem", minInlineSize: 0 }}>
             <JsonInspector
               data={
                 response.structuredContent ??
@@ -213,16 +248,17 @@ export function ResponseViewer({
 
         <TabsContent value="markdown">
           <div
-            style={{
-              marginTop: "0.5rem",
-              padding: "0.875rem",
-              border: "1px solid var(--border)",
-              borderRadius: "10px",
-              background: "var(--background)",
-            }}
+            className="mcp-response-markdown"
+            data-native-scrollbar="compact"
           >
-            {textPayload ? (
-              <MarkdownRenderer source={textPayload.slice(0, 40_000)} />
+            {markdownSource ? (
+              <MarkdownRenderer source={markdownSource.slice(0, 40_000)} />
+            ) : textPayload || serializedJson ? (
+              <CodeBlock
+                language="json"
+                code={serializedJson.slice(0, 40_000)}
+                filename={`${response.target}.json`}
+              />
             ) : (
               <InlineMessage variant="note">
                 No Markdown or text content returned by this capability.
@@ -233,8 +269,8 @@ export function ResponseViewer({
 
         <TabsContent value="raw">
           <pre
-            className="mcp-json-tree"
-            style={{ margin: "0.5rem 0 0", whiteSpace: "pre-wrap" }}
+            className="mcp-json-tree mcp-response-raw"
+            data-native-scrollbar="compact"
           >
             <code>{textPayload || serializedJson}</code>
           </pre>

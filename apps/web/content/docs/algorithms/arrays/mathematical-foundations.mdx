@@ -1,0 +1,98 @@
+---
+id: "cs.algorithms.arrays.mathematical-foundations"
+title: "Array Mathematical Foundations"
+description: "Formal derivations of half-open intervals, modular GCD cycles, discrete difference & prefix inverses, loop invariants, potential functions, and amortized array bounds."
+subject: "algorithms"
+chapter: "arrays"
+order: 12
+difficulty: "intermediate"
+status: "published"
+tags:
+  [
+    "Algorithms",
+    "Arrays",
+    "Mathematics",
+    "Prefix Sum",
+    "Difference Array",
+    "Loop Invariants",
+    "Amortized Analysis",
+  ]
+prerequisites:
+  - "cs.algorithms.arrays.index"
+  - "cs.algorithms.arrays.prefix-sum"
+  - "cs.algorithms.arrays.difference-array"
+objectives:
+  - "Convert cleanly between inclusive [L, R] and half-open [start, endExclusive) interval notations"
+  - "Prove discrete accumulation P and differencing D are inverse operators under sentinel boundaries"
+  - "Apply loop invariants, potential functions, and inductive proofs across pointers and partitions"
+  - "Derive arithmetic series counts n(n + 1)/2, floor(k / 2), ceil(n / s), and gcd(n, k) orbits"
+related:
+  - "cs.algorithms.arrays.prefix-sum"
+  - "cs.algorithms.arrays.suffix-sum"
+  - "cs.algorithms.arrays.difference-array"
+  - "cs.algorithms.arrays.dutch-national-flag"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Loop Invariants & Potential Method"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+  - title: "Concrete Mathematics — Sums and Discrete Difference Calculus"
+    author: "Ronald L. Graham, Donald E. Knuth, and Oren Patashnik"
+    organization: "Addison-Wesley"
+---
+
+## Interval Notation & Index Arithmetic
+
+| Notation | Meaning | Length Formula | Empty Condition |
+| --- | --- | --- | --- |
+| `[L, R]` (Inclusive) | Includes `L` and `R` | `R - L + 1` | `L > R` |
+| `[start, endExclusive)` (Half-open) | Includes `start`, excludes `endExclusive` | `endExclusive - start` | `start === endExclusive` |
+
+Half-open intervals compose additively without off-by-one `+ 1` terms: `[0, low) U [low, mid) U [mid, n) = [0, n)`.
+
+## Discrete Calculus: Prefix Sum & Difference Array as Inverses
+
+Using padded exclusive Prefix `P` (`P[0] = 0`, $P[i + 1] = P[i] + A[i]$) and padded Difference `D` ($D[0] = A[0]$, $D[i] = A[i] - A[i - 1]$ for $1 \le i < n$, sentinel $D[n] = -A[n - 1]$):
+
+- **Accumulation from `A` to `P`:** $P[i + 1] - P[i] = A[i]$ cancels back to the original array.
+- **Differencing from `A` to `D`:** Summing forward reconstructs every element cleanly: $\sum_{j=0}^{i} D[j] = A[i]$.
+- **Sentinel conservation:** Because $D[0] + \dots + D[n] = A[n - 1] - A[n - 1] = 0$, every balanced range update $+v$ at `L` and $-v$ at `R + 1` keeps $\sum D = 0$.
+- **Prefix–Suffix split identity:** For any boundary $0 \le b \le n$, $P[b] + S[b] = \text{totalSum}$.
+
+Explore these inverse transformations interactively on live arrays:
+
+<ArrayMathInverseExplorer />
+
+## Series, Modulo, GCD & Termination Proofs
+
+- **Subarray & nested shift counts:** $\sum_{k=1}^{n} k = \frac{n(n+1)}{2}$, cubic scratch subarray reads $\sum_{L=1}^{n} L(n - L + 1) = \frac{n(n+1)(n+2)}{6}$.
+- **Safe signed modulo (`n > 0`):** `((k % n) + n) % n` maps arbitrary negative distances cleanly into `[0, n - 1]` (never execute `%` before confirming `n > 0`!).
+- **Juggling cycle count:** Shifting indices by `k mod n` decomposes `{0..n-1}` into exact `gcd(n, k)` orbits of size `n / gcd(n, k)`.
+- **DNF potential termination:** Define unknown band size $U = \text{high} - \text{mid} + 1$. Every branch decrements $U$ by strictly `1` (`mid++` or `high--`), proving exact $n$-iteration termination.
+- **Amortized dynamic append potential ($\Phi(n, C) = 2n - C$):** Resizing when `n = C` releases potential to cover all `n` relocation copies in $O(1)$ amortized work per append.
+
+<KnowledgeCheck
+  question="On A = [3, 1, 4, 2, 5], what are P[0..5] and D[0..5] with terminal cancellation sentinel D[n]?"
+  options={[
+    "P = [0, 3, 4, 8, 10, 15] and D = [3, -2, 3, -2, 3, -5] with sum(D) = 0",
+    "P = [3, 4, 8, 10, 15] and D = [3, 1, 4, 2, 5]",
+    "P = [0, 3, 4, 8, 10] and D = [0, -2, 3, -2, 3, 5]",
+    "P = [15, 12, 11, 7, 5, 0] and D = [3, 2, -3, 2, -3, 5]",
+  ]}
+  correctIndex={0}
+  explanation="Exclusive P prefixes accumulate from P[0] = 0, while closed difference D starts with D[0] = A[0] and ends with D[5] = -A[4] = -5 so total difference sum remains identically 0."
+/>
+
+<References
+  items={[
+    {
+      title: "Concrete Mathematics",
+      author: "Graham, Knuth, and Patashnik",
+      organization: "Addison-Wesley",
+    },
+    {
+      title: "Introduction to Algorithms (4th ed.)",
+      author: "Cormen, Leiserson, Rivest, and Stein",
+      organization: "MIT Press",
+    },
+  ]}
+/>

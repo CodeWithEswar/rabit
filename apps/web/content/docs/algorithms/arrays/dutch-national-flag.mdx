@@ -1,0 +1,196 @@
+---
+id: "cs.algorithms.arrays.dutch-national-flag"
+title: "Dutch National Flag"
+description: "Master Dijkstra's three-way in-place partitioning algorithm using low, mid, and high pointers to classify < pivot, = pivot, and > pivot regions in Theta(n) time and Theta(1) space."
+subject: "algorithms"
+chapter: "arrays"
+order: 11
+difficulty: "intermediate"
+status: "published"
+tags:
+  [
+    "Algorithms",
+    "Arrays",
+    "Dutch National Flag",
+    "Three-Way Partition",
+    "Two Pointers",
+    "Loop Invariants",
+    "Quick Sort",
+    "Sorting",
+  ]
+prerequisites:
+  - "cs.algorithms.arrays.index"
+  - "cs.algorithms.arrays.two-pointers"
+  - "cs.algorithms.arrays.array-reversal"
+objectives:
+  - "Maintain four disjoint array regions [0, low), [low, mid), [mid, high + 1), and [high + 1, n) throughout execution"
+  - "Prove termination and correctness from potential function U = high - mid + 1 decreasing by 1 each iteration"
+  - "Explain why mid must remain unchanged after swapping with high via the [1, 2, 0] counterexample"
+  - "Derive exact operation counts n iterations, 2n - L value comparisons, and n + L pointer movements"
+  - "Contrast non-stable in-place DNF swaps against counting-based overwrites and Theta(n) stable buckets"
+  - "Reuse the shared three-way partition kernel inside Three-Way Quick Sort to achieve linear speed on duplicate-heavy inputs"
+related:
+  - "cs.algorithms.sorting.quick-sort"
+  - "cs.algorithms.sorting.counting-sort"
+  - "cs.algorithms.arrays.two-pointers"
+  - "cs.algorithms.arrays.array-reversal"
+references:
+  - title: "A Discipline of Programming — The Problem of the Dutch National Flag"
+    author: "Edsger W. Dijkstra"
+    organization: "Prentice-Hall (1976)"
+  - title: "Algorithms (4th ed.) — Section 2.3: Quicksort with 3-Way Partitioning"
+    author: "Robert Sedgewick and Kevin Wayne"
+    organization: "Addison-Wesley"
+---
+
+<AlgorithmHero algorithmId="dutch-national-flag" />
+
+<LearningObjectives
+  items={[
+    "Coordinate three pointers (low, mid, high) to partition < pivot, = pivot, and > pivot regions in one linear scan.",
+    "Verify initialization, maintenance, and termination via the shrinking unknown region U = high - mid + 1.",
+    "Diagnose the [1, 2, 0] mid-advancement bug when swapping A[mid] with A[high].",
+    "Compare physical self-swap skipping, non-stable [2a, 2b, 0] -> [0, 2b, 2a] key reversal, counting overwrites, and O(n) stable buckets.",
+    "Plug the shared three-way partition kernel into Quick Sort to eliminate Θ(n²) duplicate degeneration.",
+  ]}
+/>
+
+## Motivation & Four-Region Loop Invariant
+
+When an array contains only three distinct key bands (`< pivot`, `= pivot`, `> pivot`) — famously Edsger Dijkstra's **Dutch National Flag** (`0` = red/below, `1` = white/pivot, `2` = blue/above) — general-purpose $\Theta(n \log n)$ comparison sorts do unnecessary work. Even standard **Two-Way Lomuto/Hoare Quick Sort** suffers $\Theta(n^2)$ quadratic runtime when many elements equal the pivot unless equal keys are isolated in a single middle band.
+
+Dijkstra's three-way partition maintains four contiguous half-open regions across all iterations using indices `0 <= low <= mid <= high + 1 <= n`:
+
+| Region | Half-Open Range | Invariant Condition | Boundary Behavior |
+| --- | --- | --- | --- |
+| **Less** | `[0, low)` | All `A[k] < pivot` | Grows right when `A[mid] < pivot` (`low++`, `mid++`) |
+| **Equal** | `[low, mid)` | All `A[k] === pivot` | Grows right when `A[mid] === pivot` (`mid++`) |
+| **Unknown** | `[mid, high + 1)` | Unclassified elements | Shrinks by 1 every iteration (`U = high - mid + 1`) |
+| **Greater** | `[high + 1, n)` | All `A[k] > pivot` | Grows left when `A[mid] > pivot` (`high--`, **`mid` unchanged**) |
+
+```mermaid title="Four-region three-way partitioning invariant"
+flowchart LR
+  R1["[0, low) : Less than pivot"] --> R2["[low, mid) : Equal to pivot"]
+  R2 --> R3["[mid, high + 1) : Unknown active"]
+  R3 --> R4["[high + 1, n) : Greater than pivot"]
+```
+
+Try stepping through canonical `0/1/2` sorting, the `[1, 2, 0]` counterexample, and generalized signed pivots interactively:
+
+<AlgorithmEmbed algorithmId="dutch-national-flag" preset="dnf-classic" />
+
+## Interactive Pointer & Branch Simulator
+
+Use the live pointer controls below to observe how `low`, `mid`, and `high` evolve on classic `0/1/2`, `[1, 2, 0]`, and signed inputs with arbitrary pivot (`pivot = 0`):
+
+<DnfPointerExplorer />
+
+## Correctness Proof & Termination Analysis
+
+1. **Initialization (`low = 0, mid = 0, high = n - 1`)**: The partitioned bands `[0, 0)`, `[0, 0)`, and `[n, n)` are empty and vacuously satisfy `< pivot`, `= pivot`, and `> pivot`. All `n` elements occupy the unknown region `[0, n)` with `U = n`.
+2. **Maintenance**: Inside `while (mid <= high)`, inspecting `v = A[mid]`:
+   - If `v < pivot`: Every element in `[low, mid)` equals `pivot`. Swapping `A[low]` with `A[mid]` (skipping the write when `low === mid`) moves `v` to `low`, shifts an equal `pivot` to `mid`, and advancing `low++` and `mid++` restores `[0, low) < pivot` and `[low, mid) = pivot`. `U` shrinks by `1`.
+   - If `v === pivot`: Advancing `mid++` appends `v` cleanly to `[low, mid)`. `U` shrinks by `1`.
+   - If `v > pivot`: Swapping `A[mid]` with `A[high]` (skipping the write when `mid === high`) moves `v` into `[high, n)`. Because the element arriving at `mid` from `high` was never classified yet, **`mid` stays unchanged** while `high--` shrinks `U` by `1`.
+3. **Termination (`U = high - mid + 1 === 0`)**: Because `U` decreases strictly by `1` on every branch from `n` down to `0`, the loop executes **exact `n` iterations** regardless of distribution and terminates iff `mid === high + 1`, when the unknown band vanishes.
+
+Inspect every loop invariant assertion live at each step:
+
+<DnfInvariantExplorer />
+
+### Why `mid` Must Never Advance on `A[mid] > pivot`
+
+On `[1, 2, 0]` with `pivot = 1`:
+1. `A[0] = 1 === pivot` → `mid` advances to `1` (`[1, 2, 0]`, `low=0, mid=1, high=2`).
+2. `A[1] = 2 > pivot` → swap `A[1]` and `A[2]` → `[1, 0, 2]`, `high-- = 1`.
+3. **Critical invariant rule**: `mid` remains at index `1`! On iteration 3, `A[1] = 0 < 1` swaps with `A[0] = 1` → **`[0, 1, 2]`**. Buggy implementations that increment `mid++` leave `[1, 0, 2]` broken!
+
+## Self-Swap Avoidance, Instability & Counting vs. Buckets
+
+Skipping redundant physical writes when `low === mid` (`v < pivot`) or `mid === high` (`v > pivot`) avoids self-swaps:
+- Every `< pivot` (`L`) or `> pivot` (`G`) element moves at most once via swap-to-border, giving `0 <= S <= L + G` physical swaps (`L + G - S` skipped self-swaps).
+- Note that `A[i] === A[j]` at distinct indices `i !== j` is **not** a self-swap; checking `low !== mid` skips identical-slot writes safely without hiding genuine distinct swaps.
+- Because non-adjacent swaps leap across already-equal/unknown elements, **in-place DNF is NOT stable**: on `[2a, 2b, 0]`, `A[0] = 2a` swaps with `A[2] = 0`, producing `[0, 2b, 2a]`.
+- Contrast three strategies: **Canonical DNF** (`Θ(1)` aux, preserves IDs, unstable), **Counting 2-Pass Overwrite** (`{0,1,2}` only, `Θ(1)` buckets, discards original element identity), and **Stable 3-Bucket Partition** (`Θ(n)` aux, preserves `[0, 2a, 2b]` order).
+
+<DnfStabilityExplorer />
+
+## Exact Complexity & Operation Formulae
+
+With region sizes $L$ (`< pivot`), $E$ (`= pivot`), and $G$ (`> pivot`) summing to $n = L + E + G$:
+
+- **Iterations**: Exactly $n$ loop iterations ($n + 1$ `mid <= high` condition checks).
+- **Value comparisons**: Each `< pivot` element makes `1` comparison (`v < p`), while `= pivot` and `> pivot` elements make `2` comparisons (`v < p`, `v === p`), giving **$L + 2(E + G) = 2n - L$** total value comparisons.
+- **Pointer increments/decrements**: $2L + E + G = n + L$ pointer moves (`low++`: $L$, `mid++`: $L + E$, `high--`: $G$).
+- **Array reads & writes**: With $S$ non-skipped physical swaps ($0 \le S \le L + G$), total reads equal **$n + 2S$** and writes equal **$2S$**.
+
+<DnfComplexityExplorer />
+
+### Simulated Byte Memory Layout & Auxiliary Cost
+
+<DnfMemoryExplorer />
+
+### Live Variant Benchmark Comparison
+
+<DnfComparisonWorkspace />
+
+## Integration with Three-Way Quick Sort
+
+Standard two-way Quick Sort partitions into `[lo, p]` and `[p + 1, hi)`. On duplicate-heavy inputs (or all-equal keys `[5, 5, 5, 5, 5]`), two-way partitioning shrinks each subproblem by only `1` element, causing $\Theta(n^2)$ comparisons and $\Theta(n)$ stack depth.
+
+Reusing Rabit's shared `runThreeWayPartitionKernel` on `[lo, hi)` produces exact `[low, mid)` equal bounds in a single pass, so Quick Sort skips **every duplicate equal to the pivot** and recurses strictly on `[lo, low)` and `[mid, hi)` — collapsing constant inputs to **1 partition pass ($\Theta(n)$)**!
+
+<DnfQuickSortExplorer />
+
+## Source Walkthrough & Execution Trace
+
+<CodeWalkthrough algorithmId="dutch-national-flag" preset="dnf-classic" />
+
+<SourceCodeTabs algorithmId="dutch-national-flag" />
+
+<ExecutionTraceTable algorithmId="dutch-national-flag" preset="dnf-classic" maxRows={16} />
+
+## Check Your Understanding & Practice
+
+<PredictionChallenge
+  algorithmId="dutch-national-flag"
+  sampleValues={[2, 0, 2, 1, 1, 0]}
+  sampleTarget={2}
+  targetMetric="swaps"
+  prompt="On classic [2, 0, 2, 1, 1, 0] with self-swap skipping enabled (low !== mid and mid !== high), how many physical swaps execute?"
+/>
+
+<KnowledgeCheck
+  question="In Dutch National Flag partitioning, why must mid NOT increment when A[mid] > pivot is swapped with A[high]?"
+  options={[
+    "Because the element swapped in from A[high] was previously unclassified and still needs to be compared against pivot",
+    "Because high always points to an element smaller than pivot",
+    "Because advancing mid would increment low past high",
+    "Because three-way partitioning skips comparing A[mid] against pivot",
+  ]}
+  correctIndex={0}
+  explanation="Only A[high] sits inside the unknown [mid, high + 1) band. Swapping it into position mid brings an unexamined element that could be < pivot, = pivot, or > pivot—for example [1, 2, 0] -> [1, 0, 2] requires inspecting 0 next at mid."
+/>
+
+## Limitations & Common Mistakes
+
+<AlgorithmLimitations algorithmId="dutch-national-flag" />
+
+<AlgorithmPlaygroundLink algorithmId="dutch-national-flag" />
+
+<RelatedAlgorithms algorithmId="dutch-national-flag" />
+
+<References
+  items={[
+    {
+      title: "A Discipline of Programming — Chapter 14: The Problem of the Dutch National Flag",
+      author: "Edsger W. Dijkstra",
+      organization: "Prentice-Hall",
+    },
+    {
+      title: "Algorithms (4th ed.) — 3-Way Quicksort",
+      author: "Robert Sedgewick and Kevin Wayne",
+      organization: "Addison-Wesley",
+    },
+  ]}
+/>

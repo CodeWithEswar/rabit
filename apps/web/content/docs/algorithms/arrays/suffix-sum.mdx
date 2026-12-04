@@ -1,0 +1,180 @@
+---
+id: "cs.algorithms.arrays.suffix-sum"
+title: "Suffix Sum"
+description: "Precompute reverse cumulative sums right-to-left in Θ(n) across padded-inclusive (S[n] = 0), inclusive (n), and exclusive (n) suffix representations to cancel trailing subarrays in Θ(1), unify prefix-suffix splits, and solve equilibrium, contiguous partition differences, and Product Except Self."
+subject: "algorithms"
+chapter: "arrays"
+order: 7
+difficulty: "beginner"
+status: "published"
+estimatedMinutes: 30
+prerequisites:
+  - "cs.algorithms.arrays.prefix-sum"
+related:
+  - "cs.algorithms.arrays.prefix-sum"
+  - "cs.algorithms.arrays.array-traversal"
+  - "cs.algorithms.arrays.array-rotation"
+  - "cs.algorithms.arrays.array-reversal"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Cumulative Aggregation & Preprocessing"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+  - title: "Competitive Programmer's Handbook — Chapter 9: Range Queries"
+    author: "Antti Laaksonen"
+    organization: "Springer"
+---
+
+<AlgorithmHero algorithmId="suffix-sum" preset="suffix-classic" />
+
+<LearningObjectives
+  items={[
+    "Distinguish padded inclusive suffix arrays S[n] = 0, S[i] = A[i] + S[i+1] (length n + 1) from unpadded inclusive (length n) and exclusive E[i] = sum A[i+1..n-1] (length n).",
+    "Prove right-to-left suffix recurrences by backward induction and verify exact input reads, suffix reads, additions, and sentinel writes.",
+    "Answer arbitrary static interval sums via trailing suffix cancellation RangeSum(L, R) = S[L] - S[R + 1] in Θ(1) using immutable snapshots.",
+    "Unify exclusive prefix P[k] and padded suffix S[k] via P[k] + S[k] = TotalSum to locate equilibrium indices and minimum-difference contiguous partitions in Θ(1) auxiliary space.",
+    "Extend bidirectional aggregation to division-free Product Except Self handling zeroes and negative integers safely under bounded BigInt arithmetic."
+  ]}
+/>
+
+## 1. Interactive Suffix Sum Workspace
+
+Launch the live workspace below to step right-to-left through suffix construction, compare padded vs. inclusive vs. exclusive range cancellation, inspect prefix–suffix splits, find equilibrium pivots and optimal two-part partitions, and run bounded BigInt **Product Except Self**.
+
+<AlgorithmEmbed
+  algorithmId="suffix-sum"
+  preset="suffix-basic"
+  mode="full"
+/>
+
+## 2. Three Suffix Representations &amp; Reverse Accumulation
+
+Given $A = [a_0, a_1, \dots, a_{n-1}]$:
+
+1. **Sentinel-Padded Inclusive Suffix ($n + 1$ slots, default):** `S[n] = 0` represents the empty suffix, and for $i = n - 1$ down to $0$:
+
+$$
+S[i] = A[i] + S[i + 1] = \sum_{j=i}^{n-1} A[j]
+$$
+
+For `A = [3, 1, 4, 2, 5]`, `S = [15, 12, 11, 7, 5, 0]`. Note that `S[i]` **always includes** `A[i]` at every original array index `0..n-1`, while for empty input `A = []`, `S = [0]`.
+
+2. **Unpadded Inclusive Suffix ($n$ slots):** `S[n - 1] = A[n - 1]` and `S[i] = A[i] + S[i + 1]` -> `[15, 12, 11, 7, 5]`. Never accesses `S[n]`: queries reaching `R = n - 1` read `S[L]` in `1` read and `0` subtractions.
+3. **Exclusive Suffix ($n$ slots):** `E[n - 1] = 0` and `E[i] = A[i + 1] + E[i + 1]` -> `[12, 11, 7, 5, 0]`. Because `E` excludes the current index, `A[0]` is never stored in `E` and queries starting at `L = 0` must compute `A[0] + E[0] - E[R]`.
+
+<SuffixConstructionExplorer />
+
+## 3. Backward Induction Proof &amp; Range Cancellation
+
+- **Base case:** $S[n] = 0 = \sum_{j=n}^{n-1} A[j]$.
+- **Inductive step:** Assuming $S[i + 1] = \sum_{j=i+1}^{n-1} A[j]$, reverse recurrence $S[i] = A[i] + S[i + 1]$ equals $\sum_{j=i}^{n-1} A[j]$.
+- **Range Sum Cancellation ($0 \le L \le R < n$):**
+
+$$
+\boxed{\operatorname{RangeSum}(L, R) = S[L] - S[R + 1]}
+$$
+
+On `A = [3, 1, 4, 2, 5, 6, 2]`, `S = [23, 20, 19, 15, 13, 8, 2, 0]`. Query `[2, 5]` evaluates `S[2] - S[6] = 19 - 2 = 17` (`2` suffix reads, `1` subtraction). Replacing elements by indicators `B[i] = [A[i] == t]` turns `F[n] = 0, F[i] = F[i + 1] + B[i]` into $\Theta(1)$ suffix frequency queries.
+
+<SuffixComparisonWorkspace />
+
+## 4. Prefix–Suffix Identity &amp; Bidirectional Splits
+
+For any split boundary $0 \le k \le n$, exclusive prefix `P[k]` sums `[0..k)` and padded suffix `S[k]` sums `[k..n)`:
+
+$$
+P[k] + S[k] = \operatorname{TotalSum} \qquad (S[k] = P[n] - P[k])
+$$
+
+Because $[0, k)$ and $[k, n)$ are disjoint and cover $A$ cleanly without overlap, moving split boundary $k$ trades elements identically between left and right totals.
+
+<PrefixSuffixExplorer />
+
+## 5. Equilibrium Index ($\Theta(n)$ Time, $\Theta(1)$ Workspace)
+
+An **equilibrium index** $i$ satisfies $\sum_{j < i} A[j] = \sum_{j > i} A[j]$ (**excluding** pivot `A[i]`). While precomputed arrays check `P[i] === S[i + 1]`, computing `total = sum(A)` first allows a single forward scan:
+
+$$
+\text{right} = \text{total} - \text{left} - A[i], \qquad \text{compare } \text{left} == \text{right}, \qquad \text{left} \mathrel{+}= A[i]
+$$
+
+This drops auxiliary workspace excluding the result indices from $\Theta(n)$ to $\Theta(1)$ while handling negative values and multiple equilibrium positions accurately (`[1, 7, 3, 6, 5, 6] -> [3]`, `[0, 0, 0] -> [0, 1, 2]`).
+
+<EquilibriumExplorer />
+
+## 6. Equal-Sum &amp; Minimum-Difference Partitioning
+
+Unlike equilibrium indices, contiguous partitioning divides $A$ at boundary `1 <= k < n` into nonempty `[0..k-1]` and `[k..n-1]` without omitting any element, minimizing:
+
+$$
+D(k) = |P[k] - S[k]| = |2P[k] - \operatorname{TotalSum}|
+$$
+
+Arrays shorter than length `2` have no nonempty split (`[]` / `null`). Evaluating all boundaries returns `[3]` (`diff = 1`) on `[3, 1, 4, 2, 5]` and tied boundaries `[1, 2]` on `[1, 1, 1]`.
+
+<PartitionExplorer />
+
+## 7. Product of Array Except Self (Zero-Safe &amp; Division-Free)
+
+Using multiplicative identity `1n`, exclusive prefix product $L[i] = \prod_{j < i} A[j]$ and exclusive suffix product $R[i] = \prod_{j > i} A[j]$ combine into $B[i] = L[i] \times R[i]$:
+
+- Avoids division by zero completely: `[1, 2, 0, 4] -> [0, 0, 8, 0]` and `[0, 2, 0, 4] -> [0, 0, 0, 0]`.
+- Optimized output reuse stores $L[i]$ in `result[i]` forward (`1, 1, 2, 6` for `[1, 2, 3, 4]`), then multiplies by running `suffix` right-to-left (`24, 12, 8, 6`) using `2n` input reads, `n` output reads, `2n` output writes, and `3n` multiplications.
+- Bounded `BigInt` decimal string serialization prevents floating-point or 32-bit overflow silently corrupting answers, noting that arbitrary-precision integer bit-length grows with operand magnitudes beyond unit-cost models.
+
+<ProductExceptSelfExplorer />
+
+## 8. Static Limitations: Prefix vs. Suffix Point Updates
+
+Point update `A[i] += delta` invalidates all suffix sums at or left of `i` (`S[0..i]` = `i + 1` entries, $\Theta(i + 1)$ work), whereas Prefix Sum invalidates `P[i + 1..n]` (`n - i` entries, $\Theta(n - i)$ work). Mixed dynamic updates and range queries motivate **Fenwick Trees** and **Segment Trees** ($O(\log n)$ updates &amp; queries).
+
+## 9. Multilingual Source Code &amp; Execution Trace
+
+<CodeWalkthrough algorithmId="suffix-sum" preset="suffix-classic" />
+
+<SourceCodeTabs algorithmId="suffix-sum" />
+
+<ExecutionTraceTable algorithmId="suffix-sum" preset="suffix-classic" maxRows={14} />
+
+<PredictionChallenge
+  algorithmId="suffix-sum"
+  variant="construction"
+  sampleValues={[3, 1, 4, 2, 5]}
+  targetMetric="suffixWrites"
+  prompt="Predict the total number of suffixWrites executed by Padded Suffix Sum on [3, 1, 4, 2, 5] (including S[5] = 0):"
+/>
+
+## 10. Common Mistakes &amp; Knowledge Check
+
+<AlgorithmLimitations algorithmId="suffix-sum" />
+
+<KnowledgeCheck
+  id="kc-suffix-sum-padded"
+  title="Sentinel-Padded vs. Exclusive Suffix"
+  question="In padded suffix S = [15, 12, 11, 7, 5, 0] for A = [3, 1, 4, 2, 5], does S[2] = 11 include A[2] = 4?"
+  options={[
+    "Yes — S[i] = sum(A[i..n-1]) includes A[i], and only trailing index S[n] = 0 is the empty sentinel",
+    "No — S[2] excludes A[2] just like an exclusive suffix E[2]",
+    "Only when A contains strictly positive integers",
+    "Only when L > 0"
+  ]}
+  correctIndex={0}
+  explanation="Padded inclusive suffix S[i] includes A[i] (S[2] = 4 + 2 + 5 = 11), whereas unpadded exclusive E[2] = 2 + 5 = 7 excludes A[2]."
+/>
+
+<KnowledgeCheck
+  id="kc-suffix-equilibrium-vs-partition"
+  title="Equilibrium Index vs. Equal Partition"
+  question="What separates an equilibrium index i from an equal partition boundary k?"
+  options={[
+    "Equilibrium index i excludes pivot element A[i] (comparing P[i] vs S[i+1]), whereas partition boundary k includes every element in [0..k-1] or [k..n-1] (comparing P[k] vs S[k])",
+    "Equilibrium excludes the last element whereas partitioning skips negative values",
+    "Equal partitioning allows k = 0 or k = n empty halves",
+    "They are identical conditions under reverse indexing"
+  ]}
+  correctIndex={0}
+  explanation="At index i, equilibrium sums A[0..i-1] and A[i+1..n-1] omitting A[i]; partitioning splits all elements disjointly across [0..k) and [k..n)."
+/>
+
+<RelatedAlgorithms algorithmId="suffix-sum" />
+
+<AlgorithmPlaygroundLink algorithmId="suffix-sum" preset="suffix-basic" label="Open Full Suffix Sum Playground" />
