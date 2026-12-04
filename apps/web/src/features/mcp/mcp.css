@@ -616,9 +616,100 @@
     background-color 140ms ease;
 }
 
+.mcp-client-card.mcp-connected-app-card {
+  display: grid;
+  align-items: stretch;
+  justify-content: stretch;
+  gap: 0.55rem;
+}
+
 .mcp-client-card:hover {
   border-color: var(--border-strong, var(--foreground));
   background: var(--surface-elevated, var(--surface));
+}
+
+.mcp-client-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  min-inline-size: 0;
+}
+
+.mcp-client-card-head .mcp-client-identity {
+  flex: 1 1 auto;
+}
+
+.mcp-client-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mcp-client-status-badge,
+.mcp-client-card .ui-badge,
+.mcp-activity-preview-row > .ui-badge,
+.mcp-subcard-row > .ui-badge,
+.mcp-connections .ui-badge {
+  flex: none;
+  white-space: nowrap;
+}
+
+.mcp-client-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.75rem;
+  min-inline-size: 0;
+  padding-inline-start: 2.625rem;
+}
+
+.mcp-client-scope-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  min-inline-size: 0;
+}
+
+.mcp-client-scope-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.45rem;
+  border-radius: var(--radius-sm, 6px);
+  border: var(--border-width, 1px) solid var(--border-inner, var(--border));
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.mcp-client-scope-more {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.mcp-client-last-activity {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+
+@media (max-width: 34rem) {
+  .mcp-client-card-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    padding-inline-start: 0;
+  }
 }
 
 .mcp-subcard,

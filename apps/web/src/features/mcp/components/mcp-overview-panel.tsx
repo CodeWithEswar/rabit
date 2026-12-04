@@ -23,6 +23,20 @@ import {
   McpSectionHeader,
 } from "./mcp-console-layout"
 
+const MAX_OVERVIEW_SCOPES = 2
+
+function summarizeConnectionScopes(scopes: readonly string[]): {
+  visible: readonly string[]
+  overflowCount: number
+  title: string
+} {
+  return {
+    visible: scopes.slice(0, MAX_OVERVIEW_SCOPES),
+    overflowCount: Math.max(0, scopes.length - MAX_OVERVIEW_SCOPES),
+    title: scopes.join(", "),
+  }
+}
+
 export function McpOverviewPanel({
   userId,
   initialHealth,
@@ -286,34 +300,56 @@ export function McpOverviewPanel({
           </div>
         ) : (
           <div style={{ display: "grid", gap: "0.5rem" }}>
-            {activeConnections.slice(0, 4).map((conn) => (
-              <Link
-                key={conn.id}
-                href={`/settings/mcp/connections/${encodeURIComponent(conn.id)}`}
-                className="mcp-client-card"
-              >
-                <div className="mcp-client-identity">
-                  <McpClientBadge client={conn.iconKey} />
-                  <div className="mcp-client-identity-copy">
-                    <div style={{ fontSize: "0.875rem", fontWeight: 600 }}>
-                      {conn.clientName}
+            {activeConnections.slice(0, 4).map((conn) => {
+              const scopeSummary = summarizeConnectionScopes(conn.grantedScopes)
+              return (
+                <Link
+                  key={conn.id}
+                  href={`/settings/mcp/connections/${encodeURIComponent(conn.id)}`}
+                  className="mcp-client-card mcp-connected-app-card"
+                >
+                  <div className="mcp-client-card-head">
+                    <div className="mcp-client-identity">
+                      <McpClientBadge client={conn.iconKey} />
+                      <div className="mcp-client-identity-copy">
+                        <div className="mcp-client-name">{conn.clientName}</div>
+                      </div>
                     </div>
+                    <Badge tone="success" className="mcp-client-status-badge">
+                      Authorized
+                    </Badge>
+                  </div>
+                  <div className="mcp-client-card-meta">
                     <div
-                      style={{
-                        fontSize: "0.75rem",
-                        color: "var(--text-secondary)",
-                        fontFamily: "var(--font-mono)",
-                        overflowWrap: "anywhere",
-                      }}
+                      className="mcp-client-scope-summary"
+                      title={scopeSummary.title || undefined}
                     >
-                      {conn.grantedScopes.join(", ")} · Last activity:{" "}
-                      {formatMcpTimestamp(conn.lastActivityAt)}
+                      {scopeSummary.visible.length > 0 ? (
+                        <>
+                          {scopeSummary.visible.map((scope) => (
+                            <span key={scope} className="mcp-client-scope-chip">
+                              {scope}
+                            </span>
+                          ))}
+                          {scopeSummary.overflowCount > 0 && (
+                            <span className="mcp-client-scope-more">
+                              +{scopeSummary.overflowCount} more
+                            </span>
+                          )}
+                        </>
+                      ) : (
+                        <span className="mcp-client-scope-more">
+                          No scopes
+                        </span>
+                      )}
+                    </div>
+                    <div className="mcp-client-last-activity">
+                      Last activity: {formatMcpTimestamp(conn.lastActivityAt)}
                     </div>
                   </div>
-                </div>
-                <Badge tone="success">Authorized</Badge>
-              </Link>
-            ))}
+                </Link>
+              )
+            })}
           </div>
         )}
       </McpSection>

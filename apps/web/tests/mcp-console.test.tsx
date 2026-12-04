@@ -290,7 +290,37 @@ describe("Phase 13 Rabit MCP Console contracts & components", () => {
               enabledScopes: 14,
             },
           }}
-          connections={[]}
+          connections={[
+            {
+              id: "conn-claude-1",
+              clientId: "client-claude-1",
+              clientName: "Claude",
+              iconKey: "claude",
+              authorizationId: "auth-claude-1",
+              grantedScopes: [
+                "docs:read",
+                "themes:read",
+                "themes:write",
+                "themes:apply",
+                "themes:delete",
+                "appearance:read",
+                "appearance:write",
+                "fonts:read",
+                "fonts:write",
+                "profile:read",
+                "learning:read",
+                "learning:write",
+                "workspace:read",
+                "workspace:write",
+              ],
+              authorizedAt: "2026-12-04T14:00:00.000Z",
+              revokedAt: null,
+              lastActivityAt: "2026-12-04T14:44:00.000Z",
+              requestCount: 5,
+              status: "active",
+              source: "oauth_provider",
+            },
+          ]}
           recentActivity={[]}
         />
       </QueryClientProvider>,
@@ -305,6 +335,19 @@ describe("Phase 13 Rabit MCP Console contracts & components", () => {
     expect(
       screen.getByRole("button", { name: "Check health" }),
     ).toHaveClass("mcp-responsive-action")
+    const connectedCards = container.querySelectorAll(".mcp-connected-app-card")
+    expect(connectedCards.length).toBe(1)
+    expect(connectedCards[0]?.querySelector(".mcp-client-name")).toHaveTextContent(
+      "Claude",
+    )
+    expect(screen.getByText("Authorized")).toHaveClass(
+      "mcp-client-status-badge",
+    )
+    expect(screen.getByText("docs:read")).toBeInTheDocument()
+    expect(screen.getByText("themes:read")).toBeInTheDocument()
+    expect(screen.getByText("+12 more")).toBeInTheDocument()
+    expect(screen.queryByText("workspace:write")).not.toBeInTheDocument()
+    expect(container.querySelectorAll(".mcp-client-card-head").length).toBe(1)
     const framedCards = container.querySelectorAll(
       'section.ui-surface.mcp-section-frame[data-surface="framed"] > .ui-bevel-frame-inner.mcp-section',
     )
