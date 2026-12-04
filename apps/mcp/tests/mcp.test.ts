@@ -38,6 +38,7 @@ describe("Rabit MCP Core Unit & Security Policy Tests", () => {
     expect(devConfig.host).toBe("127.0.0.1")
     expect(devConfig.port).toBe(3100)
     expect(devConfig.maxRequestBytes).toBe(1_048_576)
+    expect(devConfig.requireAuth).toBe(false)
 
     expect(() => parseMcpConfig({ NODE_ENV: "production" })).toThrow(
       /MCP_OAUTH_ISSUER/,
@@ -186,6 +187,7 @@ describe("Streamable HTTP, OAuth JWKS AuthZ, Documentation Tools & Performance",
 
   let privateKey: CryptoKey
   let localJwks: ReturnType<typeof createLocalJWKSet>
+  let serverOptions: Parameters<typeof createRabitHttpServer>[0]
   let httpServer: ReturnType<typeof createRabitHttpServer>
   let baseUrl = ""
   const auditEvents: {
@@ -280,7 +282,7 @@ describe("Streamable HTTP, OAuth JWKS AuthZ, Documentation Tools & Performance",
       },
     })
 
-    httpServer = createRabitHttpServer({
+    serverOptions = {
       config,
       registry,
       logger: new McpStructuredLogger("rabit-mcp-test", "error", () => {}),
@@ -294,7 +296,8 @@ describe("Streamable HTTP, OAuth JWKS AuthZ, Documentation Tools & Performance",
           userId: evt.userId,
         })
       },
-    })
+    }
+    httpServer = createRabitHttpServer(serverOptions)
 
     await new Promise<void>((resolve) => {
       httpServer.listen(0, "127.0.0.1", () => {
@@ -413,6 +416,84 @@ describe("Streamable HTTP, OAuth JWKS AuthZ, Documentation Tools & Performance",
       )
     } finally {
       upstream.mockRestore()
+    }
+  })
+
+  it("requires OAuth for MCP requests when enabled and accepts a valid signed-in client", async () => {
+    const publicUrl = "https://mcp.rabit.test"
+    const origin = "https://allowed.rabit.test"
+    const config = parseMcpConfig({
+      NODE_ENV: "test",
+      MCP_PUBLIC_URL: publicUrl,
+      MCP_OAUTH_ISSUER: issuer,
+      MCP_ALLOWED_ORIGINS: origin,
+      MCP_REQUIRE_AUTH: "true",
+    })
+    const options = { ...serverOptions, config }
+    expect(() =>
+      createRabitHttpServer({ ...options, tokenVerifier: null }),
+    ).toThrow(/MCP_REQUIRE_AUTH/)
+
+    const server = createRabitHttpServer(options)
+    const strictBaseUrl = await new Promise<string>((resolve) => {
+      server.listen(0, "127.0.0.1", () => {
+        const address = server.address() as { port: number }
+        const host = `127.0.0.1:${address.port}`
+        config.allowedHosts = [host]
+        resolve(`http://${host}`)
+      })
+    })
+    const mcpUrl = `${strictBaseUrl}/mcp`
+    const metadataPath = "/.well-known/oauth-protected-resource"
+    const client = new Client({ name: "strict-http-test", version: "1.0.0" })
+
+    try {
+      for (const method of ["POST", "GET", "DELETE"]) {
+        const challenged = await fetch(mcpUrl, {
+          method,
+          headers: { Origin: origin, "Content-Type": "application/json" },
+          body:
+            method === "POST"
+              ? JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize" })
+              : undefined,
+        })
+        expect(challenged.status).toBe(401)
+        expect(challenged.headers.get("www-authenticate")).toBe(
+          `Bearer resource_metadata="${publicUrl}${metadataPath}"`,
+        )
+        expect(challenged.headers.get("access-control-expose-headers")).toBe(
+          "WWW-Authenticate",
+        )
+      }
+
+      const preflight = await fetch(mcpUrl, { method: "OPTIONS" })
+      expect(preflight.status).toBe(204)
+      const metadata = await fetch(`${strictBaseUrl}${metadataPath}`)
+      expect(metadata.status).toBe(200)
+      expect(await metadata.json()).toMatchObject({
+        authorization_servers: [issuer],
+      })
+      expect((await fetch(`${strictBaseUrl}/health/ready`)).status).toBe(200)
+      expect((await fetch(strictBaseUrl)).status).toBe(200)
+
+      const token = await signJwt({ sub: userA, clientId: "client-a" })
+      await client.connect(
+        new StreamableHTTPClientTransport(new URL(mcpUrl), {
+          requestInit: { headers: { Authorization: `Bearer ${token}` } },
+        }),
+      )
+      expect(
+        (await client.listTools()).tools.map((tool) => tool.name),
+      ).toContain("search_docs")
+      const profile = await client.callTool({
+        name: "get_profile",
+        arguments: {},
+      })
+      expect(profile.structuredContent).toMatchObject({ username: "alice_dev" })
+    } finally {
+      await client.close()
+      server.closeAllConnections()
+      await new Promise<void>((resolve) => server.close(() => resolve()))
     }
   })
 

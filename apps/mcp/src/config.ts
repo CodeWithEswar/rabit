@@ -30,6 +30,7 @@ const configSchema = z.object({
   MCP_ALLOWED_ORIGINS: z.preprocess(blankToUndefined, z.string().default("")),
   MCP_ALLOWED_HOSTS: z.preprocess(blankToUndefined, z.string().default("")),
   MCP_TRUST_PROXY: boolFlag.default(false),
+  MCP_REQUIRE_AUTH: boolFlag.default(false),
   MCP_REQUEST_TIMEOUT_MS: z.coerce
     .number()
     .int()
@@ -78,6 +79,7 @@ export interface McpConfig {
   allowedOrigins: readonly string[]
   allowedHosts: readonly string[]
   trustProxy: boolean
+  requireAuth: boolean
   requestTimeoutMs: number
   maxRequestBytes: number
   oauthIssuer: string | null
@@ -159,6 +161,7 @@ export function parseMcpConfig(
     allowedOrigins: parsedOrigins,
     allowedHosts: [...defaultHosts],
     trustProxy: parsed.MCP_TRUST_PROXY,
+    requireAuth: parsed.MCP_REQUIRE_AUTH,
     requestTimeoutMs: parsed.MCP_REQUEST_TIMEOUT_MS,
     maxRequestBytes: parsed.MCP_MAX_REQUEST_BYTES,
     oauthIssuer,

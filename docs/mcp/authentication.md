@@ -10,6 +10,12 @@ Rabit preserves one unified Google-only login and TOTP MFA system on the web app
 4. `/oauth/consent` enforces signed-in identity, verified MFA assurance (`aal2` when enrolled), and recent `authorize_mcp` verification via Rabit's `IdentityVerification` flow.
 5. Approved client scopes are validated against `scopeRegistry` (only enabled scopes allowed; no wildcard grants) and stored in `private.mcp_authorization_grants`, while Supabase issues audience-scoped OAuth tokens.
 
+## Require sign-in for a deployment
+
+Anonymous access to public documentation is enabled by default. Set `MCP_REQUIRE_AUTH=true` on an MCP deployment and redeploy it to require a bearer token for every MCP request, including `initialize` and `tools/list`. The server returns `401` with a `WWW-Authenticate` header that points clients to OAuth discovery. Once a user completes Rabit consent, their authorized client can appear under **Connected applications**.
+
+Configure `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY` for the hosted service. The issuer defaults to the Supabase Auth URL and can be set explicitly with `MCP_OAUTH_ISSUER`. The HTTP server requires a configured verifier before starting in this mode. The landing page, health endpoints, well-known metadata, CORS preflight, and local stdio remain available without sign-in. Leave `MCP_REQUIRE_AUTH=false` where anonymous clients need to keep using public docs.
+
 ## Enabled vs Planned Scopes
 
 | Scope                                                                    | Status                    | Purpose                                                                      |

@@ -87,7 +87,17 @@ function resolveNetworkKey(req: IncomingMessage, trustProxy: boolean): string {
 }
 
 export function createRabitHttpServer(options: HttpMcpServerOptions) {
+  if (
+    options.config.requireAuth &&
+    (!options.config.oauthIssuer || !options.tokenVerifier)
+  ) {
+    throw new Error(
+      "MCP_REQUIRE_AUTH requires an OAuth issuer and access token verifier.",
+    )
+  }
+
   const resourceMetadataUrl = `${options.config.publicUrl}/.well-known/oauth-protected-resource`
+  const bearerChallenge = `Bearer resource_metadata="${resourceMetadataUrl}"`
   const allowedOrigins = new Set(options.config.allowedOrigins)
 
   const server = createServer(async (req, res) => {
@@ -116,6 +126,7 @@ export function createRabitHttpServer(options: HttpMcpServerOptions) {
         return
       }
       res.setHeader("Access-Control-Allow-Origin", originHeader)
+      res.setHeader("Access-Control-Expose-Headers", "WWW-Authenticate")
       res.setHeader("Vary", "Origin")
       res.setHeader(
         "Access-Control-Allow-Methods",
@@ -229,6 +240,17 @@ export function createRabitHttpServer(options: HttpMcpServerOptions) {
       return
     }
 
+    const authHeader = req.headers.authorization
+    if (options.config.requireAuth && authHeader === undefined) {
+      writeJson(
+        res,
+        401,
+        { error: "OAuth authorization is required for this MCP endpoint." },
+        { "WWW-Authenticate": bearerChallenge },
+      )
+      return
+    }
+
     if (req.method === "POST") {
       const contentType = req.headers["content-type"]?.toLowerCase() ?? ""
       if (!contentType.includes("application/json")) {
@@ -237,10 +259,8 @@ export function createRabitHttpServer(options: HttpMcpServerOptions) {
       }
     }
 
-    // Verify optional Bearer token cleanly per request (public docs calls stay open;
-    // any invalid presented Bearer token is rejected with 401 + WWW-Authenticate).
+    // Verify each supplied token before passing the authenticated principal to MCP.
     let authInfo: AuthInfo | undefined
-    const authHeader = req.headers.authorization
     if (authHeader !== undefined) {
       const match = /^Bearer\s+(.+)$/i.exec(authHeader.trim())
       if (!match || !options.tokenVerifier) {
