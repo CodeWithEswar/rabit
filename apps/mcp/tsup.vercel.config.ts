@@ -1,4 +1,5 @@
 import { defineConfig } from "tsup"
+import { landingAssetDefines } from "./src/landing/build"
 
 export default defineConfig({
   entry: { index: "server.ts" },
@@ -9,6 +10,9 @@ export default defineConfig({
   platform: "node",
   bundle: true,
   noExternal: [/.*/],
-  define: { "import.meta.main": "false" },
+  define: {
+    "import.meta.main": "false",
+    ...landingAssetDefines(),
+  },
   clean: true,
 })

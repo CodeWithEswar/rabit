@@ -312,6 +312,24 @@ describe("Streamable HTTP, OAuth JWKS AuthZ, Documentation Tools & Performance",
     await new Promise<void>((resolve) => httpServer.close(() => resolve()))
   })
 
+  it("serves the landing page and its bundled galaxy assets", async () => {
+    const page = await fetch(baseUrl)
+    expect(page.status).toBe(200)
+    expect(page.headers.get("content-type")).toContain("text/html")
+    expect(await page.text()).toContain("Connect a client")
+
+    const [styles, galaxy, favicon] = await Promise.all([
+      fetch(`${baseUrl}/landing.css`),
+      fetch(`${baseUrl}/galaxy.js`),
+      fetch(`${baseUrl}/rabit.svg`, { method: "HEAD" }),
+    ])
+    expect(styles.headers.get("content-type")).toContain("text/css")
+    expect(await styles.text()).toContain("prefers-reduced-motion")
+    expect(galaxy.headers.get("content-type")).toContain("javascript")
+    expect(await galaxy.text()).toContain("uPixelRatio")
+    expect(favicon.headers.get("content-type")).toBe("image/svg+xml")
+  })
+
   it("serves health, RFC 9728 metadata, and blocks disallowed Host, Origin, and oversized bodies", async () => {
     const live = await fetch(`${baseUrl}/health/live`)
     expect(live.status).toBe(200)

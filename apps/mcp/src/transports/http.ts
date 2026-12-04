@@ -19,6 +19,7 @@ import {
 } from "node:http"
 import type { AccessTokenVerifier } from "../auth/token-verifier"
 import type { McpConfig } from "../config"
+import { serveLanding } from "../landing/http"
 import { createRabitMcpServer } from "../server"
 import type { SupabaseMcpBridge } from "../services/supabase-adapter"
 
@@ -101,6 +102,13 @@ export function createRabitHttpServer(options: HttpMcpServerOptions) {
       return
     }
 
+    const url = new URL(req.url ?? "/", `http://${hostHeader}`)
+    if (
+      await serveLanding(req, res, url.pathname, options.config, options.docsReady)
+    ) {
+      return
+    }
+
     const originHeader = req.headers.origin
     if (originHeader) {
       if (!allowedOrigins.has(originHeader)) {
@@ -123,8 +131,6 @@ export function createRabitHttpServer(options: HttpMcpServerOptions) {
       res.writeHead(204).end()
       return
     }
-
-    const url = new URL(req.url ?? "/", `http://${hostHeader}`)
 
     // Operational Health Endpoints
     if (url.pathname === "/health/live" && req.method === "GET") {
