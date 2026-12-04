@@ -577,7 +577,7 @@ export function registerDocumentationCapabilities(
     name: "explain_concept",
     title: "Explain Concept from Rabit Docs",
     description:
-      "Guide an explanation grounded in published Rabit documentation, clearly distinguishing source excerpts from synthesis.",
+      "Guide an explanation grounded in published Rabit documentation via connected MCP tools, distinguishing source excerpts from synthesis.",
     domain: "docs",
     policy: { visibility: "public", scopes: ["docs:read"], operation: "read" },
     available: isAvailable,
@@ -586,9 +586,14 @@ export function registerDocumentationCapabilities(
       level: z.enum(["beginner", "intermediate", "advanced"]).optional(),
     }),
     build: async (args) => {
+      const level = args.level ?? "intermediate"
+      const levelArticle = level === "beginner" ? "a" : "an"
       const matches = await docs.searchDocs({ query: args.topic, limit: 3 })
       const references = matches.results
-        .map((r) => `- ${r.title} (${r.canonicalUrl}): ${r.excerpt}`)
+        .map(
+          (r) =>
+            `- ${r.title} (articleId: \`${r.articleId}\`, ${r.canonicalUrl}): ${r.excerpt}`,
+        )
         .join("\n")
       return {
         description: `Grounded explanation of ${args.topic}`,
@@ -597,7 +602,7 @@ export function registerDocumentationCapabilities(
             role: "user",
             content: {
               type: "text",
-              text: `Explain "${args.topic}" at a ${args.level ?? "intermediate"} level.\nUse these published Rabit articles when applicable and distinguish documented facts from extra examples:\n${references || "No direct article match found; use general CS fundamentals and note that no Rabit doc matched."}`,
+              text: `Using the connected Rabit MCP server, explain "${args.topic}" at ${levelArticle} ${level} level.\nCall \`get_article\` (and \`get_code_examples\` or \`get_diagram\` when helpful) on the matched Rabit articles below, or call \`search_docs\` if you need broader context, and clearly distinguish documented facts from extra examples:\n${references || 'No direct article match found yet; call `search_docs` on Rabit MCP first, and if still unmatched, use general CS fundamentals while noting no Rabit doc matched.'}`,
             },
           },
         ],
@@ -609,7 +614,7 @@ export function registerDocumentationCapabilities(
     name: "teach_algorithm",
     title: "Teach Algorithm Step by Step",
     description:
-      "Structured teaching template pairing Rabit documentation excerpts with step-by-step intuition and edge cases.",
+      "Structured teaching template pairing Rabit MCP algorithm & documentation tool calls with step-by-step intuition and edge cases.",
     domain: "docs",
     policy: { visibility: "public", scopes: ["docs:read"], operation: "read" },
     available: isAvailable,
@@ -623,7 +628,7 @@ export function registerDocumentationCapabilities(
           role: "user",
           content: {
             type: "text",
-            text: `Teach "${args.algorithm}" clearly:\n1. Problem statement and core invariant.\n2. Step-by-step walkthrough on a small example.\n3. Time and space complexity.\n4. Common edge cases.\nCheck search_docs first for any published Rabit article on "${args.algorithm}" and cite it cleanly.`,
+            text: `Using the connected Rabit MCP server, call \`search_docs\`, \`get_article\`, \`get_algorithm\`, \`get_algorithm_complexity\`, and \`trace_algorithm\` (when available) to teach "${args.algorithm}" clearly:\n1. Problem statement and core invariant.\n2. Step-by-step walkthrough on a small example.\n3. Verified time and space complexity.\n4. Common edge cases and pitfalls.\nCite every Rabit article or tool output returned by the MCP connection.`,
           },
         },
       ],
@@ -634,7 +639,7 @@ export function registerDocumentationCapabilities(
     name: "compare_algorithms",
     title: "Compare Technical Approaches",
     description:
-      "Compare two algorithms, data structures, or technical approaches with explicit tradeoffs.",
+      "Compare two algorithms or technical approaches using connected Rabit MCP documentation and benchmark tools.",
     domain: "docs",
     policy: { visibility: "public", scopes: ["docs:read"], operation: "read" },
     available: isAvailable,
@@ -649,7 +654,7 @@ export function registerDocumentationCapabilities(
           role: "user",
           content: {
             type: "text",
-            text: `Compare "${args.first}" vs "${args.second}" across mechanics, time/space tradeoffs, failure modes, and when to choose each. Ground references in published Rabit docs when available via search_docs.`,
+            text: `Using the connected Rabit MCP server, call \`search_docs\`, \`get_article\`, \`get_algorithm_complexity\`, and \`compare_algorithms\` (when both exist in the algorithm registry) to compare "${args.first}" vs "${args.second}" across mechanics, time/space tradeoffs, failure modes, and when to choose each. Cite the Rabit MCP sources you retrieve.`,
           },
         },
       ],
@@ -660,7 +665,7 @@ export function registerDocumentationCapabilities(
     name: "prepare_interview",
     title: "Technical Interview Preparation",
     description:
-      "Generate focused technical practice prompts without fabricating user progress history.",
+      "Generate focused technical practice drills grounded in connected Rabit MCP documentation and aptitude tools.",
     domain: "docs",
     policy: { visibility: "public", scopes: ["docs:read"], operation: "read" },
     available: isAvailable,
@@ -674,7 +679,7 @@ export function registerDocumentationCapabilities(
           role: "user",
           content: {
             type: "text",
-            text: `Create a structured interview drill for "${args.subject}" covering conceptual questions, coding problems, and common pitfalls. Note that personal learning progress is not claimed unless explicitly provided.`,
+            text: `Using the connected Rabit MCP server, call \`list_chapters\`, \`search_docs\`, \`get_article\`, and \`list_aptitude_topics\` (when relevant) to build a structured interview drill for "${args.subject}" covering conceptual questions, coding problems, and common pitfalls. Do not fabricate personal learning progress unless fetched via authorized Rabit learning tools.`,
           },
         },
       ],
@@ -685,7 +690,7 @@ export function registerDocumentationCapabilities(
     name: "teach_system_design",
     title: "System Design Walkthrough",
     description:
-      "Guide a systematic architecture discussion covering requirements, data model, consistency, and failure modes.",
+      "Guide a systematic architecture discussion backed by connected Rabit MCP documentation and diagram tools.",
     domain: "docs",
     policy: { visibility: "public", scopes: ["docs:read"], operation: "read" },
     available: isAvailable,
@@ -699,7 +704,7 @@ export function registerDocumentationCapabilities(
           role: "user",
           content: {
             type: "text",
-            text: `Walk through the architecture of "${args.system}" covering functional scope, data flow, storage & caching boundaries, security threats, and operational bottlenecks.`,
+            text: `Using the connected Rabit MCP server, call \`search_docs\`, \`get_article\`, and \`get_diagram\` to check for relevant published Rabit references, then walk through the architecture of "${args.system}" covering functional scope, data flow, storage & caching boundaries, security threats, and operational bottlenecks.`,
           },
         },
       ],

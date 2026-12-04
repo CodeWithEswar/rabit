@@ -301,7 +301,7 @@ export function registerWorkspaceResourcesAndPrompts(
               role: "user",
               content: {
                 type: "text",
-                text: p.buildText(args.topic ?? ""),
+                text: `Using the connected Rabit MCP server: ${p.buildText(args.topic ?? "")}`,
               },
             },
           ],

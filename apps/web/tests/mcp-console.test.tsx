@@ -535,4 +535,37 @@ describe("Phase 13 Rabit MCP Console contracts & components", () => {
       screen.getByText("Granting 2 permissions across 2 domains."),
     ).toBeInTheDocument()
   })
+
+  it("includes Rabit MCP connection and tool call instructions in generated prompts", async () => {
+    const registry = new CapabilityRegistry()
+    const manifest = buildDocsManifestFromDirectory(
+      path.resolve(process.cwd(), "content/docs"),
+      "https://rabit1.vercel.app",
+    )
+    registerDocumentationCapabilities(
+      registry,
+      new DocumentationService(manifest),
+    )
+
+    const explainPrompt = registry
+      .getPrompts(true)
+      .find((p) => p.name === "explain_concept")!
+    const parsed = explainPrompt.argsSchema.parse({
+      topic: "Code and diagrams",
+      level: "intermediate",
+    })
+    const rendered = await explainPrompt.build(parsed, {
+      request: {
+        requestId: "req-prompt-1",
+        transport: "http",
+        principal: { authenticated: false, scopes: ["docs:read"] },
+        signal: new AbortController().signal,
+        startedAt: Date.now(),
+      },
+    })
+    const text = rendered.messages[0]?.content.text ?? ""
+    expect(text).toContain("connected Rabit MCP server")
+    expect(text).toContain("get_article")
+    expect(text).toContain("an intermediate level")
+  })
 })

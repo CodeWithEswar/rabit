@@ -278,7 +278,10 @@ export function registerLearningResourcesAndPrompts(
           messages: [
             {
               role: "user",
-              content: { type: "text", text: `${p.promptText}${extra}` },
+              content: {
+                type: "text",
+                text: `Using the connected Rabit MCP server: ${p.promptText}${extra}`,
+              },
             },
           ],
         }
