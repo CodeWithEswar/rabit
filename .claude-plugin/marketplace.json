@@ -1,0 +1,15 @@
+{
+  "name": "rabit",
+  "description": "Rabit tools for learning computer science in Claude.",
+  "owner": {
+    "name": "Rabit"
+  },
+  "plugins": [
+    {
+      "name": "rabit-mcp",
+      "displayName": "Rabit MCP",
+      "source": "./plugins/rabit-mcp",
+      "description": "Search Rabit documentation, read lessons, and explore computer science concepts."
+    }
+  ]
+}

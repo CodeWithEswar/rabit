@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "rabit": {
+      "type": "http",
+      "url": "https://rabit-mcp.vercel.app/mcp"
+    }
+  }
+}
