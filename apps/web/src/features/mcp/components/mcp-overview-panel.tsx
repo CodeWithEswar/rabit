@@ -9,6 +9,7 @@ import { RabitIllustration } from "@/components/illustrations"
 import {
   formatMcpTimestamp,
   mcpKeys,
+  summarizeConnectionScopes,
   type McpActivityEvent,
   type McpConnectionSummary,
   type McpHealthStatus,
@@ -22,20 +23,6 @@ import {
   McpSection,
   McpSectionHeader,
 } from "./mcp-console-layout"
-
-const MAX_OVERVIEW_SCOPES = 2
-
-function summarizeConnectionScopes(scopes: readonly string[]): {
-  visible: readonly string[]
-  overflowCount: number
-  title: string
-} {
-  return {
-    visible: scopes.slice(0, MAX_OVERVIEW_SCOPES),
-    overflowCount: Math.max(0, scopes.length - MAX_OVERVIEW_SCOPES),
-    title: scopes.join(", "),
-  }
-}
 
 export function McpOverviewPanel({
   userId,

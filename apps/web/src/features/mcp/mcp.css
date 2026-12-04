@@ -1908,11 +1908,11 @@ code.mcp-capability-row-description {
   background: var(--primary);
 }
 
-.mcp-activity-log .foundation-table {
+:is(.mcp-activity-log, .mcp-connections) .foundation-table {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.mcp-activity-log .foundation-table-toolbar {
+:is(.mcp-activity-log, .mcp-connections) .foundation-table-toolbar {
   gap: 0.5rem;
 }
 
@@ -1924,9 +1924,25 @@ code.mcp-capability-row-description {
   min-inline-size: 0;
 }
 
-.mcp-activity-filters > .ui-select-trigger {
+.mcp-activity-filters > .ui-select-trigger,
+.mcp-connections .foundation-table-toolbar > .ui-select-trigger {
   --select-width: 100%;
   --select-height: var(--control-md);
+}
+
+.mcp-connections .foundation-table-toolbar > :is(.ui-input, .ui-input-group) {
+  flex: 1 1 16rem;
+  min-inline-size: 0;
+}
+
+.mcp-connections .foundation-table-toolbar > .ui-select-trigger {
+  --select-width: auto;
+  min-inline-size: 9.25rem;
+  flex: 0 0 auto;
+}
+
+.mcp-connections .foundation-table-toolbar > .ui-button {
+  min-block-size: var(--control-md);
 }
 
 .mcp-activity-log .foundation-table-toolbar > .ui-button {
@@ -1934,7 +1950,7 @@ code.mcp-capability-row-description {
   margin-inline-start: auto;
 }
 
-.mcp-activity-log .foundation-table-notice {
+:is(.mcp-activity-log, .mcp-connections) .foundation-table-notice {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1949,7 +1965,7 @@ code.mcp-capability-row-description {
   box-shadow: inset 0 1px 0 var(--edge-highlight);
 }
 
-.mcp-activity-log .foundation-table-notice[role="alert"] {
+:is(.mcp-activity-log, .mcp-connections) .foundation-table-notice[role="alert"] {
   border-color: color-mix(
     in srgb,
     var(--danger, #e11d48) 28%,
@@ -1963,19 +1979,106 @@ code.mcp-capability-row-description {
   color: var(--foreground);
 }
 
+.mcp-connections .foundation-table table {
+  table-layout: auto;
+}
+
+.mcp-connections .foundation-table th {
+  padding: 0.7rem 0.85rem;
+  font-size: 0.75rem;
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.mcp-connections .foundation-table th .ui-button {
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+  padding-inline: 0;
+  min-block-size: auto;
+}
+
+.mcp-connections .foundation-table td {
+  padding: 0.85rem 0.85rem;
+  vertical-align: middle;
+}
+
+.mcp-connections .foundation-table tbody tr:hover td {
+  background: var(--surface-recessed, var(--surface-secondary));
+}
+
 .mcp-activity-log .foundation-table-row-actions {
   inline-size: 5.75rem;
   text-align: end;
 }
 
-.mcp-activity-log .foundation-table-footer {
+.mcp-connections .foundation-table-row-actions {
+  inline-size: 11.75rem;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.mcp-connection-app-link {
+  display: block;
+  max-inline-size: 13rem;
+  font-weight: 600;
+  color: var(--foreground);
+  text-decoration: none;
+  line-height: 1.3;
+}
+
+.mcp-connection-app-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.mcp-connection-client-id {
+  max-inline-size: 11.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.mcp-connection-timestamp {
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--foreground);
+}
+
+.mcp-connection-activity {
+  display: grid;
+  gap: 0.15rem;
+  min-inline-size: 0;
+}
+
+.mcp-connection-count {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mcp-connection-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  flex-wrap: nowrap;
+}
+
+:is(.mcp-activity-log, .mcp-connections) .foundation-table-footer {
   padding-block-start: 0.625rem;
   border-block-start: var(--border-width) solid var(--border-inner);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
 
-.mcp-activity-log .foundation-table-pagination {
+:is(.mcp-activity-log, .mcp-connections) .foundation-table-pagination {
   margin-inline-start: auto;
 }
 
@@ -2002,27 +2105,29 @@ code.mcp-capability-row-description {
 }
 
 @container mcp-content (max-width: 50rem) {
-  .mcp-activity-log .foundation-table-scroll {
+  :is(.mcp-activity-log, .mcp-connections) .foundation-table-scroll {
     max-block-size: none;
     overflow: visible;
     border: 0;
   }
 
-  .mcp-activity-log .foundation-table[data-stacked-on-narrow] table {
+  :is(.mcp-activity-log, .mcp-connections)
+    .foundation-table[data-stacked-on-narrow]
+    table {
     display: block;
     min-inline-size: 0 !important;
   }
 
-  .mcp-activity-log .foundation-table thead {
+  :is(.mcp-activity-log, .mcp-connections) .foundation-table thead {
     display: none;
   }
 
-  .mcp-activity-log .foundation-table tbody {
+  :is(.mcp-activity-log, .mcp-connections) .foundation-table tbody {
     display: grid;
-    gap: 0.625rem;
+    gap: 0.75rem;
   }
 
-  .mcp-activity-log .foundation-table tbody tr {
+  :is(.mcp-activity-log, .mcp-connections) .foundation-table tbody tr {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.7rem 0.875rem;
@@ -2035,11 +2140,11 @@ code.mcp-capability-row-description {
       var(--shadow-raised-sm);
   }
 
-  .mcp-activity-log .foundation-table td {
+  :is(.mcp-activity-log, .mcp-connections) .foundation-table td {
     display: grid;
     justify-items: start;
     align-content: start;
-    gap: 0.2rem;
+    gap: 0.25rem;
     min-inline-size: 0;
     padding: 0;
     border: 0;
@@ -2048,27 +2153,46 @@ code.mcp-capability-row-description {
     font-size: 0.8125rem;
   }
 
-  .mcp-activity-log .foundation-table td time {
+  .mcp-connections .foundation-table tbody tr:hover td {
+    background: transparent;
+  }
+
+  .mcp-connections .foundation-table td:nth-child(1),
+  .mcp-connections .foundation-table td:nth-child(2) {
+    grid-column: 1 / -1;
+  }
+
+  .mcp-connections .foundation-table td:nth-child(1) .foundation-table-cell-label {
+    display: none;
+  }
+
+  .mcp-connections .mcp-connection-app-link,
+  .mcp-connections .mcp-connection-client-id {
+    max-inline-size: 100%;
+  }
+
+  :is(.mcp-activity-log, .mcp-connections) .foundation-table td time {
     font-size: 0.78125rem;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.01em;
     line-height: 1.35;
   }
 
-  .mcp-activity-log .foundation-table td[data-pinned] {
+  :is(.mcp-activity-log, .mcp-connections) .foundation-table td[data-pinned] {
     inset-inline-start: auto !important;
     z-index: auto;
   }
 
-  .mcp-activity-log :is(.foundation-table-empty, td.foundation-table-row-actions) {
+  :is(.mcp-activity-log, .mcp-connections)
+    :is(.foundation-table-empty, td.foundation-table-row-actions) {
     grid-column: 1 / -1;
     inline-size: auto;
   }
 
-  .mcp-activity-log td.foundation-table-row-actions {
+  :is(.mcp-activity-log, .mcp-connections) td.foundation-table-row-actions {
     display: flex;
     justify-content: stretch;
-    padding-block-start: 0.625rem;
+    padding-block-start: 0.65rem;
     margin-block-start: 0.125rem;
     border-block-start: var(--border-width) solid var(--border-inner);
   }
@@ -2079,7 +2203,20 @@ code.mcp-capability-row-description {
     justify-content: center;
   }
 
-  .mcp-activity-log .foundation-table-cell-label {
+  .mcp-connections td.foundation-table-row-actions .mcp-connection-row-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    inline-size: 100%;
+    gap: 0.5rem;
+  }
+
+  .mcp-connections td.foundation-table-row-actions .ui-button {
+    inline-size: 100%;
+    min-block-size: var(--control-md);
+    justify-content: center;
+  }
+
+  :is(.mcp-activity-log, .mcp-connections) .foundation-table-cell-label {
     display: block;
     color: var(--text-secondary);
     font-size: 0.65rem;
@@ -2092,6 +2229,14 @@ code.mcp-capability-row-description {
 @container mcp-content (max-width: 42rem) {
   .mcp-activity-log .mcp-activity-filters {
     display: contents;
+  }
+
+  .mcp-connections .foundation-table-toolbar > :is(.ui-input, .ui-input-group) {
+    flex: 1 1 100%;
+  }
+
+  .mcp-connections .foundation-table-toolbar > .ui-select-trigger {
+    flex: 1 1 auto;
   }
 
   .mcp-activity-log .mcp-activity-filters > .ui-input-group {
@@ -2112,20 +2257,22 @@ code.mcp-capability-row-description {
     min-inline-size: 7.5rem;
   }
 
-  .mcp-activity-log .foundation-table-footer {
+  :is(.mcp-activity-log, .mcp-connections) .foundation-table-footer {
     flex-direction: column;
     align-items: stretch;
     gap: 0.55rem;
   }
 
-  .mcp-activity-log .foundation-table-pagination {
+  :is(.mcp-activity-log, .mcp-connections) .foundation-table-pagination {
     margin-inline-start: 0;
     inline-size: 100%;
     grid-template-columns: minmax(0, 1fr) repeat(2, minmax(5.25rem, auto));
     gap: 0.4rem;
   }
 
-  .mcp-activity-log .foundation-table-pagination > .ui-button {
+  :is(.mcp-activity-log, .mcp-connections)
+    .foundation-table-pagination
+    > .ui-button {
     min-block-size: var(--control-md);
     border: var(--border-width) solid var(--border-inner);
     background: var(--surface-secondary);

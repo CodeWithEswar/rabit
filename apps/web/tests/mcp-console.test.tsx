@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, fireEvent } from "@testing-library/react"
+import { render, screen, fireEvent, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
 vi.mock("next/navigation", () => ({
@@ -46,6 +46,7 @@ import {
 } from "@/features/mcp/components/schema-form"
 import { ResponseViewer } from "@/features/mcp/components/response-viewer"
 import { McpOverviewPanel } from "@/features/mcp/components/mcp-overview-panel"
+import { ConnectionsListPanel } from "@/features/mcp/components/connections-list-panel"
 import { ClientSetupDetailPanel } from "@/features/mcp/components/client-setup-panel"
 import { PromptExplorerPanel } from "@/features/mcp/components/explorers"
 import { OAuthConsentPanel } from "@/features/identity/components/oauth-consent-panel"
@@ -610,5 +611,67 @@ describe("Phase 13 Rabit MCP Console contracts & components", () => {
     expect(text).toContain("connected Rabit MCP server")
     expect(text).toContain("get_article")
     expect(text).toContain("an intermediate level")
+  })
+
+  it("renders ConnectionsListPanel with bounded scopes, trash icon actions, and stacked mobile table", () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+
+    const { container } = render(
+      <QueryClientProvider client={queryClient}>
+        <ConnectionsListPanel
+          userId="user-test"
+          factors={[]}
+          initialConnections={[
+            {
+              id: "conn-claude-1",
+              clientId: "897e4396-3265-4ebe-9a11-001122334455",
+              clientName: "Claude",
+              iconKey: "claude",
+              authorizationId: "auth-claude-1",
+              grantedScopes: [
+                "docs:read",
+                "themes:read",
+                "themes:write",
+                "themes:apply",
+                "themes:delete",
+                "appearance:read",
+                "appearance:write",
+                "fonts:read",
+                "fonts:write",
+                "profile:read",
+                "learning:read",
+                "learning:write",
+                "workspace:read",
+                "workspace:write",
+              ],
+              authorizedAt: "2026-12-04T14:40:00.000Z",
+              revokedAt: null,
+              lastActivityAt: "2026-12-04T15:33:00.000Z",
+              requestCount: 8,
+              status: "active",
+              source: "oauth_provider",
+            },
+          ]}
+        />
+      </QueryClientProvider>,
+    )
+
+    const view = within(container)
+    const tableSection = container.querySelector("section.foundation-table")
+    expect(tableSection).toHaveAttribute("data-stacked-on-narrow", "true")
+    expect(view.getByText("docs:read")).toBeInTheDocument()
+    expect(view.getByText("themes:read")).toBeInTheDocument()
+    expect(view.getByText("+12 more")).toBeInTheDocument()
+    expect(view.queryByText("workspace:write")).not.toBeInTheDocument()
+    expect(view.getByText("8 requests")).toBeInTheDocument()
+    expect(
+      view.getByRole("button", { name: "Revoke all (1)" }),
+    ).toBeInTheDocument()
+    expect(
+      container.querySelector(".mcp-connection-row-actions"),
+    ).toBeInTheDocument()
+    expect(view.getByRole("button", { name: "Revoke" })).toBeInTheDocument()
   })
 })

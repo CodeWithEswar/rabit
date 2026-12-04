@@ -356,6 +356,22 @@ export function formatMcpTimestamp(iso: string | null | undefined): string {
   }).format(date)
 }
 
+export function summarizeConnectionScopes(
+  scopes: readonly string[],
+  maxVisible = 2,
+): {
+  visible: readonly string[]
+  overflowCount: number
+  title: string
+} {
+  const limit = Math.max(0, maxVisible)
+  return {
+    visible: scopes.slice(0, limit),
+    overflowCount: Math.max(0, scopes.length - limit),
+    title: scopes.join(", "),
+  }
+}
+
 export function buildClientConfigSnippets(
   clientId: McpClientId,
   endpoint: string | null,

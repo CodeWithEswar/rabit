@@ -1,7 +1,6 @@
 "use client"
 
 import type { VerificationChallenge } from "@rabit/auth"
-import { getScopeDefinition } from "@rabit/mcp-core/contracts"
 import { useConfirmation } from "@rabit/foundation/interactions"
 import { DataTable, type ColumnDef } from "@rabit/foundation/table"
 import {
@@ -25,6 +24,7 @@ import type { MfaFactorSummary } from "@/features/identity/types"
 import {
   formatMcpTimestamp,
   mcpKeys,
+  summarizeConnectionScopes,
   type McpConnectionSummary,
 } from "../contracts"
 import { fetchMcpConnections } from "../mcp.client"
@@ -207,32 +207,24 @@ export function ConnectionsListPanel({
         id: "clientName",
         accessorKey: "clientName",
         header: "Application",
+        size: 210,
         cell: ({ row }) => {
           const item = row.original
           return (
             <div className="mcp-client-identity">
               <McpClientBadge client={item.iconKey} />
-              <div>
+              <div className="mcp-client-identity-copy">
                 <Link
                   href={`/settings/mcp/connections/${encodeURIComponent(item.id)}`}
-                  style={{
-                    fontWeight: 600,
-                    color: "var(--foreground)",
-                    textDecoration: "none",
-                    display: "block",
-                    maxInlineSize: "14rem",
-                  }}
+                  className="mcp-connection-app-link"
                 >
                   <TruncatedTooltip text={item.clientName} />
                 </Link>
                 <div
-                  style={{
-                    fontFamily: "var(--font-mono)",
-                    fontSize: "0.75rem",
-                    color: "var(--text-secondary)",
-                  }}
+                  className="mcp-connection-client-id"
+                  title={item.clientId}
                 >
-                  {item.clientId.slice(0, 18)}
+                  {item.clientId}
                 </div>
               </div>
             </div>
@@ -243,39 +235,79 @@ export function ConnectionsListPanel({
         id: "grantedScopes",
         accessorFn: (row) => row.grantedScopes.join(", "),
         header: "Permissions",
-        cell: ({ row }) => (
-          <div style={{ display: "flex", gap: "0.25rem", flexWrap: "wrap" }}>
-            {row.original.grantedScopes.map((scope) => (
-              <Badge
-                key={scope}
-                tone="note"
-                title={getScopeDefinition(scope)?.description ?? scope}
-              >
-                {scope}
-              </Badge>
-            ))}
-          </div>
-        ),
+        size: 225,
+        cell: ({ row }) => {
+          const scopeSummary = summarizeConnectionScopes(
+            row.original.grantedScopes,
+            2,
+          )
+          return (
+            <div
+              className="mcp-client-scope-summary"
+              title={scopeSummary.title || undefined}
+            >
+              {scopeSummary.visible.length > 0 ? (
+                <>
+                  {scopeSummary.visible.map((scope) => (
+                    <span key={scope} className="mcp-client-scope-chip">
+                      {scope}
+                    </span>
+                  ))}
+                  {scopeSummary.overflowCount > 0 && (
+                    <span className="mcp-client-scope-more">
+                      +{scopeSummary.overflowCount} more
+                    </span>
+                  )}
+                </>
+              ) : (
+                <span className="mcp-client-scope-more">No scopes</span>
+              )}
+            </div>
+          )
+        },
       },
       {
         id: "authorizedAt",
         accessorKey: "authorizedAt",
         header: "Authorized",
-        cell: ({ row }) => formatMcpTimestamp(row.original.authorizedAt),
+        size: 160,
+        cell: ({ row }) => (
+          <time
+            className="mcp-connection-timestamp"
+            dateTime={row.original.authorizedAt}
+          >
+            {formatMcpTimestamp(row.original.authorizedAt)}
+          </time>
+        ),
       },
       {
         id: "lastActivityAt",
         accessorKey: "lastActivityAt",
         header: "Last activity",
+        size: 175,
         cell: ({ row }) =>
-          row.original.lastActivityAt
-            ? `${formatMcpTimestamp(row.original.lastActivityAt)} (${row.original.requestCount})`
-            : "None recorded",
+          row.original.lastActivityAt ? (
+            <div className="mcp-connection-activity">
+              <time
+                className="mcp-connection-timestamp"
+                dateTime={row.original.lastActivityAt}
+              >
+                {formatMcpTimestamp(row.original.lastActivityAt)}
+              </time>
+              <span className="mcp-connection-count">
+                {row.original.requestCount}{" "}
+                {row.original.requestCount === 1 ? "request" : "requests"}
+              </span>
+            </div>
+          ) : (
+            <span className="mcp-connection-count">None recorded</span>
+          ),
       },
       {
         id: "status",
         accessorKey: "status",
         header: "Status",
+        size: 112,
         cell: ({ row }) => (
           <Badge tone={row.original.status === "active" ? "success" : "note"}>
             {row.original.status === "active" ? "Authorized" : "Revoked"}
@@ -323,7 +355,7 @@ export function ConnectionsListPanel({
               side="bottom"
             >
               <McpResponsiveAction
-                icon="close"
+                icon="trash"
                 label={`Revoke all (${activeCount})`}
                 variant="destructive"
                 disabled={revokingAll}
@@ -356,6 +388,7 @@ export function ConnectionsListPanel({
             data={connections}
             columns={columns}
             rowId={(row) => row.id}
+            stackedOnNarrow
             filter={{ column: "status", label: "Status" }}
             filterOptions={[
               { value: "active", label: "Authorized" },
@@ -364,7 +397,7 @@ export function ConnectionsListPanel({
             readState={connectionsQuery.isFetching ? "refreshing" : "ready"}
             onRetry={() => void connectionsQuery.refetch()}
             actions={(row) => (
-              <div style={{ display: "flex", gap: "0.4rem" }}>
+              <div className="mcp-connection-row-actions">
                 <Button asChild size="sm" variant="outline">
                   <Link
                     href={`/settings/mcp/connections/${encodeURIComponent(row.id)}`}
@@ -386,6 +419,7 @@ export function ConnectionsListPanel({
                       loadingText="Revoking…"
                       onClick={() => void handleRevokeSingle(row)}
                     >
+                      <Icon name="trash" size={16} />
                       Revoke
                     </Button>
                   </Tooltip>
