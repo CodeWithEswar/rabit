@@ -369,9 +369,11 @@ describe("Streamable HTTP, OAuth JWKS AuthZ, Documentation Tools & Performance",
     const prmJson = (await prm.json()) as {
       authorization_servers: string[]
       scopes_supported: string[]
+      rabit_scopes_supported: string[]
     }
     expect(prmJson.authorization_servers).toEqual([issuer])
-    expect(prmJson.scopes_supported).toEqual([
+    expect(prmJson.scopes_supported).toEqual(["openid", "profile", "email"])
+    expect(prmJson.rabit_scopes_supported).toEqual([
       "docs:read",
       "profile:read",
       "themes:read",

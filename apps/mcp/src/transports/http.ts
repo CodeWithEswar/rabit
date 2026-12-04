@@ -201,7 +201,10 @@ export function createRabitHttpServer(options: HttpMcpServerOptions) {
         authorization_servers: options.config.oauthIssuer
           ? [options.config.oauthIssuer]
           : [],
-        scopes_supported: listEnabledScopes().map((s) => s.id),
+        // Supabase Auth OAuth 2.1 only accepts standard OIDC scopes at /oauth/authorize;
+        // Rabit's fine-grained scopes are granted via /oauth/consent and stored in mcp_grants.
+        scopes_supported: ["openid", "profile", "email"],
+        rabit_scopes_supported: listEnabledScopes().map((s) => s.id),
         bearer_methods_supported: ["header"],
         resource_documentation: `${options.config.appUrl}/docs`,
       })
@@ -232,7 +235,10 @@ export function createRabitHttpServer(options: HttpMcpServerOptions) {
         const data = (await upstream.json()) as Record<string, unknown>
         writeJson(res, upstream.status, {
           ...data,
-          scopes_supported: listEnabledScopes().map((s) => s.id),
+          scopes_supported: Array.isArray(data.scopes_supported)
+            ? data.scopes_supported
+            : ["openid", "profile", "email"],
+          rabit_scopes_supported: listEnabledScopes().map((s) => s.id),
         })
       } catch {
         writeJson(res, 502, {

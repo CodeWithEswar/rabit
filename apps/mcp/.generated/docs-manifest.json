@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-04T03:18:20.914Z",
-  "sourceVersion": "docs-51",
+  "generatedAt": "2026-12-04T13:59:37.980Z",
+  "sourceVersion": "docs-66",
   "subjects": [
     {
       "id": "getting-started",
@@ -88,7 +88,7 @@
       "title": "Algorithms",
       "description": "Solve computational problems through complexity analysis, searching, sorting, and recurrence.",
       "href": "/docs/algorithms",
-      "articleCount": 42,
+      "articleCount": 57,
       "chapters": [
         {
           "title": "Array Deletion",
@@ -109,16 +109,106 @@
           "description": "Reverse an entire array or inclusive subrange [start..end] using bidirectional pointers in Θ(n) time and Θ(1) space, or contrast recursive call frames and out-of-place immutable copying."
         },
         {
+          "title": "Array Rotation",
+          "href": "/docs/algorithms/arrays/array-rotation",
+          "articleId": "algorithms/arrays/array-rotation",
+          "description": "Rotate contiguous arrays left or right by arbitrary signed distances using modular index arithmetic, the Three-Reversal algorithm, Euclidean GCD juggling cycles, and auxiliary-buffer mapping."
+        },
+        {
           "title": "Array Traversal",
           "href": "/docs/algorithms/arrays/array-traversal",
           "articleId": "algorithms/arrays/array-traversal",
           "description": "Visit contiguous array indices forward or in reverse with configurable stride and read-only accumulators (visit, sum, count, min, max, average, and count-matching) in Θ(ceil(n / s)) time."
         },
         {
+          "title": "Choosing the Right Array Technique",
+          "href": "/docs/algorithms/arrays/choosing",
+          "articleId": "algorithms/arrays/choosing",
+          "description": "Deterministic problem-constraint selector and interview pattern-recognition guide mapping constraints, mutability, sign domains, and space limits cleanly to the 12 array algorithms."
+        },
+        {
+          "title": "Array Algorithms Comparison Workspace",
+          "href": "/docs/algorithms/arrays/comparison",
+          "articleId": "algorithms/arrays/comparison",
+          "description": "Compare competing array techniques fairly within 8 shared problem contracts: Range Queries, Range Updates, Pair Sum, Maximum Subarray, Fixed Windows, Rotation, Compaction, and Three-Value Sorting."
+        },
+        {
+          "title": "Array Algorithms Complexity Reference",
+          "href": "/docs/algorithms/arrays/complexity",
+          "articleId": "algorithms/arrays/complexity",
+          "description": "Strategy-specific time bounds, auxiliary workspace vs. input/output/trace storage, preprocessing vs. query costs, amortized growth, and theoretical operation models."
+        },
+        {
+          "title": "Difference Array",
+          "href": "/docs/algorithms/arrays/difference-array",
+          "articleId": "algorithms/arrays/difference-array",
+          "description": "Transform contiguous range additions and 2D rectangle updates into Θ(1) boundary modifications using standard (n) and closed sentinel-padded (n + 1, ΣD = 0) discrete difference arrays, deferred Θ(n) prefix reconstruction, interval coverage, and four-corner matrix inclusion-exclusion."
+        },
+        {
+          "title": "Dutch National Flag",
+          "href": "/docs/algorithms/arrays/dutch-national-flag",
+          "articleId": "algorithms/arrays/dutch-national-flag",
+          "description": "Master Dijkstra's three-way in-place partitioning algorithm using low, mid, and high pointers to classify < pivot, = pivot, and > pivot regions in Theta(n) time and Theta(1) space."
+        },
+        {
+          "title": "Array Memory & Indexing Fundamentals",
+          "href": "/docs/algorithms/arrays/fundamentals",
+          "articleId": "algorithms/arrays/fundamentals",
+          "description": "Master logical indices, backing capacity, contiguous simulated memory addresses Address(A[i]) = B + i * w, row/column-major matrices, cache locality, and reference semantics."
+        },
+        {
           "title": "Array Algorithms",
           "href": "/docs/algorithms/arrays",
           "articleId": "algorithms/arrays",
-          "description": "Master indexed contiguous data structures starting with read-only sequential, reverse, and strided Array Traversal before mutating operations."
+          "description": "Master contiguous memory, efficient traversal, cumulative computation, and advanced array problem-solving patterns across all 12 canonical array engines and 8 comprehensive reference guides."
+        },
+        {
+          "title": "Array Algorithms Interview Preparation",
+          "href": "/docs/algorithms/arrays/interview-preparation",
+          "articleId": "algorithms/arrays/interview-preparation",
+          "description": "Deep conceptual Q&A, invariant debugging traps, complexity subtleties, and common wrong answers across memory allocation, shifting, cumulative arrays, pointers, windows, Kadane, and DNF."
+        },
+        {
+          "title": "Kadane's Algorithm",
+          "href": "/docs/algorithms/arrays/kadane",
+          "articleId": "algorithms/arrays/kadane",
+          "description": "Solve maximum, minimum, and circular contiguous subarray problems in Theta(n) time and Theta(1) space via dynamic programming optimal substructure, greedy negative-prefix elimination, and complement reconstruction."
+        },
+        {
+          "title": "Array Mathematical Foundations",
+          "href": "/docs/algorithms/arrays/mathematical-foundations",
+          "articleId": "algorithms/arrays/mathematical-foundations",
+          "description": "Formal derivations of half-open intervals, modular GCD cycles, discrete difference & prefix inverses, loop invariants, potential functions, and amortized array bounds."
+        },
+        {
+          "title": "Array Algorithms Practice Problems (60)",
+          "href": "/docs/algorithms/arrays/practice",
+          "articleId": "algorithms/arrays/practice",
+          "description": "60 curated, verified practice problems spanning Array Fundamentals, Traversal, Insertion & Deletion, Reversal & Rotation, Prefix/Suffix Sums, Difference Arrays, Two Pointers, Sliding Window, Kadane, and Dutch National Flag."
+        },
+        {
+          "title": "Prefix Sum",
+          "href": "/docs/algorithms/arrays/prefix-sum",
+          "articleId": "algorithms/arrays/prefix-sum",
+          "description": "Precompute cumulative totals in Θ(n) using inclusive (n) or sentinel-padded exclusive (n + 1) prefix arrays to answer range sums, averages, frequency queries, Subarray Sum = K with hash maps, and 2D rectangle sums in Θ(1)."
+        },
+        {
+          "title": "Sliding Window",
+          "href": "/docs/algorithms/arrays/sliding-window",
+          "articleId": "algorithms/arrays/sliding-window",
+          "description": "Transform quadratic nested subarray and substring loops into amortized linear-time scans using fixed rolling arithmetic, monotonic variable contraction, exact frequency coverage, and a bounded circular monotonic deque."
+        },
+        {
+          "title": "Suffix Sum",
+          "href": "/docs/algorithms/arrays/suffix-sum",
+          "articleId": "algorithms/arrays/suffix-sum",
+          "description": "Precompute reverse cumulative sums right-to-left in Θ(n) across padded-inclusive (S[n] = 0), inclusive (n), and exclusive (n) suffix representations to cancel trailing subarrays in Θ(1), unify prefix-suffix splits, and solve equilibrium, contiguous partition differences, and Product Except Self."
+        },
+        {
+          "title": "Two Pointers",
+          "href": "/docs/algorithms/arrays/two-pointers",
+          "articleId": "algorithms/arrays/two-pointers",
+          "description": "Coordinate opposite-direction, same-direction, dual-array merge, water-area, and fast/slow tortoise-and-hare pointers to collapse quadratic loops into monotonic linear scans."
         },
         {
           "title": "Asymptotic Notation",
@@ -1226,6 +1316,96 @@
       "diagrams": []
     },
     {
+      "id": "cs.algorithms.arrays.array-rotation",
+      "articleId": "algorithms/arrays/array-rotation",
+      "slug": "algorithms/arrays/array-rotation",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Array Rotation",
+      "description": "Rotate contiguous arrays left or right by arbitrary signed distances using modular index arithmetic, the Three-Reversal algorithm, Euclidean GCD juggling cycles, and auxiliary-buffer mapping.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/arrays/array-rotation",
+      "tags": [],
+      "difficulty": "Beginner",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.arrays.array-reversal"
+      ],
+      "related": [
+        "cs.algorithms.arrays.array-reversal",
+        "cs.algorithms.arrays.index",
+        "cs.algorithms.arrays.array-deletion"
+      ],
+      "objectives": [],
+      "complexity": null,
+      "readingTimeMinutes": 5,
+      "headings": [
+        {
+          "level": 2,
+          "title": "1. Interactive Workspace",
+          "anchor": "1-interactive-workspace"
+        },
+        {
+          "level": 2,
+          "title": "2. Cyclic Shift Semantics & Distance Normalization",
+          "anchor": "2-cyclic-shift-semantics-distance-normalization"
+        },
+        {
+          "level": 3,
+          "title": "Signed Modulo Normalization",
+          "anchor": "signed-modulo-normalization"
+        },
+        {
+          "level": 2,
+          "title": "3. Three-Reversal Rotation Kernel ($\\Theta(n)$ Time, $\\Theta(1)$ Space)",
+          "anchor": "3-three-reversal-rotation-kernel-thetan-time-theta1-space"
+        },
+        {
+          "level": 2,
+          "title": "4. Euclidean GCD & Juggling Cycle Decomposition",
+          "anchor": "4-euclidean-gcd-juggling-cycle-decomposition"
+        },
+        {
+          "level": 2,
+          "title": "5. Step-by-Step Comparison Across All Four Strategies",
+          "anchor": "5-step-by-step-comparison-across-all-four-strategies"
+        },
+        {
+          "level": 2,
+          "title": "6. Complexity & Strategy Cost Analysis",
+          "anchor": "6-complexity-strategy-cost-analysis"
+        },
+        {
+          "level": 2,
+          "title": "7. Group Properties & Inverse Rotation",
+          "anchor": "7-group-properties-inverse-rotation"
+        },
+        {
+          "level": 2,
+          "title": "8. Common Mistakes & Debugging Traps",
+          "anchor": "8-common-mistakes-debugging-traps"
+        },
+        {
+          "level": 2,
+          "title": "9. Reference Implementations Across 7 Languages",
+          "anchor": "9-reference-implementations-across-7-languages"
+        },
+        {
+          "level": 2,
+          "title": "10. Trace Snapshot (`rotation-left-3`)",
+          "anchor": "10-trace-snapshot-rotation-left-3"
+        },
+        {
+          "level": 2,
+          "title": "11. Practice & Verification",
+          "anchor": "11-practice-verification"
+        }
+      ],
+      "bodyMarkdown": "<AlgorithmHero algorithmId=\"array-rotation\" preset=\"rotation-left-3\" />\n\n<LearningObjectives\n  items={[\n    \"Normalize arbitrary signed rotation distances via k = ((distance % n) + n) % n and convert right rotation to effective left shift d = (n - k) % n.\",\n    \"Trace cyclic index permutations dest = (src - d + n) mod n across both circular ring geometry and contiguous linear memory.\",\n    \"Understand how three range reversals reverse(0, d-1), reverse(d, n-1), and reverse(0, n-1) compose into an in-place Θ(n) rotation using Θ(1) extra space.\",\n    \"Prove why Euclidean gcd(n, d) equals the exact count of disjoint cyclic orbits in Juggling rotation, each of length n / gcd(n, d).\",\n    \"Compare memory writes, reads, auxiliary allocations, and space complexity across Three-Reversal, GCD Juggling, Auxiliary Buffer, and Repeated Single Shift.\"\n  ]}\n/>\n\n## 1. Interactive Workspace\n\nLaunch the live circular + linear rotation workspace below. Switch between **Three-reversal**, **GCD juggling**, **Auxiliary buffer**, and **Repeated shift**, test negative or `>= n` rotation distances, and toggle between circular ring geometry and contiguous memory slots.\n\n<AlgorithmEmbed\n  algorithmId=\"array-rotation\"\n  preset=\"rotation-left-3\"\n  mode=\"full\"\n/>\n\n## 2. Cyclic Shift Semantics & Distance Normalization\n\nRotating an array $A$ of length $n \\ge 2$ preserves every element value and element identity (`e0..e{n-1}`) while sliding elements circularly around the boundary $0 \\leftrightarrow n - 1$:\n\n- **Left rotation by $k$:** element $A[i]$ moves to index $(i - k + n) \\bmod n$, and slot $j$ receives $A[(j + k) \\bmod n]$.\n- **Right rotation by $k$:** element $A[i]$ moves to index $(i + k) \\bmod n$, which is mathematically identical to a left rotation by $d = (n - k) \\bmod n$.\n\n### Signed Modulo Normalization\n\nBecause `distance % n` retains the dividend's sign in JavaScript, C, C++, and Java (`(-3) % 8 === -3`), always normalize any integer distance $m$ with **positive modulo**:\n\n$$k = ((m \\bmod n) + n) \\bmod n \\in [0, n - 1]$$\n\nAnd unify left and right rotations around a single canonical effective left distance:\n\n$$d = \\begin{cases} k & \\text{if direction is left}, \\\\ (n - k) \\bmod n & \\text{if direction is right.} \\end{cases}$$\n\nWhen $n < 2$ or $k = 0$ (i.e., $m$ is a multiple of $n$), the permutation equals the identity map and short-circuits with **0 array reads, 0 writes, and 0 GCD divisions**.\n\n<RotationMappingExplorer />\n\n## 3. Three-Reversal Rotation Kernel ($\\Theta(n)$ Time, $\\Theta(1)$ Space)\n\nBuilt directly atop [Array Reversal](/docs/algorithms/arrays/array-reversal)'s `reverseRange(A, start, end)` kernel, rotating an array by effective left distance $d \\in [1, n - 1]$ executes three linear passes:\n\n1. **Reverse leading block $[0..d - 1]$** ($S_1 = \\lfloor d / 2 \\rfloor$ swaps).\n2. **Reverse trailing block $[d..n - 1]$** ($S_2 = \\lfloor (n - d) / 2 \\rfloor$ swaps).\n3. **Reverse entire array $[0..n - 1]$** ($S_3 = \\lfloor n / 2 \\rfloor$ swaps).\n\nNotice the algebraic proof for any $i \\in [0..n - 1]$:\n- If $i < d$, step 1 mirrors $i \\mapsto d - 1 - i$, and step 3 mirrors that to $(n - 1) - (d - 1 - i) = n - d + i \\equiv i - d \\pmod n$.\n- If $i \\ge d$, step 2 mirrors $i \\mapsto d + (n - 1) - i$, and step 3 mirrors that to $(n - 1) - (d + n - 1 - i) = i - d \\pmod n$.\n\nWait — what about **Right rotation by $k$** directly? Reversing `[0..n-1]` first, then `[0..k-1]`, then `[k..n-1]` produces the **exact same swap budget and final array**!\n\n<ReversalPhaseExplorer />\n\n## 4. Euclidean GCD & Juggling Cycle Decomposition\n\nInstead of moving elements through intermediate reversed orders, **Juggling rotation** writes every element directly to its final resting slot in a **single write per element** ($W = n$ total writes!).\n\nWhy do disjoint cycles form? Stepping backward modulo $n$ by fixed offset $+d$ maps index $j \\mapsto (j + d) \\bmod n$. By elementary group theory on $\\mathbb{Z}_n$:\n\n- The subgroup generated by $d$ has size $L = n / \\gcd(n, d)$.\n- Therefore, $\\{0, 1, \\dots, n - 1\\}$ partitions cleanly into exactly $g = \\gcd(n, d)$ disjoint cycles starting at $c = 0, 1, \\dots, g - 1$.\n- For each cycle $c$, saving `temp = A[c]` once (`+1` read, `+1` temp assignment), shifting $L - 1$ predecessors (`+(L-1)` reads, `+(L-1)` writes), and writing `temp` back completes that orbit cleanly in $\\Theta(L)$ steps with $\\Theta(1)$ auxiliary storage.\n\n<GcdCycleExplorer />\n\n## 5. Step-by-Step Comparison Across All Four Strategies\n\nInspect individual reads, writes, swaps, temp saves, auxiliary writes, and cycle indices across every strategy below:\n\n<RotationOperationExplorer />\n\n## 6. Complexity & Strategy Cost Analysis\n\n| Strategy | Time | Auxiliary Space | Main Reads | Main Writes | Swaps | Key Trade-off |\n| --- | --- | --- | --- | --- | --- | --- |\n| **Three-Reversal** | $\\Theta(n)$ | $\\Theta(1)$ | $2(\\lfloor \\frac{d}{2}\\rfloor + \\lfloor \\frac{n-d}{2}\\rfloor + \\lfloor \\frac{n}{2}\\rfloor)$ | Same as reads | $\\approx n$ (exact $S_1+S_2+S_3$) | Simple, sequential cache-friendly access |\n| **GCD Juggling** | $\\Theta(n)$ | $\\Theta(1)$ | $n$ ($+g$ `temp`) | $n$ | $0$ | Minimum writes ($n$), non-sequential strides |\n| **Auxiliary Buffer** | $\\Theta(n)$ | $\\Theta(n)$ | $2n$ (mapping + copyback) | $n$ (+ $n$ aux writes to $B$) | $0$ | Preserves simple direct mapping; 2x memory |\n| **Repeated Single Shift** | $\\Theta(n \\cdot \\min(k, n-k))$ | $\\Theta(1)$ | $n \\cdot \\text{shifts}$ | $n \\cdot \\text{shifts}$ | $0$ | Pedagogical only; quadratic when $k \\approx n / 2$ |\n\n<RotationStrategyComparison />\n\n## 7. Group Properties & Inverse Rotation\n\nNotice that rotations form a cyclic abelian group of order $n$:\n- **Complementary equivalence:** $\\text{rotateLeft}(A, k) \\equiv \\text{rotateRight}(A, n - k)$.\n- **Inverse cancellation:** $\\text{rotateRight}(\\text{rotateLeft}(A, d), d) = A$.\n- **Composition:** $\\text{rotate}(A, d_1)$ followed by $\\text{rotate}(A, d_2)$ equals $\\text{rotate}(A, d_1 + d_2)$.\n\n<InverseRotationDemo />\n\n## 8. Common Mistakes & Debugging Traps\n\n<RotationMistakesDemo />\n\n## 9. Reference Implementations Across 7 Languages\n\n<SourceCodeTabs algorithmId=\"array-rotation\" />\n\n## 10. Trace Snapshot (`rotation-left-3`)\n\n<ExecutionTraceTable algorithmId=\"array-rotation\" preset=\"rotation-left-3\" maxRows={14} />\n\n## 11. Practice & Verification\n\n<PredictionChallenge\n  algorithmId=\"array-rotation\"\n  sampleValues={[10, 20, 30, 40, 50, 60, 70, 80]}\n  capacity={8}\n  distance={3}\n  rotationDirection=\"left\"\n  strategy=\"reversal\"\n  targetMetric=\"swaps\"\n  prompt=\"Predict the total number of swaps across all three reversal phases when left-rotating 8 elements by distance 3:\"\n/>\n\n<PredictionChallenge\n  algorithmId=\"array-rotation\"\n  sampleValues={[10, 20, 30, 40, 50, 60, 70, 80]}\n  capacity={8}\n  distance={2}\n  rotationDirection=\"left\"\n  strategy=\"juggling\"\n  targetMetric=\"completedCycles\"\n  prompt=\"Predict how many disjoint juggling cycles gcd(8, 2) executes when left-rotating 8 elements by distance 2:\"\n/>\n\n<PredictionChallenge\n  algorithmId=\"array-rotation\"\n  sampleValues={[10, 20, 30, 40, 50, 60, 70, 80]}\n  capacity={8}\n  distance={-10}\n  rotationDirection=\"right\"\n  strategy=\"auxiliary-buffer\"\n  targetMetric=\"auxiliaryWrites\"\n  prompt=\"Predict the number of auxiliary writes into buffer B when right-rotating 8 elements by distance -10:\"\n/>\n\n<AlgorithmLimitations algorithmId=\"array-rotation\" />\n\n<RelatedAlgorithms algorithmId=\"array-rotation\" />\n\n<References\n  items={[\n    {\n      title: \"Programming Pearls (2nd ed.) — Column 2: Aha! Algorithms (Three-Reversal Vector Rotation)\",\n      author: \"Jon Bentley\",\n      organization: \"Addison-Wesley\",\n    },\n    {\n      title: \"Introduction to Algorithms (4th ed.) — Modular Arithmetic & Euclid's Algorithm\",\n      author: \"Cormen, Leiserson, Rivest, and Stein\",\n      organization: \"MIT Press\",\n    },\n  ]}\n/>\n\n<AlgorithmPlaygroundLink algorithmId=\"array-rotation\" preset=\"rotation-left-3\" />",
+      "codeExamples": [],
+      "diagrams": []
+    },
+    {
       "id": "cs.algorithms.arrays.array-traversal",
       "articleId": "algorithms/arrays/array-traversal",
       "slug": "algorithms/arrays/array-traversal",
@@ -1351,77 +1531,1110 @@
       ]
     },
     {
+      "id": "cs.algorithms.arrays.choosing",
+      "articleId": "algorithms/arrays/choosing",
+      "slug": "algorithms/arrays/choosing",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Choosing the Right Array Technique",
+      "description": "Deterministic problem-constraint selector and interview pattern-recognition guide mapping constraints, mutability, sign domains, and space limits cleanly to the 12 array algorithms.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/arrays/choosing",
+      "tags": [],
+      "difficulty": "Intermediate",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.arrays.comparison"
+      ],
+      "related": [
+        "cs.algorithms.arrays.comparison",
+        "cs.algorithms.arrays.interview-preparation",
+        "cs.algorithms.arrays.practice"
+      ],
+      "objectives": [
+        "Translate complete problem constraints rather than surface keywords into valid array algorithms",
+        "Catch hidden precondition violations such as unsorted two pointers or negative sliding-window contraction",
+        "Choose in-place transformations vs. auxiliary space based on stability and mutability requirements"
+      ],
+      "complexity": null,
+      "readingTimeMinutes": 1,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Interactive Array Algorithm Selector",
+          "anchor": "interactive-array-algorithm-selector"
+        },
+        {
+          "level": 2,
+          "title": "Problem Recognition Phrases vs. Hidden Constraints",
+          "anchor": "problem-recognition-phrases-vs-hidden-constraints"
+        }
+      ],
+      "bodyMarkdown": "## Interactive Array Algorithm Selector\n\nSpecify your exact problem constraints below — including sortedness, non-negativity, $\\Theta(1)$ auxiliary requirements, and duplicate tie stability — to get a deterministic rule-backed recommendation with prerequisites and trade-offs:\n\n<ArraysDecisionAssistant />\n\n## Problem Recognition Phrases vs. Hidden Constraints\n\n| Phrase / Signal | Typical Technique | Critical Constraint to Verify First! |\n| --- | --- | --- |\n| *\"Static sum of range [L, R] repeatedly\"* | Prefix Sum / Suffix Sum | Does data change? Mixed updates/queries exceed static arrays! |\n| *\"Add v to [L, R] q times before final query\"* | Difference Array | Are all updates offline prior to materialization? |\n| *\"Find pair in sorted array summing to K\"* | Two Pointers | Is input ascending sorted? Never skip sorting on unsorted data! |\n| *\"Shortest subarray with sum >= K\"* | Sliding Window vs Prefix + Deque | Are all elements non-negative? Negative numbers break shrinking! |\n| *\"Fixed-length k subarray max sum / average\"* | Sliding Window | Fixed subtraction works for signed numbers cleanly! |\n| *\"Maximum contiguous sum (unbounded width)\"* | Kadane's Algorithm | Are empty subarrays excluded? Never start nonempty max at `0`! |\n| *\"Group 0/1/2 or < p, = p, > p in-place\"* | Dutch National Flag | Is tie stability required? Canonical DNF is unstable! |\n| *\"Cyclic shift by k in-place\"* | Array Rotation (Reversal / GCD) | Handle `n === 0` before computing `k % n`! |\n\n<References\n  items={[\n    {\n      title: \"Competitive Programmer's Handbook\",\n      author: \"Antti Laaksonen\",\n      organization: \"University of Helsinki\",\n    },\n  ]}\n/>",
+      "codeExamples": [],
+      "diagrams": []
+    },
+    {
+      "id": "cs.algorithms.arrays.comparison",
+      "articleId": "algorithms/arrays/comparison",
+      "slug": "algorithms/arrays/comparison",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Array Algorithms Comparison Workspace",
+      "description": "Compare competing array techniques fairly within 8 shared problem contracts: Range Queries, Range Updates, Pair Sum, Maximum Subarray, Fixed Windows, Rotation, Compaction, and Three-Value Sorting.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/arrays/comparison",
+      "tags": [],
+      "difficulty": "Intermediate",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.arrays.complexity",
+        "cs.algorithms.arrays.mathematical-foundations"
+      ],
+      "related": [
+        "cs.algorithms.arrays.choosing",
+        "cs.algorithms.arrays.complexity",
+        "cs.algorithms.arrays.interview-preparation"
+      ],
+      "objectives": [
+        "Compare only algorithms that solve an identical problem specification and output contract",
+        "Include preprocessing sorting or array construction costs honestly alongside query operations",
+        "Verify identical returned values and stability or identity behavior across competing variants"
+      ],
+      "complexity": null,
+      "readingTimeMinutes": 1,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Problem-Based Head-to-Head Comparisons (All 8 Groups)",
+          "anchor": "problem-based-head-to-head-comparisons-all-8-groups"
+        },
+        {
+          "level": 2,
+          "title": "Why Fair Comparisons Matter",
+          "anchor": "why-fair-comparisons-matter"
+        }
+      ],
+      "bodyMarkdown": "## Problem-Based Head-to-Head Comparisons (All 8 Groups)\n\nAlgorithms should never be ranked in a vacuum — an array rotation kernel solves a different contract from a range-update difference buffer. Switch across all **8 problem contracts** below to run real `@rabit/algorithm-engine` executions and independent reference baselines on identical inputs:\n\n<ArraysComparisonWorkspace />\n\n## Why Fair Comparisons Matter\n\n- **Range Queries (`Prefix` vs `Suffix` vs `Direct`):** Always add construction $\\Theta(n)$ before claiming $\\Theta(1)$ superiority; for $q = 1$ single query, direct scan uses fewer writes and less memory!\n- **Pair Sum (`Brute Force` vs `Hash Map` vs `Sort + Two Pointers`):** Sorted Two Pointers scans in $O(n)$ / $\\Theta(1)$, **after** sorting ($\\Theta(n \\log n)$) and remaps indices if original positions are required.\n- **Maximum Subarray (`Cubic` vs `Quadratic` vs `Kadane`):** All three share exact nonempty and earliest-tie contracts (`sum = 6` over `[3, 7)`), illustrating cubic $\\frac{n(n+1)(n+2)}{6}$ vs linear $n$ reads dramatically!\n- **Three-Value Sorting (`Canonical DNF` vs `Counting` vs `Stable Buckets`):** Counting loses element identity (`overwrite-*`), Canonical DNF reverses duplicate `2a, 2b` ties in $\\Theta(1)$ space, and Stable Buckets preserves exact order in $\\Theta(n)$ space.\n\n<References\n  items={[\n    {\n      title: \"Programming Pearls (2nd ed.)\",\n      author: \"Jon L. Bentley\",\n      organization: \"Addison-Wesley\",\n    },\n    {\n      title: \"Introduction to Algorithms (4th ed.)\",\n      author: \"Cormen, Leiserson, Rivest, and Stein\",\n      organization: \"MIT Press\",\n    },\n  ]}\n/>",
+      "codeExamples": [],
+      "diagrams": []
+    },
+    {
+      "id": "cs.algorithms.arrays.complexity",
+      "articleId": "algorithms/arrays/complexity",
+      "slug": "algorithms/arrays/complexity",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Array Algorithms Complexity Reference",
+      "description": "Strategy-specific time bounds, auxiliary workspace vs. input/output/trace storage, preprocessing vs. query costs, amortized growth, and theoretical operation models.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/arrays/complexity",
+      "tags": [],
+      "difficulty": "Intermediate",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.arrays.index",
+        "cs.algorithms.arrays.mathematical-foundations"
+      ],
+      "related": [
+        "cs.algorithms.arrays.comparison",
+        "cs.algorithms.arrays.choosing",
+        "cs.algorithms.arrays.kadane"
+      ],
+      "objectives": [
+        "Separate auxiliary kernel workspace from caller input, returned outputs, and trace history storage",
+        "Account honestly for sorting or construction preprocessing alongside per-query Θ(1) costs",
+        "Distinguish theoretical Big-Theta growth models from measured wall-clock execution timings"
+      ],
+      "complexity": null,
+      "readingTimeMinutes": 1,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Separating Workspace From Input, Output & Preprocessing",
+          "anchor": "separating-workspace-from-input-output-preprocessing"
+        },
+        {
+          "level": 2,
+          "title": "Canonical Reference Table",
+          "anchor": "canonical-reference-table"
+        },
+        {
+          "level": 2,
+          "title": "Theoretical Growth Models (Not Wall-Clock Timings)",
+          "anchor": "theoretical-growth-models-not-wall-clock-timings"
+        }
+      ],
+      "bodyMarkdown": "## Separating Workspace From Input, Output & Preprocessing\n\nA clean complexity audit distinguishes four distinct cost layers:\n1. **Input storage:** Caller array $A$ of size $n$ (never mutated by read-only or pure algorithms).\n2. **Auxiliary workspace:** Extra registers or temporary buffers allocated beyond inputs and returned outputs ($\\Theta(1)$ for traversal, two pointers, Kadane, DNF, reversal rotation; $\\Theta(n)$ for prefix/suffix arrays or stable buckets).\n3. **Output materialization:** Result slices returned to the caller (such as compacted subsets or reconstructed buffers).\n4. **Educational trace storage:** Visualization snapshots in Rabit are playback instrumentation, never algorithm auxiliary complexity.\n\n## Canonical Reference Table\n\n<ArraysComplexityTable />\n\n## Theoretical Growth Models (Not Wall-Clock Timings)\n\nInspect exact operation growth across `Constant`, `Logarithmic`, `Linear`, `Linearithmic`, and `Quadratic` mathematical models:\n\n<ArraysComplexityExplorer />\n\n<Callout tone=\"information\" title=\"Boundary and expected-time caveats\">\n  Empty-input initialization (`n === 0`) runs in $\\Theta(1)$ constant work across every array module without reading unallocated indices. Expected $O(n)$ bounds for hash-assisted subarrays (`subarray-sum`) assume uniform bucket distribution rather than worst-case collision bounds.\n</Callout>\n\n<References\n  items={[\n    {\n      title: \"Introduction to Algorithms (4th ed.)\",\n      author: \"Cormen, Leiserson, Rivest, and Stein\",\n      organization: \"MIT Press\",\n    },\n  ]}\n/>",
+      "codeExamples": [],
+      "diagrams": []
+    },
+    {
+      "id": "cs.algorithms.arrays.difference-array",
+      "articleId": "algorithms/arrays/difference-array",
+      "slug": "algorithms/arrays/difference-array",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Difference Array",
+      "description": "Transform contiguous range additions and 2D rectangle updates into Θ(1) boundary modifications using standard (n) and closed sentinel-padded (n + 1, ΣD = 0) discrete difference arrays, deferred Θ(n) prefix reconstruction, interval coverage, and four-corner matrix inclusion-exclusion.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/arrays/difference-array",
+      "tags": [],
+      "difficulty": "Intermediate",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.arrays.prefix-sum",
+        "cs.algorithms.arrays.suffix-sum"
+      ],
+      "related": [
+        "cs.algorithms.arrays.prefix-sum",
+        "cs.algorithms.arrays.suffix-sum",
+        "cs.algorithms.arrays.array-traversal",
+        "cs.algorithms.arrays.array-rotation"
+      ],
+      "objectives": [],
+      "complexity": null,
+      "readingTimeMinutes": 8,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Fundamentals: Interactive Difference Array Workspace",
+          "anchor": "fundamentals-interactive-difference-array-workspace"
+        },
+        {
+          "level": 2,
+          "title": "Construction &amp; Representations",
+          "anchor": "construction-amp-representations"
+        },
+        {
+          "level": 2,
+          "title": "Reconstruction &amp; Correctness Proof",
+          "anchor": "reconstruction-amp-correctness-proof"
+        },
+        {
+          "level": 2,
+          "title": "Range Updates &amp; Boundary Cancellation",
+          "anchor": "range-updates-amp-boundary-cancellation"
+        },
+        {
+          "level": 2,
+          "title": "Multiple Updates, Superposition &amp; Deferred Reconstruction",
+          "anchor": "multiple-updates-superposition-amp-deferred-reconstruction"
+        },
+        {
+          "level": 2,
+          "title": "Applications: Interval Coverage &amp; Maximum Overlap",
+          "anchor": "applications-interval-coverage-amp-maximum-overlap"
+        },
+        {
+          "level": 2,
+          "title": "Complexity &amp; Workload Comparison",
+          "anchor": "complexity-amp-workload-comparison"
+        },
+        {
+          "level": 2,
+          "title": "Two-Dimensional Difference Arrays &amp; Rectangle Updates",
+          "anchor": "two-dimensional-difference-arrays-amp-rectangle-updates"
+        },
+        {
+          "level": 2,
+          "title": "9. Dynamic Limitations &amp; Related Data Structures",
+          "anchor": "9-dynamic-limitations-amp-related-data-structures"
+        },
+        {
+          "level": 2,
+          "title": "10. Multilingual Source Code &amp; Execution Trace",
+          "anchor": "10-multilingual-source-code-amp-execution-trace"
+        },
+        {
+          "level": 2,
+          "title": "Practice, Common Mistakes &amp; Knowledge Checks",
+          "anchor": "practice-common-mistakes-amp-knowledge-checks"
+        }
+      ],
+      "bodyMarkdown": "<AlgorithmHero algorithmId=\"difference-array\" preset=\"diff-basic\" />\n\n<LearningObjectives\n  items={[\n    \"Define discrete adjacent differences D[0] = A[0], D[i] = A[i] - A[i - 1] and distinguish standard (n) vs. closed sentinel-padded (n + 1, ΣD = 0) forms.\",\n    \"Record inclusive [L, R] and half-open [L, R) range additions and negative updates in Θ(1) via start boundary (+v) and cancellation boundary (-v).\",\n    \"Prove prefix reconstruction A'[i] = Σ D[0..i] by mathematical induction and distinguish deferred updates (stale output) from explicit reconstruction.\",\n    \"Solve overlapping batch updates, undo/redo inverses, interval coverage, and maximum overlap problems in Θ(n + q).\",\n    \"Extend discrete differences to (m + 1) × (n + 1) padded matrices supporting 4-corner inclusion-exclusion rectangle additions in Θ(1).\"\n  ]}\n/>\n\n## Fundamentals: Interactive Difference Array Workspace\n\nA **Difference Array** stores adjacent discrete changes between consecutive elements rather than storing absolute element values directly. Because contiguous range additions change only where an interval begins and where it ends, every range addition reduces to two boundary modifications in $\\Theta(1)$ time, followed by a single $\\Theta(n)$ prefix reconstruction pass when materialized values are needed.\n\n<AlgorithmEmbed\n  algorithmId=\"difference-array\"\n  preset=\"diff-basic\"\n  height={640}\n/>\n\n## Construction &amp; Representations\n\nGiven an original sequence $A = [a_0, a_1, \\dots, a_{n-1}]$:\n\n$$\nD[0] = A[0], \\qquad D[i] = A[i] - A[i - 1] \\quad (1 \\le i < n)\n$$\n\nNotice that difference values are **signed discrete differences** (potentially negative when $A[i] < A[i-1]$), not absolute differences $|A[i] - A[i-1]|$.\n\n- **Standard Representation (`length = n`)**: Stores $D[0..n-1]$. Range updates ending at $R = n - 1$ omit $D[R+1]$ (`right + 1 < n` guard) so out-of-bounds memory is never accessed.\n- **Sentinel-Padded Representation (`length = n + 1`, Closed Signal)**: Extends $A$ with a conceptual $0$ at index $n$ and sets $D[n] = -A[n - 1]$ (or $D = [0]$ when $n = 0$). Every intermediate value telescopes so $\\sum_{i=0}^{n} D[i] = 0$, guaranteeing a valid cancellation slot $D[R + 1]$ for all $0 \\le L \\le R < n$.\n\n| Kernel (`n > 0`) | Input Reads | Subtractions | Negations | Diff Writes | Allocated Slots | Closed-Signal Invariant |\n| --- | --- | --- | --- | --- | --- | --- |\n| Standard reference | $2n - 1$ | $n - 1$ | $0$ | $n$ | $n$ | Not closed |\n| Padded reference | $2n$ | $n - 1$ | $1$ | $n + 1$ | $n + 1$ | $\\sum_{i=0}^{n} D[i] = 0$ |\n\n<DifferenceConstructionExplorer />\n\n## Reconstruction &amp; Correctness Proof\n\nTo recover original (or updated) logical elements from $D$, accumulate partial sums left-to-right across indices $0 \\le i < n$ while excluding sentinel $D[n]$:\n\n$$\nA'[i] = \\sum_{j=0}^{i} D[j], \\qquad A'[0] = D[0], \\qquad A'[i] = A'[i-1] + D[i]\n$$\n\n**Proof by induction on $i$:**\n- **Base case ($i = 0$):** By definition $D[0] = A[0]$, so $\\sum_{j=0}^{0} D[j] = A[0]$.\n- **Inductive step:** Assume $\\sum_{j=0}^{i-1} D[j] = A[i - 1]$. Then:\n\n$$\n\\sum_{j=0}^{i} D[j] = \\left(\\sum_{j=0}^{i-1} D[j]\\right) + D[i] = A[i - 1] + (A[i] - A[i - 1]) = A[i]\n$$\n\nReconstruction executes $n$ difference reads, $n$ additions, and $n$ output writes in $\\Theta(n)$ time and $\\Theta(1)$ auxiliary workspace beyond the output array. An optional sentinel check verifies $\\text{running} + D[n] = 0$.\n\n## Range Updates &amp; Boundary Cancellation\n\nAdding $v$ to inclusive interval $[L, R]$ modifies the step function $U[i] = v$ on $L \\le i \\le R$ and $0$ elsewhere. Its discrete difference $\\Delta U[i] = U[i] - U[i-1]$ vanishes inside $L < i \\le R$ because $v - v = 0$, leaving only two non-zero boundaries:\n\n$$\nD[L] \\mathrel{+}= v, \\qquad D[R + 1] \\mathrel{-}= v\n$$\n\n- **Before $L$ ($i < L$):** Neither boundary is included in $\\sum_{j=0}^i D'[j]$, so net change is $0$.\n- **Inside $[L, R]$ ($L \\le i \\le R$):** Start boundary $D[L]$ is included once while $D[R + 1]$ has not been reached; net change is $+v$.\n- **After $R$ ($i > R$):** Both boundaries are included, cancelling $+v - v = 0$.\n- **Endpoint Conventions:** Inclusive $[L, R]$ requires $0 \\le L \\le R < n$ and cancels at $R + 1$; half-open $[L, R)$ requires $0 \\le L \\le R \\le n$, cancels at $R$, and treats $L = R$ as an empty no-op.\n- **Special Cases:** Negative subtraction uses negative $v$; point update sets $L = R$; full-array update sets $L = 0, R = n - 1$; zero delta ($v = 0$) leaves all values invariant.\n\n<BoundaryUpdateExplorer />\n\n## Multiple Updates, Superposition &amp; Deferred Reconstruction\n\nBecause discrete difference and prefix reconstruction are linear operators, multiple additive updates combine by **superposition**:\n\n$$\nD_{\\text{final}} = D_0 + \\Delta D_1 + \\Delta D_2 + \\dots + \\Delta D_q\n$$\n\nUnder exact integer arithmetic, final reconstructed output is independent of update ordering across overlapping, nested, disjoint, or cancelling updates (for instance, applying $[1,3]+7$ followed by $[1,3]-7$ restores $D$ identically). Note that arbitrary range **assignments** or multiplications do **not** commute or superpose additively.\n\n- **Deferred Reconstruction:** After boundary writes commit, `difference` is authoritative while previously materialized `output` becomes **stale** until explicit reconstruction runs.\n- **Undo &amp; Redo:** Undoing $(L, R, v)$ executes its additive inverse $(L, R, -v)$ transactionally; committing any new edit invalidates the redo branch. Playback timeline scrubbing never mutates committed updates.\n\n<BatchUpdateExplorer />\n\n## Applications: Interval Coverage &amp; Maximum Overlap\n\nStarting from an all-zero baseline (`A = [0, ..., 0]`, padded `D = [0, ..., 0]`), recording $+1$ on `[L, R]` for each interval counts active intervals in $\\Theta(n + q)$ using the exact same `paddedRangeAdd` kernel. Scanning the reconstructed coverage finds maximum overlap, first maximizing index, all maximizing indices, and contiguous peak intervals (returning `0` and all indices for empty intervals on non-empty domains, or `null` maximum on empty domains).\n\nWeighted interval applications—seat reservation counts, daily workload scheduling, inventory delta logs, and temperature corrections—simply replace $+1$ with arbitrary signed weights $w_i$.\n\n<IntervalCoverageExplorer />\n\n## Complexity &amp; Workload Comparison\n\n| Operation | Time Complexity | Extra Workspace |\n| --- | --- | --- |\n| 1D Difference Construction | $\\Theta(n)$ | $\\Theta(n)$ difference buffer |\n| Single Range Update Recording | $\\Theta(1)$ | $\\Theta(1)$ |\n| $q$ Recorded Updates (offline batch) | $\\Theta(q)$ | $\\Theta(1)$ beyond history |\n| Final Prefix Reconstruction | $\\Theta(n)$ | $\\Theta(n)$ output ($\\Theta(1)$ scratch) |\n| Complete 1D Batch Workload | $\\Theta(n + q)$ | $\\Theta(n)$ |\n| 2D Matrix Diff Construction / Reconstruction | $\\Theta(mn)$ | $\\Theta(mn)$ |\n| Single 2D Four-Corner Rectangle Update | $\\Theta(1)$ | $\\Theta(1)$ |\n\nWhile $q$ full-array direct updates take $\\Theta(nq)$ element writes, the complete Difference Array workload takes $\\Theta(n + q)$. However, for a single very small interval ($k \\ll n$), direct update avoids $\\Theta(n)$ construction and reconstruction overhead.\n\n<DifferenceComparisonWorkspace />\n\n## Two-Dimensional Difference Arrays &amp; Rectangle Updates\n\nExtending to an $m \\times n$ matrix $A$ padded conceptually with zeroes along the bottom and right borders yields an $(m + 1) \\times (n + 1)$ difference matrix $D$:\n\n$$\nD[r][c] = A[r][c] - A[r - 1][c] - A[r][c - 1] + A[r - 1][c - 1]\n$$\n\nEvery row and every column of the closed padded matrix $D$ sums to $0$.\n\nTo add $v$ over inclusive rectangle $(r_1, c_1) \\dots (r_2, c_2)$ in $\\Theta(1)$ (`4` corner writes regardless of rectangle area $(r_2 - r_1 + 1)(c_2 - c_1 + 1)$):\n\n$$\n\\begin{aligned}\nD[r_1][c_1] &\\mathrel{+}= v \\quad (\\text{start region}) \\\\\nD[r_1][c_2 + 1] &\\mathrel{-}= v \\quad (\\text{horizontal cancellation}) \\\\\nD[r_2 + 1][c_1] &\\mathrel{-}= v \\quad (\\text{vertical cancellation}) \\\\\nD[r_2 + 1][c_2 + 1] &\\mathrel{+}= v \\quad (\\text{diagonal restoration of doubly subtracted region})\n\\end{aligned}\n$$\n\n**Correctness Derivation:** Under 2D inverse prefix reconstruction $A'[r][c] = \\sum_{i=0}^r \\sum_{j=0}^c D[i][j]$, the net increment at $(r, c)$ factors as:\n\n$$\nv \\cdot \\bigl(\\mathbf{1}[r \\ge r_1] - \\mathbf{1}[r \\ge r_2 + 1]\\bigr) \\cdot \\bigl(\\mathbf{1}[c \\ge c_1] - \\mathbf{1}[c \\ge c_2 + 1]\\bigr)\n$$\n\nwhich equals $v$ inside $[r_1, r_2] \\times [c_1, c_2]$ and $0$ everywhere outside. Expanding that product produces exact signs $(+v, -v, -v, +v)$ at the four corners. Reconstruction reverses construction via $A'[r][c] = D[r][c] + A'[r-1][c] + A'[r][c-1] - A'[r-1][c-1]$.\n\n<RectangleUpdateExplorer />\n\n## 9. Dynamic Limitations &amp; Related Data Structures\n\n- **Static / Offline vs. Interleaved Queries:** Recovering an arbitrary single element $A'[i]$ before reconstructing requires scanning $D[0..i]$ in $\\Theta(i)$ ($O(n)$ worst case). Reconstructing after every single update destroys the $\\Theta(n + q)$ batch advantage.\n- **Fenwick Tree (Binary Indexed Tree):** Supports interleaved dynamic point updates and prefix sum queries (and dual-BIT range-update + range-sum queries) in $\\Theta(\\log n)$ per operation.\n- **Segment Tree with Lazy Propagation:** Handles arbitrary associative monoids (range min/max, range assignment, range affine updates) online in $\\Theta(\\log n)$ time.\n- **Coordinate Compression &amp; Sweep Line:** When coordinate ranges reach $10^9$, sorting sparse $+v$/$-v$ events replaces dense $O(N)$ difference arrays with $O(q \\log q)$ sweep-line processing.\n\n## 10. Multilingual Source Code &amp; Execution Trace\n\n<CodeWalkthrough algorithmId=\"difference-array\" preset=\"diff-basic\" />\n\n<SourceCodeTabs algorithmId=\"difference-array\" />\n\n<ExecutionTraceTable algorithmId=\"difference-array\" preset=\"diff-basic\" maxRows={14} />\n\n<PredictionChallenge\n  algorithmId=\"difference-array\"\n  variant=\"single-update\"\n  sampleValues={[2, 4, 6, 8, 10, 12]}\n  sampleTarget={5}\n  insertionIndex={1}\n  deletionIndex={3}\n  targetMetric=\"boundaryWrites\"\n  prompt=\"Predict the total number of boundaryWrites executed when applying a single inclusive range addition [1, 3] +5 on a padded Difference Array:\"\n/>\n\n## Practice, Common Mistakes &amp; Knowledge Checks\n\n<AlgorithmLimitations algorithmId=\"difference-array\" />\n\n<KnowledgeCheck\n  id=\"kc-diff-boundary-slot\"\n  title=\"Start vs. Cancellation Boundary\"\n  question=\"When adding +5 to inclusive interval [L, R] = [1, 3] in a Difference Array D, which boundary index cancels the increment?\"\n  options={[\n    \"D[R + 1] = D[4] receives -= 5 so elements up through index 3 retain +5 and index 4+ cancel back to 0\",\n    \"D[R] = D[3] receives -= 5\",\n    \"D[n] receives -= 5 regardless of R\",\n    \"Every index D[1], D[2], D[3] receives += 5\"\n  ]}\n  correctIndex={0}\n  explanation=\"For inclusive [L, R], index R itself must stay incremented during prefix summation, so cancellation occurs one slot past R at D[R + 1].\"\n/>\n\n<KnowledgeCheck\n  id=\"kc-diff-2d-fourth-corner\"\n  title=\"Four-Corner Diagonal Restoration Sign\"\n  question=\"Why does a 2D rectangle addition (+v) over [r1..r2, c1..c2] add +v at D[r2 + 1][c2 + 1]?\"\n  options={[\n    \"Because subtracting -v at both D[r1][c2+1] and D[r2+1][c1] doubly subtracts the bottom-right region r > r2, c > c2, so +v restores zero net change there\",\n    \"To double the update along the bottom-right diagonal cell\",\n    \"Because 2D matrices lack sentinel rows and columns\",\n    \"Only when delta is negative\"\n  ]}\n  correctIndex={0}\n  explanation=\"Cells strictly below r2 and right of c2 lie in the quadrant of all four corners: (+v) - v - v + v = 0 only when the bottom-right restoration corner adds +v.\"\n/>\n\n<RelatedAlgorithms algorithmId=\"difference-array\" />\n\n<AlgorithmPlaygroundLink algorithmId=\"difference-array\" preset=\"diff-basic\" label=\"Open Full Difference Array Playground\" />",
+      "codeExamples": [],
+      "diagrams": []
+    },
+    {
+      "id": "cs.algorithms.arrays.dutch-national-flag",
+      "articleId": "algorithms/arrays/dutch-national-flag",
+      "slug": "algorithms/arrays/dutch-national-flag",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Dutch National Flag",
+      "description": "Master Dijkstra's three-way in-place partitioning algorithm using low, mid, and high pointers to classify < pivot, = pivot, and > pivot regions in Theta(n) time and Theta(1) space.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/arrays/dutch-national-flag",
+      "tags": [],
+      "difficulty": "Intermediate",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.arrays.index",
+        "cs.algorithms.arrays.two-pointers",
+        "cs.algorithms.arrays.array-reversal"
+      ],
+      "related": [
+        "cs.algorithms.sorting.quick-sort",
+        "cs.algorithms.sorting.counting-sort",
+        "cs.algorithms.arrays.two-pointers",
+        "cs.algorithms.arrays.array-reversal"
+      ],
+      "objectives": [
+        "Maintain four disjoint array regions [0, low), [low, mid), [mid, high + 1), and [high + 1, n) throughout execution",
+        "Prove termination and correctness from potential function U = high - mid + 1 decreasing by 1 each iteration",
+        "Explain why mid must remain unchanged after swapping with high via the [1, 2, 0] counterexample",
+        "Derive exact operation counts n iterations, 2n - L value comparisons, and n + L pointer movements",
+        "Contrast non-stable in-place DNF swaps against counting-based overwrites and Theta(n) stable buckets",
+        "Reuse the shared three-way partition kernel inside Three-Way Quick Sort to achieve linear speed on duplicate-heavy inputs"
+      ],
+      "complexity": null,
+      "readingTimeMinutes": 6,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Motivation & Four-Region Loop Invariant",
+          "anchor": "motivation-four-region-loop-invariant"
+        },
+        {
+          "level": 2,
+          "title": "Interactive Pointer & Branch Simulator",
+          "anchor": "interactive-pointer-branch-simulator"
+        },
+        {
+          "level": 2,
+          "title": "Correctness Proof & Termination Analysis",
+          "anchor": "correctness-proof-termination-analysis"
+        },
+        {
+          "level": 3,
+          "title": "Why `mid` Must Never Advance on `A[mid] > pivot`",
+          "anchor": "why-mid-must-never-advance-on-amid-pivot"
+        },
+        {
+          "level": 2,
+          "title": "Self-Swap Avoidance, Instability & Counting vs. Buckets",
+          "anchor": "self-swap-avoidance-instability-counting-vs-buckets"
+        },
+        {
+          "level": 2,
+          "title": "Exact Complexity & Operation Formulae",
+          "anchor": "exact-complexity-operation-formulae"
+        },
+        {
+          "level": 3,
+          "title": "Simulated Byte Memory Layout & Auxiliary Cost",
+          "anchor": "simulated-byte-memory-layout-auxiliary-cost"
+        },
+        {
+          "level": 3,
+          "title": "Live Variant Benchmark Comparison",
+          "anchor": "live-variant-benchmark-comparison"
+        },
+        {
+          "level": 2,
+          "title": "Integration with Three-Way Quick Sort",
+          "anchor": "integration-with-three-way-quick-sort"
+        },
+        {
+          "level": 2,
+          "title": "Source Walkthrough & Execution Trace",
+          "anchor": "source-walkthrough-execution-trace"
+        },
+        {
+          "level": 2,
+          "title": "Check Your Understanding & Practice",
+          "anchor": "check-your-understanding-practice"
+        },
+        {
+          "level": 2,
+          "title": "Limitations & Common Mistakes",
+          "anchor": "limitations-common-mistakes"
+        }
+      ],
+      "bodyMarkdown": "<AlgorithmHero algorithmId=\"dutch-national-flag\" />\n\n<LearningObjectives\n  items={[\n    \"Coordinate three pointers (low, mid, high) to partition < pivot, = pivot, and > pivot regions in one linear scan.\",\n    \"Verify initialization, maintenance, and termination via the shrinking unknown region U = high - mid + 1.\",\n    \"Diagnose the [1, 2, 0] mid-advancement bug when swapping A[mid] with A[high].\",\n    \"Compare physical self-swap skipping, non-stable [2a, 2b, 0] -> [0, 2b, 2a] key reversal, counting overwrites, and O(n) stable buckets.\",\n    \"Plug the shared three-way partition kernel into Quick Sort to eliminate Θ(n²) duplicate degeneration.\",\n  ]}\n/>\n\n## Motivation & Four-Region Loop Invariant\n\nWhen an array contains only three distinct key bands (`< pivot`, `= pivot`, `> pivot`) — famously Edsger Dijkstra's **Dutch National Flag** (`0` = red/below, `1` = white/pivot, `2` = blue/above) — general-purpose $\\Theta(n \\log n)$ comparison sorts do unnecessary work. Even standard **Two-Way Lomuto/Hoare Quick Sort** suffers $\\Theta(n^2)$ quadratic runtime when many elements equal the pivot unless equal keys are isolated in a single middle band.\n\nDijkstra's three-way partition maintains four contiguous half-open regions across all iterations using indices `0 <= low <= mid <= high + 1 <= n`:\n\n| Region | Half-Open Range | Invariant Condition | Boundary Behavior |\n| --- | --- | --- | --- |\n| **Less** | `[0, low)` | All `A[k] < pivot` | Grows right when `A[mid] < pivot` (`low++`, `mid++`) |\n| **Equal** | `[low, mid)` | All `A[k] === pivot` | Grows right when `A[mid] === pivot` (`mid++`) |\n| **Unknown** | `[mid, high + 1)` | Unclassified elements | Shrinks by 1 every iteration (`U = high - mid + 1`) |\n| **Greater** | `[high + 1, n)` | All `A[k] > pivot` | Grows left when `A[mid] > pivot` (`high--`, **`mid` unchanged**) |\n\n```mermaid title=\"Four-region three-way partitioning invariant\"\nflowchart LR\n  R1[\"[0, low) : Less than pivot\"] --> R2[\"[low, mid) : Equal to pivot\"]\n  R2 --> R3[\"[mid, high + 1) : Unknown active\"]\n  R3 --> R4[\"[high + 1, n) : Greater than pivot\"]\n```\n\nTry stepping through canonical `0/1/2` sorting, the `[1, 2, 0]` counterexample, and generalized signed pivots interactively:\n\n<AlgorithmEmbed algorithmId=\"dutch-national-flag\" preset=\"dnf-classic\" />\n\n## Interactive Pointer & Branch Simulator\n\nUse the live pointer controls below to observe how `low`, `mid`, and `high` evolve on classic `0/1/2`, `[1, 2, 0]`, and signed inputs with arbitrary pivot (`pivot = 0`):\n\n<DnfPointerExplorer />\n\n## Correctness Proof & Termination Analysis\n\n1. **Initialization (`low = 0, mid = 0, high = n - 1`)**: The partitioned bands `[0, 0)`, `[0, 0)`, and `[n, n)` are empty and vacuously satisfy `< pivot`, `= pivot`, and `> pivot`. All `n` elements occupy the unknown region `[0, n)` with `U = n`.\n2. **Maintenance**: Inside `while (mid <= high)`, inspecting `v = A[mid]`:\n   - If `v < pivot`: Every element in `[low, mid)` equals `pivot`. Swapping `A[low]` with `A[mid]` (skipping the write when `low === mid`) moves `v` to `low`, shifts an equal `pivot` to `mid`, and advancing `low++` and `mid++` restores `[0, low) < pivot` and `[low, mid) = pivot`. `U` shrinks by `1`.\n   - If `v === pivot`: Advancing `mid++` appends `v` cleanly to `[low, mid)`. `U` shrinks by `1`.\n   - If `v > pivot`: Swapping `A[mid]` with `A[high]` (skipping the write when `mid === high`) moves `v` into `[high, n)`. Because the element arriving at `mid` from `high` was never classified yet, **`mid` stays unchanged** while `high--` shrinks `U` by `1`.\n3. **Termination (`U = high - mid + 1 === 0`)**: Because `U` decreases strictly by `1` on every branch from `n` down to `0`, the loop executes **exact `n` iterations** regardless of distribution and terminates iff `mid === high + 1`, when the unknown band vanishes.\n\nInspect every loop invariant assertion live at each step:\n\n<DnfInvariantExplorer />\n\n### Why `mid` Must Never Advance on `A[mid] > pivot`\n\nOn `[1, 2, 0]` with `pivot = 1`:\n1. `A[0] = 1 === pivot` → `mid` advances to `1` (`[1, 2, 0]`, `low=0, mid=1, high=2`).\n2. `A[1] = 2 > pivot` → swap `A[1]` and `A[2]` → `[1, 0, 2]`, `high-- = 1`.\n3. **Critical invariant rule**: `mid` remains at index `1`! On iteration 3, `A[1] = 0 < 1` swaps with `A[0] = 1` → **`[0, 1, 2]`**. Buggy implementations that increment `mid++` leave `[1, 0, 2]` broken!\n\n## Self-Swap Avoidance, Instability & Counting vs. Buckets\n\nSkipping redundant physical writes when `low === mid` (`v < pivot`) or `mid === high` (`v > pivot`) avoids self-swaps:\n- Every `< pivot` (`L`) or `> pivot` (`G`) element moves at most once via swap-to-border, giving `0 <= S <= L + G` physical swaps (`L + G - S` skipped self-swaps).\n- Note that `A[i] === A[j]` at distinct indices `i !== j` is **not** a self-swap; checking `low !== mid` skips identical-slot writes safely without hiding genuine distinct swaps.\n- Because non-adjacent swaps leap across already-equal/unknown elements, **in-place DNF is NOT stable**: on `[2a, 2b, 0]`, `A[0] = 2a` swaps with `A[2] = 0`, producing `[0, 2b, 2a]`.\n- Contrast three strategies: **Canonical DNF** (`Θ(1)` aux, preserves IDs, unstable), **Counting 2-Pass Overwrite** (`{0,1,2}` only, `Θ(1)` buckets, discards original element identity), and **Stable 3-Bucket Partition** (`Θ(n)` aux, preserves `[0, 2a, 2b]` order).\n\n<DnfStabilityExplorer />\n\n## Exact Complexity & Operation Formulae\n\nWith region sizes $L$ (`< pivot`), $E$ (`= pivot`), and $G$ (`> pivot`) summing to $n = L + E + G$:\n\n- **Iterations**: Exactly $n$ loop iterations ($n + 1$ `mid <= high` condition checks).\n- **Value comparisons**: Each `< pivot` element makes `1` comparison (`v < p`), while `= pivot` and `> pivot` elements make `2` comparisons (`v < p`, `v === p`), giving **$L + 2(E + G) = 2n - L$** total value comparisons.\n- **Pointer increments/decrements**: $2L + E + G = n + L$ pointer moves (`low++`: $L$, `mid++`: $L + E$, `high--`: $G$).\n- **Array reads & writes**: With $S$ non-skipped physical swaps ($0 \\le S \\le L + G$), total reads equal **$n + 2S$** and writes equal **$2S$**.\n\n<DnfComplexityExplorer />\n\n### Simulated Byte Memory Layout & Auxiliary Cost\n\n<DnfMemoryExplorer />\n\n### Live Variant Benchmark Comparison\n\n<DnfComparisonWorkspace />\n\n## Integration with Three-Way Quick Sort\n\nStandard two-way Quick Sort partitions into `[lo, p]` and `[p + 1, hi)`. On duplicate-heavy inputs (or all-equal keys `[5, 5, 5, 5, 5]`), two-way partitioning shrinks each subproblem by only `1` element, causing $\\Theta(n^2)$ comparisons and $\\Theta(n)$ stack depth.\n\nReusing Rabit's shared `runThreeWayPartitionKernel` on `[lo, hi)` produces exact `[low, mid)` equal bounds in a single pass, so Quick Sort skips **every duplicate equal to the pivot** and recurses strictly on `[lo, low)` and `[mid, hi)` — collapsing constant inputs to **1 partition pass ($\\Theta(n)$)**!\n\n<DnfQuickSortExplorer />\n\n## Source Walkthrough & Execution Trace\n\n<CodeWalkthrough algorithmId=\"dutch-national-flag\" preset=\"dnf-classic\" />\n\n<SourceCodeTabs algorithmId=\"dutch-national-flag\" />\n\n<ExecutionTraceTable algorithmId=\"dutch-national-flag\" preset=\"dnf-classic\" maxRows={16} />\n\n## Check Your Understanding & Practice\n\n<PredictionChallenge\n  algorithmId=\"dutch-national-flag\"\n  sampleValues={[2, 0, 2, 1, 1, 0]}\n  sampleTarget={2}\n  targetMetric=\"swaps\"\n  prompt=\"On classic [2, 0, 2, 1, 1, 0] with self-swap skipping enabled (low !== mid and mid !== high), how many physical swaps execute?\"\n/>\n\n<KnowledgeCheck\n  question=\"In Dutch National Flag partitioning, why must mid NOT increment when A[mid] > pivot is swapped with A[high]?\"\n  options={[\n    \"Because the element swapped in from A[high] was previously unclassified and still needs to be compared against pivot\",\n    \"Because high always points to an element smaller than pivot\",\n    \"Because advancing mid would increment low past high\",\n    \"Because three-way partitioning skips comparing A[mid] against pivot\",\n  ]}\n  correctIndex={0}\n  explanation=\"Only A[high] sits inside the unknown [mid, high + 1) band. Swapping it into position mid brings an unexamined element that could be < pivot, = pivot, or > pivot—for example [1, 2, 0] -> [1, 0, 2] requires inspecting 0 next at mid.\"\n/>\n\n## Limitations & Common Mistakes\n\n<AlgorithmLimitations algorithmId=\"dutch-national-flag\" />\n\n<AlgorithmPlaygroundLink algorithmId=\"dutch-national-flag\" />\n\n<RelatedAlgorithms algorithmId=\"dutch-national-flag\" />\n\n<References\n  items={[\n    {\n      title: \"A Discipline of Programming — Chapter 14: The Problem of the Dutch National Flag\",\n      author: \"Edsger W. Dijkstra\",\n      organization: \"Prentice-Hall\",\n    },\n    {\n      title: \"Algorithms (4th ed.) — 3-Way Quicksort\",\n      author: \"Robert Sedgewick and Kevin Wayne\",\n      organization: \"Addison-Wesley\",\n    },\n  ]}\n/>",
+      "codeExamples": [],
+      "diagrams": [
+        {
+          "id": "algorithms/arrays/dutch-national-flag#diagram-1",
+          "title": "Four-region three-way partitioning invariant",
+          "diagramType": "mermaid",
+          "source": "flowchart LR\n  R1[\"[0, low) : Less than pivot\"] --> R2[\"[low, mid) : Equal to pivot\"]\n  R2 --> R3[\"[mid, high + 1) : Unknown active\"]\n  R3 --> R4[\"[high + 1, n) : Greater than pivot\"]",
+          "section": "Motivation & Four-Region Loop Invariant"
+        }
+      ]
+    },
+    {
+      "id": "cs.algorithms.arrays.fundamentals",
+      "articleId": "algorithms/arrays/fundamentals",
+      "slug": "algorithms/arrays/fundamentals",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Array Memory & Indexing Fundamentals",
+      "description": "Master logical indices, backing capacity, contiguous simulated memory addresses Address(A[i]) = B + i * w, row/column-major matrices, cache locality, and reference semantics.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/arrays/fundamentals",
+      "tags": [],
+      "difficulty": "Beginner",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.arrays.index"
+      ],
+      "related": [
+        "cs.algorithms.arrays.array-traversal",
+        "cs.algorithms.arrays.array-insertion",
+        "cs.algorithms.arrays.array-deletion"
+      ],
+      "objectives": [
+        "Compute simulated 1D addresses Address(A[i]) = B + i * w and 2D row-major or column-major offsets",
+        "Separate logical array length n from allocated capacity C and explain geometric resizing amortization",
+        "Compare CPU cache locality of sequential unit-stride scans against non-contiguous pointer chasing",
+        "Distinguish immutable inputs from in-place mutations and shallow reference copies from deep clones"
+      ],
+      "complexity": null,
+      "readingTimeMinutes": 2,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Contiguous Fixed-Width Memory Model",
+          "anchor": "contiguous-fixed-width-memory-model"
+        },
+        {
+          "level": 2,
+          "title": "Logical Length ($n$) vs. Backing Capacity ($C$)",
+          "anchor": "logical-length-n-vs-backing-capacity-c"
+        },
+        {
+          "level": 2,
+          "title": "Bounds Checking, Mutation, Reference Identity & Cache Locality",
+          "anchor": "bounds-checking-mutation-reference-identity-cache-locality"
+        }
+      ],
+      "bodyMarkdown": "## Contiguous Fixed-Width Memory Model\n\nIn a contiguous typed array storing `n` elements of uniform width `w` bytes from base address `B`, slot `i` sits at:\n\n$$\n\\text{Address}(A[i]) = B + i \\times w\n$$\n\nBecause multiplying `i * w` and adding `B` execute in constant hardware cycles regardless of `n`, random access `A[i]` requires $\\Theta(1)$ time for any valid index $0 \\le i < n$.\n\nFor a two-dimensional matrix of dimensions $R \\times C$:\n\n- **Row-major storage** (C, Rust slices, Python NumPy default): $\\text{Address}(A[i][j]) = B + (i \\times C + j) \\times w$\n- **Column-major storage** (Fortran, Julia, MATLAB): $\\text{Address}(A[i][j]) = B + (j \\times R + i) \\times w$\n\n<Callout tone=\"information\" title=\"Simulated educational addresses\">\n  All hexadecimal and decimal addresses displayed in Rabit are **simulated educational addresses** illustrating contiguous arithmetic. JavaScript `Array` objects are high-level dynamic containers whose internal VM representations vary dynamically; Rabit never exposes real process memory pointers.\n</Callout>\n\n<ArrayMemoryFundamentalsExplorer />\n\n## Logical Length ($n$) vs. Backing Capacity ($C$)\n\n| Property | Logical Length ($n$) | Allocated Capacity ($C$) |\n| --- | --- | --- |\n| Definition | Valid accessible indices `[0, n)` | Total backing slots allocated `[0, C)` |\n| Remaining headroom | `C - n` trailing empty slots | Triggers resize/overflow when `n === C` |\n| Static array | Fixed `C` at allocation | Overflow error when inserting at `n === C` |\n| Dynamic array | Amortized `O(1)` appends via $2\\times$ doubling | Copies $n$ items cleanly when resizing |\n\n## Bounds Checking, Mutation, Reference Identity & Cache Locality\n\n- **Bounds safety:** Valid element reads require $0 \\le i < n$ (not `i < C`!). Valid insertions permit $0 \\le p \\le n$ (`p === n` appends).\n- **Spatial & cache locality:** Sequential unit-stride scans (`stride = 1`) bring whole 64-byte cache lines into L1/L2 cache per miss, outperforming random/linked lookups dramatically.\n- **Shallow vs. deep copying:** Cloning `[...arr]` copies object references in $O(n)$, sharing nested objects; deep cloning duplicates nested allocations independently so caller inputs stay untouched (`immutable input` invariant across Rabit engines).\n\n<KnowledgeCheck\n  question=\"In a contiguous 4-byte int32 array starting at base B = 4096 inside capacity C = 8 with logical length n = 5, what happens at slot A[6]?\"\n  options={[\n    \"It falls inside physical capacity C = 8 but OUTSIDE logical bounds [0, 5), so reading or writing it is a bounds violation\",\n    \"It stores an element identically to A[4]\",\n    \"Its simulated byte address is negative\",\n    \"Random access takes O(n) to reach index 6\",\n  ]}\n  correctIndex={0}\n  explanation=\"Trailing indices [n, C) are reserved capacity headroom, not valid logical elements; algorithms must enforce 0 <= i < n for reads and deletions.\"\n/>\n\n<References\n  items={[\n    {\n      title: \"Introduction to Algorithms (4th ed.) — Dynamic Tables\",\n      author: \"Cormen, Leiserson, Rivest, and Stein\",\n      organization: \"MIT Press\",\n    },\n    {\n      title: \"Open Data Structures — ArrayStack\",\n      author: \"Pat Morin\",\n      organization: \"AU Press\",\n    },\n  ]}\n/>",
+      "codeExamples": [],
+      "diagrams": []
+    },
+    {
       "id": "cs.algorithms.arrays.index",
       "articleId": "algorithms/arrays",
       "slug": "algorithms/arrays",
       "subject": "algorithms",
       "subjectTitle": "Algorithms",
       "title": "Array Algorithms",
-      "description": "Master indexed contiguous data structures starting with read-only sequential, reverse, and strided Array Traversal before mutating operations.",
+      "description": "Master contiguous memory, efficient traversal, cumulative computation, and advanced array problem-solving patterns across all 12 canonical array engines and 8 comprehensive reference guides.",
       "canonicalUrl": "http://localhost:3000/docs/algorithms/arrays",
-      "tags": [
-        "Algorithms",
-        "Arrays",
-        "Memory Layout",
-        "Traversal",
-        "Indexing"
-      ],
+      "tags": [],
       "difficulty": "Beginner",
       "author": null,
       "updated": null,
       "prerequisites": [
-        "cs.data-structures.arrays.introduction"
+        "cs.data-structures.arrays.introduction",
+        "cs.algorithms.complexity.asymptotic-notation"
       ],
       "related": [
-        "cs.algorithms.arrays.array-traversal",
-        "cs.algorithms.arrays.array-insertion",
-        "cs.algorithms.arrays.array-deletion",
-        "cs.algorithms.arrays.array-reversal",
-        "cs.algorithms.searching.linear-search"
+        "cs.algorithms.arrays.fundamentals",
+        "cs.algorithms.arrays.comparison",
+        "cs.algorithms.arrays.practice",
+        "cs.algorithms.sorting.index",
+        "cs.algorithms.searching.index"
       ],
       "objectives": [
-        "Relate elements, zero-based indices, array length, and fixed vs dynamic array capacity",
-        "Distinguish O(1) indexed random access from O(n) sequential array traversal",
-        "Compute simulated linear memory offsets Address(A[i]) = B + i * w and separate them from JavaScript heap abstractions"
+        "Navigate the 12 core array algorithms organized into Fundamentals, Transformations, Cumulative Computation, and Problem-Solving Patterns",
+        "Distinguish abstract contiguous fixed-width storage models from JavaScript runtime dynamic arrays",
+        "Choose accurately between traversal, shifting, reversal, prefix/suffix/difference buffers, pointers, windows, Kadane, and DNF"
+      ],
+      "complexity": null,
+      "readingTimeMinutes": 2,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Learning Objectives",
+          "anchor": "learning-objectives"
+        },
+        {
+          "level": 2,
+          "title": "All 12 Array Algorithms (Registry-Verified Directory)",
+          "anchor": "all-12-array-algorithms-registry-verified-directory"
+        },
+        {
+          "level": 2,
+          "title": "Recommended Study Path",
+          "anchor": "recommended-study-path"
+        },
+        {
+          "level": 2,
+          "title": "Abstract Arrays vs. JavaScript Runtime Arrays",
+          "anchor": "abstract-arrays-vs-javascript-runtime-arrays"
+        },
+        {
+          "level": 2,
+          "title": "Related Data Structures & Categories",
+          "anchor": "related-data-structures-categories"
+        }
+      ],
+      "bodyMarkdown": "Understand contiguous memory, efficient traversal, cumulative computation, and advanced array problem-solving patterns across Rabit's complete **12-algorithm Array curriculum** and **8 canonical reference guides**.\n\n<ArraysLearningHub />\n\n## Learning Objectives\n\n<LearningObjectives\n  items={[\n    \"Relate logical index, capacity, element byte stride, and abstract contiguous addresses Address(A[i]) = B + i * w\",\n    \"Execute shifts, compaction, bidirectional reversal, and modular GCD juggling rotations cleanly\",\n    \"Eliminate nested O(n²) queries and updates using Prefix Sums, Suffix Sums, and Difference Arrays\",\n    \"Apply Two Pointers, Sliding Window, Kadane's DP, and Dutch National Flag partitioning with exact invariants\",\n  ]}\n/>\n\n## All 12 Array Algorithms (Registry-Verified Directory)\n\nFilter every documented algorithm chapter and interactive lab directly from Rabit's production `@rabit/algorithm-engine` registry:\n\n<ArraysDirectory />\n\n## Recommended Study Path\n\n1. **[Array Memory Fundamentals](/docs/algorithms/arrays/fundamentals)** → **[Array Traversal](/docs/algorithms/arrays/array-traversal)** → **[Array Insertion](/docs/algorithms/arrays/array-insertion)** → **[Array Deletion](/docs/algorithms/arrays/array-deletion)**\n2. **[Array Reversal](/docs/algorithms/arrays/array-reversal)** → **[Array Rotation](/docs/algorithms/arrays/array-rotation)**\n3. **[Prefix Sum](/docs/algorithms/arrays/prefix-sum)** → **[Suffix Sum](/docs/algorithms/arrays/suffix-sum)** → **[Difference Array](/docs/algorithms/arrays/difference-array)**\n4. **[Two Pointers](/docs/algorithms/arrays/two-pointers)** → **[Sliding Window](/docs/algorithms/arrays/sliding-window)** → **[Kadane's Algorithm](/docs/algorithms/arrays/kadane)** → **[Dutch National Flag](/docs/algorithms/arrays/dutch-national-flag)**\n5. Synthesize proofs & benchmarks in **[Mathematical Foundations](/docs/algorithms/arrays/mathematical-foundations)**, **[Complexity Reference](/docs/algorithms/arrays/complexity)**, **[Comparison Workspace](/docs/algorithms/arrays/comparison)**, **[Selection Guide](/docs/algorithms/arrays/choosing)**, **[Interview Preparation](/docs/algorithms/arrays/interview-preparation)**, and **[60 Practice Problems](/docs/algorithms/arrays/practice)**.\n\n## Abstract Arrays vs. JavaScript Runtime Arrays\n\n<Callout tone=\"information\" title=\"Runtime abstraction notice\">\n  Textbook contiguous-array diagrams use fixed-width word offsets $B + i \\cdot w$ (as in C arrays or JavaScript `TypedArray`s such as `Int32Array`). Standard JavaScript `Array` instances are dynamic high-level objects that may switch between packed elements, tagged doubles, and sparse hash-backed properties at runtime; addresses shown in Rabit are deterministic **simulated educational addresses**.\n</Callout>\n\n## Related Data Structures & Categories\n\n- **[Arrays (Data Structures Introduction)](/docs/data-structures/arrays/introduction)**\n- **[Searching Algorithms](/docs/algorithms/searching)** · **[Sorting Algorithms](/docs/algorithms/sorting)**\n\n<References\n  items={[\n    {\n      title: \"Introduction to Algorithms (4th ed.)\",\n      author: \"Cormen, Leiserson, Rivest, and Stein\",\n      organization: \"MIT Press\",\n    },\n    {\n      title: \"Open Data Structures — Chapter 2: Array-Based Lists\",\n      author: \"Pat Morin\",\n      organization: \"AU Press\",\n    },\n  ]}\n/>",
+      "codeExamples": [],
+      "diagrams": []
+    },
+    {
+      "id": "cs.algorithms.arrays.interview-preparation",
+      "articleId": "algorithms/arrays/interview-preparation",
+      "slug": "algorithms/arrays/interview-preparation",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Array Algorithms Interview Preparation",
+      "description": "Deep conceptual Q&A, invariant debugging traps, complexity subtleties, and common wrong answers across memory allocation, shifting, cumulative arrays, pointers, windows, Kadane, and DNF.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/arrays/interview-preparation",
+      "tags": [],
+      "difficulty": "Intermediate",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.arrays.choosing",
+        "cs.algorithms.arrays.comparison"
+      ],
+      "related": [
+        "cs.algorithms.arrays.practice",
+        "cs.algorithms.arrays.dutch-national-flag",
+        "cs.algorithms.arrays.kadane"
+      ],
+      "objectives": [
+        "Articulate loop invariants, termination metrics, and amortized bounds clearly under technical questioning",
+        "Identify classic wrong answers involving all-negative arrays, mid++ bugs, negative sliding contraction, and modulo edge cases",
+        "Explain trade-offs between in-place constant workspace and identity or stability preservation"
       ],
       "complexity": null,
       "readingTimeMinutes": 3,
       "headings": [
         {
           "level": 2,
-          "title": "Why array algorithms come first",
-          "anchor": "why-array-algorithms-come-first"
+          "title": "Array Fundamentals, Memory & Dynamic Arrays",
+          "anchor": "array-fundamentals-memory-dynamic-arrays"
         },
         {
           "level": 2,
-          "title": "Array vocabulary & memory intuition",
-          "anchor": "array-vocabulary-memory-intuition"
+          "title": "Transformations, Prefix/Suffix Sums & Difference Arrays",
+          "anchor": "transformations-prefixsuffix-sums-difference-arrays"
         },
         {
           "level": 2,
-          "title": "Live interactive topics",
-          "anchor": "live-interactive-topics"
-        },
-        {
-          "level": 2,
-          "title": "Related foundational docs",
-          "anchor": "related-foundational-docs"
-        },
-        {
-          "level": 2,
-          "title": "Upcoming Array Algorithms curriculum",
-          "anchor": "upcoming-array-algorithms-curriculum"
+          "title": "Two Pointers, Sliding Window, Kadane & DNF",
+          "anchor": "two-pointers-sliding-window-kadane-dnf"
         }
       ],
-      "bodyMarkdown": "<LearningObjectives\n  items={[\n    \"Relate elements, zero-based indices, array length, and fixed vs. dynamic array allocation\",\n    \"Contrast O(1) direct random access with Θ(n) sequential traversal\",\n    \"Compute Address(A[i]) = Base + i × ElementSize in decimal and hexadecimal\",\n    \"Understand why JavaScript Arrays are dynamic objects distinct from C-style contiguous byte buffers\",\n  ]}\n/>\n\n## Why array algorithms come first\n\nAn **array** stores an ordered collection of `n` elements indexed from `0` through `n - 1`. Nearly every higher-level algorithm—sorting, searching, dynamic programming tables, prefix sums, and adjacency matrices—builds directly on indexed array reads, writes, and index arithmetic.\n\n```mermaid title=\"Core array properties\"\nflowchart LR\n  Arr[\"Array A of length n\"] --> Zero[\"Valid indices: 0 to n - 1\"]\n  Arr --> Direct[\"Random access A[i] in O(1)\"]\n  Arr --> Scan[\"Sequential traversal in O(n)\"]\n  Direct --> Formula[\"Simulated address B + i x w\"]\n```\n\n## Array vocabulary & memory intuition\n\n| Concept | Definition | Example (`[12, 7, 25, 9, 18, 4]`) |\n| --- | --- | --- |\n| **Element** | Individual stored value at a position | `25` |\n| **Index** | Zero-based offset from start | `2` points to `25` |\n| **Length (`n`)** | Count of accessible elements | `6` (valid bounds `[0..5]`) |\n| **Bounds** | Constraint `0 <= i < n` | `i = 6` or `i = -1` is out of bounds |\n| **Fixed vs. Dynamic** | Static fixed length vs. amortized resizable buffer | `Int32Array(6)` vs. JS `Array` |\n| **Random vs. Sequential** | Direct jump via `i` (`O(1)`) vs. loop across `0..n-1` (`Θ(n)`) | `A[4]` vs. summing all `A[i]` |\n\nExplore how simulated linear byte addresses grow uniformly with index `i` below:\n\n<ArrayMemoryAddressExplorer />\n\n> [!IMPORTANT]\n> **JavaScript Array Abstraction:** Educational memory diagrams show fixed-stride contiguous addresses $B + i \\cdot w$ (as in C arrays or JavaScript `TypedArray`s such as `Int32Array`). Standard JavaScript `Array` objects are high-level dynamic containers that may use tagged values, hidden classes, or sparse backing stores internally; the addresses shown in Rabit are deterministic **simulated educational addresses**.\n\n## Live interactive topics\n\n- **[Array Traversal](/docs/algorithms/arrays/array-traversal)** — Forward (`0 -> n - 1`), reverse (`n - 1 -> 0`), and strided (`stride s >= 1`) read-only scans supporting seven live accumulators (`visit`, `sum`, `count`, `min`, `max`, `average`, `count-matching`), verified source code, and simulated memory inspection.  \n  [Launch Array Traversal Visualizer →](/algorithms/arrays/array-traversal)\n\n- **[Array Insertion](/docs/algorithms/arrays/array-insertion)** — Capacity-aware insertion contrasting logical length vs. backing capacity, right-to-left copy shifting, fixed-capacity overflow guards, and geometric 2x dynamic buffer relocation.  \n  [Launch Array Insertion Visualizer →](/algorithms/arrays/array-insertion)\n\n- **[Array Deletion](/docs/algorithms/arrays/array-deletion)** — Left-shift indexed deletion, Linear Search + first-occurrence removal, two-pointer read/write stable compaction for all occurrences, trailing slot clearing, and optional quarter-full capacity shrinking.  \n  [Launch Array Deletion Visualizer →](/algorithms/arrays/array-deletion)\n\n- **[Array Reversal](/docs/algorithms/arrays/array-reversal)** — Bidirectional two-pointer in-place swapping, partial-range `[start..end]` reversal, recursive stack execution, out-of-place copying, and the shared kernel for triple-reversal Array Rotation.  \n  [Launch Array Reversal Visualizer →](/algorithms/arrays/array-reversal)\n\n## Related foundational docs\n\n- **[Arrays (Data Structures Introduction)](/docs/data-structures/arrays/introduction)** — Conceptual overview of array storage and basic operations.\n- **[Linear Search](/docs/algorithms/searching/linear-search)** — Contrasts early-exiting target lookup against full read-only array traversal.\n\n## Upcoming Array Algorithms curriculum\n\nAfter mastering **Array Traversal**, **Array Insertion**, and **Array Deletion**, future phases build on the shared `ArrayMemoryView` capacity architecture:\n\n1. **Array Reversal** — In-place two-pointer swaps (`O(n)` time, `O(1)` space).\n2. **Array Rotation** — Cyclic shifts via triple reversal or juggling.\n3. **Prefix Sum**, **Suffix Sum**, & **Difference Array** — Range query & update precomputation.\n4. **Two Pointers**, **Sliding Window**, **Kadane's Algorithm**, & **Dutch National Flag**.\n\n<References\n  items={[\n    {\n      title: \"Introduction to Algorithms (4th ed.)\",\n      author: \"Cormen, Leiserson, Rivest, and Stein\",\n      organization: \"MIT Press\",\n    },\n    {\n      title: \"Open Data Structures — Chapter 2: Array-Based Lists\",\n      author: \"Pat Morin\",\n      organization: \"AU Press\",\n    },\n  ]}\n/>",
+      "bodyMarkdown": "## Array Fundamentals, Memory & Dynamic Arrays\n\n<Details title=\"1. Why does amortized O(1) append NOT mean every individual append takes constant time?\">\n- **Expected reasoning:** Under geometric 2x doubling from capacity $C$, $n - 1$ appends write directly in $\\Theta(1)$, while the $C$-th append allocates a $2C$ buffer and copies all $C$ prior elements in $\\Theta(C)$ worst-case time.\n- **Common wrong answer:** Claiming every push is O(1) worst-case (which breaks latency-sensitive real-time loops during resize spikes).\n- **Complexity:** Worst-case single append $\\Theta(n)$; amortized sequence cost $\\Theta(1)$ per append.\n</Details>\n\n<Details title=\"2. Why must repeated deletion of all matching items use compaction rather than index deletion in a loop?\">\n- **Expected reasoning:** Each indexed removal shifts up to $O(n)$ elements left, causing $\\Theta(n^2)$ shifts across $O(n)$ deletions (e.g., $\\frac{n(n-1)}{2}$ shifts on empty removal from index `0`). Two-pointer compaction performs at most $n$ writes in one $\\Theta(n)$ pass.\n- **Related guide:** [Array Deletion](/docs/algorithms/arrays/array-deletion)\n</Details>\n\n## Transformations, Prefix/Suffix Sums & Difference Arrays\n\n<Details title=\"3. Why can left/right rotation algorithms crash or fail silently on n = 0 or negative k?\">\n- **Expected reasoning:** Computing `k % 0` evaluates `NaN`, and in C/Java/JS `%` preserves the sign of `k` (`-2 % 5 === -2`). Guarding `if (n <= 1) return` before normalizing `((k % n) + n) % n` eliminates division-by-zero and negative indexing bugs.\n- **Related guide:** [Array Rotation](/docs/algorithms/arrays/array-rotation)\n</Details>\n\n<Details title=\"4. What distinguishes an equilibrium index i from a split boundary b?\">\n- **Expected reasoning:** Equilibrium excludes pivot `A[i]` from both sides (`P[i] === S[i + 1]`), whereas a split boundary `b` partitions all `n` elements (`P[b] === S[b]`).\n- **Common wrong answer:** Testing `P[i] === S[i]` for equilibrium indices (double-counting `A[i]`).\n</Details>\n\n<Details title=\"5. Why does Difference Array require a terminal sentinel D[n] for closed updates?\">\n- **Expected reasoning:** Updating inclusive range `[L, R]` when `R = n - 1` subtracts `delta` at `D[R + 1] = D[n]`. Without slot `n`, a branch `if (R + 1 < n)` leaks `+delta` past the end, breaking the zero-sum sentinel invariant $\\sum D = 0$.\n- **Related guide:** [Difference Array](/docs/algorithms/arrays/difference-array)\n</Details>\n\n## Two Pointers, Sliding Window, Kadane & DNF\n\n<Details title=\"6. When does variable-width Sliding Window minimum-length sum break completely?\">\n- **Expected reasoning:** Negative elements violate monotonicity: shrinking `left` can actually *increase* `sum`, so advancing `left++` early misses shorter valid subarrays further right! For arbitrary signed integers, use Prefix Sum + Monotonic Deque instead.\n- **Common wrong answer:** Applying the same `while (sum >= target) left++` loop to arrays containing negative numbers.\n</Details>\n\n<Details title=\"7. In Kadane's algorithm, why is initializing maxSum = 0 dangerous?\">\n- **Expected reasoning:** For all-negative arrays like `[-8, -3, -6, -2, -5, -4]`, every valid nonempty subarray sum is strictly negative; initializing `best = 0` wrongly reports `0` (the empty subarray) instead of `-2`. Always initialize both `current` and `best` from `A[0]` under nonempty semantics!\n- **Related guide:** [Kadane's Algorithm](/docs/algorithms/arrays/kadane)\n</Details>\n\n<Details title=\"8. Why must mid NOT increment after swapping A[mid] with A[high] in Dutch National Flag?\">\n- **Expected reasoning:** `A[high]` belongs to the uninspected `[mid, high]` band. On `[1, 2, 0]` (`pivot = 1`), swapping index `1` (`2`) with index `2` (`0`) leaves `[1, 0, 2]`. Keeping `mid = 1` lets the next step inspect `0 < 1` and swap it with `low = 0` to finish `[0, 1, 2]`. Incrementing `mid++` corrupts output to `[1, 0, 2]`.\n- **Related guide:** [Dutch National Flag](/docs/algorithms/arrays/dutch-national-flag)\n</Details>\n\n<References\n  items={[\n    {\n      title: \"Introduction to Algorithms (4th ed.)\",\n      author: \"Cormen, Leiserson, Rivest, and Stein\",\n      organization: \"MIT Press\",\n    },\n    {\n      title: \"A Discipline of Programming\",\n      author: \"Edsger W. Dijkstra\",\n      organization: \"Prentice-Hall\",\n    },\n  ]}\n/>",
+      "codeExamples": [],
+      "diagrams": []
+    },
+    {
+      "id": "cs.algorithms.arrays.kadane",
+      "articleId": "algorithms/arrays/kadane",
+      "slug": "algorithms/arrays/kadane",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Kadane's Algorithm",
+      "description": "Solve maximum, minimum, and circular contiguous subarray problems in Theta(n) time and Theta(1) space via dynamic programming optimal substructure, greedy negative-prefix elimination, and complement reconstruction.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/arrays/kadane",
+      "tags": [],
+      "difficulty": "Intermediate",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.arrays.index",
+        "cs.algorithms.arrays.prefix-sum",
+        "cs.algorithms.arrays.sliding-window"
+      ],
+      "related": [
+        "cs.algorithms.arrays.prefix-sum",
+        "cs.algorithms.arrays.sliding-window",
+        "cs.algorithms.arrays.two-pointers",
+        "cs.algorithms.arrays.array-traversal"
+      ],
+      "objectives": [
+        "Distinguish contiguous subarrays from subsequences and derive n(n+1)/2 candidate counts",
+        "Prove Kadane's dynamic programming recurrence dp[i] = max(A[i], dp[i - 1] + A[i]) by mathematical induction",
+        "Show that restarting at A[i] outperforms extending iff previous running sum is negative",
+        "Reduce the Theta(n) dp and starts tables to five scalar variables without changing any step result",
+        "Handle all-negative, all-zero, singleton, empty-array, nonempty, and allow-empty policies",
+        "Derive Circular Kadane via T - m in a fused single traversal with empty-complement rejection"
+      ],
+      "complexity": null,
+      "readingTimeMinutes": 7,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Problem Fundamentals: Subarrays vs. Subsequences",
+          "anchor": "problem-fundamentals-subarrays-vs-subsequences"
+        },
+        {
+          "level": 2,
+          "title": "Counting Subarrays & Brute-Force Baselines",
+          "anchor": "counting-subarrays-brute-force-baselines"
+        },
+        {
+          "level": 3,
+          "title": "Cubic ($\\Theta(n^3)$) vs. Quadratic ($\\Theta(n^2)$) Enumeration",
+          "anchor": "cubic-thetan3-vs-quadratic-thetan2-enumeration"
+        },
+        {
+          "level": 2,
+          "title": "Dynamic Programming Derivation & Inductive Proof",
+          "anchor": "dynamic-programming-derivation-inductive-proof"
+        },
+        {
+          "level": 3,
+          "title": "Proof by Induction",
+          "anchor": "proof-by-induction"
+        },
+        {
+          "level": 2,
+          "title": "Greedy Interpretation: Harmful Prefix Elimination",
+          "anchor": "greedy-interpretation-harmful-prefix-elimination"
+        },
+        {
+          "level": 2,
+          "title": "DP Table ($\\Theta(n)$) vs. Space Optimization ($\\Theta(1)$)",
+          "anchor": "dp-table-thetan-vs-space-optimization-theta1"
+        },
+        {
+          "level": 2,
+          "title": "Embedded Kadane Playground",
+          "anchor": "embedded-kadane-playground"
+        },
+        {
+          "level": 2,
+          "title": "Critical Edge Cases & Subarray Policies",
+          "anchor": "critical-edge-cases-subarray-policies"
+        },
+        {
+          "level": 2,
+          "title": "Circular Maximum Subarray (`maximum-circular-subarray`)",
+          "anchor": "circular-maximum-subarray-maximum-circular-subarray"
+        },
+        {
+          "level": 2,
+          "title": "Alternative Solvers & Trade-Offs",
+          "anchor": "alternative-solvers-trade-offs"
+        },
+        {
+          "level": 2,
+          "title": "Source Walkthrough & Exact Metrics",
+          "anchor": "source-walkthrough-exact-metrics"
+        },
+        {
+          "level": 2,
+          "title": "Check Your Understanding & Practice",
+          "anchor": "check-your-understanding-practice"
+        },
+        {
+          "level": 2,
+          "title": "Limitations & Common Mistakes",
+          "anchor": "limitations-common-mistakes"
+        }
+      ],
+      "bodyMarkdown": "<AlgorithmHero algorithmId=\"kadane\" preset=\"kadane-classic\" />\n\n<LearningObjectives\n  items={[\n    \"Distinguish contiguous subarrays from subsequences and derive cubic, quadratic, and linear operation bounds\",\n    \"Prove dp[i] = max(A[i], dp[i - 1] + A[i]) inductively and justify A[i] > current + A[i] iff current < 0\",\n    \"Trace both explicit Theta(n) DP tables and constant-space Theta(1) scalar Kadane with deterministic earliest-range ties\",\n    \"Verify nonempty vs. allow-empty policies alongside all-negative, all-positive, zero, and empty inputs\",\n    \"Solve Circular Maximum Subarray via fused single-pass Total - ExcludedMin with empty-complement safeguards\",\n  ]}\n/>\n\n## Problem Fundamentals: Subarrays vs. Subsequences\n\nGiven an integer array $A[0 \\ldots n - 1]$, a **contiguous subarray** `[start, endExclusive)` consists of adjacent elements with $0 \\le \\text{start} \\le \\text{endExclusive} \\le n$ and length $\\text{endExclusive} - \\text{start}$. Unlike a **subsequence**, which may skip elements arbitrarily (meaning maximizing sum would simply pick every positive entry), a subarray must remain contiguous.\n\nOn `A = [-2, 1, -3, 4, -1, 2, 1, -5, 4]`:\n\n- **Maximum contiguous sum**: `6`\n- **Optimal subarray**: `[4, -1, 2, 1]`\n- **Half-open range**: `[3, 7)` (length `4`)\n\nIn practice, maximum subarray models peak cumulative profit windows across signed daily returns, signal burst intensity over baseline noise, and 1D strips inside higher-dimensional maximum-sum submatrix algorithms.\n\n## Counting Subarrays & Brute-Force Baselines\n\nFor length $n$: there are $n$ subarrays of length $1$, $n - 1$ of length $2$, down to $1$ of length $n$:\n\n$$\n\\text{Total nonempty subarrays} = \\sum_{L=1}^{n} (n - L + 1) = \\frac{n(n + 1)}{2}\n$$\n\nFor $n = 5$, that yields $5(6)/2 = 15$ candidate ranges.\n\n### Cubic ($\\Theta(n^3)$) vs. Quadratic ($\\Theta(n^2)$) Enumeration\n\n- **Cubic brute force** enumerates `[start, end]` and recomputes each sum from zero using $\\sum_{k=1}^{n} k(n - k + 1) = \\frac{n(n+1)(n+2)}{6}$ element reads and additions ($35$ reads at $n = 5$).\n- **Quadratic accumulation** reuses the running sum as `end` advances, reducing reads and additions to $\\frac{n(n+1)}{2}$ ($15$ reads at $n = 5$) with $\\Theta(1)$ auxiliary space.\n\n<KadaneComplexityExplorer />\n\n## Dynamic Programming Derivation & Inductive Proof\n\nDefine state:\n\n$$\ndp[i] = \\text{maximum sum of any nonempty contiguous subarray ending at index } i\n$$\n\nEvery nonempty subarray ending at $i$ takes exactly one of two forms:\n\n1. **Restart**: singleton `[i, i + 1)` with sum $A[i]$\n2. **Extend**: append $A[i]$ onto a nonempty subarray ending at $i - 1$\n\nBy **optimal substructure**, extending the best subarray ending at $i - 1$ yields the largest extension sum:\n\n$$\ndp[i] = \\max\\big(A[i],\\; dp[i - 1] + A[i]\\big), \\qquad dp[0] = A[0]\n$$\n\nAnd the global maximum is $\\boxed{\\max_{0 \\le i < n} dp[i]}$.\n\n### Proof by Induction\n\n- **Base case ($i = 0$)**: The only nonempty subarray ending at $0$ is `[0, 1)`, so $dp[0] = A[0]$.\n- **Inductive hypothesis**: Assume $dp[i - 1]$ equals the maximum sum among all nonempty subarrays ending at $i - 1$.\n- **Inductive step**: Every nonempty subarray ending at $i$ either has length $1$ (sum $A[i]$) or extends some nonempty subarray ending at $i - 1$ (whose sum is at most $dp[i - 1] + A[i]$, achieved by extending the optimal one). Taking $\\max(A[i], dp[i - 1] + A[i])$ establishes $dp[i]$. Since every nonempty subarray ends at some $0 \\le i < n$, taking the maximum over all $dp[i]$ finds the global optimum.\n\n## Greedy Interpretation: Harmful Prefix Elimination\n\nNotice the algebraic equivalence:\n\n$$\nA[i] > \\text{current} + A[i] \\iff \\text{current} < 0\n$$\n\n- If the preceding sum $\\text{current} < 0$, prefixing it strictly weakens $A[i]$, so restarting at $i$ is strictly better.\n- If $\\text{current} > 0$, extending strictly improves $A[i]$.\n- If $\\text{current} = 0$, both sums match; under Rabit's **earliest-range tie policy**, extending retains the earlier `currentStart`.\n\n<KadaneRecurrenceExplorer />\n\n## DP Table ($\\Theta(n)$) vs. Space Optimization ($\\Theta(1)$)\n\nBecause $dp[i]$ depends exclusively on $dp[i - 1]$, storing full `dp[]` and `starts[]` arrays consumes $\\Theta(n)$ auxiliary space unnecessarily. Replacing them with five scalar variables (`currentSum`, `currentStart`, `bestSum`, `bestStart`, `bestEnd`) yields exact $\\Theta(1)$ auxiliary workspace—while UI trace playback may separately retain history arrays for inspection.\n\n| Index `i` | Value `A[i]` | `currentSum` (`dp[i]`) | `start[i]` | `bestSum` | Best Range | Decision |\n| --- | --- | --- | --- | --- | --- | --- |\n| `0` | `-2` | `-2` | `0` | `-2` | `[0, 1)` | Initialize |\n| `1` | `1` | `1` | `1` | `1` | `[1, 2)` | Restart |\n| `2` | `-3` | `-2` | `1` | `1` | `[1, 2)` | Extend |\n| `3` | `4` | `4` | `3` | `4` | `[3, 4)` | Restart |\n| `4` | `-1` | `3` | `3` | `4` | `[3, 4)` | Extend |\n| `5` | `2` | `5` | `3` | `5` | `[3, 6)` | Extend |\n| `6` | `1` | `6` | `3` | `6` | `[3, 7)` | Extend |\n| `7` | `-5` | `1` | `3` | `6` | `[3, 7)` | Extend |\n| `8` | `4` | `5` | `3` | `6` | `[3, 7)` | Extend |\n\n<KadaneDpTableExplorer />\n\n<KadaneMemoryExplorer />\n\n## Embedded Kadane Playground\n\n<AlgorithmEmbed\n  algorithmId=\"kadane\"\n  preset=\"kadane-classic\"\n  mode=\"guided\"\n  title=\"Classic Maximum Subarray ([-2, 1, -3, 4, -1, 2, 1, -5, 4])\"\n/>\n\n## Critical Edge Cases & Subarray Policies\n\n1. **All-negative arrays** (`[-8, -3, -6, -2, -5, -4]`): Never initialize `bestSum = 0` in nonempty mode! Starting from $A[0]$ guarantees returning `-2` at `[3, 4)`.\n2. **All-positive arrays** (`[1, 2, 3, 4, 5]`): Zero restarts, $n - 1$ extensions, full `[0, 5)` sum `15`.\n3. **Zero-valued arrays** (`[0, 0, 0]`): Nonempty tie policy returns `[0, 1)` (sum `0`). With **Allow Empty** policy, `[0, 0)` (sum `0`) compares cleanly against the nonempty result at completion.\n4. **Empty array (`[]`)**: Nonempty returns `null` without reading `A[0]`; **Allow Empty** returns `{ sum: 0, start: 0, endExclusive: 0, length: 0 }`.\n5. **Minimum Subarray**: Replacing strict `>` with strict `<` computes `dpMin[i] = min(A[i], dpMin[i - 1] + A[i])` using the exact same shared transition kernel (`[3, -4, 2, -3, -1, 7, -5]` -> `-6` at `[1, 5)`).\n\n## Circular Maximum Subarray (`maximum-circular-subarray`)\n\nEvery valid circular subarray (using each index at most once) is either:\n\n1. A nonwrapping linear subarray with maximum sum $M$\n2. A wrapping suffix + prefix whose excluded middle elements form a **proper** contiguous subarray of minimum sum $m$\n\nWith total array sum $T = \\sum A[i]$:\n\n$$\n\\text{Complement sum} = T - m \\implies \\boxed{\\text{Answer} = \\max(M,\\; T - m)}\n$$\n\n- **All-negative empty-complement safeguard**: If the excluded minimum range spans all $n$ elements (`excludedLen === n`), its complement $T - m = 0$ would contain zero elements, which is invalid under nonempty circular semantics. Always reject it and return linear maximum $M$ (on `[-3, -2, -5]`, total `-10`, excluded `[0, 3)`, answer `-2` at `[1, 2)`).\n- **Fused single traversal**: Compute `totalSum`, `maxLinear`, and `minLinear` together in one pass: $n$ reads, $3(n - 1)$ sum additions, $4(n - 1)$ value comparisons, plus $1$ complement eligibility check.\n- **Worked wrap (`[8, -1, -3, 8]`)**: $T = 12$, $M = 12$, $m = -4$ at `[1, 3)`, complement $= 12 - (-4) = 16 > 12$ across wrapping segments `[3, 4)` and `[0, 1)` (`start = 3`, `length = 2`, `wraps = true`).\n\n<KadaneCircularExplorer />\n\n## Alternative Solvers & Trade-Offs\n\n- **Prefix-Minimum (`Θ(n) · Θ(1)`)**: Maintains prefix $P[j]$ and tracks $\\min_{0 \\le i < j} P[i]$ *after* evaluating candidate $P[j] - \\text{minimumPrefix}$ so empty ranges cannot enter nonempty mode.\n- **Divide & Conquer (`Θ(n log n) · Θ(log n)`)**: Solves left half `[lo, mid)`, right half `[mid, hi)`, and optimal crossing suffix + prefix around `mid` using $T(n) = T(\\lfloor n/2 \\rfloor) + T(\\lceil n/2 \\rceil) + \\Theta(n)$.\n- **Kadane vs. Sliding Window**: Fixed-width windows (`length === k`) and monotone non-negative target constraints fit Sliding Window; arbitrary signed unbounded-length maximum sums require Kadane (while arbitrary signed target-constrained shortest subarrays require Prefix Sum + Monotonic Deque). Note also that Maximum Product Subarray requires tracking both max and min products due to negative × negative sign flips.\n\n<KadaneComparisonWorkspace />\n\n## Source Walkthrough & Exact Metrics\n\n<CodeWalkthrough algorithmId=\"kadane\" preset=\"kadane-classic\" />\n\n<SourceCodeTabs algorithmId=\"kadane\" />\n\n<ExecutionTraceTable algorithmId=\"kadane\" preset=\"kadane-classic\" maxRows={16} />\n\n## Check Your Understanding & Practice\n\n<PredictionChallenge\n  algorithmId=\"kadane\"\n  sampleValues={[-2, 1, -3, 4, -1, 2, 1, -5, 4]}\n  sampleTarget={6}\n  targetMetric=\"bestUpdates\"\n  prompt=\"On [-2, 1, -3, 4, -1, 2, 1, -5, 4], how many strict improvements to bestSum occur after base initialization?\"\n/>\n\n<KnowledgeCheck\n  question=\"In Circular Kadane on [-3, -2, -5], why must T - m = 0 be rejected in favor of M = -2?\"\n  options={[\n    \"Because the excluded minimum range [0, 3) covers all n elements, leaving an empty 0-element complement that violates nonempty semantics\",\n    \"Because Kadane only supports arrays containing at least one positive number\",\n    \"Because circular arrays duplicate every element twice\",\n    \"Because minimum subarray sum cannot be negative\",\n  ]}\n  correctIndex={0}\n  explanation=\"When excludedLength equals n, totalSum - linearMinSum corresponds to excluding every index and selecting zero elements. Rejecting empty complements preserves valid nonempty circular selection (-2 at [1, 2)).\"\n/>\n\n## Limitations & Common Mistakes\n\n<AlgorithmLimitations algorithmId=\"kadane\" />\n\n<AlgorithmPlaygroundLink algorithmId=\"kadane\" />\n\n<RelatedAlgorithms algorithmId=\"kadane\" />",
+      "codeExamples": [],
+      "diagrams": []
+    },
+    {
+      "id": "cs.algorithms.arrays.mathematical-foundations",
+      "articleId": "algorithms/arrays/mathematical-foundations",
+      "slug": "algorithms/arrays/mathematical-foundations",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Array Mathematical Foundations",
+      "description": "Formal derivations of half-open intervals, modular GCD cycles, discrete difference & prefix inverses, loop invariants, potential functions, and amortized array bounds.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/arrays/mathematical-foundations",
+      "tags": [],
+      "difficulty": "Intermediate",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.arrays.index",
+        "cs.algorithms.arrays.prefix-sum",
+        "cs.algorithms.arrays.difference-array"
+      ],
+      "related": [
+        "cs.algorithms.arrays.prefix-sum",
+        "cs.algorithms.arrays.suffix-sum",
+        "cs.algorithms.arrays.difference-array",
+        "cs.algorithms.arrays.dutch-national-flag"
+      ],
+      "objectives": [
+        "Convert cleanly between inclusive [L, R] and half-open [start, endExclusive) interval notations",
+        "Prove discrete accumulation P and differencing D are inverse operators under sentinel boundaries",
+        "Apply loop invariants, potential functions, and inductive proofs across pointers and partitions",
+        "Derive arithmetic series counts n(n + 1)/2, floor(k / 2), ceil(n / s), and gcd(n, k) orbits"
+      ],
+      "complexity": null,
+      "readingTimeMinutes": 3,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Interval Notation & Index Arithmetic",
+          "anchor": "interval-notation-index-arithmetic"
+        },
+        {
+          "level": 2,
+          "title": "Discrete Calculus: Prefix Sum & Difference Array as Inverses",
+          "anchor": "discrete-calculus-prefix-sum-difference-array-as-inverses"
+        },
+        {
+          "level": 2,
+          "title": "Series, Modulo, GCD & Termination Proofs",
+          "anchor": "series-modulo-gcd-termination-proofs"
+        }
+      ],
+      "bodyMarkdown": "## Interval Notation & Index Arithmetic\n\n| Notation | Meaning | Length Formula | Empty Condition |\n| --- | --- | --- | --- |\n| `[L, R]` (Inclusive) | Includes `L` and `R` | `R - L + 1` | `L > R` |\n| `[start, endExclusive)` (Half-open) | Includes `start`, excludes `endExclusive` | `endExclusive - start` | `start === endExclusive` |\n\nHalf-open intervals compose additively without off-by-one `+ 1` terms: `[0, low) U [low, mid) U [mid, n) = [0, n)`.\n\n## Discrete Calculus: Prefix Sum & Difference Array as Inverses\n\nUsing padded exclusive Prefix `P` (`P[0] = 0`, $P[i + 1] = P[i] + A[i]$) and padded Difference `D` ($D[0] = A[0]$, $D[i] = A[i] - A[i - 1]$ for $1 \\le i < n$, sentinel $D[n] = -A[n - 1]$):\n\n- **Accumulation from `A` to `P`:** $P[i + 1] - P[i] = A[i]$ cancels back to the original array.\n- **Differencing from `A` to `D`:** Summing forward reconstructs every element cleanly: $\\sum_{j=0}^{i} D[j] = A[i]$.\n- **Sentinel conservation:** Because $D[0] + \\dots + D[n] = A[n - 1] - A[n - 1] = 0$, every balanced range update $+v$ at `L` and $-v$ at `R + 1` keeps $\\sum D = 0$.\n- **Prefix–Suffix split identity:** For any boundary $0 \\le b \\le n$, $P[b] + S[b] = \\text{totalSum}$.\n\nExplore these inverse transformations interactively on live arrays:\n\n<ArrayMathInverseExplorer />\n\n## Series, Modulo, GCD & Termination Proofs\n\n- **Subarray & nested shift counts:** $\\sum_{k=1}^{n} k = \\frac{n(n+1)}{2}$, cubic scratch subarray reads $\\sum_{L=1}^{n} L(n - L + 1) = \\frac{n(n+1)(n+2)}{6}$.\n- **Safe signed modulo (`n > 0`):** `((k % n) + n) % n` maps arbitrary negative distances cleanly into `[0, n - 1]` (never execute `%` before confirming `n > 0`!).\n- **Juggling cycle count:** Shifting indices by `k mod n` decomposes `{0..n-1}` into exact `gcd(n, k)` orbits of size `n / gcd(n, k)`.\n- **DNF potential termination:** Define unknown band size $U = \\text{high} - \\text{mid} + 1$. Every branch decrements $U$ by strictly `1` (`mid++` or `high--`), proving exact $n$-iteration termination.\n- **Amortized dynamic append potential ($\\Phi(n, C) = 2n - C$):** Resizing when `n = C` releases potential to cover all `n` relocation copies in $O(1)$ amortized work per append.\n\n<KnowledgeCheck\n  question=\"On A = [3, 1, 4, 2, 5], what are P[0..5] and D[0..5] with terminal cancellation sentinel D[n]?\"\n  options={[\n    \"P = [0, 3, 4, 8, 10, 15] and D = [3, -2, 3, -2, 3, -5] with sum(D) = 0\",\n    \"P = [3, 4, 8, 10, 15] and D = [3, 1, 4, 2, 5]\",\n    \"P = [0, 3, 4, 8, 10] and D = [0, -2, 3, -2, 3, 5]\",\n    \"P = [15, 12, 11, 7, 5, 0] and D = [3, 2, -3, 2, -3, 5]\",\n  ]}\n  correctIndex={0}\n  explanation=\"Exclusive P prefixes accumulate from P[0] = 0, while closed difference D starts with D[0] = A[0] and ends with D[5] = -A[4] = -5 so total difference sum remains identically 0.\"\n/>\n\n<References\n  items={[\n    {\n      title: \"Concrete Mathematics\",\n      author: \"Graham, Knuth, and Patashnik\",\n      organization: \"Addison-Wesley\",\n    },\n    {\n      title: \"Introduction to Algorithms (4th ed.)\",\n      author: \"Cormen, Leiserson, Rivest, and Stein\",\n      organization: \"MIT Press\",\n    },\n  ]}\n/>",
+      "codeExamples": [],
+      "diagrams": []
+    },
+    {
+      "id": "cs.algorithms.arrays.practice",
+      "articleId": "algorithms/arrays/practice",
+      "slug": "algorithms/arrays/practice",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Array Algorithms Practice Problems (60)",
+      "description": "60 curated, verified practice problems spanning Array Fundamentals, Traversal, Insertion & Deletion, Reversal & Rotation, Prefix/Suffix Sums, Difference Arrays, Two Pointers, Sliding Window, Kadane, and Dutch National Flag.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/arrays/practice",
+      "tags": [],
+      "difficulty": "Intermediate",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.arrays.index",
+        "cs.algorithms.arrays.choosing"
+      ],
+      "related": [
+        "cs.algorithms.arrays.interview-preparation",
+        "cs.algorithms.arrays.comparison"
+      ],
+      "objectives": [
+        "Solve 60 structured drills spanning all 10 array curriculum topics with explicit constraints and edge cases",
+        "Predict deterministic operation counts verified directly against live @rabit/algorithm-engine traces",
+        "Inspect progressive hints, reference solutions, complexity bounds, and launch interactive labs cleanly"
+      ],
+      "complexity": null,
+      "readingTimeMinutes": 2,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Live Deterministic Operation Drills",
+          "anchor": "live-deterministic-operation-drills"
+        },
+        {
+          "level": 2,
+          "title": "Quick Concept Knowledge Check",
+          "anchor": "quick-concept-knowledge-check"
+        },
+        {
+          "level": 2,
+          "title": "Full 60-Problem Array Practice Bank",
+          "anchor": "full-60-problem-array-practice-bank"
+        }
+      ],
+      "bodyMarkdown": "## Live Deterministic Operation Drills\n\nPredict exact operation counts verified dynamically against `@rabit/algorithm-engine` before revealing coding drills below:\n\n<PredictionChallenge\n  algorithmId=\"prefix-sum\"\n  sampleValues={[3, 1, 4, 2, 5, 6]}\n  targetMetric=\"reads\"\n  prompt=\"On [3, 1, 4, 2, 5, 6] building an exclusive prefix array and executing 1 range query, how many array reads execute in total?\"\n/>\n\n<PredictionChallenge\n  algorithmId=\"dutch-national-flag\"\n  sampleValues={[2, 0, 2, 1, 1, 0]}\n  sampleTarget={2}\n  targetMetric=\"swaps\"\n  prompt=\"On [2, 0, 2, 1, 1, 0] with self-swap skipping, how many physical swaps execute?\"\n/>\n\n## Quick Concept Knowledge Check\n\n<KnowledgeCheck\n  questions={[\n    {\n      id: \"ap-kc-1\",\n      prompt: \"Which strategy removes all occurrences of target value x from an array of n items in Θ(n) time and Θ(1) kernel space preserving relative order?\",\n      options: [\n        \"Same-direction read/write two-pointer compaction\",\n        \"Repeatedly shifting left from index 0 inside a loop\",\n        \"Sorting the array first and running Binary Search\",\n        \"Allocating n separate linked buffers\",\n      ],\n      correctIndex: 0,\n      explanation: \"Advancing read across 0..n-1 and copying non-matching items cleanly to write++ settles every surviving element in one Θ(n) pass.\",\n    },\n    {\n      id: \"ap-kc-2\",\n      prompt: \"On sorted pair sum with negative integers [-4, -1, 0, 3, 5] and target 4, which pair property guarantees Two Pointers completeness?\",\n      options: [\n        \"Monotonic ascending order ensures A[left] + A[right] > target eliminates every larger right partner with left\",\n        \"Non-negative values guarantee uniqueness\",\n        \"Hashing eliminates every element <= 0\",\n        \"Pivot = 1 partitions left and right halves equally\",\n      ],\n      correctIndex: 0,\n      explanation: \"Pair-sum monotonicity holds on ascending signed arrays as well because ordering strictly separates sums!\",\n    },\n  ]}\n/>\n\n## Full 60-Problem Array Practice Bank\n\nFilter by topic or difficulty below, toggle hints/reference solutions, and inspect verified input/output fixtures (labeled clearly as self-paced exercises with verified reference outputs rather than simulated code execution):\n\n<ArraysPracticeExplorer />\n\n<References\n  items={[\n    {\n      title: \"Algorithms (4th ed.)\",\n      author: \"Robert Sedgewick and Kevin Wayne\",\n      organization: \"Addison-Wesley\",\n    },\n  ]}\n/>",
+      "codeExamples": [],
+      "diagrams": []
+    },
+    {
+      "id": "cs.algorithms.arrays.prefix-sum",
+      "articleId": "algorithms/arrays/prefix-sum",
+      "slug": "algorithms/arrays/prefix-sum",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Prefix Sum",
+      "description": "Precompute cumulative totals in Θ(n) using inclusive (n) or sentinel-padded exclusive (n + 1) prefix arrays to answer range sums, averages, frequency queries, Subarray Sum = K with hash maps, and 2D rectangle sums in Θ(1).",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/arrays/prefix-sum",
+      "tags": [],
+      "difficulty": "Beginner",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.arrays.array-traversal"
+      ],
+      "related": [
+        "cs.algorithms.arrays.array-traversal",
+        "cs.algorithms.arrays.array-rotation",
+        "cs.algorithms.arrays.array-reversal",
+        "cs.algorithms.searching.linear-search"
+      ],
+      "objectives": [],
+      "complexity": null,
+      "readingTimeMinutes": 7,
+      "headings": [
+        {
+          "level": 2,
+          "title": "1. Interactive Prefix Sum Workspace",
+          "anchor": "1-interactive-prefix-sum-workspace"
+        },
+        {
+          "level": 2,
+          "title": "2. Inclusive vs. Exclusive Prefix Definitions",
+          "anchor": "2-inclusive-vs-exclusive-prefix-definitions"
+        },
+        {
+          "level": 2,
+          "title": "3. Correctness Proof by Induction",
+          "anchor": "3-correctness-proof-by-induction"
+        },
+        {
+          "level": 2,
+          "title": "4. Range Sum Derivation &amp; Unwanted Prefix Cancellation",
+          "anchor": "4-range-sum-derivation-amp-unwanted-prefix-cancellation"
+        },
+        {
+          "level": 2,
+          "title": "5. Preprocessing Complexity &amp; Reusable Snapshots",
+          "anchor": "5-preprocessing-complexity-amp-reusable-snapshots"
+        },
+        {
+          "level": 2,
+          "title": "6. Frequency Prefix &amp; Range Averages",
+          "anchor": "6-frequency-prefix-amp-range-averages"
+        },
+        {
+          "level": 2,
+          "title": "7. Subarray Sum Equals K with Hash Maps",
+          "anchor": "7-subarray-sum-equals-k-with-hash-maps"
+        },
+        {
+          "level": 2,
+          "title": "8. 2D Prefix Sum &amp; Inclusion-Exclusion",
+          "anchor": "8-2d-prefix-sum-amp-inclusion-exclusion"
+        },
+        {
+          "level": 2,
+          "title": "9. Complexity Reference",
+          "anchor": "9-complexity-reference"
+        },
+        {
+          "level": 2,
+          "title": "10. Multilingual Source Code &amp; Execution Walkthrough",
+          "anchor": "10-multilingual-source-code-amp-execution-walkthrough"
+        },
+        {
+          "level": 2,
+          "title": "11. Trace Checkpoints &amp; Metric Prediction",
+          "anchor": "11-trace-checkpoints-amp-metric-prediction"
+        },
+        {
+          "level": 2,
+          "title": "12. Common Pitfalls &amp; Dynamic Limitations",
+          "anchor": "12-common-pitfalls-amp-dynamic-limitations"
+        },
+        {
+          "level": 2,
+          "title": "13. Knowledge Check",
+          "anchor": "13-knowledge-check"
+        },
+        {
+          "level": 2,
+          "title": "14. Related Algorithms &amp; References",
+          "anchor": "14-related-algorithms-amp-references"
+        }
+      ],
+      "bodyMarkdown": "<AlgorithmHero algorithmId=\"prefix-sum\" preset=\"prefix-basic\" />\n\n<LearningObjectives\n  items={[\n    \"Distinguish inclusive prefix arrays P[i] = sum(A[0..i]) of length n from sentinel-padded exclusive prefix arrays P[0] = 0, P[i] = sum(A[0..i-1]) of length n + 1.\",\n    \"Prove inclusive and exclusive recurrences by mathematical induction and track exact input reads, prefix reads, additions, subtractions, and sentinel writes.\",\n    \"Cancel unwanted leading terms via RangeSum(L, R) = P[R + 1] - P[L] in Θ(1) query time while reusing an immutable prefix snapshot across multiple queries.\",\n    \"Extend cumulative aggregation to range averages (preserving exact numerator and denominator), indicator-based frequency prefix arrays, and Θ(n) Subarray Sum Equals K via hash maps.\",\n    \"Generalize prefix sums to (r + 1) × (c + 1) 2D prefix matrices supporting Θ(1) rectangle queries via inclusion-exclusion.\"\n  ]}\n/>\n\n## 1. Interactive Prefix Sum Workspace\n\nLaunch the synchronized workspace below to step through **Exclusive** ($n + 1$) and **Inclusive** ($n$) cumulative construction, inspect reusable snapshots across repeated queries, count target occurrences, solve **Subarray Sum Equals K**, and explore **2D inclusion-exclusion matrices**.\n\n<AlgorithmEmbed\n  algorithmId=\"prefix-sum\"\n  preset=\"prefix-basic\"\n  mode=\"full\"\n/>\n\n## 2. Inclusive vs. Exclusive Prefix Definitions\n\nGiven an integer array $A = [a_0, a_1, \\dots, a_{n-1}]$:\n\n- **Inclusive Prefix Array** ($n$ slots):\n\n$$\nP_{\\text{incl}}[i] = \\sum_{j=0}^{i} A[j] \\qquad (0 \\le i < n)\n$$\n\nRecurrence: $P[0] = A[0]$ and $P[i] = P[i - 1] + A[i]$ for $i \\ge 1$. For `A = [3, 1, 4, 2, 5]`, $P_{\\text{incl}} = [3, 4, 8, 10, 15]$.\n\n- **Exclusive (Sentinel-Padded) Prefix Array** ($n + 1$ slots, default):\n\n$$\nP[0] = 0, \\qquad P[i] = \\sum_{j=0}^{i-1} A[j] \\qquad (1 \\le i \\le n)\n$$\n\nRecurrence: $P[0] = 0$ and $P[i + 1] = P[i] + A[i]$ for $0 \\le i < n$. For `A = [3, 1, 4, 2, 5]`, $P_{\\text{excl}} = [0, 3, 4, 8, 10, 15]$. Setting the empty-prefix sentinel `P[0] = 0` eliminates the `L === 0` branch during every range query.\n\n<PrefixConstructionExplorer />\n\n## 3. Correctness Proof by Induction\n\n1. **Base case ($i = 0$):** In exclusive form, $P[0] = 0$, which equals the empty sum $\\sum_{j=0}^{-1} A[j]$.\n2. **Inductive step:** Assume $P[i] = \\sum_{j=0}^{i-1} A[j]$. Then computing $P[i + 1] = P[i] + A[i]$ adds $A[i]$ to the sum of the first $i$ elements, yielding $\\sum_{j=0}^{i} A[j]$.\n3. **Exact operation counts for $n > 0$:**\n   - **Inclusive:** $n$ input reads, $n - 1$ prefix reads, $n - 1$ additions, $n$ prefix writes, $n$ allocated slots.\n   - **Exclusive:** $n$ input reads, $n$ prefix reads, $n$ additions, $n + 1$ prefix writes ($1$ sentinel write $+ n$ computed writes), $n + 1$ allocated slots.\n\n## 4. Range Sum Derivation &amp; Unwanted Prefix Cancellation\n\nFor inclusive endpoints $0 \\le L \\le R < n$:\n\n$$\nP[R + 1] = \\underbrace{A[0] + \\dots + A[L - 1]}_{P[L]} + \\underbrace{A[L] + \\dots + A[R]}_{\\text{Query } [L, R]}\n$$\n\nSubtracting $P[L]$ cancels every element strictly before index $L$:\n\n$$\n\\boxed{\\operatorname{RangeSum}(L, R) = P[R + 1] - P[L]}\n$$\n\nOn `A = [3, 1, 4, 2, 5, 6, 2]`, $P = [0, 3, 4, 8, 10, 15, 21, 23]$. Query `[2, 5]` reads `P[6] = 21` and `P[2] = 4`, returning `21 - 4 = 17` in $\\Theta(1)$ time with `2` prefix reads and `1` subtraction. In inclusive arrays, query `[0, R]` avoids index `-1` by returning `P[R]` directly with `1` prefix read and `0` subtractions.\n\n<RangeQueryExplorer />\n\n## 5. Preprocessing Complexity &amp; Reusable Snapshots\n\nConstruction plus the very first query always costs $\\Theta(n)$ preprocessing time and $\\Theta(n)$ space. Only once the immutable prefix snapshot is built and cached for the current array representation do $q$ independent queries execute in $\\Theta(q)$ total time — giving $\\Theta(n + q)$ overall vs. $\\Theta(q \\cdot \\text{len})$ for direct re-scanning.\n\n<PreprocessingCostExplorer />\n\n<PrefixAlgorithmComparison />\n\n## 6. Frequency Prefix &amp; Range Averages\n\nReplacing numeric values with an indicator sequence $B[i] = [A[i] = t] \\in \\{0, 1\\}$ turns cumulative sums into a **Frequency Prefix** $F[i + 1] = F[i] + B[i]$. Any interval count equals $\\operatorname{Count}(L, R, t) = F[R + 1] - F[L]$ in $\\Theta(1)$. Similarly, range average computes $(P[R + 1] - P[L]) / (R - L + 1)$ while preserving the exact rational numerator and denominator.\n\n## 7. Subarray Sum Equals K with Hash Maps\n\nWhen values may be negative or zero, sliding windows cannot shrink monotonically. Instead, scan `i = 0..n-1` maintaining `running += A[i]` and counting prior prefix sums equal to `complement = running - K` **before** inserting `running` into `freq`:\n\n- Seed `freq[0] = 1` so prefixes starting at index `0` match without special cases.\n- At `A = [1, 2, 1, 2, 1]` and `K = 3`, `4` matching subarrays are detected in $\\Theta(n)$ expected time.\n- Compared with the $\\Theta(n^2)$ double loop over exclusive prefixes, hash-map lookup replaces inner scanning with $\\Theta(1)$ expected map lookups.\n\n<SubarraySumExplorer />\n\n## 8. 2D Prefix Sum &amp; Inclusion-Exclusion\n\nFor an $r \\times c$ matrix $M$, build a $(r + 1) \\times (c + 1)$ zero-padded prefix matrix $P$:\n\n$$\nP[i + 1][j + 1] = M[i][j] + P[i][j + 1] + P[i + 1][j] - P[i][j]\n$$\n\nAny rectangle $(r_1, c_1) \\dots (r_2, c_2)$ evaluates in $\\Theta(1)$ via four lookups:\n\n$$\n\\boxed{\\operatorname{RectSum} = P[r_2 + 1][c_2 + 1] - P[r_1][c_2 + 1] - P[r_2 + 1][c_1] + P[r_1][c_1]}\n$$\n\n<MatrixInclusionExclusionExplorer />\n\n## 9. Complexity Reference\n\n| Operation / Mode | Time | Auxiliary Space |\n| --- | --- | --- |\n| Inclusive prefix construction | $\\Theta(n)$ | $\\Theta(n)$ |\n| Exclusive prefix construction ($P[0]=0$) | $\\Theta(n)$ | $\\Theta(n)$ |\n| Range sum / average / frequency query (cached) | $\\Theta(1)$ | $\\Theta(1)$ |\n| Multiple queries ($q$ queries on built snapshot) | $\\Theta(n + q)$ total | $\\Theta(n)$ |\n| Subarray Sum = K (hash map) | $\\Theta(n)$ expected | $\\Theta(n)$ distinct keys |\n| Subarray Sum = K (quadratic prefix pairs) | $\\Theta(n^2)$ | $\\Theta(n)$ |\n| 2D prefix construction &amp; rectangle query | Build $\\Theta(r \\cdot c)$ / Query $\\Theta(1)$ | $\\Theta(r \\cdot c)$ |\n\n## 10. Multilingual Source Code &amp; Execution Walkthrough\n\n<CodeWalkthrough algorithmId=\"prefix-sum\" preset=\"prefix-basic\" />\n\n<SourceCodeTabs algorithmId=\"prefix-sum\" />\n\n## 11. Trace Checkpoints &amp; Metric Prediction\n\n<ExecutionTraceTable algorithmId=\"prefix-sum\" preset=\"prefix-basic\" maxRows={14} />\n\n<PredictionChallenge\n  algorithmId=\"prefix-sum\"\n  variant=\"range-query\"\n  sampleValues={[3, 1, 4, 2, 5, 6, 2]}\n  insertionIndex={2}\n  deletionIndex={5}\n  targetMetric=\"prefixWrites\"\n  prompt=\"Predict the total number of prefixWrites executed by Exclusive Prefix Sum on [3, 1, 4, 2, 5, 6, 2] (including P[0] = 0):\"\n/>\n\n## 12. Common Pitfalls &amp; Dynamic Limitations\n\n<AlgorithmLimitations algorithmId=\"prefix-sum\" />\n\n- **Reversed range bounds `[L, R]` (`L > R`):** Always reject invalid bounds explicitly rather than silently reordering them.\n- **Sliding window with negatives:** Negative entries break prefix monotonicity, so Subarray Sum Equals K with signed numbers requires a complement hash map rather than two-pointer window shrinking.\n- **Map insert before lookup:** Updating `freq[running]` before querying `freq[running - K]` falsely matches an empty interval when `K = 0`.\n\n## 13. Knowledge Check\n\n<KnowledgeCheck\n  id=\"kc-prefix-sum-sentinels\"\n  title=\"Exclusive vs. Inclusive Sentinels\"\n  question=\"Why does an exclusive prefix sum allocate n + 1 slots with P[0] = 0?\"\n  options={[\n    \"So every query RangeSum(L, R) evaluates P[R + 1] - P[L] uniformly without a special case for L = 0\",\n    \"Because JavaScript arrays require 1-based indexing for arithmetic\",\n    \"To make point updates A[i] += delta run in O(1) time\",\n    \"So P[i] strictly decreases even on positive integers\"\n  ]}\n  correctIndex={0}\n  explanation=\"Storing P[0] = 0 represents the empty prefix [0..0), letting RangeSum(0, R) compute P[R + 1] - P[0] cleanly without an if (L === 0) branch.\"\n/>\n\n<KnowledgeCheck\n  id=\"kc-prefix-sum-subarray-k\"\n  title=\"Subarray Sum Equals K Map Seeding\"\n  question=\"Why must freq[0] = 1 be initialized before scanning A for Subarray Sum Equals K?\"\n  options={[\n    \"To match every valid prefix [0..i] whose running sum directly equals K (complement running - K = 0)\",\n    \"To handle empty arrays by returning 1 match\",\n    \"To prevent hash collisions on odd indices\",\n    \"To sort the prefix array before searching\"\n  ]}\n  correctIndex={0}\n  explanation=\"Whenever A[0..i] sums directly to K, running - K equals 0; seeding freq[0] = 1 ensures those prefix subarrays are counted without inserting empty intervals after lookup.\"\n/>\n\n## 14. Related Algorithms &amp; References\n\n<RelatedAlgorithms algorithmId=\"prefix-sum\" />\n\n<AlgorithmPlaygroundLink algorithmId=\"prefix-sum\" preset=\"prefix-basic\" label=\"Open Full Prefix Sum Playground\" />",
+      "codeExamples": [],
+      "diagrams": []
+    },
+    {
+      "id": "cs.algorithms.arrays.sliding-window",
+      "articleId": "algorithms/arrays/sliding-window",
+      "slug": "algorithms/arrays/sliding-window",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Sliding Window",
+      "description": "Transform quadratic nested subarray and substring loops into amortized linear-time scans using fixed rolling arithmetic, monotonic variable contraction, exact frequency coverage, and a bounded circular monotonic deque.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/arrays/sliding-window",
+      "tags": [],
+      "difficulty": "Intermediate",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.arrays.index",
+        "cs.algorithms.arrays.prefix-sum",
+        "cs.algorithms.arrays.two-pointers"
+      ],
+      "related": [
+        "cs.algorithms.arrays.two-pointers",
+        "cs.algorithms.arrays.prefix-sum",
+        "cs.algorithms.arrays.difference-array",
+        "cs.algorithms.arrays.array-traversal"
+      ],
+      "objectives": [
+        "Maintain half-open [start, endExclusive) window boundaries consistently across fixed and variable algorithms",
+        "Derive rolling fixed-window recurrence S(i + 1) = S(i) - A[i] + A[i + k] and initialize extrema from the first full window [0, k)",
+        "Identify when variable window contraction guarantees O(n) amortized cost and when negative values break monotonicity",
+        "Track Unicode code points via Array.from(s) and exact frequency coverage (satisfiedKinds vs requiredKinds) without re-scanning",
+        "Distinguish exact-frequency shrinkage from historical-max non-shrinking optimization in Longest Repeating Character Replacement",
+        "Use a bounded circular monotonic deque storing indices in O(k) space to solve Sliding Window Maximum and Minimum in O(n) time"
+      ],
+      "complexity": null,
+      "readingTimeMinutes": 6,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Intuition: Eliminating Repeated Overlaps",
+          "anchor": "intuition-eliminating-repeated-overlaps"
+        },
+        {
+          "level": 2,
+          "title": "Fixed-Size Rolling Windows",
+          "anchor": "fixed-size-rolling-windows"
+        },
+        {
+          "level": 3,
+          "title": "Fixed Queue & Frequency Extensions",
+          "anchor": "fixed-queue-frequency-extensions"
+        },
+        {
+          "level": 2,
+          "title": "Embedded Fixed-Sum Workspace",
+          "anchor": "embedded-fixed-sum-workspace"
+        },
+        {
+          "level": 2,
+          "title": "Variable-Size Monotonic Windows",
+          "anchor": "variable-size-monotonic-windows"
+        },
+        {
+          "level": 2,
+          "title": "Unicode Text, Coverage Maps & Historical Max",
+          "anchor": "unicode-text-coverage-maps-historical-max"
+        },
+        {
+          "level": 3,
+          "title": "Exact Frequency vs. Historical Max (`character-replacement`)",
+          "anchor": "exact-frequency-vs-historical-max-character-replacement"
+        },
+        {
+          "level": 3,
+          "title": "Exact Pattern Coverage (`minimum-window-substring`, `permutation-in-string`, `find-anagrams`)",
+          "anchor": "exact-pattern-coverage-minimum-window-substring-permutation-in-string-find-anagrams"
+        },
+        {
+          "level": 2,
+          "title": "Monotonic Circular Deque (`sliding-maximum` / `sliding-minimum`)",
+          "anchor": "monotonic-circular-deque-sliding-maximum-sliding-minimum"
+        },
+        {
+          "level": 2,
+          "title": "Choosing Between Sliding Window, Two Pointers & Prefix Sum",
+          "anchor": "choosing-between-sliding-window-two-pointers-prefix-sum"
+        },
+        {
+          "level": 2,
+          "title": "Code Walkthrough",
+          "anchor": "code-walkthrough"
+        },
+        {
+          "level": 2,
+          "title": "Check Your Understanding",
+          "anchor": "check-your-understanding"
+        },
+        {
+          "level": 2,
+          "title": "Limitations & Common Pitfalls",
+          "anchor": "limitations-common-pitfalls"
+        }
+      ],
+      "bodyMarkdown": "<AlgorithmHero algorithmId=\"sliding-window\" preset=\"sw-fixed-classic\" />\n\n<LearningObjectives\n  items={[\n    \"Represent active and best contiguous spans unambiguously as half-open [start, endExclusive) intervals\",\n    \"Compute rolling fixed-size window sums and averages in Theta(n) time and Theta(1) space\",\n    \"Explain why both left and right indices advance monotonically for amortized O(n) variable windows\",\n    \"Apply live frequency maps, zero-count deletion, atMost(K) - atMost(K - 1), and last-seen jumps\",\n    \"Maintain strict recency and value monotonicity inside a Theta(k)-space bounded circular deque\",\n  ]}\n/>\n\n## Intuition: Eliminating Repeated Overlaps\n\nBrute-force solutions enumerate every valid contiguous window `[left, right)` and re-compute its aggregate from scratch in $O(n \\cdot k)$ or $O(n^2)$ time. Yet two consecutive windows share almost every element: only **one element enters** on the right and **one element exits** on the left.\n\nA **Sliding Window** stores a minimal summary state over the half-open slice `[left, right)`:\n\n- **Active window length**: `right - left` (zero when empty `[left, left)`)\n- **Fixed window count**: `n - k + 1` completed windows for `1 <= k <= n`\n- **Core invariant**: every index `i` enters the window at most once (`right++`) and exits at most once (`left++`), keeping total boundary moves at most $2n = \\Theta(n)$.\n\n## Fixed-Size Rolling Windows\n\nFor any fixed-length additive aggregate of width $k$, moving from window `[i, i + k)` to `[i + 1, i + k + 1)` preserves $k - 1$ overlapping elements:\n\n$$\nS(i + 1) = S(i) - A[i] + A[i + k]\n$$\n\nCrucial correctness rules in Rabit's engine:\n\n1. **First-window initialization**: always build `S(0)` over `[0, k)` first and initialize `bestSum = S(0)` instead of `0`, so all-negative inputs (`[-8, -3, -6, -2, -5]`) still report the true maximum (`-8` at `[1, 3)`).\n2. **Maximum Average Subarray**: maximize rolling integer `sum` across all $n - k + 1$ windows and perform **exactly one** final `bestSum / k` division instead of rounding floats inside the loop.\n3. **Boundary guard**: when $k > n$, no valid fixed window exists and the engine exits cleanly with zero window evaluations.\n\n<SwRollingSumExplorer />\n\n### Fixed Queue & Frequency Extensions\n\n- **First Negative in Window (`first-negative`)**: stores indices of negative integers in a bounded circular FIFO queue. Before reading the queue front for window `[left, right)`, expire any front index `&lt; left`.\n- **Distinct Count per Window (`distinct-count`)**: increments `freq[incoming]` and decrements `freq[outgoing]`, **deleting keys immediately when `count === 0`** so `map.size` gives the exact live distinct count in $\\Theta(1)$ time.\n\n## Embedded Fixed-Sum Workspace\n\n<AlgorithmEmbed\n  algorithmId=\"sliding-window\"\n  preset=\"sw-fixed-classic\"\n  mode=\"guided\"\n  title=\"Fixed Rolling Sum (A = [2, 1, 5, 1, 3, 2], k = 3)\"\n/>\n\n## Variable-Size Monotonic Windows\n\nWhen window width is not fixed, the right boundary expands step by step while `left` contracts just enough to preserve (or optimize) a problem predicate:\n\n| Problem | Window Predicate | Contraction Condition | Time / Space |\n| --- | --- | --- | --- |\n| **Minimum Subarray Sum** | `sum >= targetSum` | Shrink `while (sum >= targetSum)` after updating `bestLen` | $\\Theta(n)$ / $\\Theta(1)$ |\n| **Maximum Consecutive Ones** | `zeroCount <= K` | Shrink `while (zeroCount > K)` decrementing `zeroCount` on `0` | $\\Theta(n)$ / $\\Theta(1)$ |\n| **Longest Unique Substring** | All counts `<= 1` | Contraction `while (freq[c] > 1)` **or** $O(1)$ jump `left = Math.max(left, lastSeen[c] + 1)` | $\\Theta(n)$ / $\\Theta(\\min(n, \\lvert\\Sigma\\rvert))$ |\n| **At Most / Exactly K Distinct** | `map.size <= K` | Two-pass identity: $\\text{exactly}(K) = \\text{atMost}(K) - \\text{atMost}(K - 1)$ | $\\Theta(n)$ / $\\Theta(K)$ |\n\nWhy **positive values** are mandatory in **Minimum Subarray Sum**: if negative entries exist, expanding `right` can decrease `sum`, meaning a smaller subarray further right might be skipped if `left` already crossed past it. Negative arrays require **Prefix Sums + a Monotonic Deque** instead of greedy two-pointer contraction.\n\n<SwVariableWindowExplorer />\n\n## Unicode Text, Coverage Maps & Historical Max\n\nRabit tokenizes text inputs using `Array.from(text)` so multi-byte Unicode code points (emoji, accented letters, CJK) never split UTF-16 surrogate pairs.\n\n### Exact Frequency vs. Historical Max (`character-replacement`)\n\nIn **Longest Repeating Character Replacement**, a window `[left, right)` is valid with at most $K$ edits iff:\n\n$$\n(right - left) - \\max_c \\text{freq}[c] \\le K\n$$\n\n- **Exact-frequency variant**: recomputes `actualMaxFreq` inside the contraction loop and shrinks `left` whenever `(len - actualMaxFreq) > K`.\n- **Historical-max variant**: keeps `historicalMaxFreq = Math.max(historicalMaxFreq, freq[incoming])` and slides `left` by at most `1` when `(len - historicalMaxFreq) > K`. Because only a strictly larger `maxFreq` can ever produce a strictly wider valid window, a non-shrinking best-width invariant still guarantees exact optimal length in strict $\\Theta(n)$ without re-scanning the alphabet.\n\n<SwFrequencyExplorer />\n\n### Exact Pattern Coverage (`minimum-window-substring`, `permutation-in-string`, `find-anagrams`)\n\nAll three substring matching modes maintain a pattern target table `need[c]` and increment `satisfiedKinds` only when `have[c]` reaches `need[c]`. Once `satisfiedKinds === requiredKinds`:\n\n- **Minimum Window Substring** shrinks `left` as far as possible while validity holds, updating `bestRange` cleanly whenever `(right - left) < bestLen`.\n- **Permutation in String &amp; Find All Anagrams** clamp window width to `|pattern|` and check `satisfiedKinds === requiredKinds` at each position.\n\n<SwMinWindowExplorer />\n\n## Monotonic Circular Deque (`sliding-maximum` / `sliding-minimum`)\n\nSubtraction can undo addition (`S - outgoing`), but **subtraction cannot undo `max` or `min`**. Re-scanning $k$ elements after losing the maximum would fall back to $O(n \\cdot k)$.\n\nInstead, Rabit uses a **bounded circular deque** of capacity $k$ storing array indices (not raw values) so every stored candidate satisfies two invariants simultaneously:\n\n1. **Recency order**: indices inside `[front, back]` strictly increase (`idx0 < idx1 < ...`), and any front index `&lt; windowLeft` is immediately popped from the front.\n2. **Value monotonicity**: before pushing `right`, pop dominated indices from the back whose values can never win while `A[right]` stays inside the window (`A[back] <= A[right]` for max, `A[back] >= A[right]` for min).\n\nEvery index enters the deque **once** and exits **at most once**, yielding strict $\\Theta(n)$ worst-case time and $\\Theta(k)$ auxiliary space.\n\n<SwDequeExplorer />\n\n<SwComplexityExplorer />\n\n## Choosing Between Sliding Window, Two Pointers & Prefix Sum\n\n<SwComparisonWorkspace />\n\n## Code Walkthrough\n\n<CodeWalkthrough algorithmId=\"sliding-window\" preset=\"sw-fixed-classic\" />\n\n<SourceCodeTabs algorithmId=\"sliding-window\" />\n\n<ExecutionTraceTable algorithmId=\"sliding-window\" preset=\"sw-fixed-classic\" maxRows={14} />\n\n## Check Your Understanding\n\n<PredictionChallenge\n  algorithmId=\"sliding-window\"\n  sampleValues={[2, 1, 5, 1, 3, 2]}\n  sampleTarget={9}\n  targetMetric=\"bestUpdates\"\n  prompt=\"On [2, 1, 5, 1, 3, 2] with k = 3, how many times is bestSum updated (initial window counts as 1)?\"\n/>\n\n<KnowledgeCheck\n  question=\"Why does Sliding Window Maximum pop indices from BOTH the front and back of its deque?\"\n  options={[\n    \"Front pops evict indices that fell outside [left, right), while back pops discard older elements whose values are already dominated by the newer incoming element\",\n    \"Front pops keep the array sorted ascending and back pops balance tree height\",\n    \"Front pops are only needed when k is odd\",\n    \"Both ends simply rotate the array in-place\",\n  ]}\n  correctIndex={0}\n  explanation=\"An index leaves the window either because its age expires (< left, popped at the front) or because a newer element on the right is >= it (or <= for min), meaning it can never be the extremum for any future window containing right.\"\n/>\n\n## Limitations & Common Pitfalls\n\n<AlgorithmLimitations algorithmId=\"sliding-window\" />\n\n<AlgorithmPlaygroundLink algorithmId=\"sliding-window\" />\n\n<RelatedAlgorithms algorithmId=\"sliding-window\" />",
+      "codeExamples": [],
+      "diagrams": []
+    },
+    {
+      "id": "cs.algorithms.arrays.suffix-sum",
+      "articleId": "algorithms/arrays/suffix-sum",
+      "slug": "algorithms/arrays/suffix-sum",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Suffix Sum",
+      "description": "Precompute reverse cumulative sums right-to-left in Θ(n) across padded-inclusive (S[n] = 0), inclusive (n), and exclusive (n) suffix representations to cancel trailing subarrays in Θ(1), unify prefix-suffix splits, and solve equilibrium, contiguous partition differences, and Product Except Self.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/arrays/suffix-sum",
+      "tags": [],
+      "difficulty": "Beginner",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.arrays.prefix-sum"
+      ],
+      "related": [
+        "cs.algorithms.arrays.prefix-sum",
+        "cs.algorithms.arrays.array-traversal",
+        "cs.algorithms.arrays.array-rotation",
+        "cs.algorithms.arrays.array-reversal"
+      ],
+      "objectives": [],
+      "complexity": null,
+      "readingTimeMinutes": 6,
+      "headings": [
+        {
+          "level": 2,
+          "title": "1. Interactive Suffix Sum Workspace",
+          "anchor": "1-interactive-suffix-sum-workspace"
+        },
+        {
+          "level": 2,
+          "title": "2. Three Suffix Representations &amp; Reverse Accumulation",
+          "anchor": "2-three-suffix-representations-amp-reverse-accumulation"
+        },
+        {
+          "level": 2,
+          "title": "3. Backward Induction Proof &amp; Range Cancellation",
+          "anchor": "3-backward-induction-proof-amp-range-cancellation"
+        },
+        {
+          "level": 2,
+          "title": "4. Prefix–Suffix Identity &amp; Bidirectional Splits",
+          "anchor": "4-prefixsuffix-identity-amp-bidirectional-splits"
+        },
+        {
+          "level": 2,
+          "title": "5. Equilibrium Index ($\\Theta(n)$ Time, $\\Theta(1)$ Workspace)",
+          "anchor": "5-equilibrium-index-thetan-time-theta1-workspace"
+        },
+        {
+          "level": 2,
+          "title": "6. Equal-Sum &amp; Minimum-Difference Partitioning",
+          "anchor": "6-equal-sum-amp-minimum-difference-partitioning"
+        },
+        {
+          "level": 2,
+          "title": "7. Product of Array Except Self (Zero-Safe &amp; Division-Free)",
+          "anchor": "7-product-of-array-except-self-zero-safe-amp-division-free"
+        },
+        {
+          "level": 2,
+          "title": "8. Static Limitations: Prefix vs. Suffix Point Updates",
+          "anchor": "8-static-limitations-prefix-vs-suffix-point-updates"
+        },
+        {
+          "level": 2,
+          "title": "9. Multilingual Source Code &amp; Execution Trace",
+          "anchor": "9-multilingual-source-code-amp-execution-trace"
+        },
+        {
+          "level": 2,
+          "title": "10. Common Mistakes &amp; Knowledge Check",
+          "anchor": "10-common-mistakes-amp-knowledge-check"
+        }
+      ],
+      "bodyMarkdown": "<AlgorithmHero algorithmId=\"suffix-sum\" preset=\"suffix-classic\" />\n\n<LearningObjectives\n  items={[\n    \"Distinguish padded inclusive suffix arrays S[n] = 0, S[i] = A[i] + S[i+1] (length n + 1) from unpadded inclusive (length n) and exclusive E[i] = sum A[i+1..n-1] (length n).\",\n    \"Prove right-to-left suffix recurrences by backward induction and verify exact input reads, suffix reads, additions, and sentinel writes.\",\n    \"Answer arbitrary static interval sums via trailing suffix cancellation RangeSum(L, R) = S[L] - S[R + 1] in Θ(1) using immutable snapshots.\",\n    \"Unify exclusive prefix P[k] and padded suffix S[k] via P[k] + S[k] = TotalSum to locate equilibrium indices and minimum-difference contiguous partitions in Θ(1) auxiliary space.\",\n    \"Extend bidirectional aggregation to division-free Product Except Self handling zeroes and negative integers safely under bounded BigInt arithmetic.\"\n  ]}\n/>\n\n## 1. Interactive Suffix Sum Workspace\n\nLaunch the live workspace below to step right-to-left through suffix construction, compare padded vs. inclusive vs. exclusive range cancellation, inspect prefix–suffix splits, find equilibrium pivots and optimal two-part partitions, and run bounded BigInt **Product Except Self**.\n\n<AlgorithmEmbed\n  algorithmId=\"suffix-sum\"\n  preset=\"suffix-basic\"\n  mode=\"full\"\n/>\n\n## 2. Three Suffix Representations &amp; Reverse Accumulation\n\nGiven $A = [a_0, a_1, \\dots, a_{n-1}]$:\n\n1. **Sentinel-Padded Inclusive Suffix ($n + 1$ slots, default):** `S[n] = 0` represents the empty suffix, and for $i = n - 1$ down to $0$:\n\n$$\nS[i] = A[i] + S[i + 1] = \\sum_{j=i}^{n-1} A[j]\n$$\n\nFor `A = [3, 1, 4, 2, 5]`, `S = [15, 12, 11, 7, 5, 0]`. Note that `S[i]` **always includes** `A[i]` at every original array index `0..n-1`, while for empty input `A = []`, `S = [0]`.\n\n2. **Unpadded Inclusive Suffix ($n$ slots):** `S[n - 1] = A[n - 1]` and `S[i] = A[i] + S[i + 1]` -> `[15, 12, 11, 7, 5]`. Never accesses `S[n]`: queries reaching `R = n - 1` read `S[L]` in `1` read and `0` subtractions.\n3. **Exclusive Suffix ($n$ slots):** `E[n - 1] = 0` and `E[i] = A[i + 1] + E[i + 1]` -> `[12, 11, 7, 5, 0]`. Because `E` excludes the current index, `A[0]` is never stored in `E` and queries starting at `L = 0` must compute `A[0] + E[0] - E[R]`.\n\n<SuffixConstructionExplorer />\n\n## 3. Backward Induction Proof &amp; Range Cancellation\n\n- **Base case:** $S[n] = 0 = \\sum_{j=n}^{n-1} A[j]$.\n- **Inductive step:** Assuming $S[i + 1] = \\sum_{j=i+1}^{n-1} A[j]$, reverse recurrence $S[i] = A[i] + S[i + 1]$ equals $\\sum_{j=i}^{n-1} A[j]$.\n- **Range Sum Cancellation ($0 \\le L \\le R < n$):**\n\n$$\n\\boxed{\\operatorname{RangeSum}(L, R) = S[L] - S[R + 1]}\n$$\n\nOn `A = [3, 1, 4, 2, 5, 6, 2]`, `S = [23, 20, 19, 15, 13, 8, 2, 0]`. Query `[2, 5]` evaluates `S[2] - S[6] = 19 - 2 = 17` (`2` suffix reads, `1` subtraction). Replacing elements by indicators `B[i] = [A[i] == t]` turns `F[n] = 0, F[i] = F[i + 1] + B[i]` into $\\Theta(1)$ suffix frequency queries.\n\n<SuffixComparisonWorkspace />\n\n## 4. Prefix–Suffix Identity &amp; Bidirectional Splits\n\nFor any split boundary $0 \\le k \\le n$, exclusive prefix `P[k]` sums `[0..k)` and padded suffix `S[k]` sums `[k..n)`:\n\n$$\nP[k] + S[k] = \\operatorname{TotalSum} \\qquad (S[k] = P[n] - P[k])\n$$\n\nBecause $[0, k)$ and $[k, n)$ are disjoint and cover $A$ cleanly without overlap, moving split boundary $k$ trades elements identically between left and right totals.\n\n<PrefixSuffixExplorer />\n\n## 5. Equilibrium Index ($\\Theta(n)$ Time, $\\Theta(1)$ Workspace)\n\nAn **equilibrium index** $i$ satisfies $\\sum_{j < i} A[j] = \\sum_{j > i} A[j]$ (**excluding** pivot `A[i]`). While precomputed arrays check `P[i] === S[i + 1]`, computing `total = sum(A)` first allows a single forward scan:\n\n$$\n\\text{right} = \\text{total} - \\text{left} - A[i], \\qquad \\text{compare } \\text{left} == \\text{right}, \\qquad \\text{left} \\mathrel{+}= A[i]\n$$\n\nThis drops auxiliary workspace excluding the result indices from $\\Theta(n)$ to $\\Theta(1)$ while handling negative values and multiple equilibrium positions accurately (`[1, 7, 3, 6, 5, 6] -> [3]`, `[0, 0, 0] -> [0, 1, 2]`).\n\n<EquilibriumExplorer />\n\n## 6. Equal-Sum &amp; Minimum-Difference Partitioning\n\nUnlike equilibrium indices, contiguous partitioning divides $A$ at boundary `1 <= k < n` into nonempty `[0..k-1]` and `[k..n-1]` without omitting any element, minimizing:\n\n$$\nD(k) = |P[k] - S[k]| = |2P[k] - \\operatorname{TotalSum}|\n$$\n\nArrays shorter than length `2` have no nonempty split (`[]` / `null`). Evaluating all boundaries returns `[3]` (`diff = 1`) on `[3, 1, 4, 2, 5]` and tied boundaries `[1, 2]` on `[1, 1, 1]`.\n\n<PartitionExplorer />\n\n## 7. Product of Array Except Self (Zero-Safe &amp; Division-Free)\n\nUsing multiplicative identity `1n`, exclusive prefix product $L[i] = \\prod_{j < i} A[j]$ and exclusive suffix product $R[i] = \\prod_{j > i} A[j]$ combine into $B[i] = L[i] \\times R[i]$:\n\n- Avoids division by zero completely: `[1, 2, 0, 4] -> [0, 0, 8, 0]` and `[0, 2, 0, 4] -> [0, 0, 0, 0]`.\n- Optimized output reuse stores $L[i]$ in `result[i]` forward (`1, 1, 2, 6` for `[1, 2, 3, 4]`), then multiplies by running `suffix` right-to-left (`24, 12, 8, 6`) using `2n` input reads, `n` output reads, `2n` output writes, and `3n` multiplications.\n- Bounded `BigInt` decimal string serialization prevents floating-point or 32-bit overflow silently corrupting answers, noting that arbitrary-precision integer bit-length grows with operand magnitudes beyond unit-cost models.\n\n<ProductExceptSelfExplorer />\n\n## 8. Static Limitations: Prefix vs. Suffix Point Updates\n\nPoint update `A[i] += delta` invalidates all suffix sums at or left of `i` (`S[0..i]` = `i + 1` entries, $\\Theta(i + 1)$ work), whereas Prefix Sum invalidates `P[i + 1..n]` (`n - i` entries, $\\Theta(n - i)$ work). Mixed dynamic updates and range queries motivate **Fenwick Trees** and **Segment Trees** ($O(\\log n)$ updates &amp; queries).\n\n## 9. Multilingual Source Code &amp; Execution Trace\n\n<CodeWalkthrough algorithmId=\"suffix-sum\" preset=\"suffix-classic\" />\n\n<SourceCodeTabs algorithmId=\"suffix-sum\" />\n\n<ExecutionTraceTable algorithmId=\"suffix-sum\" preset=\"suffix-classic\" maxRows={14} />\n\n<PredictionChallenge\n  algorithmId=\"suffix-sum\"\n  variant=\"construction\"\n  sampleValues={[3, 1, 4, 2, 5]}\n  targetMetric=\"suffixWrites\"\n  prompt=\"Predict the total number of suffixWrites executed by Padded Suffix Sum on [3, 1, 4, 2, 5] (including S[5] = 0):\"\n/>\n\n## 10. Common Mistakes &amp; Knowledge Check\n\n<AlgorithmLimitations algorithmId=\"suffix-sum\" />\n\n<KnowledgeCheck\n  id=\"kc-suffix-sum-padded\"\n  title=\"Sentinel-Padded vs. Exclusive Suffix\"\n  question=\"In padded suffix S = [15, 12, 11, 7, 5, 0] for A = [3, 1, 4, 2, 5], does S[2] = 11 include A[2] = 4?\"\n  options={[\n    \"Yes — S[i] = sum(A[i..n-1]) includes A[i], and only trailing index S[n] = 0 is the empty sentinel\",\n    \"No — S[2] excludes A[2] just like an exclusive suffix E[2]\",\n    \"Only when A contains strictly positive integers\",\n    \"Only when L > 0\"\n  ]}\n  correctIndex={0}\n  explanation=\"Padded inclusive suffix S[i] includes A[i] (S[2] = 4 + 2 + 5 = 11), whereas unpadded exclusive E[2] = 2 + 5 = 7 excludes A[2].\"\n/>\n\n<KnowledgeCheck\n  id=\"kc-suffix-equilibrium-vs-partition\"\n  title=\"Equilibrium Index vs. Equal Partition\"\n  question=\"What separates an equilibrium index i from an equal partition boundary k?\"\n  options={[\n    \"Equilibrium index i excludes pivot element A[i] (comparing P[i] vs S[i+1]), whereas partition boundary k includes every element in [0..k-1] or [k..n-1] (comparing P[k] vs S[k])\",\n    \"Equilibrium excludes the last element whereas partitioning skips negative values\",\n    \"Equal partitioning allows k = 0 or k = n empty halves\",\n    \"They are identical conditions under reverse indexing\"\n  ]}\n  correctIndex={0}\n  explanation=\"At index i, equilibrium sums A[0..i-1] and A[i+1..n-1] omitting A[i]; partitioning splits all elements disjointly across [0..k) and [k..n).\"\n/>\n\n<RelatedAlgorithms algorithmId=\"suffix-sum\" />\n\n<AlgorithmPlaygroundLink algorithmId=\"suffix-sum\" preset=\"suffix-basic\" label=\"Open Full Suffix Sum Playground\" />",
+      "codeExamples": [],
+      "diagrams": []
+    },
+    {
+      "id": "cs.algorithms.arrays.two-pointers",
+      "articleId": "algorithms/arrays/two-pointers",
+      "slug": "algorithms/arrays/two-pointers",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Two Pointers",
+      "description": "Coordinate opposite-direction, same-direction, dual-array merge, water-area, and fast/slow tortoise-and-hare pointers to collapse quadratic loops into monotonic linear scans.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/arrays/two-pointers",
+      "tags": [],
+      "difficulty": "Intermediate",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.arrays.index",
+        "cs.algorithms.arrays.array-reversal",
+        "cs.algorithms.arrays.array-deletion"
+      ],
+      "related": [
+        "cs.algorithms.arrays.array-reversal",
+        "cs.algorithms.arrays.array-deletion",
+        "cs.algorithms.arrays.prefix-sum",
+        "cs.algorithms.searching.binary-search"
+      ],
+      "objectives": [
+        "Recognize opposite-direction, same-direction, dual-sequence, and fast/slow two-pointer invariants",
+        "Prove why ascending sorted order justifies O(n) monotonic candidate elimination in Pair Sum and 3Sum",
+        "Compact sorted duplicates, target values, and trailing zeroes in-place in O(n) time and O(1) space",
+        "Compare forward O(m + n) merging against backward in-place merging without clobbering unread data",
+        "Apply greedy shorter-boundary proofs for Container With Most Water and O(1)-space Trapping Rain Water",
+        "Execute Floyd's Tortoise and Hare algorithm to detect cycles, locate exact entries, and measure cycle lengths"
+      ],
+      "complexity": null,
+      "readingTimeMinutes": 6,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Why Two Pointers Eliminates Quadratic Scans",
+          "anchor": "why-two-pointers-eliminates-quadratic-scans"
+        },
+        {
+          "level": 2,
+          "title": "Opposite-Direction Pattern & Sorted Pair Sum",
+          "anchor": "opposite-direction-pattern-sorted-pair-sum"
+        },
+        {
+          "level": 2,
+          "title": "Three Sum (3Sum) & Duplicate Skipping",
+          "anchor": "three-sum-3sum-duplicate-skipping"
+        },
+        {
+          "level": 2,
+          "title": "Palindrome Verification & In-Place Reversal",
+          "anchor": "palindrome-verification-in-place-reversal"
+        },
+        {
+          "level": 2,
+          "title": "Same-Direction Read / Write Compaction",
+          "anchor": "same-direction-read-write-compaction"
+        },
+        {
+          "level": 2,
+          "title": "Dual-Sequence Merges & Sorted Squares",
+          "anchor": "dual-sequence-merges-sorted-squares"
+        },
+        {
+          "level": 2,
+          "title": "Water Area & Trapping Rain Water Optimization",
+          "anchor": "water-area-trapping-rain-water-optimization"
+        },
+        {
+          "level": 2,
+          "title": "Floyd's Tortoise and Hare Cycle Detection",
+          "anchor": "floyds-tortoise-and-hare-cycle-detection"
+        },
+        {
+          "level": 2,
+          "title": "Source Code & Multi-Language Implementations",
+          "anchor": "source-code-multi-language-implementations"
+        },
+        {
+          "level": 2,
+          "title": "Step-by-Step Trace & Operation Accounting",
+          "anchor": "step-by-step-trace-operation-accounting"
+        },
+        {
+          "level": 2,
+          "title": "Complexity Comparison & Tradeoffs",
+          "anchor": "complexity-comparison-tradeoffs"
+        },
+        {
+          "level": 2,
+          "title": "Check Your Understanding",
+          "anchor": "check-your-understanding"
+        },
+        {
+          "level": 2,
+          "title": "Limitations & Common Pitfalls",
+          "anchor": "limitations-common-pitfalls"
+        }
+      ],
+      "bodyMarkdown": "<AlgorithmHero algorithmId=\"two-pointers\" preset=\"tp-pair-classic\" />\n\n<LearningObjectives\n  items={[\n    \"Coordinate opposite-direction, same-direction, dual-array, and fast/slow pointers in monotonic linear passes\",\n    \"Enforce explicit sorted preconditions before running sorted pair sum, 3Sum, deduplication, or intersection\",\n    \"Execute in-place array reversal, compaction, move zeroes, and backward sorted merging with O(1) auxiliary space\",\n    \"Prove greedy optimality when advancing the shorter wall in Container With Most Water and Trapping Rain Water\",\n    \"Detect cycles, locate exact entry nodes, and compute cycle length in O(1) space via Floyd's algorithm\",\n  ]}\n/>\n\n## Why Two Pointers Eliminates Quadratic Scans\n\nA nested pair loop evaluates $O(n^2)$ combinations even when structure in the data guarantees most candidates cannot succeed. The **Two Pointers** paradigm replaces nested restarts with two indices whose movement is strictly monotonic—meaning each pointer advances across at most $n$ positions over the entire execution, bounding total pointer work to $O(n)$.\n\n```mermaid title=\"Four core Two Pointers regimes\"\nflowchart LR\n  TP[\"Two Pointers\"] --> Opp[\"Opposite Ends: left -> <- right\"]\n  TP --> Same[\"Same Direction: write <= read\"]\n  TP --> Dual[\"Dual Sorted Sequences: i in A, j in B\"]\n  TP --> Floyd[\"Fast & Slow: slow +1, fast +2\"]\n```\n\n<PointerPatternExplorer />\n\n## Opposite-Direction Pattern & Sorted Pair Sum\n\nOn an ascending array $A[0 \\le i < n]$, start `left = 0` at the smallest value and `right = n - 1` at the largest value. Evaluate `sum = A[left] + A[right]`:\n\n- If `sum === target`: both endpoints satisfy the query and we return `[left, right]`.\n- If `sum < target`: every pair `(left, k)` with `k < right` is strictly smaller than `sum`, so advancing `left++` safely discards index `left` forever.\n- If `sum > target`: every pair `(k, right)` with `k > left` is strictly larger than `sum`, so decrementing `right--` safely discards index `right` forever.\n\n> [!IMPORTANT]\n> Two-pointer pair sum is only sound on ascending sorted arrays. Passing unsorted arrays silently produces missed pairs; always verify ascending order upfront or perform an explicit sort while retaining the original index map.\n\n<PairSumExplorer />\n\n<AlgorithmEmbed\n  algorithmId=\"two-pointers\"\n  preset=\"tp-pair-classic\"\n  title=\"Sorted Pair Sum (A = [1, 2, 4, 6, 9, 11, 14], target = 13)\"\n/>\n\n## Three Sum (3Sum) & Duplicate Skipping\n\nTo find all unique triplets summing to a target on a sorted array, fix an anchor `i` from `0` to `n - 3` and search the remaining suffix `[i + 1 .. n - 1]` with opposing pointers `(left, right)` targeting `target - A[i]`:\n\n1. **Duplicate anchor skipping:** If `i > 0` and `A[i] === A[i - 1]`, skipping `i` guarantees unique output triplets without hashing.\n2. **Inner duplicate skipping:** Whenever a matching triplet `[A[i], A[left], A[right]]` is recorded, advance `left++` and `right--` past adjacent identical values.\n3. **Lower-bound early pruning:** Since the array is ascending, if `A[i] + A[i + 1] + A[i + 2] > target`, no remaining triplet can reach `target`.\n\n<TripletSumExplorer />\n\n## Palindrome Verification & In-Place Reversal\n\nOpposite-direction convergence also solves **array reversal** (reusing Rabit's bidirectional `reverseRangeKernel` in $O(n)$ time and $O(1)$ space) and **Unicode palindrome checks**:\n\n- With **NFKC alphanumeric normalization** enabled, punctuation and casing differences normalize cleanly over codepoints (`Array.from`) so surrogate pairs never split.\n- With normalization disabled, exact codepoint equality compares raw characters and exits immediately on the first mismatch.\n\n## Same-Direction Read / Write Compaction\n\nWhen elements must be filtered or deduplicated in-place, separate the **write boundary** `write` from the **lookahead scanner** `read` (`0 <= write <= read < n`):\n\n- **Remove Duplicates (Sorted):** Because equal elements are contiguous, `write` advances and copies `A[read]` only when `A[read] !== A[write]`, yielding unique prefix length $k = \\text{write} + 1$.\n- **Remove Element:** Copy every element where `A[read] !== val` into `A[write++]`.\n- **Move Zeroes:** Swap `A[write]` with `A[read]` whenever `A[read] !== 0`, maintaining relative non-zero ordering while parking all zeroes in `[write .. n - 1]`.\n\n<TwoPointersCompactionExplorer />\n\n## Dual-Sequence Merges & Sorted Squares\n\nWhen merging two sorted arrays $A$ (length $m$) and $B$ (length $n$):\n\n- **Forward merge** consumes smaller elements from front indices `i` and `j` into an $O(m + n)$ auxiliary buffer.\n- **Backward in-place merge** places pointers at `i = m - 1`, `j = n - 1`, and `write = m + n - 1`, writing largest values down from the back of $A$ so unread elements of $A$ are never overwritten.\n\nFor **Sorted Array Intersection**, advance whichever frontier is smaller (`A[i] < B[j] -> i++`, else `j++`), skipping consecutive equal values for unique mode or keeping one match per pair in multiset mode. For **Squares of a Sorted Array**, outer boundaries hold the largest magnitudes $|A[L]|$ and $|A[R]|$, letting us write squares backward from `n - 1` down to `0` in a single pass.\n\n<MergeExplorer />\n\n## Water Area & Trapping Rain Water Optimization\n\nTwo geometry classics rely on greedy shorter-wall proofs:\n\n- **Container With Most Water:** Area is $\\text{width} \\times \\min(h[\\text{left}], h[\\text{right}])$. Keeping the shorter wall fixed while narrowing the width can never increase height above that shorter wall, so the shorter pointer always steps inward.\n- **Trapping Rain Water in O(1) Space:** Maintain running `leftMax` and `rightMax`. When $h[\\text{left}] \\le h[\\text{right}]$, water above index `left` is strictly capped by `leftMax` (since a wall at least as tall sits on the right), settling `water[left] = leftMax - h[left]` immediately without prefix/suffix arrays.\n\n<WaterExplorer />\n\n## Floyd's Tortoise and Hare Cycle Detection\n\nOn any discrete successor graph `next[0..n-1]` (where `-1` denotes `null`):\n\n1. **Phase 1 (Detect Cycle):** Start `tortoise = start` (+1 step) and `hare = start` (+2 steps). If `hare` hits `-1`, no cycle exists. Otherwise `hare` closes their modular separation mod cycle length $L$ by 1 per iteration and must meet `tortoise` inside the cycle.\n2. **Phase 2 (Locate Entry):** Because distance from `start` to cycle entry $\\mu$ satisfies $\\mu \\equiv -k \\pmod L$ after meeting at step $k$, resetting `tortoise = start` and advancing both by +1 step forces an exact collision at entry node $\\mu$.\n3. **Phase 3 (Measure Length):** Walking one pointer around from `entry` back to itself counts exact cycle length $L$.\n\n<CycleExplorer />\n\n## Source Code & Multi-Language Implementations\n\n<SourceCodeTabs algorithmId=\"two-pointers\" />\n\n<CodeWalkthrough algorithmId=\"two-pointers\" preset=\"tp-pair-classic\" />\n\n## Step-by-Step Trace & Operation Accounting\n\n<ExecutionTraceTable algorithmId=\"two-pointers\" preset=\"tp-pair-classic\" />\n\n## Complexity Comparison & Tradeoffs\n\n| Mode / Variant | Time Complexity | Auxiliary Space | Precondition |\n| --- | --- | --- | --- |\n| **Opposite / Same-Direction Scan** | $O(n)$ | $O(1)$ | Random access |\n| **Sorted Pair Sum** | $O(n)$ sorted ($O(n \\log n)$ unsorted) | $O(1)$ kernel | Ascending order |\n| **3Sum** | $O(n^2)$ | $O(1)$ auxiliary | Ascending order |\n| **Array Reversal** | $O(n)$ | $O(1)$ iterative · $O(n)$ recursive | None |\n| **In-Place Compaction / Zeroes** | $O(n)$ | $O(1)$ | Deduplication sorted |\n| **Merge Sorted Arrays** | $O(m + n)$ | $O(m + n)$ fwd · $O(1)$ bwd | Both sorted ascending |\n| **Sorted Squares** | $O(n)$ | $O(n)$ output buffer | Sorted ascending |\n| **Container / Rain Water** | $O(n)$ | $O(1)$ | Non-negative heights |\n| **Floyd Cycle Detection** | $O(\\lambda + \\mu) = O(n)$ | $O(1)$ | Valid successor pointers |\n\n<TwoPointersComparisonWorkspace />\n\n## Check Your Understanding\n\n<PredictionChallenge\n  algorithmId=\"two-pointers\"\n  sampleValues={[1, 2, 4, 6, 9, 11, 14]}\n  sampleTarget={13}\n  targetMetric=\"comparisons\"\n  prompt=\"How many comparisons does Sorted Pair Sum need to find target 13 in [1, 2, 4, 6, 9, 11, 14]?\"\n/>\n\n<KnowledgeCheck\n  question=\"In Container With Most Water, why is advancing the taller pointer incorrect?\"\n  options={[\n    \"Advancing the taller pointer decreases the width while leaving the bottleneck height capped by the shorter wall, so optimal pairs involving the taller wall could still exist inward\",\n    \"The shorter wall always holds negative height\",\n    \"Two Pointers cannot run on unsorted heights\",\n    \"Advancing both pointers simultaneously is always faster\",\n  ]}\n  correctIndex={0}\n  explanation=\"The shorter wall limits container height regardless of how tall future inner bars are; only replacing the shorter wall can possibly compensate for the smaller width.\"\n/>\n\n## Limitations & Common Pitfalls\n\n<AlgorithmLimitations algorithmId=\"two-pointers\" />\n\n<AlgorithmPlaygroundLink algorithmId=\"two-pointers\" />\n\n<RelatedAlgorithms algorithmId=\"two-pointers\" />",
       "codeExamples": [],
       "diagrams": [
         {
-          "id": "algorithms/arrays#diagram-1",
-          "title": "Core array properties",
+          "id": "algorithms/arrays/two-pointers#diagram-1",
+          "title": "Four core Two Pointers regimes",
           "diagramType": "mermaid",
-          "source": "flowchart LR\n  Arr[\"Array A of length n\"] --> Zero[\"Valid indices: 0 to n - 1\"]\n  Arr --> Direct[\"Random access A[i] in O(1)\"]\n  Arr --> Scan[\"Sequential traversal in O(n)\"]\n  Direct --> Formula[\"Simulated address B + i x w\"]",
-          "section": "Why array algorithms come first"
+          "source": "flowchart LR\n  TP[\"Two Pointers\"] --> Opp[\"Opposite Ends: left -> <- right\"]\n  TP --> Same[\"Same Direction: write <= read\"]\n  TP --> Dual[\"Dual Sorted Sequences: i in A, j in B\"]\n  TP --> Floyd[\"Fast & Slow: slow +1, fast +2\"]",
+          "section": "Why Two Pointers Eliminates Quadratic Scans"
         }
       ]
     },
