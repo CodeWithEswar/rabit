@@ -306,6 +306,23 @@ export function registerAlgorithmCapabilities(
               "maximum-circular-subarray",
               "sort-three-values",
               "partition-around-pivot",
+              "head",
+              "tail",
+              "index",
+              "before-node",
+              "after-node",
+              "before-value",
+              "after-value",
+              "sorted",
+              "selected-node",
+              "first-value",
+              "all-values",
+              "iterative-singly",
+              "recursive-singly",
+              "iterative-doubly",
+              "circular-singly",
+              "circular-doubly",
+              "sublist",
             ])
             .optional(),
           dnf_variant: z
@@ -420,6 +437,15 @@ export function registerAlgorithmCapabilities(
               "auxiliary-buffer",
               "reversal",
               "juggling",
+              "fast-slow",
+              "two-pass",
+              "floyd",
+              "visited-map",
+              "copy",
+              "one-pass",
+              "pointer-switching",
+              "length-alignment",
+              "hash-set",
             ])
             .optional(),
           capacity: z.number().int().min(0).max(256).optional(),
@@ -433,16 +459,43 @@ export function registerAlgorithmCapabilities(
           range_end: z.number().int().min(0).max(127).optional(),
           distance: z.number().int().min(-1_000_000_000).max(1_000_000_000).optional(),
           implementation: z.enum(["iterative", "recursive"]).optional(),
-          direction: z.enum(["forward", "reverse", "left", "right"]).optional(),
+          direction: z.enum(["forward", "backward", "reverse", "left", "right"]).optional(),
           stride: z.number().int().min(1).max(128).optional(),
+          kind: z
+            .enum(["singly", "doubly", "circular-singly", "circular-doubly"])
+            .optional(),
+          visit_limit: z.number().int().min(1).max(128).optional(),
+          insert_value: z.number().int().min(-999_999).max(999_999).optional(),
+          insert_index: z.number().int().min(0).max(128).optional(),
+          delete_index: z.number().int().min(0).max(127).optional(),
+          selected_node_id: z.string().nullable().optional(),
+          use_closest_endpoint: z.boolean().optional(),
+          sublist_start: z.number().int().min(0).max(127).optional(),
+          sublist_end: z.number().int().min(0).max(128).optional(),
+          policy: z.enum(["first", "second"]).optional(),
+          analysis_mode: z
+            .enum(["detect-only", "detect-and-entry", "complete"])
+            .optional(),
+          cycle_enabled: z.boolean().optional(),
+          cycle_entry_index: z.number().int().min(0).max(127).nullable().optional(),
+          confirm_linearize_circular: z.boolean().optional(),
+          requested_n: z.number().int().min(0).max(128).optional(),
+          values_a: z.array(z.number().int()).max(128).optional(),
+          values_b: z.array(z.number().int()).max(128).optional(),
+          prefix_a: z.array(z.number().int()).max(128).optional(),
+          prefix_b: z.array(z.number().int()).max(128).optional(),
+          shared_suffix: z.array(z.number().int()).max(128).optional(),
           operation: z
             .enum([
               "visit",
+              "bounded",
               "sum",
               "count",
               "min",
               "max",
               "average",
+              "frequency",
+              "first-occurrence",
               "count-matching",
             ])
             .optional(),
@@ -812,6 +865,177 @@ export function registerAlgorithmCapabilities(
                             : {}),
                           ...(input.options?.subarray_policy !== undefined
                             ? { subarrayPolicy: input.options.subarray_policy }
+                            : {}),
+                        }
+                    : algo.id === "linked-list-traversal"
+                      ? {
+                          ...(input.options?.kind !== undefined
+                            ? { kind: input.options.kind }
+                            : {}),
+                          ...(input.options?.direction !== undefined
+                            ? { direction: input.options.direction }
+                            : {}),
+                          ...(input.options?.operation !== undefined
+                            ? { operation: input.options.operation }
+                            : {}),
+                          ...(input.options?.visit_limit !== undefined
+                            ? { visitLimit: input.options.visit_limit }
+                            : {}),
+                          ...(input.options?.target !== undefined
+                            ? { target: input.options.target }
+                            : {}),
+                        }
+                    : algo.id === "linked-list-insertion"
+                      ? {
+                          ...(input.options?.kind !== undefined
+                            ? { kind: input.options.kind }
+                            : {}),
+                          ...(input.options?.mode !== undefined
+                            ? { mode: input.options.mode }
+                            : {}),
+                          ...(input.options?.insert_value !== undefined
+                            ? { insertValue: input.options.insert_value }
+                            : {}),
+                          ...(input.options?.insert_index !== undefined
+                            ? { insertIndex: input.options.insert_index }
+                            : {}),
+                          ...(input.options?.selected_node_id !== undefined
+                            ? { selectedNodeId: input.options.selected_node_id }
+                            : {}),
+                          ...(input.options?.target !== undefined
+                            ? { target: input.options.target }
+                            : {}),
+                          ...(input.options?.use_closest_endpoint !== undefined
+                            ? { useClosestEndpoint: input.options.use_closest_endpoint }
+                            : {}),
+                        }
+                    : algo.id === "linked-list-deletion"
+                      ? {
+                          ...(input.options?.kind !== undefined
+                            ? { kind: input.options.kind }
+                            : {}),
+                          ...(input.options?.mode !== undefined
+                            ? { mode: input.options.mode }
+                            : {}),
+                          ...(input.options?.delete_index !== undefined
+                            ? { deleteIndex: input.options.delete_index }
+                            : {}),
+                          ...(input.options?.selected_node_id !== undefined
+                            ? { selectedNodeId: input.options.selected_node_id }
+                            : {}),
+                          ...(input.options?.target !== undefined
+                            ? { target: input.options.target }
+                            : {}),
+                        }
+                    : algo.id === "linked-list-reversal"
+                      ? {
+                          ...(input.options?.kind !== undefined
+                            ? { kind: input.options.kind }
+                            : {}),
+                          ...(input.options?.mode !== undefined
+                            ? { mode: input.options.mode }
+                            : {}),
+                          ...(input.options?.sublist_start !== undefined
+                            ? { sublistStart: input.options.sublist_start }
+                            : {}),
+                          ...(input.options?.sublist_end !== undefined
+                            ? { sublistEnd: input.options.sublist_end }
+                            : {}),
+                        }
+                    : algo.id === "find-middle-node"
+                      ? {
+                          ...(input.options?.kind !== undefined
+                            ? { kind: input.options.kind }
+                            : {}),
+                          ...(input.options?.strategy !== undefined
+                            ? { strategy: input.options.strategy }
+                            : {}),
+                          ...(input.options?.policy !== undefined
+                            ? { policy: input.options.policy }
+                            : {}),
+                          ...(input.options?.cycle_enabled !== undefined
+                            ? { cycleEnabled: input.options.cycle_enabled }
+                            : {}),
+                        }
+                    : algo.id === "cycle-detection"
+                      ? {
+                          ...(input.options?.kind !== undefined
+                            ? { kind: input.options.kind }
+                            : {}),
+                          ...(input.options?.strategy !== undefined
+                            ? { strategy: input.options.strategy }
+                            : {}),
+                          ...(input.options?.analysis_mode !== undefined
+                            ? { analysisMode: input.options.analysis_mode }
+                            : {}),
+                          ...(input.options?.cycle_enabled !== undefined
+                            ? { cycleEnabled: input.options.cycle_enabled }
+                            : {}),
+                          ...(input.options?.cycle_entry_index !== undefined
+                            ? { cycleEntryIndex: input.options.cycle_entry_index }
+                            : {}),
+                        }
+                    : algo.id === "cycle-removal"
+                      ? {
+                          ...(input.options?.kind !== undefined
+                            ? { kind: input.options.kind }
+                            : {}),
+                          ...(input.options?.cycle_enabled !== undefined
+                            ? { cycleEnabled: input.options.cycle_enabled }
+                            : {}),
+                          ...(input.options?.cycle_entry_index !== undefined
+                            ? { cycleEntryIndex: input.options.cycle_entry_index }
+                            : {}),
+                          ...(input.options?.confirm_linearize_circular !== undefined
+                            ? {
+                                confirmLinearizeCircular:
+                                  input.options.confirm_linearize_circular,
+                              }
+                            : {}),
+                        }
+                    : algo.id === "merge-sorted-linked-lists"
+                      ? {
+                          ...(input.options?.kind !== undefined
+                            ? { kind: input.options.kind }
+                            : {}),
+                          ...(input.options?.strategy !== undefined
+                            ? { strategy: input.options.strategy }
+                            : {}),
+                          ...(input.options?.values_a !== undefined
+                            ? { valuesA: input.options.values_a }
+                            : {}),
+                          ...(input.options?.values_b !== undefined
+                            ? { valuesB: input.options.values_b }
+                            : {}),
+                        }
+                    : algo.id === "remove-nth-node-from-end"
+                      ? {
+                          ...(input.options?.kind !== undefined
+                            ? { kind: input.options.kind }
+                            : {}),
+                          ...(input.options?.strategy !== undefined
+                            ? { strategy: input.options.strategy }
+                            : {}),
+                          ...(input.options?.requested_n !== undefined
+                            ? { requestedN: input.options.requested_n }
+                            : {}),
+                        }
+                    : algo.id === "intersection-of-linked-lists"
+                      ? {
+                          ...(input.options?.kind !== undefined
+                            ? { kind: input.options.kind }
+                            : {}),
+                          ...(input.options?.strategy !== undefined
+                            ? { strategy: input.options.strategy }
+                            : {}),
+                          ...(input.options?.prefix_a !== undefined
+                            ? { prefixA: input.options.prefix_a }
+                            : {}),
+                          ...(input.options?.prefix_b !== undefined
+                            ? { prefixB: input.options.prefix_b }
+                            : {}),
+                          ...(input.options?.shared_suffix !== undefined
+                            ? { sharedSuffix: input.options.shared_suffix }
                             : {}),
                         }
                     : {}),

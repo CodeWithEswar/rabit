@@ -134,6 +134,11 @@ import {
   syncDNFUniversalSharedEvent,
 } from "../structures/arrays/dnf-reducer"
 import {
+  cloneLinkedListVisualizationState,
+  reduceLinkedListEvent,
+  syncLinkedListMetricsFromState,
+} from "../structures/linked-list/reducer"
+import {
   cloneHeapState,
   reduceHeapEvent,
 } from "../structures/heap/heap-reducer"
@@ -218,6 +223,7 @@ export function createInitialArrayState(
     slidingWindowState: null,
     kadaneState: null,
     dnfState: null,
+    linkedListState: null,
     currentAuxiliarySlots: 0,
     peakAuxiliarySlots: 0,
     cumulativeAuxiliarySlots: 0,
@@ -355,6 +361,7 @@ export function cloneVisualizationState(
     slidingWindowState: cloneSlidingWindowState(state.slidingWindowState),
     kadaneState: cloneKadaneState(state.kadaneState),
     dnfState: cloneDNFState(state.dnfState),
+    linkedListState: cloneLinkedListVisualizationState(state.linkedListState),
     currentAuxiliarySlots: state.currentAuxiliarySlots,
     peakAuxiliarySlots: state.peakAuxiliarySlots,
     cumulativeAuxiliarySlots: state.cumulativeAuxiliarySlots,
@@ -970,7 +977,7 @@ export function applyUniversalEvent(
                                                         next.activeIndices = reduced.activeIndices
                                                         next.activeRangeBounds = reduced.activeRangeBounds
                                                         next.differenceArrayState = reduced.differenceArrayState
-                                                      } else {
+                                                      } else if (!reduceLinkedListEvent(next, event)) {
                                                         reduceSearchEvent(next, event)
                                                       }
                                                     }
@@ -1023,6 +1030,9 @@ export function applyUniversalEvent(
   syncKadaneUniversalSharedEvent(next, event)
   syncDNFUniversalSharedEvent(next, event)
   syncSearchSharedEvent(next, event)
+  if (next.linkedListState) {
+    syncLinkedListMetricsFromState(next.linkedListState, next.metrics)
+  }
 
   if (next.phase !== "completed" && event.type === "execution.completed") {
     next.phase = "completed"

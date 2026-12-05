@@ -55,6 +55,16 @@ describe("@rabit/algorithm-engine — Core & State Reconstruction", () => {
       "sliding-window",
       "kadane",
       "dutch-national-flag",
+      "linked-list-traversal",
+      "linked-list-insertion",
+      "linked-list-deletion",
+      "linked-list-reversal",
+      "find-middle-node",
+      "cycle-detection",
+      "cycle-removal",
+      "merge-sorted-linked-lists",
+      "remove-nth-node-from-end",
+      "intersection-of-linked-lists",
     ])
     expect(registry.listFixtures()).toHaveLength(2)
     expect(registry.resolve("fixture-array-engine-probe")).toBeUndefined()

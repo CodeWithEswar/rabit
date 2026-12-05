@@ -1,0 +1,23 @@
+{
+  "title": "Linked Lists",
+  "description": "Complete 10-module Linked Lists curriculum: Traversal, Insertion, Deletion, Reversal, Find Middle Node, Floyd's Cycle Detection, Cycle Removal, Merge Sorted Linked Lists, Remove Nth Node from End, and Intersection of Linked Lists.",
+  "pagesIndex": "index",
+  "pages": [
+    "---Fundamentals---",
+    "nodes-and-references",
+    "singly-linked-list",
+    "doubly-linked-list",
+    "circular-linked-list",
+    "---Operations---",
+    "linked-list-traversal",
+    "linked-list-insertion",
+    "linked-list-deletion",
+    "linked-list-reversal",
+    "find-middle-node",
+    "cycle-detection",
+    "cycle-removal",
+    "merge-sorted-linked-lists",
+    "remove-nth-node-from-end",
+    "intersection-of-linked-lists"
+  ]
+}

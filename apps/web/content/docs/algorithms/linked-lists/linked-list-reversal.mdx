@@ -1,0 +1,118 @@
+---
+id: "cs.algorithms.linked-lists.linked-list-reversal"
+title: "Linked List Reversal"
+description: "Reverse node reference links in place across iterative, recursive call-stack, doubly, circular-singly, circular-doubly, and half-open sublist [start, end) ranges with zero node allocations."
+algorithmId: linked-list-reversal
+category: linked-lists
+subject: algorithms
+chapter: linked-lists
+order: 8
+difficulty: "intermediate"
+status: "published"
+tags: ["Algorithms", "Linked Lists", "Reversal", "Recursion", "Sublist Reversal", "Pointer Rewiring"]
+prerequisites:
+  - "cs.algorithms.linked-lists.linked-list-traversal"
+  - "cs.algorithms.linked-lists.linked-list-deletion"
+objectives:
+  - "Execute 3-pointer iterative reversal (PREVIOUS, CURRENT, NEXT) with 0 allocations and 0 releases"
+  - "Trace recursive singly linked reversal call frames and explain why auxiliary space is Θ(n)"
+  - "Reverse doubly and circular topologies preserving originalNext traversal order and circular wraps"
+  - "Reverse half-open sublists [start, end) cleanly and reconnect outer boundaries"
+related:
+  - "cs.algorithms.linked-lists.linked-list-traversal"
+  - "cs.algorithms.arrays.array-reversal"
+complexity:
+  best: "Θ(n + 1) iterative/circular · O(n) sublist"
+  average: "Θ(n + 1)"
+  worst: "Θ(n + 1)"
+  space: "Θ(1) iterative · Θ(n + 1) recursive stack"
+  notes: "Iterative reversal performs 0 allocations and 0 releases. Recursive singly reversal uses Θ(n) call-stack frames."
+references:
+  - title: "Algorithms (4th ed.) — Linked List Reversal (Iterative & Recursive)"
+    author: "Robert Sedgewick & Kevin Wayne"
+    organization: "Addison-Wesley"
+---
+
+<AlgorithmHero algorithmId="linked-list-reversal" readingTimeMinutes={16} />
+
+<LearningObjectives
+  items={[
+    "Save current.next before overwriting current.next = previous",
+    "Maintain the prefix/suffix partition invariant PREVIOUS ∪ CURRENT",
+    "Trace call-stack frames and unwinding in recursive singly linked reversal",
+    "Apply doubly field exchange (following originalNext) and half-open sublist [start, end) boundary reconnection",
+  ]}
+/>
+
+## Intuition & canonical iterative kernel
+
+Canonical linked list reversal **never** swaps array values or allocates replacement nodes. Every node keeps its exact identity (`N1..Nn`) and simulated address; only link pointers flip direction:
+
+```mermaid
+flowchart LR
+  P["PREVIOUS (reversed prefix)"] -->|<- flipped links| C["CURRENT"]
+  C -->|NEXT = current.next| S["Unprocessed suffix -> null"]
+```
+
+## Interactive reversal labs
+
+### Canonical 3-pointer iterative reversal (`[10, 20, 30, 40]`)
+
+<AlgorithmEmbed algorithmId="linked-list-reversal" preset="linked-list-reverse-classic" mode="guided" />
+
+<AlgorithmStepper
+  algorithmId="linked-list-reversal"
+  walkthroughId="linked-list-reverse-classic"
+  preset="linked-list-reverse-classic"
+/>
+
+### Recursive call-stack, doubly, circular & half-open sublist embeds
+
+<AlgorithmEmbed algorithmId="linked-list-reversal" preset="linked-list-reverse-classic" variant="recursive-singly" mode="compact" />
+<AlgorithmEmbed algorithmId="linked-list-reversal" preset="linked-list-doubly" variant="iterative-doubly" mode="compact" />
+<AlgorithmEmbed algorithmId="linked-list-reversal" preset="linked-list-circular" variant="circular-singly" mode="compact" />
+<AlgorithmEmbed algorithmId="linked-list-reversal" preset="linked-list-reverse-sublist" mode="compact" />
+<AlgorithmEmbed algorithmId="linked-list-reversal" preset="linked-list-reverse-duplicates" mode="compact" />
+
+## Dry run (`10 -> 20 -> 30 -> 40 -> null`)
+
+1. Start `PREVIOUS = null`, `CURRENT = N1`.
+2. Step 1: Save `NEXT = N2`, set `N1.next = null`, move `PREVIOUS = N1`, `CURRENT = N2`.
+3. Step 2: Save `NEXT = N3`, set `N2.next = N1`, move `PREVIOUS = N2`, `CURRENT = N3`.
+4. Step 3: Save `NEXT = N4`, set `N3.next = N2`, move `PREVIOUS = N3`, `CURRENT = N4`.
+5. Step 4: Save `NEXT = null`, set `N4.next = N3`, move `PREVIOUS = N4`, `CURRENT = null`.
+6. Finalize: `head = N4`, `tail = N1` (`40 -> 30 -> 20 -> 10 -> null`).
+
+## Supported reversal strategies
+
+- **`iterative-singly`**: Exact $n$ node visits, $n$ `next`-reads, $n$ `next`-writes, $0$ allocs, $0$ releases, $\Theta(1)$ space.
+- **`recursive-singly`**: Pushes $n$ activation frames up to depth $n$ onto the real call stack (`recursionFrames`), then flips `successor.next = node` during unwinding (**Θ(n) auxiliary stack space**).
+- **`iterative-doubly` / `circular-doubly`**: Saves both `originalNext` and `originalPrev`, sets `current.next = originalPrev` and `current.prev = originalNext`, advances **exclusively via `originalNext`** (never follow newly written `current.next`!), and swaps `head` and `tail`.
+- **`circular-singly`**: Initializes `previous = oldTail` and `current = oldHead` with a `do ... while (current !== oldHead)` ring bound preserving `tail.next = head`.
+- **`sublist` (`[start, end)`)**: Validates $0 \le \text{start} \le \text{end} \le n$, leaves intervals with length $\le 1$ unchanged, reverses $k = \text{end} - \text{start}$ links, and reconnects both prefix (`beforeStart.next` or `head`) and suffix (`firstSub.next` and `tail` if `end === n`).
+
+## Step-by-step execution trace
+
+<ExecutionTraceTable algorithmId="linked-list-reversal" preset="linked-list-reverse-classic" />
+
+## Exact metrics, correctness & double-reversal involution
+
+<LinkedListOperationsComparison />
+
+- **Iterative Loop Invariant**: Before each iteration, `PREVIOUS` heads the reversed processed prefix, `CURRENT` heads the untouched original suffix, every node remains reachable across `{PREVIOUS} ∪ {CURRENT}`, and `allocations = releases = 0`.
+- **Involution Guarantee**: Executing reversal twice restores the exact original node values, `NodeId` sequence, `next`/`prev` pointers, `head`, and `tail`.
+
+<ComplexityCard algorithmId="linked-list-reversal" />
+<OperationCounter algorithmId="linked-list-reversal" preset="linked-list-reverse-classic" />
+
+## Source code across languages
+
+<SourceCodeTabs algorithmId="linked-list-reversal" />
+
+<AlgorithmLimitations algorithmId="linked-list-reversal" />
+
+## Knowledge checks
+
+<LinkedListMutationKnowledgeChecks algorithmKind="reversal" />
+
+<AlgorithmPlaygroundLink algorithmId="linked-list-reversal" label="Open Linked List Reversal playground" />

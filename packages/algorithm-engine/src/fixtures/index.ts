@@ -32,6 +32,18 @@ import {
   kadaneAlgorithm,
   dutchNationalFlagAlgorithm,
 } from "../algorithms/arrays/index"
+import {
+  cycleDetectionAlgorithm,
+  cycleRemovalAlgorithm,
+  findMiddleNodeAlgorithm,
+  intersectionOfLinkedListsAlgorithm,
+  linkedListDeletionAlgorithm,
+  linkedListInsertionAlgorithm,
+  linkedListReversalAlgorithm,
+  linkedListTraversalAlgorithm,
+  mergeSortedLinkedListsAlgorithm,
+  removeNthNodeFromEndAlgorithm,
+} from "../algorithms/linked-lists/index"
 import { AlgorithmRegistry } from "../registry/algorithm-registry"
 import {
   arrayEngineProbeFixture,
@@ -86,6 +98,16 @@ export function createDefaultAlgorithmRegistry(options: {
   registry.registerProduction(slidingWindowAlgorithm)
   registry.registerProduction(kadaneAlgorithm)
   registry.registerProduction(dutchNationalFlagAlgorithm)
+  registry.registerProduction(linkedListTraversalAlgorithm)
+  registry.registerProduction(linkedListInsertionAlgorithm)
+  registry.registerProduction(linkedListDeletionAlgorithm)
+  registry.registerProduction(linkedListReversalAlgorithm)
+  registry.registerProduction(findMiddleNodeAlgorithm)
+  registry.registerProduction(cycleDetectionAlgorithm)
+  registry.registerProduction(cycleRemovalAlgorithm)
+  registry.registerProduction(mergeSortedLinkedListsAlgorithm)
+  registry.registerProduction(removeNthNodeFromEndAlgorithm)
+  registry.registerProduction(intersectionOfLinkedListsAlgorithm)
   if (options.includeDevFixtures) {
     registry.registerFixture(arrayEngineProbeFixture)
     registry.registerFixture(largeTraceStressFixture)

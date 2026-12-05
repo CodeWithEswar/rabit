@@ -102,8 +102,9 @@ export const RENDERER_REGISTRY: Readonly<
   "linked-list": {
     id: "linked-list",
     label: "Linked list",
-    description: "Node chain and next/prev pointer links.",
-    implemented: false,
+    description:
+      "Node chain, directional next/prev pointer lanes, circular return links, and simulated memory layout.",
+    implemented: true,
     supportsPanZoom: true,
   },
   stack: {

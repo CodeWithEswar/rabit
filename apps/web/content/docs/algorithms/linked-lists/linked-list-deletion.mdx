@@ -1,0 +1,118 @@
+---
+id: "cs.algorithms.linked-lists.linked-list-deletion"
+title: "Linked List Deletion"
+description: "Detach boundary, indexed, identity-selected, first-matching, and all-matching nodes with simulated memory release tracking across singly, doubly, and circular linked lists."
+algorithmId: linked-list-deletion
+category: linked-lists
+subject: algorithms
+chapter: linked-lists
+order: 7
+difficulty: "beginner"
+status: "published"
+tags: ["Algorithms", "Linked Lists", "Deletion", "Memory Release", "Pointer Rewiring"]
+prerequisites:
+  - "cs.algorithms.linked-lists.linked-list-insertion"
+  - "cs.algorithms.linked-lists.linked-list-traversal"
+objectives:
+  - "Save target.next before overwriting predecessor links or releasing target"
+  - "Explain why singly linked tail deletion takes Θ(n) even with maintained tail metadata"
+  - "Execute single-pass delete-all safely on linear and circular lists including consecutive head deletions"
+  - "Contrast identity-based deletion with the copy-successor-value shortcut and distinguish unlinking from physical GC reclamation"
+related:
+  - "cs.algorithms.linked-lists.linked-list-insertion"
+  - "cs.algorithms.linked-lists.linked-list-reversal"
+  - "cs.algorithms.arrays.array-deletion"
+complexity:
+  best: "Θ(1) (head, doubly tail/known-node, or empty)"
+  average: "Θ(1) boundary · O(n) indexed · Θ(n) delete-all"
+  worst: "Θ(n + 1)"
+  space: "Θ(1)"
+  notes: "Kernel pointer workspace is Θ(1); returned removedNodes metadata array scales as Θ(m) for m removed nodes."
+references:
+  - title: "Introduction to Algorithms (4th ed.) — List Deletion"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+<AlgorithmHero algorithmId="linked-list-deletion" readingTimeMinutes={14} />
+
+<LearningObjectives
+  items={[
+    "Preserve successor references prior to detaching a target node",
+    "Understand why maintained tail metadata helps tail insertion Θ(1) but NOT singly tail deletion Θ(n)",
+    "Run bounded single-pass delete-all without losing track of moving heads or circular bounds",
+    "Contrast manual free()/destructors in C/C++ with GC reference-drop semantics in JS/Python/Java",
+  ]}
+/>
+
+## Intuition & execution lifecycle
+
+Linked list deletion follows a disciplined transactional lifecycle rather than silently dropping items or copying neighbor payloads:
+
+```mermaid
+flowchart LR
+  L["1. Locate target & pred"] --> S["2. Save target.next"] --> R["3. Rewire neighbors & boundaries"] --> D["4. Move target to Detached Lane"] --> F["5. Simulated release & size--"]
+```
+
+- **Detached vs. Released**: A unlinked node enters the **Detached Lane** while neighbor links finish updating, and then moves to **Simulated Release History** once `size` decrements cleanly.
+- **No copy-successor-value trick**: Copying `target.next.value` into `target` fails on tail nodes and breaks any external caller holding the original `NodeId` identity.
+
+## Interactive deletion labs
+
+### Single-pass delete all matches (`[7, 3, 7, 9, 7]`, target `7`)
+
+<AlgorithmEmbed algorithmId="linked-list-deletion" preset="linked-list-delete-all" mode="guided" />
+
+<AlgorithmStepper
+  algorithmId="linked-list-deletion"
+  walkthroughId="linked-list-delete-all"
+  preset="linked-list-delete-all"
+/>
+
+### Boundary, indexed, first-match, singleton & circular embeds
+
+<AlgorithmEmbed algorithmId="linked-list-deletion" preset="linked-list-delete-head" mode="compact" />
+<AlgorithmEmbed algorithmId="linked-list-deletion" preset="linked-list-delete-tail" mode="compact" />
+<AlgorithmEmbed algorithmId="linked-list-deletion" preset="linked-list-delete-index" mode="compact" />
+<AlgorithmEmbed algorithmId="linked-list-deletion" preset="linked-list-delete-first" mode="compact" />
+<AlgorithmEmbed algorithmId="linked-list-deletion" preset="linked-list-delete-all-empty" mode="compact" />
+<AlgorithmEmbed algorithmId="linked-list-deletion" preset="linked-list-delete-singleton" mode="compact" />
+<AlgorithmEmbed algorithmId="linked-list-deletion" preset="linked-list-doubly" variant="tail" mode="compact" />
+<AlgorithmEmbed algorithmId="linked-list-deletion" preset="linked-list-circular" variant="all-values" mode="compact" />
+
+## Operation variants & edge-case behavior
+
+- **`head`**: Saves `head.next`, resets `head = tail = null` if singleton, otherwise moves `head = head.next` (plus `tail.next = head` if circular, `head.prev = null` if linear doubly). **Θ(1)**.
+- **`tail`**: **Θ(1)** on doubly/circular-doubly via `tail.prev`; **Θ(n)** on singly because discovering `tail`'s predecessor still walks from `head`.
+- **`index`**: Validates `0 <= p < n`. Empty lists reject indexed requests upfront cleanly.
+- **`selected-node`**: Deletes exact `NodeId` identity (`O(n)` singly, `Θ(1)` doubly). Duplicate values on sibling nodes remain untouched.
+- **`first-value` / `all-values`**: Traverses bounded by original size `n` (never relying on moving `head === cur` termination when `head` itself gets deleted!), preserving survivor identities and order. Absent targets yield `removedCount = 0` with zero modifications.
+
+## Step-by-step execution trace
+
+<ExecutionTraceTable algorithmId="linked-list-deletion" preset="linked-list-delete-all" />
+
+## Complexity & simulated memory release
+
+<LinkedListOperationsComparison />
+
+<ComplexityCard algorithmId="linked-list-deletion" />
+<OperationCounter algorithmId="linked-list-deletion" preset="linked-list-delete-all" />
+
+### Runtime release semantics across languages
+
+- **C**: Must save `target->next` **before** calling `free(target)` to avoid use-after-free undefined behavior.
+- **C++**: Transferring ownership (`head = std::move(head->next)`) destroys unreachable `unique_ptr<Node>` deterministically via destructor invocation.
+- **JavaScript / TypeScript / Java / Python**: Unlinking drops object references so the garbage collector / reference counter can reclaim memory asynchronously—never claiming instant physical OS page release inside JS.
+
+## Source code across languages
+
+<SourceCodeTabs algorithmId="linked-list-deletion" />
+
+<AlgorithmLimitations algorithmId="linked-list-deletion" />
+
+## Knowledge checks
+
+<LinkedListMutationKnowledgeChecks algorithmKind="deletion" />
+
+<AlgorithmPlaygroundLink algorithmId="linked-list-deletion" label="Open Linked List Deletion playground" />

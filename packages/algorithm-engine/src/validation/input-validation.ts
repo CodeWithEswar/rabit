@@ -1110,6 +1110,291 @@ export const INPUT_PRESET_DEFINITIONS: readonly {
     label: "Deterministic 24-Element 0/1/2",
     description: "24-element 0/1/2 preset.",
   },
+  {
+    id: "linked-list-basic",
+    label: "Basic [10, 20, 30, 40, 50]",
+    description: "Five-node linear chain N1 -> N2 -> N3 -> N4 -> N5 -> null.",
+  },
+  {
+    id: "linked-list-doubly",
+    label: "Doubly Linked [12, 7, 25, 9, 18, 4]",
+    description: "Six-node doubly linked list supporting forward and backward reference traversal.",
+  },
+  {
+    id: "linked-list-circular",
+    label: "Circular [10, 20, 30, 40]",
+    description: "Four-node circular list where tail.next returns directly to head N1.",
+  },
+  {
+    id: "linked-list-duplicates",
+    label: "Duplicates [7, 3, 7, 9, 7]",
+    description: "Distinct node identities N1, N3, N5 holding identical value 7.",
+  },
+  {
+    id: "linked-list-signed",
+    label: "Signed [4, -2, 8, -5, 0]",
+    description: "Mixed positive, negative, and zero integer node values.",
+  },
+  {
+    id: "linked-list-singleton",
+    label: "Singleton [42]",
+    description: "Single-node list N1 where head === tail (or self-loop when circular).",
+  },
+  {
+    id: "linked-list-insert-head",
+    label: "Insert Head [10, 20, 30, 40] <- 5",
+    description: "Prepend 5 at head -> [5, 10, 20, 30, 40].",
+  },
+  {
+    id: "linked-list-insert-tail",
+    label: "Insert Tail [10, 20, 30, 40] <- 50",
+    description: "Append 50 at tail -> [10, 20, 30, 40, 50].",
+  },
+  {
+    id: "linked-list-insert-index",
+    label: "Insert Index 2 [10, 20, 30, 40] <- 25",
+    description: "Insert 25 at index 2 -> [10, 20, 25, 30, 40].",
+  },
+  {
+    id: "linked-list-insert-empty",
+    label: "Insert Empty [] @ 0 <- 42",
+    description: "Insert 42 into empty list -> [42].",
+  },
+  {
+    id: "linked-list-insert-after-value",
+    label: "Insert After Value 7 [7, 3, 7, 9] <- 8",
+    description: "Splice 8 after first 7 -> [7, 8, 3, 7, 9].",
+  },
+  {
+    id: "linked-list-insert-sorted",
+    label: "Sorted Insert [10, 20, 20, 30] <- 20",
+    description: "Insert 20 stably after existing equal values.",
+  },
+  {
+    id: "linked-list-delete-head",
+    label: "Delete Head [10, 20, 30, 40]",
+    description: "Unlink head 10 -> [20, 30, 40].",
+  },
+  {
+    id: "linked-list-delete-tail",
+    label: "Delete Tail [10, 20, 30, 40]",
+    description: "Unlink tail 40 -> [10, 20, 30].",
+  },
+  {
+    id: "linked-list-delete-index",
+    label: "Delete Index 2 [10, 20, 30, 40]",
+    description: "Unlink index 2 (30) -> [10, 20, 40].",
+  },
+  {
+    id: "linked-list-delete-first",
+    label: "Delete First 7 [7, 3, 7, 9, 7]",
+    description: "Unlink first 7 -> [3, 7, 9, 7].",
+  },
+  {
+    id: "linked-list-delete-all",
+    label: "Delete All 7s [7, 3, 7, 9, 7]",
+    description: "Single-pass removal of every 7 -> [3, 9].",
+  },
+  {
+    id: "linked-list-delete-all-empty",
+    label: "Delete All 5s [5, 5, 5]",
+    description: "All nodes match and release -> [].",
+  },
+  {
+    id: "linked-list-delete-singleton",
+    label: "Singleton Delete [42]",
+    description: "Delete sole node -> [].",
+  },
+  {
+    id: "linked-list-delete-missing",
+    label: "Missing Target 99 [10, 20, 30]",
+    description: "Preserve original topology when target is absent.",
+  },
+  {
+    id: "linked-list-reverse-classic",
+    label: "Reverse [10, 20, 30, 40]",
+    description: "Classic 4-node reversal -> [40, 30, 20, 10].",
+  },
+  {
+    id: "linked-list-reverse-empty",
+    label: "Reverse Empty []",
+    description: "No-op on empty list -> [].",
+  },
+  {
+    id: "linked-list-reverse-singleton",
+    label: "Reverse Singleton [42]",
+    description: "Singleton reversal preserves [42].",
+  },
+  {
+    id: "linked-list-reverse-duplicates",
+    label: "Reverse Duplicates [7, 3, 7, 9]",
+    description: "Reverses pointer order while preserving NodeIds -> [9, 7, 3, 7].",
+  },
+  {
+    id: "linked-list-reverse-sublist",
+    label: "Reverse Sublist [1, 5) on [10..60]",
+    description: "Reverse half-open range [1, 5) -> [10, 50, 40, 30, 20, 60].",
+  },
+  {
+    id: "linked-list-reverse-sublist-full",
+    label: "Reverse Sublist [0, 4) full range",
+    description: "Full range [0, 4) -> [40, 30, 20, 10].",
+  },
+  {
+    id: "linked-list-reverse-sublist-noop",
+    label: "Reverse Sublist [2, 2) empty range",
+    description: "Empty interval [2, 2) leaves list unchanged.",
+  },
+  {
+    id: "linked-list-middle-odd",
+    label: "Middle Odd [10, 20, 30, 40, 50]",
+    description: "Five nodes returning N3 (30 @ index 2).",
+  },
+  {
+    id: "linked-list-middle-even",
+    label: "Middle Even [10, 20, 30, 40, 50, 60]",
+    description: "Six nodes contrasting first middle (30 @ 2) and second middle (40 @ 3).",
+  },
+  {
+    id: "linked-list-middle-empty",
+    label: "Middle Empty []",
+    description: "Empty list returning null.",
+  },
+  {
+    id: "linked-list-middle-singleton",
+    label: "Middle Singleton [42]",
+    description: "Single node returning N1 (42 @ index 0).",
+  },
+  {
+    id: "linked-list-middle-duplicates",
+    label: "Middle Duplicates [7, 7, 7, 7]",
+    description: "Verifies exact NodeId middle (N2 first / N3 second) despite identical values.",
+  },
+  {
+    id: "linked-list-cycle-lasso",
+    label: "Lasso [10..50], entry 2 (μ=2, λ=3)",
+    description: "Meet N4 (t=3), entry N3, prefix μ=2, cycle length λ=3.",
+  },
+  {
+    id: "linked-list-cycle-head",
+    label: "Head Loop [10, 20, 30, 40], entry 0",
+    description: "Loop closing at head N1 (μ=0, λ=4, t=4).",
+  },
+  {
+    id: "linked-list-cycle-self-loop",
+    label: "Singleton Self-Loop [42], entry 0",
+    description: "Self-loop N1.next = N1 (μ=0, λ=1, t=1).",
+  },
+  {
+    id: "linked-list-cycle-linear",
+    label: "Linear Acyclic [10, 20, 30, 40]",
+    description: "Linear list terminating at null (hasCycle=false).",
+  },
+  {
+    id: "linked-list-cycle-long-prefix",
+    label: "Long Prefix [1..6], entry 5 (μ=5, λ=1)",
+    description: "5-node noncyclic prefix closing onto N6 self-loop.",
+  },
+  {
+    id: "linked-list-cycle-short-prefix",
+    label: "Short Prefix [5, 10, 15, 20, 25, 30], entry 1",
+    description: "1-node prefix into a 5-node cycle.",
+  },
+  {
+    id: "linked-list-cycle-duplicates",
+    label: "Duplicates [7, 7, 7, 7] Identity Check",
+    description: "All values equal — tests NodeId identity equality vs value equality.",
+  },
+  {
+    id: "linked-list-merge-classic",
+    label: "Classic Interleaving A[1,3,5] + B[2,4,6]",
+    description: "Balanced interleaved merge across disjoint nondecreasing singly lists.",
+  },
+  {
+    id: "linked-list-merge-equal",
+    label: "Stability Tie A[2,4,4] + B[2,4,5]",
+    description: "Equal values verify A-before-B stability using <= comparison.",
+  },
+  {
+    id: "linked-list-merge-disjoint-ranges",
+    label: "Disjoint Ranges A[1,2,3] + B[10,20,30]",
+    description: "Prefix exhaustion attaches remaining B tail in Θ(1) without rewriting links inside B.",
+  },
+  {
+    id: "linked-list-merge-empty-left",
+    label: "Empty Left A[] + B[5,10,15]",
+    description: "Left exhaustion attaches List B immediately with zero comparisons.",
+  },
+  {
+    id: "linked-list-merge-both-empty",
+    label: "Both Empty A[] + B[]",
+    description: "Empty inputs cleanly produce an empty merged root.",
+  },
+  {
+    id: "linked-list-merge-signed",
+    label: "Signed A[-10,-2,5] + B[-8,0,12]",
+    description: "Mixed negative, zero, and positive integers under stable merge ordering.",
+  },
+  {
+    id: "linked-list-nth-classic",
+    label: "Classic [10,20,30,40,50], N=2",
+    description: "Removes interior node N4 (40) via predecessor N3 in one pass.",
+  },
+  {
+    id: "linked-list-nth-head",
+    label: "Head Removal [10,20,30,40], N=4",
+    description: "Edge case N === L reaches fast === null and removes head N1 without predecessor.",
+  },
+  {
+    id: "linked-list-nth-tail",
+    label: "Tail Removal [10,20,30,40], N=1",
+    description: "Removes final node N4 and updates TAIL to predecessor N3.",
+  },
+  {
+    id: "linked-list-nth-singleton",
+    label: "Singleton [42], N=1",
+    description: "Removes sole node leaving an empty list (head = null, tail = null).",
+  },
+  {
+    id: "linked-list-nth-duplicates",
+    label: "Duplicate Values [7,7,7,7], N=2",
+    description: "Identifies exact positional node N3 by fixed gap rather than scalar value.",
+  },
+  {
+    id: "linked-list-nth-signed",
+    label: "Signed [-20,-5,0,15,30], N=3",
+    description: "Removes 0 at positional index 2 regardless of signed magnitudes.",
+  },
+  {
+    id: "linked-list-intersection-classic",
+    label: "Unequal Y-Shape A[4,1] + B[5,6,1] -> C[8,9]",
+    description: "Classic unequal-prefix Y-intersection colliding at C1 (value 8).",
+  },
+  {
+    id: "linked-list-intersection-disjoint",
+    label: "Disjoint Same-Values A[1,2] + B[1,2]",
+    description: "Equal scalar values at distinct addresses cleanly return null.",
+  },
+  {
+    id: "linked-list-intersection-shared-head",
+    label: "Shared Head [] + [] -> C[7,8]",
+    description: "Identical head references collide immediately with 0 iterations.",
+  },
+  {
+    id: "linked-list-intersection-one-empty-prefix",
+    label: "Asymmetric A[1,2] + B[] -> C[3,4]",
+    description: "List B begins directly at shared node C1.",
+  },
+  {
+    id: "linked-list-intersection-equal-values",
+    label: "Identity Trap A[7,7] + B[7,7,7] -> C[7]",
+    description: "Uniform 7s prove NodeId identity equality instead of value comparison.",
+  },
+  {
+    id: "linked-list-intersection-empty",
+    label: "Both Empty [] + [] -> null",
+    description: "Empty inputs immediately verify a === b === null.",
+  },
 ]
 
 export function createSeededRng(seed: number): () => number {
@@ -1887,6 +2172,97 @@ export function generatePresetArray(params: {
         2, 1, 0, 2, 1, 1, 0, 2, 0, 1, 2, 0,
         1, 2, 0, 0, 2, 1, 2, 1, 0, 2, 0, 1,
       ]
+    case "linked-list-basic":
+      return [10, 20, 30, 40, 50]
+    case "linked-list-doubly":
+      return [12, 7, 25, 9, 18, 4]
+    case "linked-list-circular":
+      return [10, 20, 30, 40]
+    case "linked-list-duplicates":
+      return [7, 3, 7, 9, 7]
+    case "linked-list-signed":
+      return [4, -2, 8, -5, 0]
+    case "linked-list-singleton":
+    case "linked-list-delete-singleton":
+    case "linked-list-reverse-singleton":
+      return [42]
+    case "linked-list-insert-head":
+    case "linked-list-insert-tail":
+    case "linked-list-insert-index":
+    case "linked-list-delete-head":
+    case "linked-list-delete-tail":
+    case "linked-list-delete-index":
+    case "linked-list-reverse-classic":
+    case "linked-list-reverse-sublist-full":
+    case "linked-list-reverse-sublist-noop":
+      return [10, 20, 30, 40]
+    case "linked-list-insert-empty":
+    case "linked-list-reverse-empty":
+      return []
+    case "linked-list-insert-after-value":
+    case "linked-list-reverse-duplicates":
+      return [7, 3, 7, 9]
+    case "linked-list-insert-sorted":
+      return [10, 20, 20, 30]
+    case "linked-list-delete-first":
+    case "linked-list-delete-all":
+      return [7, 3, 7, 9, 7]
+    case "linked-list-delete-all-empty":
+      return [5, 5, 5]
+    case "linked-list-delete-missing":
+      return [10, 20, 30]
+    case "linked-list-reverse-sublist":
+      return [10, 20, 30, 40, 50, 60]
+    case "linked-list-middle-odd":
+    case "linked-list-cycle-lasso":
+      return [10, 20, 30, 40, 50]
+    case "linked-list-middle-even":
+      return [10, 20, 30, 40, 50, 60]
+    case "linked-list-middle-empty":
+      return []
+    case "linked-list-middle-singleton":
+    case "linked-list-cycle-self-loop":
+      return [42]
+    case "linked-list-middle-duplicates":
+    case "linked-list-cycle-duplicates":
+    case "linked-list-cycle-head":
+    case "linked-list-cycle-linear":
+      return [10, 20, 30, 40]
+    case "linked-list-cycle-long-prefix":
+      return [1, 2, 3, 4, 5, 6]
+    case "linked-list-cycle-short-prefix":
+      return [5, 10, 15, 20, 25, 30]
+    case "linked-list-merge-classic":
+      return [1, 3, 5]
+    case "linked-list-merge-equal":
+      return [2, 4, 4]
+    case "linked-list-merge-disjoint-ranges":
+      return [1, 2, 3]
+    case "linked-list-merge-empty-left":
+    case "linked-list-merge-both-empty":
+    case "linked-list-intersection-shared-head":
+    case "linked-list-intersection-empty":
+      return []
+    case "linked-list-merge-signed":
+      return [-10, -2, 5]
+    case "linked-list-nth-classic":
+      return [10, 20, 30, 40, 50]
+    case "linked-list-nth-head":
+    case "linked-list-nth-tail":
+      return [10, 20, 30, 40]
+    case "linked-list-nth-singleton":
+      return [42]
+    case "linked-list-nth-duplicates":
+      return [7, 7, 7, 7]
+    case "linked-list-nth-signed":
+      return [-20, -5, 0, 15, 30]
+    case "linked-list-intersection-classic":
+      return [4, 1, 8, 9]
+    case "linked-list-intersection-disjoint":
+    case "linked-list-intersection-one-empty-prefix":
+      return [1, 2, 3, 4]
+    case "linked-list-intersection-equal-values":
+      return [7, 7, 7]
     case "random":
     default:
       return Array.from({ length: safeLength }, () => randInt(low, high))

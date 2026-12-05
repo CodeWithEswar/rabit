@@ -1,0 +1,110 @@
+---
+id: "cs.algorithms.linked-lists.intersection-of-linked-lists"
+title: "Intersection of Linked Lists"
+description: "Detect the first shared NodeId identity across two linear singly linked lists in Θ(m + n) time and Θ(1) extra space using null-to-head pointer switching, compare length alignment and visited hash sets, and enforce strictly read-only execution."
+algorithmId: intersection-of-linked-lists
+category: linked-lists
+subject: algorithms
+chapter: linked-lists
+order: 14
+difficulty: "intermediate"
+status: "published"
+tags: ["Algorithms", "Linked Lists", "Intersection", "Y-Shape", "Pointer Switching", "Identity"]
+prerequisites:
+  - "cs.algorithms.linked-lists.linked-list-traversal"
+  - "cs.algorithms.linked-lists.find-middle-node"
+objectives:
+  - "Distinguish shared object identity (a === b) from accidental scalar payload equality (a.value === b.value)"
+  - "Prove why switching null pointers to opposite heads equalizes travel distances p + s + q = q + s + p"
+  - "Understand the Y-shaped topology invariant for singly linked lists"
+  - "Contrast Θ(1)-space Pointer Switching and Length Alignment against O(m) Identity Visited Sets"
+related:
+  - "cs.algorithms.linked-lists.cycle-detection"
+  - "cs.algorithms.linked-lists.merge-sorted-linked-lists"
+  - "cs.algorithms.linked-lists.remove-nth-node-from-end"
+complexity:
+  best: "Θ(1) shared heads · O(m + n + 1)"
+  average: "Θ(m + n + 1)"
+  worst: "Θ(m + n + 1)"
+  space: "Θ(1) pointer switching / alignment · Θ(m + 1) visited set"
+  notes: "Strictly read-only across all strategies: zero reference writes, zero allocations, and zero releases. Compares NodeId identities strictly."
+references:
+  - title: "Cracking the Coding Interview — Linked List Intersection"
+    author: "Gayle Laakmann McDowell"
+    organization: "CareerCup"
+---
+
+<AlgorithmHero algorithmId="intersection-of-linked-lists" readingTimeMinutes={16} />
+
+<LearningObjectives
+  items={[
+    "Compare reference identity (a === b) instead of payload value on equal-value prefixes",
+    "Visualize how Y-shaped singly chains share every downstream suffix node as a single object",
+    "Verify distance equalization (p + s + q = q + s + p) during null-to-opposite-head switching",
+    "Confirm 0 mutations, 0 allocations, and read-only execution across every strategy",
+  ]}
+/>
+
+## Intuition & Y-shape proof
+
+Because every singly linked node possesses **one outgoing `next` pointer**, once two linear paths intersect at shared node $C_1$, every downstream node $C_1 \to C_2 \to \dots \to C_s \to \text{null}$ is shared identically:
+
+```mermaid
+flowchart LR
+  A1["A1 (4)"] --> A2["A2 (1)"] --> C1["C1 (8) · INTERSECTION"]
+  B1["B1 (5)"] --> B2["B2 (6)"] --> B3["B3 (1)"] --> C1
+  C1 --> C2["C2 (9)"] --> NL["null"]
+```
+
+Let List $A$ have exclusive prefix length $p$, List $B$ have exclusive prefix length $q$, and their shared suffix have length $s \ge 0$ (where $m = p + s$ and $n = q + s$):
+
+1. Initialize `a = headA` and `b = headB`. Compare **`a === b`** (`NodeId` identity, NEVER `a.value === b.value`) before stepping.
+2. In each iteration while `a !== b`, set `a = a === null ? headB : a.next` and `b = b === null ? headA : b.next`.
+3. **Why equal distances collide**:
+   - If $p = q$, both pointers already share equal offset; after $p$ iterations (`0` switches) both hit $C_1$ (if $s > 0$) or `null` simultaneously (if $s = 0$).
+   - If $p \ne q$, pointer `a` traverses $p + s$ steps along $A$, transitions cleanly across `null` to `headB` (`headSwitches += 1`), and walks $q$ steps along $B$'s exclusive prefix. Total iterations before $C_1$ (or `null` when $s = 0$):
+     $$t = p + q + s + 1, \qquad \text{identityComparisons} = t + 1, \qquad \text{headSwitches} = 2, \qquad \text{nextReferenceReads} = 2t - 2.$$
+
+<LinkedListIntersectionExplorer />
+
+## Interactive Intersection labs
+
+### Classic unequal Y-shape ($A[4, 1] + B[5, 6, 1] \to C[8, 9]$)
+
+<AlgorithmEmbed algorithmId="intersection-of-linked-lists" preset="linked-list-intersection-classic" mode="guided" />
+
+<AlgorithmStepper
+  algorithmId="intersection-of-linked-lists"
+  walkthroughId="linked-list-intersection-classic"
+  preset="linked-list-intersection-classic"
+/>
+
+### Identity traps, Shared Head, Disjoint Equal Values & Strategy Comparison
+
+<AlgorithmEmbed algorithmId="intersection-of-linked-lists" preset="linked-list-intersection-disjoint" mode="compact" />
+<AlgorithmEmbed algorithmId="intersection-of-linked-lists" preset="linked-list-intersection-equal-values" mode="compact" />
+<AlgorithmEmbed algorithmId="intersection-of-linked-lists" preset="linked-list-intersection-shared-head" mode="compact" />
+<AlgorithmEmbed algorithmId="intersection-of-linked-lists" preset="linked-list-intersection-classic" variant="length-alignment" mode="compact" />
+<AlgorithmEmbed algorithmId="intersection-of-linked-lists" preset="linked-list-intersection-classic" variant="hash-set" mode="compact" />
+
+## Execution trace & strategy comparison
+
+<ExecutionTraceTable algorithmId="intersection-of-linked-lists" preset="linked-list-intersection-classic" />
+
+- **Identity vs. Value Trap**: On `A = [7, 7, 7(shared)]` and `B = [7, 7, 7, 7(shared)]`, scalar payloads match everywhere (`7 === 7`), yet distinct prefix objects `A1`, `A2`, `B1`, `B2`, `B3` reside at separate simulated addresses (`A1 !== B1`). Only `C1` passes strict identity comparison.
+- **Strictly read-only**: Unlike Merge or Removal, Intersection never mutates `.next` references; no *Apply result* transaction exists.
+
+<ComplexityCard algorithmId="intersection-of-linked-lists" />
+<OperationCounter algorithmId="intersection-of-linked-lists" preset="linked-list-intersection-classic" />
+
+## Source code across languages
+
+<SourceCodeTabs algorithmId="intersection-of-linked-lists" />
+
+<AlgorithmLimitations algorithmId="intersection-of-linked-lists" />
+
+## Knowledge checks
+
+<LinkedListMultiListKnowledgeChecks algorithmKind="intersection-of-linked-lists" />
+
+<AlgorithmPlaygroundLink algorithmId="intersection-of-linked-lists" label="Open Intersection of Linked Lists playground" />

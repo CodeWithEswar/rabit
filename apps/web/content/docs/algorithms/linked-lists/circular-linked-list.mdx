@@ -1,0 +1,41 @@
+---
+id: "cs.algorithms.linked-lists.circular-linked-list"
+title: "Circular Linked Lists"
+description: "Closed-ring invariants (tail.next = head), singleton self-loops, intentional rings vs. accidental cycles, and safe do-while termination."
+category: "linked-lists"
+subject: "algorithms"
+chapter: "linked-lists"
+order: 4
+difficulty: "beginner"
+status: "published"
+tags: ["Linked Lists", "Circular Linked List", "Ring Buffer", "Termination"]
+prerequisites:
+  - "cs.algorithms.linked-lists.doubly-linked-list"
+objectives:
+  - "Distinguish intentional circular topology (tail.next = head) from accidental linear cycles"
+  - "Write safe entry-guarded circular traversal that never hangs in an infinite loop"
+  - "Handle empty and singleton circular lists (node.next = node) cleanly"
+related:
+  - "cs.algorithms.linked-lists.linked-list-traversal"
+---
+
+## Ring invariants
+
+In a **circular linked list**, there is no `null` terminator inside a nonempty ring:
+
+- **Circular singly invariant**: `tail.next === head`. Walking `next` from `head` visits exact `size` distinct nodes and wraps directly back to `head` without ever encountering `null` or entering a smaller disconnected cycle.
+- **Circular doubly invariant**: Both `tail.next === head` **and** `head.prev === tail`, with full reciprocal adjacency around the entire ring.
+- **Singleton ring ($n = 1$)**: `head === tail`, `head.next === head`, and in circular doubly lists `head.prev === head` (a true **self-loop**).
+
+## Why naive `while (current !== null)` fails
+
+Executing linear null-terminated traversal on any nonempty circular list loops forever because `current` **never becomes `null`**. Circular traversal instead advances with a `do ... while (current !== entry)` guard (or visited bound $k$):
+
+1. Check `if (head === null) return`.
+2. Start `current = entry` (`head` forward, `tail` backward).
+3. Process `current`, read `next` / `prev`, advance `current`.
+4. Stop as soon as `current === entry` after wrapping back cleanly (recording the wrap-around reference read cleanly without re-visiting `entry` a second time).
+
+## Live circular linked list visualization
+
+<AlgorithmEmbed algorithmId="linked-list-traversal" preset="linked-list-circular" mode="compact" />

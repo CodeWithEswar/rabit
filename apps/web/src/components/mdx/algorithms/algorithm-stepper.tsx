@@ -2,6 +2,7 @@
 
 import { ArrayBarRenderer } from "@/features/algorithms/components/renderers/array-bar-renderer"
 import { ArrayCellRenderer } from "@/features/algorithms/components/renderers/array-cell-renderer"
+import { RendererHost } from "@/features/algorithms/components/renderers/renderer-host"
 import { SourceCodePanel } from "@/features/algorithms/components/source-code-panel"
 import {
   applyUniversalEvent,
@@ -156,6 +157,12 @@ export function AlgorithmStepper({
           >
             {def.category === "searching" ? (
               <ArrayCellRenderer state={active.state} />
+            ) : def.category === "linked-lists" ? (
+              <RendererHost
+                rendererId={def.rendererId}
+                algorithmId={def.id}
+                state={active.state}
+              />
             ) : (
               <ArrayBarRenderer state={active.state} />
             )}
@@ -163,6 +170,7 @@ export function AlgorithmStepper({
 
           <OperationCounter
             metrics={active.state.metrics}
+            algorithmId={def.id}
             showShifts={def.id === "insertion-sort" || def.id === "shell-sort"}
             isSearch={def.category === "searching"}
           />

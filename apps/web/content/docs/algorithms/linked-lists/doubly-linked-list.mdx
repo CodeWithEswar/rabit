@@ -1,0 +1,38 @@
+---
+id: "cs.algorithms.linked-lists.doubly-linked-list"
+title: "Doubly Linked Lists"
+description: "Reciprocal next/prev pointer invariants, O(1) backward step semantics from tail, and bidirectional visualization."
+category: "linked-lists"
+subject: "algorithms"
+chapter: "linked-lists"
+order: 3
+difficulty: "beginner"
+status: "published"
+tags: ["Linked Lists", "Doubly Linked List", "Prev Pointer", "Bidirectional Traversal"]
+prerequisites:
+  - "cs.algorithms.linked-lists.singly-linked-list"
+objectives:
+  - "Prove the reciprocal link invariant A.next = B <=> B.prev = A"
+  - "Trace backward traversal from tail using current = current.prev"
+  - "Quantify the per-node memory trade-off (24B vs 16B under 64-bit illustrative layout)"
+related:
+  - "cs.algorithms.linked-lists.circular-linked-list"
+  - "cs.algorithms.linked-lists.linked-list-traversal"
+---
+
+## Reciprocal pointer invariants
+
+A **doubly linked list** stores both `prev` and `next` references inside every node:
+
+- **Boundary invariants**: When nonempty, `head.prev === null` and `tail.next === null`.
+- **Reciprocity invariant**: For every pair of adjacent nodes $A, B$:
+  $$A.\text{next} = B \iff B.\text{prev} = A$$
+- **Symmetry check**: Forward traversal (`head` via `.next`) reaches `tail`, backward traversal (`tail` via `.prev`) reaches `head`, and both paths visit the exact same set of node identities in reverse order.
+
+## Live doubly linked visualization
+
+<AlgorithmEmbed algorithmId="linked-list-traversal" preset="linked-list-doubly" mode="compact" />
+
+In the full workspace playground, switch **Direction** to **Backward (tail ← prev)** to walk from `tail` back to `head.prev === null` using `prev` reference reads instead of `next`.
+
+> **Tail metadata note:** Starting backward traversal in $O(1)$ relies on maintaining a `tail` pointer. If an implementation stores `head` only, reaching the last node takes $\Theta(n)$ forward steps first.

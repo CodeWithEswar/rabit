@@ -164,6 +164,19 @@ import {
   SearchingDecisionAssistant,
   SearchingDirectory,
 } from "./searching-knowledge-components"
+import {
+  ArrayVsLinkedListExplorer,
+  LinkedListIndexedAccessExplorer,
+  LinkedListKnowledgeChecks,
+  LinkedListMemoryCalculator,
+  LinkedListModularArithmeticExplorer,
+  LinkedListMutationKnowledgeChecks,
+  LinkedListOperationsComparison,
+  LinkedListPointerAnalysisKnowledgeChecks,
+  LinkedListIntersectionExplorer,
+  LinkedListMultiListKnowledgeChecks,
+  LinkedListsDirectory,
+} from "./linked-list-explorers"
 
 export {
   AlgorithmArray,
@@ -302,6 +315,17 @@ export {
   ArraysComparisonWorkspace,
   ArraysDecisionAssistant,
   ArraysPracticeExplorer,
+  LinkedListsDirectory,
+  ArrayVsLinkedListExplorer,
+  LinkedListMemoryCalculator,
+  LinkedListIndexedAccessExplorer,
+  LinkedListKnowledgeChecks,
+  LinkedListOperationsComparison,
+  LinkedListMutationKnowledgeChecks,
+  LinkedListModularArithmeticExplorer,
+  LinkedListPointerAnalysisKnowledgeChecks,
+  LinkedListIntersectionExplorer,
+  LinkedListMultiListKnowledgeChecks,
 }
 
 export const algorithmMdxComponents = {
@@ -442,4 +466,15 @@ export const algorithmMdxComponents = {
   ArraysComparisonWorkspace,
   ArraysDecisionAssistant,
   ArraysPracticeExplorer,
+  LinkedListsDirectory,
+  ArrayVsLinkedListExplorer,
+  LinkedListMemoryCalculator,
+  LinkedListIndexedAccessExplorer,
+  LinkedListKnowledgeChecks,
+  LinkedListOperationsComparison,
+  LinkedListMutationKnowledgeChecks,
+  LinkedListModularArithmeticExplorer,
+  LinkedListPointerAnalysisKnowledgeChecks,
+  LinkedListIntersectionExplorer,
+  LinkedListMultiListKnowledgeChecks,
 }

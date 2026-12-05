@@ -39,6 +39,7 @@ import { TwoPointersVisualization } from "../../arrays/components/two-pointers-v
 import { SlidingWindowVisualization } from "../../arrays/components/sliding-window-visualization"
 import { KadaneVisualization } from "../../arrays/components/kadane-visualization"
 import { DutchNationalFlagVisualization } from "../../arrays/components/dutch-national-flag-visualization"
+import { LinkedListTraversalVisualization } from "../../linked-lists/components/linked-list-traversal-visualization"
 import { BucketMemoryRenderer } from "../../bucket-sort/components/bucket-inspectors"
 import { BucketPipelineCanvas } from "../../bucket-sort/components/bucket-pipeline-canvas"
 import { CountingMemoryRenderer } from "../../counting-sort/components/counting-inspectors"
@@ -70,6 +71,7 @@ export function RendererHost({
   onApplyCustomGaps,
   onChangeCombShrinkFactor,
   onLoadDataset,
+  onSelectLinkedListNodeId,
 }: {
   rendererId: RendererFamily
   algorithmId?: string
@@ -89,10 +91,31 @@ export function RendererHost({
     values: number[],
     variantId?: string,
   ) => void
+  onSelectLinkedListNodeId?: (nodeId: string | null) => void
 }) {
   const effectiveAlgorithmId =
     algorithmId ??
-    (state.dnfState
+    (state.linkedListState
+      ? state.linkedListState.algorithmKind === "insertion"
+        ? "linked-list-insertion"
+        : state.linkedListState.algorithmKind === "deletion"
+          ? "linked-list-deletion"
+          : state.linkedListState.algorithmKind === "reversal"
+            ? "linked-list-reversal"
+            : state.linkedListState.algorithmKind === "find-middle-node"
+              ? "find-middle-node"
+              : state.linkedListState.algorithmKind === "cycle-detection"
+                ? "cycle-detection"
+                : state.linkedListState.algorithmKind === "cycle-removal"
+                  ? "cycle-removal"
+                  : state.linkedListState.algorithmKind === "merge-sorted-linked-lists"
+                    ? "merge-sorted-linked-lists"
+                    : state.linkedListState.algorithmKind === "remove-nth-node-from-end"
+                      ? "remove-nth-node-from-end"
+                      : state.linkedListState.algorithmKind === "intersection-of-linked-lists"
+                        ? "intersection-of-linked-lists"
+                        : "linked-list-traversal"
+      : state.dnfState
       ? "dutch-national-flag"
       : state.kadaneState
       ? "kadane"
@@ -337,8 +360,26 @@ export function RendererHost({
       return <HeapCanvas state={state} showSynchronizedArray />
     case "binary-tree":
       return <HeapCanvas state={state} showSynchronizedArray={false} />
+    case "linked-list":
+      return (
+        <LinkedListTraversalVisualization
+          state={state}
+          algorithmId={effectiveAlgorithmId}
+          rendererMode="linked-list"
+          onSelectTargetNodeId={onSelectLinkedListNodeId}
+          onSeekStep={onSeekStep}
+        />
+      )
     case "memory":
-      return state.combState ? (
+      return state.linkedListState ? (
+        <LinkedListTraversalVisualization
+          state={state}
+          algorithmId={effectiveAlgorithmId}
+          rendererMode="memory"
+          onSelectTargetNodeId={onSelectLinkedListNodeId}
+          onSeekStep={onSeekStep}
+        />
+      ) : state.combState ? (
         <CombMemoryRenderer state={state} />
       ) : state.cocktailState ? (
         <CocktailMemoryRenderer state={state} />

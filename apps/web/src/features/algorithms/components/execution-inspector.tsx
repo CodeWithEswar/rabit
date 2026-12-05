@@ -674,6 +674,69 @@ export function ExecutionInspector({
                   ))}
                 </div>
               </div>
+            ) : state?.linkedListState &&
+              state.linkedListState.history.length > 0 ? (
+              <div
+                className="rabit-history-viewport"
+                role="list"
+                style={{ overflowX: "auto" }}
+              >
+                <div style={{ minWidth: "460px", display: "grid", gap: "0.25rem" }}>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns:
+                        "42px 48px 46px 78px 110px minmax(120px, 1fr)",
+                      gap: "0.4rem",
+                      padding: "0.25rem 0.45rem",
+                      fontSize: "0.68rem",
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      color: "var(--text-secondary)",
+                      borderBottom: "1px solid var(--border)",
+                    }}
+                  >
+                    <span>Step</span>
+                    <span>Node</span>
+                    <span>Val</span>
+                    <span>Ref</span>
+                    <span>Accumulator</span>
+                    <span>Explanation</span>
+                  </div>
+                  {state.linkedListState.history.map((entry) => (
+                    <button
+                      key={`${entry.stepIndex}-${entry.nodeId ?? "term"}`}
+                      type="button"
+                      className="rabit-history-row"
+                      data-current={
+                        entry.stepIndex === currentStep ? "true" : undefined
+                      }
+                      onClick={() => onSeekStep(entry.stepIndex)}
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns:
+                          "42px 48px 46px 78px 110px minmax(120px, 1fr)",
+                        gap: "0.4rem",
+                        textAlign: "left",
+                        fontVariantNumeric: "tabular-nums",
+                      }}
+                    >
+                      <span style={{ color: "var(--text-secondary)" }}>
+                        #{entry.stepIndex + 1}
+                      </span>
+                      <span>{entry.nodeId ?? "null"}</span>
+                      <span>{entry.value !== null ? entry.value : "—"}</span>
+                      <span>
+                        {entry.referenceField
+                          ? `${entry.referenceField}→${entry.nextTargetId ?? "null"}`
+                          : "—"}
+                      </span>
+                      <span>{entry.accumulatorSummary}</span>
+                      <span>{entry.explanation}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
             ) : totalEvents === 0 ? (
               <p style={{ margin: 0, fontSize: "0.82rem", color: "var(--text-secondary)" }}>
                 Generate a trace to inspect step history.
@@ -761,7 +824,44 @@ export function ExecutionInspector({
                     <span className="rabit-algo-kicker">
                       Conceptual auxiliary storage
                     </span>
-                    {memoryBlocks.length === 0 ? (
+                    {state?.linkedListState ? (
+                      <div className="rabit-var-grid" style={{ marginTop: "0.35rem" }}>
+                        <div className="rabit-var-chip">
+                          <strong>
+                            {state.linkedListState.algorithmKind === "traversal"
+                              ? "Traversal workspace"
+                              : state.linkedListState.algorithmKind === "find-middle-node" ||
+                                  state.linkedListState.algorithmKind === "cycle-detection"
+                                ? "Pointer-analysis workspace"
+                                : state.linkedListState.algorithmKind === "cycle-removal"
+                                  ? "Cycle-repair workspace"
+                                  : state.linkedListState.algorithmKind === "merge-sorted-linked-lists"
+                                    ? "Multi-list stable merge workspace"
+                                    : state.linkedListState.algorithmKind === "remove-nth-node-from-end"
+                                      ? "Fixed-gap Nth-from-end workspace"
+                                      : state.linkedListState.algorithmKind === "intersection-of-linked-lists"
+                                        ? "Read-only Y-intersection identity workspace"
+                                        : "Linked list mutation workspace"}
+                          </strong>
+                          <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
+                            {state.linkedListState.operation === "recursive-singly" ||
+                            state.linkedListState.operation === "recursive"
+                              ? `Θ(n) call-stack frames (depth ${state.metrics.maxRecursionDepth}) · ${state.metrics.nodeAllocations} alloc(s)`
+                              : state.metrics.maxSetSize > 0
+                                ? `Θ(m) visited NodeId set (${state.metrics.maxSetSize} entries) · ${state.metrics.identityComparisons} identity cmp(s)`
+                                : state.metrics.maxVisitedMapSize > 0
+                                  ? `Θ(n) visited NodeId map (${state.metrics.maxVisitedMapSize} entries) · ${state.metrics.nextReferenceReads} link reads`
+                                  : `Θ(1) pointer workspace · ${state.metrics.nodeAllocations} alloc(s) · ${state.metrics.nodeReleases} release(s)`}
+                          </span>
+                        </div>
+                        <div className="rabit-var-chip">
+                          <strong>Illustrative node storage</strong>
+                          <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
+                            {state.linkedListState.memoryModel.formula}
+                          </span>
+                        </div>
+                      </div>
+                    ) : memoryBlocks.length === 0 ? (
                       <p style={{ margin: "0.25rem 0 0", fontSize: "0.8rem", color: "var(--text-secondary)" }}>
                         No active logical allocations.
                       </p>

@@ -24,6 +24,7 @@ import {
 import {
   getSupportedVisualizationOptions,
   isVisualizationOptionDisabled,
+  type VisualizationOptionId,
 } from "../config/visualization-options"
 import {
   useAlgorithmSessionStore,
@@ -97,11 +98,13 @@ function useCompactViewOptionsMode(
 export function VisualizationViewOptions({
   algorithmId,
   includePlaybackOptions = false,
+  hiddenOptionIds,
   compact,
   className,
 }: {
   algorithmId: string
   includePlaybackOptions?: boolean
+  hiddenOptionIds?: readonly VisualizationOptionId[]
   compact?: boolean
   className?: string
 }) {
@@ -129,8 +132,8 @@ export function VisualizationViewOptions({
       getSupportedVisualizationOptions({
         algorithmId,
         includePlaybackOptions,
-      }),
-    [algorithmId, includePlaybackOptions],
+      }).filter((opt) => !hiddenOptionIds?.includes(opt.id)),
+    [algorithmId, hiddenOptionIds, includePlaybackOptions],
   )
 
   const values = useResolvedVisualizationOptions(

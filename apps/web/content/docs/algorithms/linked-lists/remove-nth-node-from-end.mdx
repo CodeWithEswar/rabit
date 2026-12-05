@@ -1,0 +1,102 @@
+---
+id: "cs.algorithms.linked-lists.remove-nth-node-from-end"
+title: "Remove Nth Node from End"
+description: "Remove the N-th node from the tail of a linear singly linked list in Θ(L + 1) time and Θ(1) extra space using a fixed-gap two-pointer strategy, compare against two-pass counting, and handle the N = L head boundary safely."
+algorithmId: remove-nth-node-from-end
+category: linked-lists
+subject: algorithms
+chapter: linked-lists
+order: 13
+difficulty: "intermediate"
+status: "published"
+tags: ["Algorithms", "Linked Lists", "Two Pointers", "Fixed Gap", "Deletion"]
+prerequisites:
+  - "cs.algorithms.linked-lists.linked-list-deletion"
+  - "cs.algorithms.linked-lists.find-middle-node"
+objectives:
+  - "Maintain an exact fixed pointer offset fastIndex - slowIndex = N across lockstep steps"
+  - "Handle the head removal boundary (fast === null after N initial steps) without a dummy node"
+  - "Compare exact read/write counts between One-Pass Fixed-Gap and Two-Pass Counting"
+  - "Preserve all surviving NodeIds and simulated memory addresses cleanly"
+related:
+  - "cs.algorithms.linked-lists.merge-sorted-linked-lists"
+  - "cs.algorithms.linked-lists.intersection-of-linked-lists"
+  - "cs.algorithms.linked-lists.linked-list-deletion"
+complexity:
+  best: "Θ(n + 1)"
+  average: "Θ(n + 1)"
+  worst: "Θ(n + 1)"
+  space: "Θ(1)"
+  notes: "Both sentinel-free One-Pass and Two-Pass perform identical nextReferenceReads (L + 1 when N = L; 2L - N + 1 when N < L). One-Pass runs in a single combined phase."
+references:
+  - title: "Competitive Programmer's Handbook — Two Pointers Technique"
+    author: "Antti Laaksonen"
+    organization: "Springer"
+---
+
+<AlgorithmHero algorithmId="remove-nth-node-from-end" readingTimeMinutes={14} />
+
+<LearningObjectives
+  items={[
+    "Understand 1-based end indexing where N = 1 targets tail (index L - 1) and N = L targets head (index 0)",
+    "Pre-advance fast by N links so fast.next === null leaves slow exactly at predecessor (index L - N - 1)",
+    "Verify the honest reference-read count identity (L + 1 for N = L; 2L - N + 1 for N < L) across both strategies",
+    "Enforce strict linear singly validation cleanly rejecting cyclic, empty, or out-of-range N inputs",
+  ]}
+/>
+
+## Intuition & fixed-gap invariant
+
+Given a linear singly linked list of length $L \ge 1$ and valid offset $1 \le N \le L$, the node $N$ positions from the end resides at zero-based forward index $L - N$:
+
+```mermaid
+flowchart LR
+  N1["N1 (10)"] --> N2["N2 (20)"] --> N3["N3 (30) · SLOW (pred)"] --> N4["N4 (40) · target N=2"] --> N5["N5 (50) · FAST (tail)"] --> NL["null"]
+```
+
+1. **Establish gap ($N$ steps)**: Starting `slow = head` and `fast = head`, advance `fast = fast.next` exactly $N$ times. Now `fast` sits $N$ hops ahead of `slow`.
+2. **Head-removal boundary ($N = L$)**: If `fast === null` immediately after $N$ hops, the node $L$ steps from the end IS `head`. Detach `removed = head`, assign `head = removed.next` ($0$ `.next` writes, $1$ simulated release).
+3. **Synchronized lockstep ($N < L$)**: While `fast.next !== null`, advance `fast = fast.next` and `slow = slow.next` together. Because `fastIndex - slowIndex = N` stays invariant, when `fast` stops at `tail` (`index L - 1`), `slow` stops at `index L - 1 - N` — the exact **predecessor** of target index $L - N$.
+4. **Detachment & simulated release**: Save `removed = slow.next` and `successor = removed.next`, execute `slow.next = successor` ($1$ write), update `tail` if `N = 1`, and log simulated release of `removed`.
+
+## Interactive Fixed-Gap labs
+
+### Classic interior removal (`[10, 20, 30, 40, 50]`, $N = 2$)
+
+<AlgorithmEmbed algorithmId="remove-nth-node-from-end" preset="linked-list-nth-classic" mode="guided" />
+
+<AlgorithmStepper
+  algorithmId="remove-nth-node-from-end"
+  walkthroughId="linked-list-nth-classic"
+  preset="linked-list-nth-classic"
+/>
+
+### Head ($N = L$), Tail ($N = 1$), Singleton, Duplicates & Two-Pass comparison
+
+<AlgorithmEmbed algorithmId="remove-nth-node-from-end" preset="linked-list-nth-head" mode="compact" />
+<AlgorithmEmbed algorithmId="remove-nth-node-from-end" preset="linked-list-nth-tail" mode="compact" />
+<AlgorithmEmbed algorithmId="remove-nth-node-from-end" preset="linked-list-nth-singleton" mode="compact" />
+<AlgorithmEmbed algorithmId="remove-nth-node-from-end" preset="linked-list-nth-duplicates" mode="compact" />
+<AlgorithmEmbed algorithmId="remove-nth-node-from-end" preset="linked-list-nth-classic" variant="two-pass" mode="compact" />
+
+## Execution trace & read-count parity
+
+<ExecutionTraceTable algorithmId="remove-nth-node-from-end" preset="linked-list-nth-classic" />
+
+- **Honest comparison**: Under sentinel-free kernels, **both** One-Pass and Two-Pass perform the exact same number of `.next` reads ($L + 1$ when $N = L$; $2L - N + 1$ when $N < L$). One-pass achieves a single combined pass without first computing $L$ independently.
+- **Zero target leaks**: Neither UI badges nor trace initialization reveal the target node prior to `fast` reaching `null` or `tail`.
+
+<ComplexityCard algorithmId="remove-nth-node-from-end" />
+<OperationCounter algorithmId="remove-nth-node-from-end" preset="linked-list-nth-classic" />
+
+## Source code across languages
+
+<SourceCodeTabs algorithmId="remove-nth-node-from-end" />
+
+<AlgorithmLimitations algorithmId="remove-nth-node-from-end" />
+
+## Knowledge checks
+
+<LinkedListMultiListKnowledgeChecks algorithmKind="remove-nth-node-from-end" />
+
+<AlgorithmPlaygroundLink algorithmId="remove-nth-node-from-end" label="Open Remove Nth Node from End playground" />

@@ -158,6 +158,50 @@ import {
   DNF_INPUT_LIMITS,
   type DNFMode,
   type DNFVariant,
+  getLinkedListTraversalPreset,
+  getLinkedListInsertionPreset,
+  getLinkedListDeletionPreset,
+  getLinkedListReversalPreset,
+  getFindMiddleNodePreset,
+  getCycleDetectionPreset,
+  getCycleRemovalPreset,
+  getMergeSortedPreset,
+  getRemoveNthPreset,
+  getIntersectionPreset,
+  LINKED_LIST_TRAVERSAL_LIMITS,
+  LINKED_LIST_INSERTION_LIMITS,
+  LINKED_LIST_DELETION_LIMITS,
+  LINKED_LIST_REVERSAL_LIMITS,
+  CYCLE_DETECTION_LIMITS,
+  CYCLE_REMOVAL_LIMITS,
+  MERGE_SORTED_CLASSIC_A,
+  MERGE_SORTED_CLASSIC_B,
+  REMOVE_NTH_CLASSIC_VALUES,
+  REMOVE_NTH_LIMITS,
+  INTERSECTION_CLASSIC_PREFIX_A,
+  INTERSECTION_CLASSIC_PREFIX_B,
+  INTERSECTION_CLASSIC_SHARED,
+  linkedListSupportsPrev,
+  applyLinkedListMutationOnce,
+  defaultReversalModeForKind,
+  isReversalModeCompatibleWithKind,
+  normalizeLinkedListDirection,
+  normalizeLinkedListKind,
+  normalizeLinkedListOperation,
+  normalizeLinkedListInsertionMode,
+  normalizeLinkedListDeletionMode,
+  normalizeLinkedListReversalMode,
+  normalizeFindMiddlePolicy,
+  normalizeFindMiddleStrategy,
+  normalizeCycleDetectionAnalysisMode,
+  normalizeCycleDetectionStrategy,
+  normalizeMergeStrategy,
+  normalizeRemoveNthStrategy,
+  normalizeIntersectionStrategy,
+  type CycleDetectionAnalysisMode,
+  type FindMiddleNodePolicy,
+  type LinkedListKind,
+  type LinkedListTraversalDirection,
   LINEAR_SEARCH_CLASSIC_TARGET,
   LINEAR_SEARCH_INPUT_LIMITS,
   MERGE_SORT_GUIDED_INPUT,
@@ -323,6 +367,28 @@ import {
   ArrayTraversalExplanation,
   ArrayTraversalStatusPanel,
 } from "../arrays/components/array-traversal-visualization"
+import {
+  LinkedListMultiAlgorithmChallenge,
+  LinkedListMultiAlgorithmComplexityExplorer,
+  LinkedListMultiAlgorithmExplanation,
+  LinkedListMultiAlgorithmStatusPanel,
+  LinkedListTraversalChallenge,
+  LinkedListTraversalComplexityExplorer,
+  LinkedListTraversalExplanation,
+  LinkedListTraversalStatusPanel,
+} from "../linked-lists/components/linked-list-traversal-visualization"
+import {
+  LinkedListMutationChallenge,
+  LinkedListMutationComplexityExplorer,
+  LinkedListMutationExplanation,
+  LinkedListMutationStatusPanel,
+} from "../linked-lists/components/linked-list-mutations-visualization"
+import {
+  LinkedListPointerAnalysisChallenge,
+  LinkedListPointerAnalysisComplexityExplorer,
+  LinkedListPointerAnalysisExplanation,
+  LinkedListPointerMathStatusPanel,
+} from "../linked-lists/components/linked-list-pointer-math-panel"
 import {
   ArrayInsertionChallenge,
   ArrayInsertionComplexityExplorer,
@@ -496,7 +562,9 @@ export function AlgorithmBuilderWorkspace({
                   ? HASH_SEARCH_CLASSIC_TARGET
                   : definition?.id === "array-traversal"
                     ? ARRAY_TRAVERSAL_INPUT_LIMITS.defaultTarget
-                    : LINEAR_SEARCH_CLASSIC_TARGET,
+                    : definition?.id === "linked-list-traversal"
+                      ? LINKED_LIST_TRAVERSAL_LIMITS.defaultTarget
+                      : LINEAR_SEARCH_CLASSIC_TARGET,
   )
   const draftTargetRef = useRef<number>(
     definition?.id === "binary-search"
@@ -515,7 +583,9 @@ export function AlgorithmBuilderWorkspace({
                   ? HASH_SEARCH_CLASSIC_TARGET
                   : definition?.id === "array-traversal"
                     ? ARRAY_TRAVERSAL_INPUT_LIMITS.defaultTarget
-                    : LINEAR_SEARCH_CLASSIC_TARGET,
+                    : definition?.id === "linked-list-traversal"
+                      ? LINKED_LIST_TRAVERSAL_LIMITS.defaultTarget
+                      : LINEAR_SEARCH_CLASSIC_TARGET,
   )
   const [traversalDirection, setTraversalDirection] =
     useState<TraversalDirection>("forward")
@@ -738,6 +808,68 @@ export function AlgorithmBuilderWorkspace({
     pivot: 1,
   })
   const dnfConfigRef = useRef(dnfConfig)
+  const [linkedListConfig, setLinkedListConfig] = useState<{
+    kind: LinkedListKind
+    direction: LinkedListTraversalDirection
+    visitLimit: number
+  }>({
+    kind: "singly",
+    direction: "forward",
+    visitLimit: LINKED_LIST_TRAVERSAL_LIMITS.defaultVisitLimit,
+  })
+  const linkedListConfigRef = useRef(linkedListConfig)
+  const [llMutationConfig, setLlMutationConfig] = useState<{
+    kind: LinkedListKind
+    insertValue: number
+    insertIndex: number
+    deleteIndex: number
+    selectedNodeId: string | null
+    sublistStart: number
+    sublistEnd: number
+  }>({
+    kind: "singly",
+    insertValue: LINKED_LIST_INSERTION_LIMITS.defaultInsertValue,
+    insertIndex: LINKED_LIST_INSERTION_LIMITS.defaultInsertIndex,
+    deleteIndex: LINKED_LIST_DELETION_LIMITS.defaultDeleteIndex,
+    selectedNodeId: "N1",
+    sublistStart: LINKED_LIST_REVERSAL_LIMITS.defaultSublistStart,
+    sublistEnd: 4,
+  })
+  const llMutationConfigRef = useRef(llMutationConfig)
+  const [llPointerConfig, setLlPointerConfig] = useState<{
+    kind: LinkedListKind
+    policy: FindMiddleNodePolicy
+    analysisMode: CycleDetectionAnalysisMode
+    cycleEnabled: boolean
+    cycleEntryIndex: number | null
+  }>({
+    kind: "singly",
+    policy: "second",
+    analysisMode: "complete",
+    cycleEnabled: true,
+    cycleEntryIndex: CYCLE_DETECTION_LIMITS.defaultCycleEntryIndex,
+  })
+  const llPointerConfigRef = useRef(llPointerConfig)
+  const [llMultiConfig, setLlMultiConfig] = useState<{
+    kind: LinkedListKind
+    valuesA: number[]
+    valuesB: number[]
+    sharedSuffix: number[]
+    requestedN: number
+  }>({
+    kind: "singly",
+    valuesA: [...MERGE_SORTED_CLASSIC_A],
+    valuesB: [...MERGE_SORTED_CLASSIC_B],
+    sharedSuffix: [...INTERSECTION_CLASSIC_SHARED],
+    requestedN: REMOVE_NTH_LIMITS.defaultN,
+  })
+  const llMultiConfigRef = useRef(llMultiConfig)
+  const [circularConfirm, setCircularConfirm] = useState(false)
+  const circularConfirmRef = useRef(false)
+  const [committedInputVersion, setCommittedInputVersion] = useState(1)
+  const committedInputVersionRef = useRef(1)
+  const [traceInputVersion, setTraceInputVersion] = useState(1)
+  const [appliedTraceVersion, setAppliedTraceVersion] = useState<number | null>(null)
   const [jumpCustomSize, setJumpCustomSize] = useState<number>(4)
   const jumpCustomSizeRef = useRef<number>(4)
   const [binaryImplementation, setBinaryImplementation] =
@@ -927,6 +1059,14 @@ export function AlgorithmBuilderWorkspace({
         variant: DNFVariant
         pivot: number
       },
+      linkedListConfigOverride?: {
+        kind: LinkedListKind
+        direction: LinkedListTraversalDirection
+        visitLimit: number
+      },
+      llMutationConfigOverride?: typeof llMutationConfig,
+      llPointerConfigOverride?: typeof llPointerConfig,
+      llMultiConfigOverride?: typeof llMultiConfig,
     ) => {
       if (!definition) return
       const effectiveVariant = variantOverride ?? definition.defaultVariant
@@ -1331,12 +1471,221 @@ export function AlgorithmBuilderWorkspace({
         }
       }
 
+      const llPayloadConfig =
+        linkedListConfigOverride ?? linkedListConfigRef.current
+      let llTargetPayload: number | undefined
+      if (definition.id === "linked-list-traversal") {
+        const safeKind = normalizeLinkedListKind(llPayloadConfig.kind)
+        const safeDir = normalizeLinkedListDirection(
+          llPayloadConfig.direction,
+          safeKind,
+        )
+        const safeLimit = Math.max(
+          LINKED_LIST_TRAVERSAL_LIMITS.minVisitLimit,
+          Math.min(
+            LINKED_LIST_TRAVERSAL_LIMITS.maxVisitLimit,
+            Math.trunc(llPayloadConfig.visitLimit),
+          ),
+        )
+        linkedListConfigRef.current = {
+          kind: safeKind,
+          direction: safeDir,
+          visitLimit: safeLimit,
+        }
+        llTargetPayload =
+          targetOverride ??
+          draftTargetRef.current ??
+          LINKED_LIST_TRAVERSAL_LIMITS.defaultTarget
+        draftTargetRef.current = llTargetPayload
+      }
+
+      if (
+        definition.id === "linked-list-insertion" ||
+        definition.id === "linked-list-deletion" ||
+        definition.id === "linked-list-reversal"
+      ) {
+        const mutCfg = llMutationConfigOverride ?? llMutationConfigRef.current
+        const safeKind = normalizeLinkedListKind(mutCfg.kind)
+        llMutationConfigRef.current = { ...mutCfg, kind: safeKind }
+        llTargetPayload =
+          targetOverride ??
+          draftTargetRef.current ??
+          LINKED_LIST_TRAVERSAL_LIMITS.defaultTarget
+        draftTargetRef.current = llTargetPayload
+        setTraceInputVersion(committedInputVersionRef.current)
+        setAppliedTraceVersion(null)
+      }
+
+      if (
+        definition.id === "find-middle-node" ||
+        definition.id === "cycle-detection" ||
+        definition.id === "cycle-removal"
+      ) {
+        const ptrCfg = llPointerConfigOverride ?? llPointerConfigRef.current
+        const safeKind = normalizeLinkedListKind(ptrCfg.kind)
+        llPointerConfigRef.current = { ...ptrCfg, kind: safeKind }
+        if (definition.id === "cycle-removal") {
+          setTraceInputVersion(committedInputVersionRef.current)
+          setAppliedTraceVersion(null)
+        }
+      }
+
+      if (
+        definition.id === "merge-sorted-linked-lists" ||
+        definition.id === "remove-nth-node-from-end" ||
+        definition.id === "intersection-of-linked-lists"
+      ) {
+        const multiCfg = llMultiConfigOverride ?? llMultiConfigRef.current
+        llMultiConfigRef.current = multiCfg
+        setTraceInputVersion(committedInputVersionRef.current)
+        setAppliedTraceVersion(null)
+      }
+
       const result = await workerClient.execute({
         algorithmId: definition.id,
         allowFixtures,
-        variant: effectiveVariant,
+        variant:
+          definition.id === "linked-list-reversal"
+            ? isReversalModeCompatibleWithKind(
+                normalizeLinkedListReversalMode(
+                  effectiveVariant,
+                  llMutationConfigRef.current.kind,
+                ),
+                llMutationConfigRef.current.kind,
+              )
+              ? normalizeLinkedListReversalMode(
+                  effectiveVariant,
+                  llMutationConfigRef.current.kind,
+                )
+              : defaultReversalModeForKind(llMutationConfigRef.current.kind)
+            : effectiveVariant,
         input:
-          definition.id === "dutch-national-flag"
+          definition.id === "linked-list-insertion"
+            ? {
+                values: valuesToRun,
+                kind: llMutationConfigRef.current.kind,
+                mode: normalizeLinkedListInsertionMode(effectiveVariant),
+                insertValue: llMutationConfigRef.current.insertValue,
+                insertIndex: Math.max(
+                  0,
+                  Math.min(valuesToRun.length, llMutationConfigRef.current.insertIndex),
+                ),
+                selectedNodeId: llMutationConfigRef.current.selectedNodeId,
+                target: llTargetPayload,
+                seed: runSeed,
+              }
+            : definition.id === "linked-list-deletion"
+              ? {
+                  values: valuesToRun,
+                  kind: llMutationConfigRef.current.kind,
+                  mode: normalizeLinkedListDeletionMode(effectiveVariant),
+                  deleteIndex: Math.max(
+                    0,
+                    Math.min(
+                      Math.max(0, valuesToRun.length - 1),
+                      llMutationConfigRef.current.deleteIndex,
+                    ),
+                  ),
+                  selectedNodeId: llMutationConfigRef.current.selectedNodeId,
+                  target: llTargetPayload,
+                  seed: runSeed,
+                }
+              : definition.id === "linked-list-reversal"
+                ? {
+                    values: valuesToRun,
+                    kind: llMutationConfigRef.current.kind,
+                    mode: isReversalModeCompatibleWithKind(
+                      normalizeLinkedListReversalMode(
+                        effectiveVariant,
+                        llMutationConfigRef.current.kind,
+                      ),
+                      llMutationConfigRef.current.kind,
+                    )
+                      ? normalizeLinkedListReversalMode(
+                          effectiveVariant,
+                          llMutationConfigRef.current.kind,
+                        )
+                      : defaultReversalModeForKind(llMutationConfigRef.current.kind),
+                    sublistStart: Math.max(
+                      0,
+                      Math.min(valuesToRun.length, llMutationConfigRef.current.sublistStart),
+                    ),
+                    sublistEnd: Math.max(
+                      0,
+                      Math.min(valuesToRun.length, llMutationConfigRef.current.sublistEnd),
+                    ),
+                    seed: runSeed,
+                  }
+                : definition.id === "find-middle-node"
+                  ? {
+                      values: valuesToRun,
+                      kind: llPointerConfigRef.current.kind,
+                      strategy: normalizeFindMiddleStrategy(effectiveVariant),
+                      policy: normalizeFindMiddlePolicy(llPointerConfigRef.current.policy),
+                      cycleEnabled: llPointerConfigRef.current.cycleEnabled,
+                      seed: runSeed,
+                    }
+                  : definition.id === "cycle-detection"
+                    ? {
+                        values: valuesToRun,
+                        kind: llPointerConfigRef.current.kind,
+                        strategy: normalizeCycleDetectionStrategy(effectiveVariant),
+                        analysisMode: normalizeCycleDetectionAnalysisMode(
+                          llPointerConfigRef.current.analysisMode,
+                        ),
+                        cycleEnabled: llPointerConfigRef.current.cycleEnabled,
+                        cycleEntryIndex: llPointerConfigRef.current.cycleEnabled
+                          ? llPointerConfigRef.current.cycleEntryIndex
+                          : null,
+                        seed: runSeed,
+                      }
+                    : definition.id === "cycle-removal"
+                      ? {
+                          values: valuesToRun,
+                          kind: llPointerConfigRef.current.kind,
+                          cycleEnabled: llPointerConfigRef.current.cycleEnabled,
+                          cycleEntryIndex: llPointerConfigRef.current.cycleEnabled
+                            ? llPointerConfigRef.current.cycleEntryIndex
+                            : null,
+                          confirmLinearizeCircular: circularConfirmRef.current,
+                          seed: runSeed,
+                        }
+                      : definition.id === "merge-sorted-linked-lists"
+                        ? {
+                            valuesA: llMultiConfigRef.current.valuesA,
+                            valuesB: llMultiConfigRef.current.valuesB,
+                            kind: llMultiConfigRef.current.kind,
+                            strategy: normalizeMergeStrategy(effectiveVariant),
+                            seed: runSeed,
+                          }
+                        : definition.id === "remove-nth-node-from-end"
+                          ? {
+                              values: valuesToRun,
+                              kind: llMultiConfigRef.current.kind,
+                              requestedN: llMultiConfigRef.current.requestedN,
+                              strategy: normalizeRemoveNthStrategy(effectiveVariant),
+                              seed: runSeed,
+                            }
+                          : definition.id === "intersection-of-linked-lists"
+                            ? {
+                                prefixA: llMultiConfigRef.current.valuesA,
+                                prefixB: llMultiConfigRef.current.valuesB,
+                                sharedSuffix: llMultiConfigRef.current.sharedSuffix,
+                                kind: llMultiConfigRef.current.kind,
+                                strategy: normalizeIntersectionStrategy(effectiveVariant),
+                                seed: runSeed,
+                              }
+                            : definition.id === "linked-list-traversal"
+            ? {
+                values: valuesToRun,
+                kind: linkedListConfigRef.current.kind,
+                direction: linkedListConfigRef.current.direction,
+                operation: normalizeLinkedListOperation(effectiveVariant),
+                visitLimit: linkedListConfigRef.current.visitLimit,
+                target: llTargetPayload,
+                seed: runSeed,
+              }
+            : definition.id === "dutch-national-flag"
             ? {
                 mode: dnfConfigRef.current.mode,
                 variant: dnfConfigRef.current.variant,
@@ -1682,7 +2031,16 @@ export function AlgorithmBuilderWorkspace({
                     ? HASH_SEARCH_CLASSIC_TARGET
                     : definition.id === "array-traversal"
                       ? ARRAY_TRAVERSAL_INPUT_LIMITS.defaultTarget
-                      : LINEAR_SEARCH_CLASSIC_TARGET
+                      : definition.id === "linked-list-insertion"
+                        ? (getLinkedListInsertionPreset(initialPreset ?? "")?.target ??
+                          LINKED_LIST_INSERTION_LIMITS.defaultTarget)
+                        : definition.id === "linked-list-deletion"
+                          ? (getLinkedListDeletionPreset(initialPreset ?? "")?.target ??
+                            LINKED_LIST_DELETION_LIMITS.defaultTarget)
+                          : definition.id === "linked-list-traversal"
+                            ? (getLinkedListTraversalPreset(initialPreset ?? "linked-list-basic")?.target ??
+                              LINKED_LIST_TRAVERSAL_LIMITS.defaultTarget)
+                            : LINEAR_SEARCH_CLASSIC_TARGET
     const initImpl: BinarySearchImplementation =
       definition.id === "binary-search"
         ? normalizeBinarySearchImplementation(initialVariant)
@@ -1948,8 +2306,129 @@ export function AlgorithmBuilderWorkspace({
           : 1,
     }
     dnfConfigRef.current = initDnfConfig
+    const presetLinkedList =
+      definition.id === "linked-list-traversal" && initialPreset
+        ? getLinkedListTraversalPreset(initialPreset)
+        : null
+    const presetLlIns =
+      definition.id === "linked-list-insertion" && initialPreset
+        ? getLinkedListInsertionPreset(initialPreset)
+        : null
+    const presetLlDel =
+      definition.id === "linked-list-deletion" && initialPreset
+        ? getLinkedListDeletionPreset(initialPreset)
+        : null
+    const presetLlRev =
+      definition.id === "linked-list-reversal" && initialPreset
+        ? getLinkedListReversalPreset(initialPreset)
+        : null
+    const presetLlMid =
+      definition.id === "find-middle-node" && initialPreset
+        ? getFindMiddleNodePreset(initialPreset)
+        : null
+    const presetLlCyc =
+      definition.id === "cycle-detection" && initialPreset
+        ? getCycleDetectionPreset(initialPreset)
+        : null
+    const presetLlRem =
+      definition.id === "cycle-removal" && initialPreset
+        ? getCycleRemovalPreset(initialPreset)
+        : null
+    const presetLlMerge =
+      definition.id === "merge-sorted-linked-lists" && initialPreset
+        ? getMergeSortedPreset(initialPreset)
+        : null
+    const presetLlNth =
+      definition.id === "remove-nth-node-from-end" && initialPreset
+        ? getRemoveNthPreset(initialPreset)
+        : null
+    const presetLlInt =
+      definition.id === "intersection-of-linked-lists" && initialPreset
+        ? getIntersectionPreset(initialPreset)
+        : null
+    const initLlMultiConfig = {
+      kind: "singly" as LinkedListKind,
+      valuesA:
+        definition.id === "intersection-of-linked-lists"
+          ? [...(presetLlInt?.prefixA ?? INTERSECTION_CLASSIC_PREFIX_A)]
+          : definition.id === "remove-nth-node-from-end"
+            ? [...(presetLlNth?.values ?? REMOVE_NTH_CLASSIC_VALUES)]
+            : [...(presetLlMerge?.valuesA ?? MERGE_SORTED_CLASSIC_A)],
+      valuesB:
+        definition.id === "intersection-of-linked-lists"
+          ? [...(presetLlInt?.prefixB ?? INTERSECTION_CLASSIC_PREFIX_B)]
+          : [...(presetLlMerge?.valuesB ?? MERGE_SORTED_CLASSIC_B)],
+      sharedSuffix: [...(presetLlInt?.sharedSuffix ?? INTERSECTION_CLASSIC_SHARED)],
+      requestedN: presetLlNth?.requestedN ?? REMOVE_NTH_LIMITS.defaultN,
+    }
+    llMultiConfigRef.current = initLlMultiConfig
+    const initLlPointerConfig = {
+      kind: normalizeLinkedListKind(
+        presetLlMid?.kind ?? presetLlCyc?.kind ?? presetLlRem?.kind ?? "singly",
+      ),
+      policy: normalizeFindMiddlePolicy(
+        presetLlMid?.policy ?? "second",
+      ),
+      analysisMode: normalizeCycleDetectionAnalysisMode(
+        presetLlCyc?.analysisMode ?? "complete",
+      ),
+      cycleEnabled:
+        definition.id === "find-middle-node"
+          ? false
+          : definition.id === "cycle-detection"
+            ? (presetLlCyc?.cycleEnabled ?? true)
+            : definition.id === "cycle-removal"
+              ? (presetLlRem?.cycleEnabled ?? true)
+              : false,
+      cycleEntryIndex:
+        definition.id === "cycle-detection"
+          ? (presetLlCyc?.cycleEntryIndex ?? CYCLE_DETECTION_LIMITS.defaultCycleEntryIndex)
+          : definition.id === "cycle-removal"
+            ? (presetLlRem?.cycleEntryIndex ?? CYCLE_REMOVAL_LIMITS.defaultCycleEntryIndex)
+            : null,
+    }
+    llPointerConfigRef.current = initLlPointerConfig
+    const initLlMutationConfig = {
+      kind: normalizeLinkedListKind(
+        presetLlIns?.kind ?? presetLlDel?.kind ?? presetLlRev?.kind ?? "singly",
+      ),
+      insertValue:
+        presetLlIns?.insertValue ?? LINKED_LIST_INSERTION_LIMITS.defaultInsertValue,
+      insertIndex:
+        presetLlIns?.insertIndex ?? LINKED_LIST_INSERTION_LIMITS.defaultInsertIndex,
+      deleteIndex:
+        presetLlDel?.deleteIndex ?? LINKED_LIST_DELETION_LIMITS.defaultDeleteIndex,
+      selectedNodeId: presetLlIns?.selectedNodeId ?? "N1",
+      sublistStart:
+        presetLlRev?.sublistStart ?? LINKED_LIST_REVERSAL_LIMITS.defaultSublistStart,
+      sublistEnd: presetLlRev?.sublistEnd ?? nextDefault.length,
+    }
+    llMutationConfigRef.current = initLlMutationConfig
+    const initLlConfig = {
+      kind: normalizeLinkedListKind(presetLinkedList?.kind ?? "singly"),
+      direction: normalizeLinkedListDirection(
+        presetLinkedList?.direction ?? "forward",
+        normalizeLinkedListKind(presetLinkedList?.kind ?? "singly"),
+      ),
+      visitLimit:
+        presetLinkedList?.visitLimit ??
+        LINKED_LIST_TRAVERSAL_LIMITS.defaultVisitLimit,
+    }
+    linkedListConfigRef.current = initLlConfig
     const effectiveInitVariant =
-      definition.id === "dutch-national-flag"
+      definition.id === "find-middle-node" && presetLlMid?.strategy
+        ? presetLlMid.strategy
+        : definition.id === "cycle-detection" && presetLlCyc?.strategy
+          ? presetLlCyc.strategy
+          : definition.id === "linked-list-insertion" && presetLlIns?.mode
+        ? presetLlIns.mode
+        : definition.id === "linked-list-deletion" && presetLlDel?.mode
+          ? presetLlDel.mode
+          : definition.id === "linked-list-reversal" && presetLlRev?.mode
+            ? presetLlRev.mode
+            : definition.id === "linked-list-traversal" && presetLinkedList?.operation
+              ? presetLinkedList.operation
+              : definition.id === "dutch-national-flag"
         ? initDnfConfig.variant
         : definition.id === "kadane" && presetKadane?.mode
         ? presetKadane.mode
@@ -2010,6 +2489,15 @@ export function AlgorithmBuilderWorkspace({
       setSlidingWindowConfig(initSwConfig)
       setKadaneConfig(initKdConfig)
       setDnfConfig(initDnfConfig)
+      setLinkedListConfig(initLlConfig)
+      setLlMutationConfig(initLlMutationConfig)
+      setLlPointerConfig(initLlPointerConfig)
+      setLlMultiConfig(initLlMultiConfig)
+      setCircularConfirm(false)
+      circularConfirmRef.current = false
+      committedInputVersionRef.current += 1
+      setCommittedInputVersion(committedInputVersionRef.current)
+      setAppliedTraceVersion(null)
       setExternalDraftVersion((v) => v + 1)
       void runTrace(
         nextDefault,
@@ -2031,6 +2519,12 @@ export function AlgorithmBuilderWorkspace({
         initDiffConfig,
         initTpConfig,
         initSwConfig,
+        initKdConfig,
+        initDnfConfig,
+        initLlConfig,
+        undefined,
+        initLlPointerConfig,
+        initLlMultiConfig,
       )
     }, 0)
     return () => window.clearTimeout(timer)
@@ -2045,6 +2539,9 @@ export function AlgorithmBuilderWorkspace({
       setErrorMessage(null)
       setDraftValues(nextValues)
       setSeed(nextSeed)
+      committedInputVersionRef.current += 1
+      setCommittedInputVersion(committedInputVersionRef.current)
+      setAppliedTraceVersion(null)
       if (definition?.id === "prefix-sum") {
         prefixSnapshotRef.current = null
         prefixMatrixSnapshotRef.current = null
@@ -2617,6 +3114,182 @@ export function AlgorithmBuilderWorkspace({
         }
         return
       }
+      if (definition?.id === "linked-list-traversal") {
+        const matched = getLinkedListTraversalPreset(presetId)
+        const nextKind = normalizeLinkedListKind(
+          matched?.kind ?? linkedListConfigRef.current.kind,
+        )
+        const nextDir = normalizeLinkedListDirection(
+          matched?.direction ?? linkedListConfigRef.current.direction,
+          nextKind,
+        )
+        const nextLimit =
+          matched?.visitLimit ?? linkedListConfigRef.current.visitLimit
+        const nextCfg = {
+          kind: nextKind,
+          direction: nextDir,
+          visitLimit: nextLimit,
+        }
+        linkedListConfigRef.current = nextCfg
+        setLinkedListConfig(nextCfg)
+        if (matched?.operation) {
+          setSelectedVariant(matched.operation)
+        }
+        if (matched?.target !== undefined) {
+          draftTargetRef.current = matched.target
+          setDraftTarget(matched.target)
+        }
+        return
+      }
+      if (definition?.id === "linked-list-insertion") {
+        const matched = getLinkedListInsertionPreset(presetId)
+        const nextKind = normalizeLinkedListKind(
+          matched?.kind ?? llMutationConfigRef.current.kind,
+        )
+        const nextCfg = {
+          ...llMutationConfigRef.current,
+          kind: nextKind,
+          insertValue: matched?.insertValue ?? llMutationConfigRef.current.insertValue,
+          insertIndex: matched?.insertIndex ?? llMutationConfigRef.current.insertIndex,
+          selectedNodeId: matched?.selectedNodeId ?? llMutationConfigRef.current.selectedNodeId,
+        }
+        llMutationConfigRef.current = nextCfg
+        setLlMutationConfig(nextCfg)
+        if (matched?.mode) setSelectedVariant(matched.mode)
+        if (matched?.target !== undefined) {
+          draftTargetRef.current = matched.target
+          setDraftTarget(matched.target)
+        }
+        return
+      }
+      if (definition?.id === "linked-list-deletion") {
+        const matched = getLinkedListDeletionPreset(presetId)
+        const nextKind = normalizeLinkedListKind(
+          matched?.kind ?? llMutationConfigRef.current.kind,
+        )
+        const nextCfg = {
+          ...llMutationConfigRef.current,
+          kind: nextKind,
+          deleteIndex: matched?.deleteIndex ?? llMutationConfigRef.current.deleteIndex,
+        }
+        llMutationConfigRef.current = nextCfg
+        setLlMutationConfig(nextCfg)
+        if (matched?.mode) setSelectedVariant(matched.mode)
+        if (matched?.target !== undefined) {
+          draftTargetRef.current = matched.target
+          setDraftTarget(matched.target)
+        }
+        return
+      }
+      if (definition?.id === "linked-list-reversal") {
+        const matched = getLinkedListReversalPreset(presetId)
+        const nextKind = normalizeLinkedListKind(
+          matched?.kind ?? llMutationConfigRef.current.kind,
+        )
+        const nextCfg = {
+          ...llMutationConfigRef.current,
+          kind: nextKind,
+          sublistStart: matched?.sublistStart ?? 0,
+          sublistEnd: matched?.sublistEnd ?? matched?.values.length ?? draftValues.length,
+        }
+        llMutationConfigRef.current = nextCfg
+        setLlMutationConfig(nextCfg)
+        if (matched?.mode) setSelectedVariant(matched.mode)
+        return
+      }
+      if (definition?.id === "find-middle-node") {
+        const matched = getFindMiddleNodePreset(presetId)
+        const nextKind = normalizeLinkedListKind(
+          matched?.kind ?? llPointerConfigRef.current.kind,
+        )
+        const nextCfg = {
+          ...llPointerConfigRef.current,
+          kind: nextKind,
+          policy: normalizeFindMiddlePolicy(matched?.policy ?? llPointerConfigRef.current.policy),
+          cycleEnabled: false,
+          cycleEntryIndex: null,
+        }
+        llPointerConfigRef.current = nextCfg
+        setLlPointerConfig(nextCfg)
+        if (matched?.strategy) setSelectedVariant(matched.strategy)
+        return
+      }
+      if (definition?.id === "cycle-detection") {
+        const matched = getCycleDetectionPreset(presetId)
+        const nextKind = normalizeLinkedListKind(
+          matched?.kind ?? llPointerConfigRef.current.kind,
+        )
+        const nextCfg = {
+          ...llPointerConfigRef.current,
+          kind: nextKind,
+          analysisMode: normalizeCycleDetectionAnalysisMode(
+            matched?.analysisMode ?? llPointerConfigRef.current.analysisMode,
+          ),
+          cycleEnabled: matched?.cycleEnabled ?? false,
+          cycleEntryIndex: matched?.cycleEntryIndex ?? null,
+        }
+        llPointerConfigRef.current = nextCfg
+        setLlPointerConfig(nextCfg)
+        if (matched?.strategy) setSelectedVariant(matched.strategy)
+        return
+      }
+      if (definition?.id === "cycle-removal") {
+        const matched = getCycleRemovalPreset(presetId)
+        const nextKind = normalizeLinkedListKind(
+          matched?.kind ?? llPointerConfigRef.current.kind,
+        )
+        const nextCfg = {
+          ...llPointerConfigRef.current,
+          kind: nextKind,
+          cycleEnabled: matched?.cycleEnabled ?? false,
+          cycleEntryIndex: matched?.cycleEntryIndex ?? null,
+        }
+        llPointerConfigRef.current = nextCfg
+        setLlPointerConfig(nextCfg)
+        setCircularConfirm(false)
+        circularConfirmRef.current = false
+        return
+      }
+      if (definition?.id === "merge-sorted-linked-lists") {
+        const matched = getMergeSortedPreset(presetId)
+        const nextCfg = {
+          ...llMultiConfigRef.current,
+          kind: "singly" as LinkedListKind,
+          valuesA: [...(matched?.valuesA ?? MERGE_SORTED_CLASSIC_A)],
+          valuesB: [...(matched?.valuesB ?? MERGE_SORTED_CLASSIC_B)],
+        }
+        llMultiConfigRef.current = nextCfg
+        setLlMultiConfig(nextCfg)
+        if (matched?.strategy) setSelectedVariant(matched.strategy)
+        return
+      }
+      if (definition?.id === "remove-nth-node-from-end") {
+        const matched = getRemoveNthPreset(presetId)
+        const nextCfg = {
+          ...llMultiConfigRef.current,
+          kind: "singly" as LinkedListKind,
+          valuesA: [...(matched?.values ?? REMOVE_NTH_CLASSIC_VALUES)],
+          requestedN: matched?.requestedN ?? REMOVE_NTH_LIMITS.defaultN,
+        }
+        llMultiConfigRef.current = nextCfg
+        setLlMultiConfig(nextCfg)
+        if (matched?.strategy) setSelectedVariant(matched.strategy)
+        return
+      }
+      if (definition?.id === "intersection-of-linked-lists") {
+        const matched = getIntersectionPreset(presetId)
+        const nextCfg = {
+          ...llMultiConfigRef.current,
+          kind: "singly" as LinkedListKind,
+          valuesA: [...(matched?.prefixA ?? INTERSECTION_CLASSIC_PREFIX_A)],
+          valuesB: [...(matched?.prefixB ?? INTERSECTION_CLASSIC_PREFIX_B)],
+          sharedSuffix: [...(matched?.sharedSuffix ?? INTERSECTION_CLASSIC_SHARED)],
+        }
+        llMultiConfigRef.current = nextCfg
+        setLlMultiConfig(nextCfg)
+        if (matched?.strategy) setSelectedVariant(matched.strategy)
+        return
+      }
       if (definition?.id === "array-traversal") {
         const matched = getArrayTraversalPreset(presetId)
         if (matched?.direction) {
@@ -2707,7 +3380,7 @@ export function AlgorithmBuilderWorkspace({
       draftTargetRef.current = nextTarget
       setDraftTarget(nextTarget)
     },
-    [definition, selectedVariant],
+    [definition, draftValues.length, selectedVariant],
   )
 
   const handleLoadBinarySearchScenario = useCallback(
@@ -3321,6 +3994,499 @@ export function AlgorithmBuilderWorkspace({
     },
     [draftValues, runTrace, seed],
   )
+
+  const handleLinkedListConfigChange = useCallback(
+    (nextCfgInput: typeof linkedListConfig) => {
+      const safeKind = normalizeLinkedListKind(nextCfgInput.kind)
+      const safeDir = normalizeLinkedListDirection(
+        nextCfgInput.direction,
+        safeKind,
+      )
+      const nextCfg = {
+        kind: safeKind,
+        direction: safeDir,
+        visitLimit: Math.max(
+          LINKED_LIST_TRAVERSAL_LIMITS.minVisitLimit,
+          Math.min(
+            LINKED_LIST_TRAVERSAL_LIMITS.maxVisitLimit,
+            Math.trunc(nextCfgInput.visitLimit),
+          ),
+        ),
+      }
+      controller.pause()
+      workerClient.cancelActive("Linked list configuration changed.")
+      linkedListConfigRef.current = nextCfg
+      setLinkedListConfig(nextCfg)
+      void runTrace(
+        draftValues,
+        seed,
+        selectedVariant,
+        undefined,
+        undefined,
+        draftTargetRef.current,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        nextCfg,
+      )
+    },
+    [controller, draftValues, runTrace, seed, selectedVariant, workerClient],
+  )
+
+  const handleLinkedListMutationConfigChange = useCallback(
+    (nextPartial: {
+      kind: LinkedListKind
+      insertValue?: number
+      insertIndex?: number
+      deleteIndex?: number
+      target?: number
+      selectedNodeId?: string | null
+      sublistStart?: number
+      sublistEnd?: number
+    }) => {
+      const safeKind = normalizeLinkedListKind(nextPartial.kind)
+      const prev = llMutationConfigRef.current
+      const nextCfg = {
+        kind: safeKind,
+        insertValue: nextPartial.insertValue ?? prev.insertValue,
+        insertIndex: nextPartial.insertIndex ?? prev.insertIndex,
+        deleteIndex: nextPartial.deleteIndex ?? prev.deleteIndex,
+        selectedNodeId:
+          nextPartial.selectedNodeId !== undefined
+            ? nextPartial.selectedNodeId
+            : prev.selectedNodeId,
+        sublistStart: nextPartial.sublistStart ?? prev.sublistStart,
+        sublistEnd: nextPartial.sublistEnd ?? prev.sublistEnd,
+      }
+      controller.pause()
+      workerClient.cancelActive("Linked list mutation configuration changed.")
+      llMutationConfigRef.current = nextCfg
+      setLlMutationConfig(nextCfg)
+      let nextVar = selectedVariant
+      if (definition?.id === "linked-list-reversal") {
+        const norm = normalizeLinkedListReversalMode(selectedVariant, safeKind)
+        if (!isReversalModeCompatibleWithKind(norm, safeKind)) {
+          nextVar = defaultReversalModeForKind(safeKind)
+          setSelectedVariant(nextVar)
+        }
+      }
+      committedInputVersionRef.current += 1
+      setCommittedInputVersion(committedInputVersionRef.current)
+      setAppliedTraceVersion(null)
+      void runTrace(
+        draftValues,
+        seed,
+        nextVar,
+        undefined,
+        undefined,
+        draftTargetRef.current,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        nextCfg,
+      )
+    },
+    [controller, definition?.id, draftValues, runTrace, seed, selectedVariant, workerClient],
+  )
+
+  const handleApplyLinkedListMutationResult = useCallback(() => {
+    const ll = snapshot.state?.linkedListState
+    if (
+      !ll ||
+      !ll.result ||
+      !("operationKind" in ll.result) ||
+      (ll.result.operationKind !== "insertion" &&
+        ll.result.operationKind !== "deletion" &&
+        ll.result.operationKind !== "reversal")
+    ) {
+      return
+    }
+    const outcome = applyLinkedListMutationOnce({
+      currentInputVersion: committedInputVersionRef.current,
+      traceInputVersion,
+      alreadyAppliedVersion: appliedTraceVersion,
+      resultStatus: ll.result.status,
+      finalValues: ll.result.finalValues,
+    })
+    if (!outcome.applied) {
+      setErrorMessage(outcome.reason ?? "Cannot apply stale or rejected result.")
+      return
+    }
+    controller.pause()
+    workerClient.cancelActive("Applied linked list mutation result.")
+    committedInputVersionRef.current = outcome.committedVersion
+    setCommittedInputVersion(outcome.committedVersion)
+    setAppliedTraceVersion(traceInputVersion)
+    setDraftValues(outcome.nextValues)
+    const clampedCfg = {
+      ...llMutationConfigRef.current,
+      insertIndex: Math.min(outcome.nextValues.length, llMutationConfigRef.current.insertIndex),
+      deleteIndex: Math.min(
+        Math.max(0, outcome.nextValues.length - 1),
+        llMutationConfigRef.current.deleteIndex,
+      ),
+      sublistStart: Math.min(outcome.nextValues.length, llMutationConfigRef.current.sublistStart),
+      sublistEnd: Math.min(outcome.nextValues.length, outcome.nextValues.length),
+    }
+    llMutationConfigRef.current = clampedCfg
+    setLlMutationConfig(clampedCfg)
+    setExternalDraftVersion((v) => v + 1)
+    controller.clearTrace("idle")
+  }, [appliedTraceVersion, controller, snapshot.state, traceInputVersion, workerClient])
+
+  const handleResetLinkedListMutation = useCallback(() => {
+    controller.pause()
+    workerClient.cancelActive("Reset linked list mutation.")
+    setAppliedTraceVersion(null)
+    setErrorMessage(null)
+    void runTrace(
+      draftValues,
+      seed,
+      selectedVariant,
+      undefined,
+      undefined,
+      draftTargetRef.current,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      llMutationConfigRef.current,
+    )
+  }, [controller, draftValues, runTrace, seed, selectedVariant, workerClient])
+
+  const handleLinkedListPointerConfigChange = useCallback(
+    (nextPartial: {
+      kind: LinkedListKind
+      policy: FindMiddleNodePolicy
+      analysisMode: CycleDetectionAnalysisMode
+      cycleEnabled: boolean
+      cycleEntryIndex: number | null
+    }) => {
+      const nextCfg = {
+        kind: normalizeLinkedListKind(nextPartial.kind),
+        policy: normalizeFindMiddlePolicy(nextPartial.policy),
+        analysisMode: normalizeCycleDetectionAnalysisMode(nextPartial.analysisMode),
+        cycleEnabled: nextPartial.cycleEnabled,
+        cycleEntryIndex: nextPartial.cycleEnabled ? nextPartial.cycleEntryIndex : null,
+      }
+      controller.pause()
+      workerClient.cancelActive("Linked list pointer configuration changed.")
+      llPointerConfigRef.current = nextCfg
+      setLlPointerConfig(nextCfg)
+      setCircularConfirm(false)
+      circularConfirmRef.current = false
+      if (definition?.id === "cycle-removal") {
+        committedInputVersionRef.current += 1
+        setCommittedInputVersion(committedInputVersionRef.current)
+        setAppliedTraceVersion(null)
+      }
+      void runTrace(
+        draftValues,
+        seed,
+        selectedVariant,
+        undefined,
+        undefined,
+        draftTargetRef.current,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        nextCfg,
+      )
+    },
+    [controller, definition?.id, draftValues, runTrace, seed, selectedVariant, workerClient],
+  )
+
+  const handleApplyCycleRemovalResult = useCallback(() => {
+    const ll = snapshot.state?.linkedListState
+    if (
+      !ll ||
+      !ll.result ||
+      !("operationKind" in ll.result) ||
+      ll.result.operationKind !== "cycle-removal"
+    ) {
+      return
+    }
+    if (ll.intentionalCircular && !circularConfirmRef.current) {
+      setErrorMessage(
+        "Confirm circular-to-linear conversion before applying cycle removal.",
+      )
+      return
+    }
+    const outcome = applyLinkedListMutationOnce({
+      currentInputVersion: committedInputVersionRef.current,
+      traceInputVersion,
+      alreadyAppliedVersion: appliedTraceVersion,
+      resultStatus: ll.result.status,
+      finalValues: ll.result.finalValues,
+    })
+    if (!outcome.applied) {
+      setErrorMessage(outcome.reason ?? "Cannot apply stale or rejected result.")
+      return
+    }
+    controller.pause()
+    workerClient.cancelActive("Applied cycle removal repair.")
+    committedInputVersionRef.current = outcome.committedVersion
+    setCommittedInputVersion(outcome.committedVersion)
+    setAppliedTraceVersion(traceInputVersion)
+    setDraftValues(outcome.nextValues)
+    const nextKind: LinkedListKind =
+      llPointerConfigRef.current.kind === "circular-singly"
+        ? "singly"
+        : llPointerConfigRef.current.kind === "circular-doubly"
+          ? "doubly"
+          : llPointerConfigRef.current.kind
+    const nextCfg = {
+      ...llPointerConfigRef.current,
+      kind: nextKind,
+      cycleEnabled: false,
+      cycleEntryIndex: null,
+    }
+    llPointerConfigRef.current = nextCfg
+    setLlPointerConfig(nextCfg)
+    setCircularConfirm(false)
+    circularConfirmRef.current = false
+    setExternalDraftVersion((v) => v + 1)
+    controller.clearTrace("idle")
+  }, [appliedTraceVersion, controller, snapshot.state, traceInputVersion, workerClient])
+
+  const handleResetCycleRemoval = useCallback(() => {
+    controller.pause()
+    workerClient.cancelActive("Reset cycle removal preview.")
+    setAppliedTraceVersion(null)
+    setErrorMessage(null)
+    void runTrace(
+      draftValues,
+      seed,
+      selectedVariant,
+      undefined,
+      undefined,
+      draftTargetRef.current,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      llPointerConfigRef.current,
+    )
+  }, [controller, draftValues, runTrace, seed, selectedVariant, workerClient])
+
+  const handleLinkedListMultiConfigChange = useCallback(
+    (nextPartial: {
+      kind: LinkedListKind
+      valuesA: number[]
+      valuesB: number[]
+      sharedSuffix: number[]
+      requestedN: number
+    }) => {
+      const nextCfg = {
+        kind: normalizeLinkedListKind(nextPartial.kind),
+        valuesA: [...nextPartial.valuesA],
+        valuesB: [...nextPartial.valuesB],
+        sharedSuffix: [...nextPartial.sharedSuffix],
+        requestedN: Math.trunc(nextPartial.requestedN),
+      }
+      controller.pause()
+      workerClient.cancelActive("Multi-list configuration changed.")
+      llMultiConfigRef.current = nextCfg
+      setLlMultiConfig(nextCfg)
+      committedInputVersionRef.current += 1
+      setCommittedInputVersion(committedInputVersionRef.current)
+      setAppliedTraceVersion(null)
+      void runTrace(
+        draftValues,
+        seed,
+        selectedVariant,
+        undefined,
+        undefined,
+        draftTargetRef.current,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        nextCfg,
+      )
+    },
+    [controller, draftValues, runTrace, seed, selectedVariant, workerClient],
+  )
+
+  const handleApplyMultiListResult = useCallback(() => {
+    const ll = snapshot.state?.linkedListState
+    if (!ll || !ll.result || !("operationKind" in ll.result)) return
+
+    if (ll.result.operationKind === "merge-sorted-linked-lists") {
+      const outcome = applyLinkedListMutationOnce({
+        currentInputVersion: committedInputVersionRef.current,
+        traceInputVersion,
+        alreadyAppliedVersion: appliedTraceVersion,
+        resultStatus: ll.result.status,
+        finalValues: ll.result.finalValues,
+      })
+      if (!outcome.applied) {
+        setErrorMessage(outcome.reason ?? "Cannot apply stale or rejected result.")
+        return
+      }
+      controller.pause()
+      workerClient.cancelActive("Applied merge result.")
+      committedInputVersionRef.current = outcome.committedVersion
+      setCommittedInputVersion(outcome.committedVersion)
+      setAppliedTraceVersion(traceInputVersion)
+      if (ll.result.strategy !== "copy") {
+        // In-place merge consumed A and B into MERGED
+        const nextCfg = {
+          ...llMultiConfigRef.current,
+          valuesA: outcome.nextValues,
+          valuesB: [],
+        }
+        llMultiConfigRef.current = nextCfg
+        setLlMultiConfig(nextCfg)
+      }
+      controller.clearTrace("idle")
+      return
+    }
+
+    if (ll.result.operationKind === "remove-nth-node-from-end") {
+      const outcome = applyLinkedListMutationOnce({
+        currentInputVersion: committedInputVersionRef.current,
+        traceInputVersion,
+        alreadyAppliedVersion: appliedTraceVersion,
+        resultStatus: ll.result.status,
+        finalValues: ll.result.finalValues,
+      })
+      if (!outcome.applied) {
+        setErrorMessage(outcome.reason ?? "Cannot apply stale or rejected result.")
+        return
+      }
+      controller.pause()
+      workerClient.cancelActive("Applied Remove Nth result.")
+      committedInputVersionRef.current = outcome.committedVersion
+      setCommittedInputVersion(outcome.committedVersion)
+      setAppliedTraceVersion(traceInputVersion)
+      setDraftValues(outcome.nextValues)
+      const nextCfg = {
+        ...llMultiConfigRef.current,
+        valuesA: outcome.nextValues,
+        requestedN:
+          outcome.nextValues.length > 0
+            ? Math.max(1, Math.min(outcome.nextValues.length, llMultiConfigRef.current.requestedN))
+            : 1,
+      }
+      llMultiConfigRef.current = nextCfg
+      setLlMultiConfig(nextCfg)
+      setExternalDraftVersion((v) => v + 1)
+      controller.clearTrace("idle")
+    }
+  }, [appliedTraceVersion, controller, snapshot.state, traceInputVersion, workerClient])
+
+  const handleResetMultiListResult = useCallback(() => {
+    controller.pause()
+    workerClient.cancelActive("Re-run multi-list trace.")
+    setAppliedTraceVersion(null)
+    setErrorMessage(null)
+    void runTrace(
+      draftValues,
+      seed,
+      selectedVariant,
+      undefined,
+      undefined,
+      draftTargetRef.current,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      llMultiConfigRef.current,
+    )
+  }, [controller, draftValues, runTrace, seed, selectedVariant, workerClient])
 
   const handleDifferenceAction = useCallback(
     (action: "apply-update" | "reconstruct" | "undo" | "redo" | "reset-updates") => {
@@ -4015,6 +5181,26 @@ export function AlgorithmBuilderWorkspace({
         rotationConfigRef.current = nextCfg
         setRotationConfig(nextCfg)
       }
+      if (definition?.id === "linked-list-reversal") {
+        const nextMode = normalizeLinkedListReversalMode(
+          nextVariant,
+          llMutationConfigRef.current.kind,
+        )
+        const targetKind: LinkedListKind =
+          nextMode === "iterative-doubly"
+            ? "doubly"
+            : nextMode === "circular-singly"
+              ? "circular-singly"
+              : nextMode === "circular-doubly"
+                ? "circular-doubly"
+                : "singly"
+        const nextCfg = {
+          ...llMutationConfigRef.current,
+          kind: targetKind,
+        }
+        llMutationConfigRef.current = nextCfg
+        setLlMutationConfig(nextCfg)
+      }
       void runTrace(
         draftValues,
         seed,
@@ -4109,6 +5295,22 @@ export function AlgorithmBuilderWorkspace({
   const isSlidingWindow = definition.id === "sliding-window"
   const isKadane = definition.id === "kadane"
   const isDNF = definition.id === "dutch-national-flag"
+  const isLinkedListTraversal = definition.id === "linked-list-traversal"
+  const isLinkedListInsertion = definition.id === "linked-list-insertion"
+  const isLinkedListDeletion = definition.id === "linked-list-deletion"
+  const isLinkedListReversal = definition.id === "linked-list-reversal"
+  const isLinkedListMutation =
+    isLinkedListInsertion || isLinkedListDeletion || isLinkedListReversal
+  const isFindMiddleNode = definition.id === "find-middle-node"
+  const isCycleDetection = definition.id === "cycle-detection"
+  const isCycleRemoval = definition.id === "cycle-removal"
+  const isLinkedListPointerAnalysis =
+    isFindMiddleNode || isCycleDetection || isCycleRemoval
+  const isMergeSorted = definition.id === "merge-sorted-linked-lists"
+  const isRemoveNth = definition.id === "remove-nth-node-from-end"
+  const isIntersection = definition.id === "intersection-of-linked-lists"
+  const isLinkedListMultiAlgorithm =
+    isMergeSorted || isRemoveNth || isIntersection
   const hasRichWorkspace =
     isBubbleSort ||
     isSelectionSort ||
@@ -4141,7 +5343,11 @@ export function AlgorithmBuilderWorkspace({
     isTwoPointers ||
     isSlidingWindow ||
     isKadane ||
-    isDNF
+    isDNF ||
+    isLinkedListTraversal ||
+    isLinkedListMutation ||
+    isLinkedListPointerAnalysis ||
+    isLinkedListMultiAlgorithm
   const savedRenderer = preferredRendererByAlgorithm[definition.id]
   const activeRenderer: RendererFamily =
     savedRenderer && definition.supportedRenderers.includes(savedRenderer)
@@ -4370,6 +5576,102 @@ export function AlgorithmBuilderWorkspace({
             insertionValue: insertionConfig.insertionValue,
             storageMode: normalizeStorageMode(selectedVariant),
           } as unknown as ArrayFixtureInput)
+        : isLinkedListInsertion
+        ? ({
+            values: draftValues,
+            kind: llMutationConfig.kind,
+            mode: normalizeLinkedListInsertionMode(selectedVariant),
+            insertValue: llMutationConfig.insertValue,
+            insertIndex: Math.max(0, Math.min(draftValues.length, llMutationConfig.insertIndex)),
+            selectedNodeId: llMutationConfig.selectedNodeId,
+            target: draftTarget,
+            seed,
+          } as unknown as ArrayFixtureInput)
+        : isLinkedListDeletion
+        ? ({
+            values: draftValues,
+            kind: llMutationConfig.kind,
+            mode: normalizeLinkedListDeletionMode(selectedVariant),
+            deleteIndex: Math.max(
+              0,
+              Math.min(Math.max(0, draftValues.length - 1), llMutationConfig.deleteIndex),
+            ),
+            selectedNodeId: llMutationConfig.selectedNodeId,
+            target: draftTarget,
+            seed,
+          } as unknown as ArrayFixtureInput)
+        : isLinkedListReversal
+        ? ({
+            values: draftValues,
+            kind: llMutationConfig.kind,
+            mode: normalizeLinkedListReversalMode(selectedVariant, llMutationConfig.kind),
+            sublistStart: Math.max(0, Math.min(draftValues.length, llMutationConfig.sublistStart)),
+            sublistEnd: Math.max(0, Math.min(draftValues.length, llMutationConfig.sublistEnd)),
+            seed,
+          } as unknown as ArrayFixtureInput)
+        : isFindMiddleNode
+        ? ({
+            values: draftValues,
+            kind: llPointerConfig.kind,
+            strategy: normalizeFindMiddleStrategy(selectedVariant),
+            policy: llPointerConfig.policy,
+            cycleEnabled: llPointerConfig.cycleEnabled,
+            seed,
+          } as unknown as ArrayFixtureInput)
+        : isCycleDetection
+        ? ({
+            values: draftValues,
+            kind: llPointerConfig.kind,
+            strategy: normalizeCycleDetectionStrategy(selectedVariant),
+            analysisMode: llPointerConfig.analysisMode,
+            cycleEnabled: llPointerConfig.cycleEnabled,
+            cycleEntryIndex: llPointerConfig.cycleEnabled ? llPointerConfig.cycleEntryIndex : null,
+            seed,
+          } as unknown as ArrayFixtureInput)
+        : isCycleRemoval
+        ? ({
+            values: draftValues,
+            kind: llPointerConfig.kind,
+            cycleEnabled: llPointerConfig.cycleEnabled,
+            cycleEntryIndex: llPointerConfig.cycleEnabled ? llPointerConfig.cycleEntryIndex : null,
+            confirmLinearizeCircular: circularConfirm,
+            seed,
+          } as unknown as ArrayFixtureInput)
+        : isMergeSorted
+        ? ({
+            valuesA: llMultiConfig.valuesA,
+            valuesB: llMultiConfig.valuesB,
+            kind: llMultiConfig.kind,
+            strategy: normalizeMergeStrategy(selectedVariant),
+            seed,
+          } as unknown as ArrayFixtureInput)
+        : isRemoveNth
+        ? ({
+            values: draftValues,
+            kind: llMultiConfig.kind,
+            requestedN: llMultiConfig.requestedN,
+            strategy: normalizeRemoveNthStrategy(selectedVariant),
+            seed,
+          } as unknown as ArrayFixtureInput)
+        : isIntersection
+        ? ({
+            prefixA: llMultiConfig.valuesA,
+            prefixB: llMultiConfig.valuesB,
+            sharedSuffix: llMultiConfig.sharedSuffix,
+            kind: llMultiConfig.kind,
+            strategy: normalizeIntersectionStrategy(selectedVariant),
+            seed,
+          } as unknown as ArrayFixtureInput)
+        : isLinkedListTraversal
+        ? ({
+            values: draftValues,
+            kind: linkedListConfig.kind,
+            direction: linkedListConfig.direction,
+            operation: normalizeLinkedListOperation(selectedVariant),
+            visitLimit: linkedListConfig.visitLimit,
+            target: draftTarget,
+            seed,
+          } as unknown as ArrayFixtureInput)
         : isArrayTraversal
         ? ({
             values: draftValues,
@@ -4481,7 +5783,9 @@ export function AlgorithmBuilderWorkspace({
     currentState.slots.length > 0
       ? currentState.slots.map((s) => (s ? s.value : "_")).join(", ")
       : currentState.items.map((x) => x.value).join(", ")
-  const textualSummary = currentState.hashSearchState
+  const textualSummary = currentState.linkedListState
+    ? `Linked list (${currentState.linkedListState.list.kind}, size=${currentState.linkedListState.list.size}, dir=${currentState.linkedListState.direction}, current=${currentState.linkedListState.currentNodeId ?? "null"}, visited=${currentState.linkedListState.visitedNodeIds.length}) · ${currentState.lastExplanation}`
+    : currentState.hashSearchState
     ? `Input [${slotText}] · Target ${currentState.hashSearchState.target} (${currentState.hashSearchState.strategy}, m = ${currentState.hashSearchState.capacity}, α = ${currentState.hashSearchState.loadFactor.toFixed(2)}) · ${currentState.lastExplanation}`
     : currentState.binarySearchState
     ? `Sorted [${slotText}] · Target ${currentState.binarySearchState.target} (${currentState.binarySearchState.mode}, ${currentState.binarySearchState.implementation}) · Range [${currentState.binarySearchState.low}, ${currentState.binarySearchState.high}${currentState.binarySearchState.convention === "half-open" ? ")" : "]"} · ${currentState.lastExplanation}`
@@ -4651,8 +5955,8 @@ export function AlgorithmBuilderWorkspace({
                   isFibonacciSearch ||
                   isTernarySearch
                     ? "Sorted input required"
-                    : isLinearSearch || isHashSearch || isArrayTraversal
-                      ? isArrayTraversal
+                    : isLinearSearch || isHashSearch || isArrayTraversal || isLinkedListTraversal
+                      ? isArrayTraversal || isLinkedListTraversal
                         ? "Read-only scan · 0 writes"
                         : "Unsorted input supported"
                       : definition.complexity.stable
@@ -4731,7 +6035,15 @@ export function AlgorithmBuilderWorkspace({
                                       ? "Kernel Θ(1) · Resize Θ(C')"
                                       : isArrayInsertion
                                       ? "Spare Θ(1) · Resize Θ(C')"
-                                      : isArrayTraversal
+                                      : isLinkedListInsertion || isLinkedListDeletion
+                                        ? "Θ(1) aux · O(n) node storage"
+                                        : isLinkedListReversal
+                                          ? normalizeLinkedListReversalMode(selectedVariant, llMutationConfig.kind) === "recursive-singly"
+                                            ? "Call stack · O(n) frames"
+                                            : "In-place · Θ(1) aux"
+                                          : isLinkedListTraversal
+                                        ? "Θ(1) aux · O(n) node storage"
+                                        : isArrayTraversal
                                       ? "Sequential · Θ(1) aux space"
                                     : isJumpSearch ||
                                       isInterpolationSearch ||
@@ -4793,7 +6105,11 @@ export function AlgorithmBuilderWorkspace({
                                             ? "Left-shift & Compaction · Θ(n)"
                                             : isArrayInsertion
                                             ? "Copy-shift · Θ(n - p + 1)"
-                                            : isArrayTraversal
+                                            : isLinkedListInsertion || isLinkedListDeletion || isLinkedListReversal
+                                              ? "Non-comparison · Pointer links"
+                                              : isLinkedListTraversal
+                                              ? "Pointer-following · Θ(n + 1)"
+                                              : isArrayTraversal
                                             ? "Sequential / Strided · O(ceil(n/s))"
                                           : isBinarySearch
                                           ? "Divide & conquer · Interval halving"
@@ -4870,6 +6186,10 @@ export function AlgorithmBuilderWorkspace({
                                   ? normalizeStorageMode(selectedVariant) === "dynamic"
                                     ? "Dynamic 2x relocation"
                                     : "Fixed capacity guard"
+                                  : isLinkedListInsertion || isLinkedListDeletion || isLinkedListReversal
+                                    ? `${llMutationConfig.kind} · ${selectedVariant}`
+                                    : isLinkedListTraversal
+                                    ? `${linkedListConfig.kind} · ${linkedListConfig.direction}`
                                   : isArrayTraversal
                                   ? `${traversalDirection === "reverse" ? "Reverse (n-1 -> 0)" : "Forward (0 -> n-1)"} · stride ${traversalStride}`
                                 : isBinarySearch
@@ -5272,6 +6592,53 @@ export function AlgorithmBuilderWorkspace({
           </div>
         )}
 
+        {isLinkedListTraversal && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <LinkedListTraversalExplanation state={currentState} />
+          </div>
+        )}
+        {isLinkedListMutation && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <LinkedListMutationExplanation
+              algorithmKind={
+                isLinkedListInsertion
+                  ? "insertion"
+                  : isLinkedListDeletion
+                    ? "deletion"
+                    : "reversal"
+              }
+              state={currentState}
+            />
+          </div>
+        )}
+        {isLinkedListPointerAnalysis && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <LinkedListPointerAnalysisExplanation
+              algorithmKind={
+                isFindMiddleNode
+                  ? "find-middle-node"
+                  : isCycleDetection
+                    ? "cycle-detection"
+                    : "cycle-removal"
+              }
+              state={currentState}
+            />
+          </div>
+        )}
+        {isLinkedListMultiAlgorithm && sectionTab === "explanation" && (
+          <div className="hidden md:block">
+            <LinkedListMultiAlgorithmExplanation
+              algorithmKind={
+                isMergeSorted
+                  ? "merge-sorted-linked-lists"
+                  : isRemoveNth
+                    ? "remove-nth-node-from-end"
+                    : "intersection-of-linked-lists"
+              }
+            />
+          </div>
+        )}
+
         {isArrayTraversal && sectionTab === "explanation" && (
           <div className="hidden md:block">
             <ArrayTraversalExplanation
@@ -5536,6 +6903,27 @@ export function AlgorithmBuilderWorkspace({
             <HashSearchComplexityExplorer
               arrayLength={draftValues.length}
             />
+          </div>
+        )}
+
+        {isLinkedListTraversal && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <LinkedListTraversalComplexityExplorer />
+          </div>
+        )}
+        {isLinkedListMutation && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <LinkedListMutationComplexityExplorer />
+          </div>
+        )}
+        {isLinkedListPointerAnalysis && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <LinkedListPointerAnalysisComplexityExplorer />
+          </div>
+        )}
+        {isLinkedListMultiAlgorithm && sectionTab === "complexity" && (
+          <div className="hidden md:block">
+            <LinkedListMultiAlgorithmComplexityExplorer />
           </div>
         )}
 
@@ -6119,6 +7507,63 @@ export function AlgorithmBuilderWorkspace({
           </div>
         )}
 
+        {isLinkedListTraversal && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <LinkedListTraversalChallenge />
+          </div>
+        )}
+        {isLinkedListMutation && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <LinkedListMutationChallenge
+              algorithmKind={
+                isLinkedListInsertion
+                  ? "insertion"
+                  : isLinkedListDeletion
+                    ? "deletion"
+                    : "reversal"
+              }
+            />
+          </div>
+        )}
+        {isLinkedListPointerAnalysis && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <LinkedListPointerAnalysisChallenge
+              algorithmKind={
+                isFindMiddleNode
+                  ? "find-middle-node"
+                  : isCycleDetection
+                    ? "cycle-detection"
+                    : "cycle-removal"
+              }
+            />
+          </div>
+        )}
+        {isLinkedListMultiAlgorithm && sectionTab === "practice" && (
+          <div
+            className="hidden md:flex"
+            style={{ flexDirection: "column", gap: "1rem" }}
+          >
+            <LinkedListMultiAlgorithmChallenge
+              algorithmKind={
+                isMergeSorted
+                  ? "merge-sorted-linked-lists"
+                  : isRemoveNth
+                    ? "remove-nth-node-from-end"
+                    : "intersection-of-linked-lists"
+              }
+            />
+          </div>
+        )}
+
         {isArrayTraversal && sectionTab === "practice" && (
           <div
             className="hidden md:flex"
@@ -6422,6 +7867,85 @@ export function AlgorithmBuilderWorkspace({
                 setMobileTab("visual")
                 handleLoadHashSearchScenario(values, target)
               }}
+            />
+          </div>
+        )}
+
+        {isLinkedListTraversal && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <LinkedListTraversalExplanation state={currentState} />
+            <LinkedListTraversalComplexityExplorer />
+            <LinkedListTraversalChallenge />
+          </div>
+        )}
+        {isLinkedListMutation && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <LinkedListMutationExplanation
+              algorithmKind={
+                isLinkedListInsertion
+                  ? "insertion"
+                  : isLinkedListDeletion
+                    ? "deletion"
+                    : "reversal"
+              }
+              state={currentState}
+            />
+            <LinkedListMutationComplexityExplorer />
+            <LinkedListMutationChallenge
+              algorithmKind={
+                isLinkedListInsertion
+                  ? "insertion"
+                  : isLinkedListDeletion
+                    ? "deletion"
+                    : "reversal"
+              }
+            />
+          </div>
+        )}
+        {isLinkedListPointerAnalysis && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <LinkedListPointerAnalysisExplanation
+              algorithmKind={
+                isFindMiddleNode
+                  ? "find-middle-node"
+                  : isCycleDetection
+                    ? "cycle-detection"
+                    : "cycle-removal"
+              }
+              state={currentState}
+            />
+            <LinkedListPointerAnalysisComplexityExplorer />
+            <LinkedListPointerAnalysisChallenge
+              algorithmKind={
+                isFindMiddleNode
+                  ? "find-middle-node"
+                  : isCycleDetection
+                    ? "cycle-detection"
+                    : "cycle-removal"
+              }
+            />
+          </div>
+        )}
+        {isLinkedListMultiAlgorithm && mobileTab === "learn" && (
+          <div className="flex flex-col gap-4 md:hidden">
+            <LinkedListMultiAlgorithmExplanation
+              algorithmKind={
+                isMergeSorted
+                  ? "merge-sorted-linked-lists"
+                  : isRemoveNth
+                    ? "remove-nth-node-from-end"
+                    : "intersection-of-linked-lists"
+              }
+            />
+            <LinkedListMultiAlgorithmComplexityExplorer />
+            <LinkedListMultiAlgorithmChallenge
+              algorithmKind={
+                isMergeSorted
+                  ? "merge-sorted-linked-lists"
+                  : isRemoveNth
+                    ? "remove-nth-node-from-end"
+                    : "intersection-of-linked-lists"
+              }
             />
           </div>
         )}
@@ -6791,8 +8315,10 @@ export function AlgorithmBuilderWorkspace({
                           ? "Strategy"
                           : isPrefixSum || isSuffixSum || isDifferenceArray || isTwoPointers || isSlidingWindow || isKadane
                             ? "Learning mode"
-                            : isArrayTraversal
-                        ? "Operation"
+                            : isLinkedListReversal
+                              ? "Strategy"
+                              : isLinkedListInsertion || isLinkedListDeletion || isLinkedListTraversal || isArrayTraversal
+                              ? "Operation"
                         : isLinearSearch ||
                             isBinarySearch ||
                             isInterpolationSearch ||
@@ -6813,12 +8339,29 @@ export function AlgorithmBuilderWorkspace({
                   isHashSearch ||
                   (isArrayTraversal &&
                     normalizeTraversalOperation(selectedVariant) ===
-                      "count-matching")
+                      "count-matching") ||
+                  (isLinkedListTraversal &&
+                    (normalizeLinkedListOperation(selectedVariant) ===
+                      "frequency" ||
+                      normalizeLinkedListOperation(selectedVariant) ===
+                        "first-occurrence")) ||
+                  (isLinkedListInsertion &&
+                    (normalizeLinkedListInsertionMode(selectedVariant) ===
+                      "before-value" ||
+                      normalizeLinkedListInsertionMode(selectedVariant) ===
+                        "after-value")) ||
+                  (isLinkedListDeletion &&
+                    (normalizeLinkedListDeletionMode(selectedVariant) ===
+                      "first-value" ||
+                      normalizeLinkedListDeletionMode(selectedVariant) ===
+                        "all-values"))
                     ? draftTarget
                     : undefined
                 }
                 defaultTargetValue={
-                  isArrayTraversal
+                  isLinkedListTraversal || isLinkedListInsertion || isLinkedListDeletion
+                    ? LINKED_LIST_TRAVERSAL_LIMITS.defaultTarget
+                    : isArrayTraversal
                     ? ARRAY_TRAVERSAL_INPUT_LIMITS.defaultTarget
                     : isHashSearch
                       ? HASH_SEARCH_CLASSIC_TARGET
@@ -7315,8 +8858,13 @@ export function AlgorithmBuilderWorkspace({
                                           ? TERNARY_SEARCH_INPUT_LIMITS.minValue
                                           : isHashSearch
                                             ? HASH_SEARCH_INPUT_LIMITS.minValue
-                                            : isArrayTraversal
-                                              ? ARRAY_TRAVERSAL_INPUT_LIMITS.minValue
+                                            : isLinkedListInsertion ||
+                                                isLinkedListDeletion ||
+                                                isLinkedListReversal ||
+                                                isLinkedListTraversal
+                                              ? LINKED_LIST_TRAVERSAL_LIMITS.minValue
+                                              : isArrayTraversal
+                                                ? ARRAY_TRAVERSAL_INPUT_LIMITS.minValue
                                               : isArrayInsertion
                                                 ? ARRAY_INSERTION_INPUT_LIMITS.minValue
                                                 : isArrayDeletion
@@ -7374,8 +8922,13 @@ export function AlgorithmBuilderWorkspace({
                                           ? TERNARY_SEARCH_INPUT_LIMITS.maxValue
                                           : isHashSearch
                                             ? HASH_SEARCH_INPUT_LIMITS.maxValue
-                                            : isArrayTraversal
-                                              ? ARRAY_TRAVERSAL_INPUT_LIMITS.maxValue
+                                            : isLinkedListInsertion ||
+                                                isLinkedListDeletion ||
+                                                isLinkedListReversal ||
+                                                isLinkedListTraversal
+                                              ? LINKED_LIST_TRAVERSAL_LIMITS.maxValue
+                                              : isArrayTraversal
+                                                ? ARRAY_TRAVERSAL_INPUT_LIMITS.maxValue
                                               : isArrayInsertion
                                                 ? ARRAY_INSERTION_INPUT_LIMITS.maxValue
                                                 : isArrayDeletion
@@ -7441,7 +8994,92 @@ export function AlgorithmBuilderWorkspace({
                   isTwoPointers ||
                   isSlidingWindow ||
                   isKadane ||
-                  isDNF
+                  isDNF ||
+                  isLinkedListTraversal ||
+                  isLinkedListMutation
+                }
+                linkedListConfig={
+                  isLinkedListTraversal
+                    ? {
+                        kind: linkedListConfig.kind,
+                        direction: linkedListConfig.direction,
+                        operation:
+                          normalizeLinkedListOperation(selectedVariant),
+                        visitLimit: linkedListConfig.visitLimit,
+                      }
+                    : undefined
+                }
+                onChangeLinkedListConfig={
+                  isLinkedListTraversal
+                    ? handleLinkedListConfigChange
+                    : undefined
+                }
+                linkedListMutationConfig={
+                  isLinkedListMutation
+                    ? {
+                        algorithmKind: isLinkedListInsertion
+                          ? "insertion"
+                          : isLinkedListDeletion
+                            ? "deletion"
+                            : "reversal",
+                        kind: llMutationConfig.kind,
+                        operation: selectedVariant,
+                        insertValue: llMutationConfig.insertValue,
+                        insertIndex: llMutationConfig.insertIndex,
+                        deleteIndex: llMutationConfig.deleteIndex,
+                        target: draftTarget,
+                        selectedNodeId: llMutationConfig.selectedNodeId,
+                        sublistStart: llMutationConfig.sublistStart,
+                        sublistEnd: llMutationConfig.sublistEnd,
+                      }
+                    : undefined
+                }
+                onChangeLinkedListMutationConfig={
+                  isLinkedListMutation
+                    ? handleLinkedListMutationConfigChange
+                    : undefined
+                }
+                linkedListPointerConfig={
+                  isLinkedListPointerAnalysis
+                    ? {
+                        algorithmKind: isFindMiddleNode
+                          ? "find-middle-node"
+                          : isCycleDetection
+                            ? "cycle-detection"
+                            : "cycle-removal",
+                        kind: llPointerConfig.kind,
+                        policy: llPointerConfig.policy,
+                        analysisMode: llPointerConfig.analysisMode,
+                        cycleEnabled: llPointerConfig.cycleEnabled,
+                        cycleEntryIndex: llPointerConfig.cycleEntryIndex,
+                      }
+                    : undefined
+                }
+                onChangeLinkedListPointerConfig={
+                  isLinkedListPointerAnalysis
+                    ? handleLinkedListPointerConfigChange
+                    : undefined
+                }
+                linkedListMultiConfig={
+                  isLinkedListMultiAlgorithm
+                    ? {
+                        algorithmKind: isMergeSorted
+                          ? "merge-sorted-linked-lists"
+                          : isRemoveNth
+                            ? "remove-nth-node-from-end"
+                            : "intersection-of-linked-lists",
+                        kind: llMultiConfig.kind,
+                        valuesA: llMultiConfig.valuesA,
+                        valuesB: llMultiConfig.valuesB,
+                        sharedSuffix: llMultiConfig.sharedSuffix,
+                        requestedN: llMultiConfig.requestedN,
+                      }
+                    : undefined
+                }
+                onChangeLinkedListMultiConfig={
+                  isLinkedListMultiAlgorithm
+                    ? handleLinkedListMultiConfigChange
+                    : undefined
                 }
                 generating={isGenerating}
                 onChangeVariant={handleVariantChange}
@@ -7517,7 +9155,10 @@ export function AlgorithmBuilderWorkspace({
                   isFibonacciSearch ||
                   isTernarySearch ||
                   isHashSearch ||
-                  isArrayTraversal
+                  isArrayTraversal ||
+                  isLinkedListTraversal ||
+                  isLinkedListInsertion ||
+                  isLinkedListDeletion
                     ? handleTargetDraftChange
                     : undefined
                 }
@@ -7540,7 +9181,9 @@ export function AlgorithmBuilderWorkspace({
                   isTwoPointers ||
                   isSlidingWindow ||
                   isKadane ||
-                  isDNF
+                  isDNF ||
+                  isLinkedListTraversal ||
+                  isLinkedListMutation
                     ? handlePresetGenerated
                     : undefined
                 }
@@ -7590,8 +9233,10 @@ export function AlgorithmBuilderWorkspace({
                           ? "Strategy"
                           : isPrefixSum || isSuffixSum || isDifferenceArray || isTwoPointers || isSlidingWindow || isKadane
                             ? "Learning mode"
-                            : isArrayTraversal
-                        ? "Operation"
+                            : isLinkedListReversal
+                              ? "Strategy"
+                              : isLinkedListInsertion || isLinkedListDeletion || isLinkedListTraversal || isArrayTraversal
+                              ? "Operation"
                         : isLinearSearch ||
                             isBinarySearch ||
                             isInterpolationSearch ||
@@ -7612,12 +9257,29 @@ export function AlgorithmBuilderWorkspace({
                   isHashSearch ||
                   (isArrayTraversal &&
                     normalizeTraversalOperation(selectedVariant) ===
-                      "count-matching")
+                      "count-matching") ||
+                  (isLinkedListTraversal &&
+                    (normalizeLinkedListOperation(selectedVariant) ===
+                      "frequency" ||
+                      normalizeLinkedListOperation(selectedVariant) ===
+                        "first-occurrence")) ||
+                  (isLinkedListInsertion &&
+                    (normalizeLinkedListInsertionMode(selectedVariant) ===
+                      "before-value" ||
+                      normalizeLinkedListInsertionMode(selectedVariant) ===
+                        "after-value")) ||
+                  (isLinkedListDeletion &&
+                    (normalizeLinkedListDeletionMode(selectedVariant) ===
+                      "first-value" ||
+                      normalizeLinkedListDeletionMode(selectedVariant) ===
+                        "all-values"))
                     ? draftTarget
                     : undefined
                 }
                 defaultTargetValue={
-                  isArrayTraversal
+                  isLinkedListTraversal || isLinkedListInsertion || isLinkedListDeletion
+                    ? LINKED_LIST_TRAVERSAL_LIMITS.defaultTarget
+                    : isArrayTraversal
                     ? ARRAY_TRAVERSAL_INPUT_LIMITS.defaultTarget
                     : isHashSearch
                       ? HASH_SEARCH_CLASSIC_TARGET
@@ -7853,8 +9515,13 @@ export function AlgorithmBuilderWorkspace({
                                           ? TERNARY_SEARCH_INPUT_LIMITS.minValue
                                           : isHashSearch
                                             ? HASH_SEARCH_INPUT_LIMITS.minValue
-                                            : isArrayTraversal
-                                              ? ARRAY_TRAVERSAL_INPUT_LIMITS.minValue
+                                            : isLinkedListInsertion ||
+                                                isLinkedListDeletion ||
+                                                isLinkedListReversal ||
+                                                isLinkedListTraversal
+                                              ? LINKED_LIST_TRAVERSAL_LIMITS.minValue
+                                              : isArrayTraversal
+                                                ? ARRAY_TRAVERSAL_INPUT_LIMITS.minValue
                                               : isArrayInsertion
                                                 ? ARRAY_INSERTION_INPUT_LIMITS.minValue
                                                 : isArrayDeletion
@@ -7912,8 +9579,13 @@ export function AlgorithmBuilderWorkspace({
                                           ? TERNARY_SEARCH_INPUT_LIMITS.maxValue
                                           : isHashSearch
                                             ? HASH_SEARCH_INPUT_LIMITS.maxValue
-                                            : isArrayTraversal
-                                              ? ARRAY_TRAVERSAL_INPUT_LIMITS.maxValue
+                                            : isLinkedListInsertion ||
+                                                isLinkedListDeletion ||
+                                                isLinkedListReversal ||
+                                                isLinkedListTraversal
+                                              ? LINKED_LIST_TRAVERSAL_LIMITS.maxValue
+                                              : isArrayTraversal
+                                                ? ARRAY_TRAVERSAL_INPUT_LIMITS.maxValue
                                               : isArrayInsertion
                                                 ? ARRAY_INSERTION_INPUT_LIMITS.maxValue
                                                 : isArrayDeletion
@@ -7979,7 +9651,92 @@ export function AlgorithmBuilderWorkspace({
                   isTwoPointers ||
                   isSlidingWindow ||
                   isKadane ||
-                  isDNF
+                  isDNF ||
+                  isLinkedListTraversal ||
+                  isLinkedListMutation
+                }
+                linkedListConfig={
+                  isLinkedListTraversal
+                    ? {
+                        kind: linkedListConfig.kind,
+                        direction: linkedListConfig.direction,
+                        operation:
+                          normalizeLinkedListOperation(selectedVariant),
+                        visitLimit: linkedListConfig.visitLimit,
+                      }
+                    : undefined
+                }
+                onChangeLinkedListConfig={
+                  isLinkedListTraversal
+                    ? handleLinkedListConfigChange
+                    : undefined
+                }
+                linkedListMutationConfig={
+                  isLinkedListMutation
+                    ? {
+                        algorithmKind: isLinkedListInsertion
+                          ? "insertion"
+                          : isLinkedListDeletion
+                            ? "deletion"
+                            : "reversal",
+                        kind: llMutationConfig.kind,
+                        operation: selectedVariant,
+                        insertValue: llMutationConfig.insertValue,
+                        insertIndex: llMutationConfig.insertIndex,
+                        deleteIndex: llMutationConfig.deleteIndex,
+                        target: draftTarget,
+                        selectedNodeId: llMutationConfig.selectedNodeId,
+                        sublistStart: llMutationConfig.sublistStart,
+                        sublistEnd: llMutationConfig.sublistEnd,
+                      }
+                    : undefined
+                }
+                onChangeLinkedListMutationConfig={
+                  isLinkedListMutation
+                    ? handleLinkedListMutationConfigChange
+                    : undefined
+                }
+                linkedListPointerConfig={
+                  isLinkedListPointerAnalysis
+                    ? {
+                        algorithmKind: isFindMiddleNode
+                          ? "find-middle-node"
+                          : isCycleDetection
+                            ? "cycle-detection"
+                            : "cycle-removal",
+                        kind: llPointerConfig.kind,
+                        policy: llPointerConfig.policy,
+                        analysisMode: llPointerConfig.analysisMode,
+                        cycleEnabled: llPointerConfig.cycleEnabled,
+                        cycleEntryIndex: llPointerConfig.cycleEntryIndex,
+                      }
+                    : undefined
+                }
+                onChangeLinkedListPointerConfig={
+                  isLinkedListPointerAnalysis
+                    ? handleLinkedListPointerConfigChange
+                    : undefined
+                }
+                linkedListMultiConfig={
+                  isLinkedListMultiAlgorithm
+                    ? {
+                        algorithmKind: isMergeSorted
+                          ? "merge-sorted-linked-lists"
+                          : isRemoveNth
+                            ? "remove-nth-node-from-end"
+                            : "intersection-of-linked-lists",
+                        kind: llMultiConfig.kind,
+                        valuesA: llMultiConfig.valuesA,
+                        valuesB: llMultiConfig.valuesB,
+                        sharedSuffix: llMultiConfig.sharedSuffix,
+                        requestedN: llMultiConfig.requestedN,
+                      }
+                    : undefined
+                }
+                onChangeLinkedListMultiConfig={
+                  isLinkedListMultiAlgorithm
+                    ? handleLinkedListMultiConfigChange
+                    : undefined
                 }
                 generating={isGenerating}
                 onChangeVariant={handleVariantChange}
@@ -8055,7 +9812,10 @@ export function AlgorithmBuilderWorkspace({
                   isFibonacciSearch ||
                   isTernarySearch ||
                   isHashSearch ||
-                  isArrayTraversal
+                  isArrayTraversal ||
+                  isLinkedListTraversal ||
+                  isLinkedListInsertion ||
+                  isLinkedListDeletion
                     ? handleTargetDraftChange
                     : undefined
                 }
@@ -8078,7 +9838,9 @@ export function AlgorithmBuilderWorkspace({
                   isTwoPointers ||
                   isSlidingWindow ||
                   isKadane ||
-                  isDNF
+                  isDNF ||
+                  isLinkedListTraversal ||
+                  isLinkedListMutation
                     ? handlePresetGenerated
                     : undefined
                 }
@@ -8140,6 +9902,22 @@ export function AlgorithmBuilderWorkspace({
                   title={definition.name}
                   algorithmId={definition.id}
                   includePlaybackOptions
+                  hiddenOptionIds={
+                    isLinkedListTraversal &&
+                    !linkedListSupportsPrev(linkedListConfig.kind)
+                      ? ["showPrevReferences"]
+                      : isLinkedListMutation
+                        ? ([
+                            ...(!linkedListSupportsPrev(llMutationConfig.kind)
+                              ? (["showPrevReferences"] as const)
+                              : []),
+                            ...(isLinkedListReversal &&
+                            selectedVariant !== "recursive-singly"
+                              ? (["showRecursionStack"] as const)
+                              : []),
+                          ])
+                        : undefined
+                  }
                   rendererLabel={rendererMeta.label}
                   supportsPanZoom={rendererMeta.supportsPanZoom}
                   activeEvent={snapshot.activeEvent}
@@ -8191,6 +9969,19 @@ export function AlgorithmBuilderWorkspace({
                     selectedVariant={selectedVariant}
                     customGaps={shellCustomGaps}
                     onSeekStep={(step) => controller.seek(step)}
+                    onSelectLinkedListNodeId={
+                      isLinkedListMutation
+                        ? (nodeId) => {
+                            if (!nodeId) return
+                            const nextCfg = {
+                              ...llMutationConfigRef.current,
+                              selectedNodeId: nodeId,
+                            }
+                            llMutationConfigRef.current = nextCfg
+                            setLlMutationConfig(nextCfg)
+                          }
+                        : undefined
+                    }
                     onSelectShellStrategy={
                       isShellSort ? handleShellStrategyChange : undefined
                     }
@@ -8334,6 +10125,75 @@ export function AlgorithmBuilderWorkspace({
             )}
             {isHashSearch && (
               <HashSearchStatusPanel state={currentState} />
+            )}
+            {isLinkedListTraversal && (
+              <LinkedListTraversalStatusPanel state={currentState} />
+            )}
+            {isLinkedListMutation && (
+              <LinkedListMutationStatusPanel
+                state={currentState}
+                canApplyResult={
+                  committedInputVersion === traceInputVersion &&
+                  Boolean(
+                    currentState.linkedListState?.result &&
+                      "operationKind" in currentState.linkedListState.result &&
+                      currentState.linkedListState.result.status !== "rejected",
+                  )
+                }
+                alreadyApplied={appliedTraceVersion === traceInputVersion}
+                onApplyResult={handleApplyLinkedListMutationResult}
+                onResetCommitted={handleResetLinkedListMutation}
+              />
+            )}
+            {isLinkedListPointerAnalysis && (
+              <LinkedListPointerMathStatusPanel
+                state={currentState}
+                canApplyResult={
+                  isCycleRemoval &&
+                  committedInputVersion === traceInputVersion &&
+                  Boolean(
+                    currentState.linkedListState?.result &&
+                      "operationKind" in currentState.linkedListState.result &&
+                      currentState.linkedListState.result.status !== "rejected",
+                  )
+                }
+                alreadyApplied={isCycleRemoval && appliedTraceVersion === traceInputVersion}
+                circularConfirmed={circularConfirm}
+                onChangeCircularConfirmed={(confirmed) => {
+                  circularConfirmRef.current = confirmed
+                  setCircularConfirm(confirmed)
+                }}
+                onApplyResult={isCycleRemoval ? handleApplyCycleRemovalResult : undefined}
+                onResetCommitted={isCycleRemoval ? handleResetCycleRemoval : undefined}
+              />
+            )}
+            {isLinkedListMultiAlgorithm && (
+              <LinkedListMultiAlgorithmStatusPanel
+                state={currentState}
+                canApplyResult={
+                  (isMergeSorted || isRemoveNth) &&
+                  committedInputVersion === traceInputVersion &&
+                  Boolean(
+                    currentState.linkedListState?.result &&
+                      "operationKind" in currentState.linkedListState.result &&
+                      currentState.linkedListState.result.status !== "rejected",
+                  )
+                }
+                alreadyApplied={
+                  (isMergeSorted || isRemoveNth) &&
+                  appliedTraceVersion === traceInputVersion
+                }
+                onApplyResult={
+                  isMergeSorted || isRemoveNth
+                    ? handleApplyMultiListResult
+                    : undefined
+                }
+                onResetCommitted={
+                  isMergeSorted || isRemoveNth
+                    ? handleResetMultiListResult
+                    : undefined
+                }
+              />
             )}
             {isArrayTraversal && (
               <ArrayTraversalStatusPanel state={currentState} />

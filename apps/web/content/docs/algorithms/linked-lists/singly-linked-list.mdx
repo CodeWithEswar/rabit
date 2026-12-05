@@ -1,0 +1,36 @@
+---
+id: "cs.algorithms.linked-lists.singly-linked-list"
+title: "Singly Linked Lists"
+description: "Formal invariants, null termination, edge cases (empty and singleton), and live forward visualization for singly linked lists."
+category: "linked-lists"
+subject: "algorithms"
+chapter: "linked-lists"
+order: 2
+difficulty: "beginner"
+status: "published"
+tags: ["Linked Lists", "Singly Linked List", "Next Pointer", "Null Terminator"]
+prerequisites:
+  - "cs.algorithms.linked-lists.nodes-and-references"
+objectives:
+  - "State the nonempty and empty invariants of a singly linked list"
+  - "Verify termination guarantees along tail.next = null"
+  - "Explain why backward traversal is unsupported natively in Θ(1) per step"
+related:
+  - "cs.algorithms.linked-lists.doubly-linked-list"
+  - "cs.algorithms.linked-lists.linked-list-traversal"
+---
+
+## Structure and invariants
+
+A **singly linked list** links nodes strictly forward via a single `next` reference per node.
+
+- **Empty invariant**: `head === null`, `tail === null`, `size === 0`, and `nodes` is empty.
+- **Nonempty invariant**: `head !== null`, `tail !== null`, `tail.next === null`, and following `next` pointers starting from `head` visits **exact `size` distinct nodes**, terminating cleanly at `null` after visiting `tail`.
+- **Singleton edge case**: For $n = 1$, `head === tail` and `head.next === null`.
+- **No active `prev` pointer**: Singly nodes carry payload + `next` only. Without storing an extra reversal stack or starting over from `head` ($O(n^2)$ total), backward step-by-step walking is invalid.
+
+## Live singly linked visualization
+
+<AlgorithmEmbed algorithmId="linked-list-traversal" preset="linked-list-basic" mode="compact" />
+
+Notice how **View Options** automatically omits backward `prev` reference toggles in singly mode because no previous references exist on the underlying state.

@@ -36,6 +36,7 @@ import type { TwoPointersVisualizationState } from "../structures/arrays/two-poi
 import type { SlidingWindowVisualizationState } from "../structures/arrays/sliding-window-state"
 import type { KadaneVisualizationState } from "../structures/arrays/kadane-state"
 import type { DNFVisualizationState } from "../structures/arrays/dnf-state"
+import type { LinkedListVisualizationState } from "../structures/linked-list/types"
 import type {
   RecursionFrame,
   RecursionNodeState,
@@ -482,6 +483,34 @@ export const METRIC_KEYS = [
   "lowIncrements",
   "midIncrements",
   "highDecrements",
+  "nodeLookups",
+  "valueReads",
+  "nextReferenceReads",
+  "prevReferenceReads",
+  "referenceReads",
+  "pointerAssignments",
+  "nodeAllocations",
+  "nodeReleases",
+  "referenceWrites",
+  "nextReferenceWrites",
+  "prevReferenceWrites",
+  "headAssignments",
+  "tailAssignments",
+  "sizeUpdates",
+  "nodeInitializations",
+  "nullChecks",
+  "completedIterations",
+  "slowPointerMoves",
+  "fastPointerMoves",
+  "mapLookups",
+  "mapWrites",
+  "maxVisitedMapSize",
+  "valueComparisons",
+  "identityComparisons",
+  "headSwitches",
+  "setInsertions",
+  "setLookups",
+  "maxSetSize",
 ] as const
 
 export type MetricKey = (typeof METRIC_KEYS)[number]
@@ -753,6 +782,63 @@ export type InputPresetId =
   | "dnf-empty"
   | "dnf-singleton-greater"
   | "dnf-max-size"
+  | "linked-list-basic"
+  | "linked-list-doubly"
+  | "linked-list-circular"
+  | "linked-list-duplicates"
+  | "linked-list-signed"
+  | "linked-list-singleton"
+  | "linked-list-insert-head"
+  | "linked-list-insert-tail"
+  | "linked-list-insert-index"
+  | "linked-list-insert-empty"
+  | "linked-list-insert-after-value"
+  | "linked-list-insert-sorted"
+  | "linked-list-delete-head"
+  | "linked-list-delete-tail"
+  | "linked-list-delete-index"
+  | "linked-list-delete-first"
+  | "linked-list-delete-all"
+  | "linked-list-delete-all-empty"
+  | "linked-list-delete-singleton"
+  | "linked-list-delete-missing"
+  | "linked-list-reverse-classic"
+  | "linked-list-reverse-empty"
+  | "linked-list-reverse-singleton"
+  | "linked-list-reverse-duplicates"
+  | "linked-list-reverse-sublist"
+  | "linked-list-reverse-sublist-full"
+  | "linked-list-reverse-sublist-noop"
+  | "linked-list-middle-odd"
+  | "linked-list-middle-even"
+  | "linked-list-middle-empty"
+  | "linked-list-middle-singleton"
+  | "linked-list-middle-duplicates"
+  | "linked-list-cycle-lasso"
+  | "linked-list-cycle-head"
+  | "linked-list-cycle-self-loop"
+  | "linked-list-cycle-linear"
+  | "linked-list-cycle-long-prefix"
+  | "linked-list-cycle-short-prefix"
+  | "linked-list-cycle-duplicates"
+  | "linked-list-merge-classic"
+  | "linked-list-merge-equal"
+  | "linked-list-merge-disjoint-ranges"
+  | "linked-list-merge-empty-left"
+  | "linked-list-merge-both-empty"
+  | "linked-list-merge-signed"
+  | "linked-list-nth-classic"
+  | "linked-list-nth-head"
+  | "linked-list-nth-tail"
+  | "linked-list-nth-singleton"
+  | "linked-list-nth-duplicates"
+  | "linked-list-nth-signed"
+  | "linked-list-intersection-classic"
+  | "linked-list-intersection-disjoint"
+  | "linked-list-intersection-shared-head"
+  | "linked-list-intersection-one-empty-prefix"
+  | "linked-list-intersection-equal-values"
+  | "linked-list-intersection-empty"
 
 export interface ExecutionLimits {
   minArrayLength: number
@@ -1003,6 +1089,7 @@ export interface UniversalVisualizationState {
   slidingWindowState: SlidingWindowVisualizationState | null
   kadaneState: KadaneVisualizationState | null
   dnfState: DNFVisualizationState | null
+  linkedListState: LinkedListVisualizationState | null
   currentAuxiliarySlots: number
   peakAuxiliarySlots: number
   cumulativeAuxiliarySlots: number

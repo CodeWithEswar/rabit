@@ -13,6 +13,7 @@ import {
 } from "react"
 import { createPortal } from "react-dom"
 
+import type { VisualizationOptionId } from "../config/visualization-options"
 import {
   VisualizationCanvasToolbarProvider,
   VisualizationViewOptions,
@@ -22,6 +23,7 @@ export function VisualizationCanvas({
   title,
   algorithmId,
   includePlaybackOptions = true,
+  hiddenOptionIds,
   rendererLabel,
   supportsPanZoom = true,
   activeEvent,
@@ -38,6 +40,7 @@ export function VisualizationCanvas({
   title: string
   algorithmId?: string
   includePlaybackOptions?: boolean
+  hiddenOptionIds?: readonly VisualizationOptionId[]
   rendererLabel: string
   supportsPanZoom?: boolean
   activeEvent?: ExecutionEvent
@@ -152,6 +155,7 @@ export function VisualizationCanvas({
             <VisualizationViewOptions
               algorithmId={algorithmId}
               includePlaybackOptions={includePlaybackOptions}
+              hiddenOptionIds={hiddenOptionIds}
             />
           )}
 

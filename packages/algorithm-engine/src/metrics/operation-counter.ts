@@ -1538,6 +1538,202 @@ export const METRIC_DEFINITIONS: Readonly<
     description: "Backward movements of the greater-than boundary pointer high.",
     unit: "moves",
   },
+  nodeLookups: {
+    key: "nodeLookups",
+    label: "Node lookups",
+    shortLabel: "Lookups",
+    description: "Node object dereferences resolving a NodeId reference to node storage.",
+    unit: "ops",
+  },
+  valueReads: {
+    key: "valueReads",
+    label: "Value reads",
+    shortLabel: "Val reads",
+    description: "Actual reads of node.value performed by the traversal kernel.",
+    unit: "ops",
+  },
+  nextReferenceReads: {
+    key: "nextReferenceReads",
+    label: "Next reference reads",
+    shortLabel: "next reads",
+    description: "Reads of the node.next reference field.",
+    unit: "ops",
+  },
+  prevReferenceReads: {
+    key: "prevReferenceReads",
+    label: "Prev reference reads",
+    shortLabel: "prev reads",
+    description: "Reads of the node.prev reference field.",
+    unit: "ops",
+  },
+  referenceReads: {
+    key: "referenceReads",
+    label: "Reference reads",
+    shortLabel: "Link reads",
+    description: "Total node link dereferences (next + prev) executed by the kernel.",
+    unit: "ops",
+  },
+  pointerAssignments: {
+    key: "pointerAssignments",
+    label: "Pointer assignments",
+    shortLabel: "Ptr sets",
+    description: "Traversal pointer initializations and cursor advancements.",
+    unit: "ops",
+  },
+  nodeAllocations: {
+    key: "nodeAllocations",
+    label: "Node allocations",
+    shortLabel: "Allocs",
+    description: "Node allocations executed within the kernel itself (0 for read-only traversal).",
+    unit: "nodes",
+  },
+  nodeReleases: {
+    key: "nodeReleases",
+    label: "Node releases",
+    shortLabel: "Releases",
+    description: "Node deallocations executed within the kernel (0 for read-only traversal).",
+    unit: "nodes",
+  },
+  referenceWrites: {
+    key: "referenceWrites",
+    label: "Reference writes",
+    shortLabel: "Link writes",
+    description: "Rewired next/prev pointer writes inside the execution kernel (0 for traversal).",
+    unit: "ops",
+  },
+  nextReferenceWrites: {
+    key: "nextReferenceWrites",
+    label: "Next-ref writes",
+    shortLabel: "Next writes",
+    description: "Forward next pointer assignments written inside the execution kernel.",
+    unit: "ops",
+  },
+  prevReferenceWrites: {
+    key: "prevReferenceWrites",
+    label: "Prev-ref writes",
+    shortLabel: "Prev writes",
+    description: "Backward prev pointer assignments written on doubly or circular-doubly nodes.",
+    unit: "ops",
+  },
+  headAssignments: {
+    key: "headAssignments",
+    label: "Head assignments",
+    shortLabel: "Head ops",
+    description: "Updates assigning the entry head reference.",
+    unit: "ops",
+  },
+  tailAssignments: {
+    key: "tailAssignments",
+    label: "Tail assignments",
+    shortLabel: "Tail ops",
+    description: "Updates assigning maintained tail metadata.",
+    unit: "ops",
+  },
+  sizeUpdates: {
+    key: "sizeUpdates",
+    label: "Size updates",
+    shortLabel: "Size ops",
+    description: "Increments or decrements to maintained list size metadata.",
+    unit: "ops",
+  },
+  nodeInitializations: {
+    key: "nodeInitializations",
+    label: "Node initializations",
+    shortLabel: "Inits",
+    description: "Payload and default pointer initializations performed on freshly allocated nodes.",
+    unit: "ops",
+  },
+  nullChecks: {
+    key: "nullChecks",
+    label: "Null reference checks",
+    shortLabel: "Null checks",
+    description: "Explicit checks testing whether a pointer or successor reference is null.",
+    unit: "checks",
+  },
+  completedIterations: {
+    key: "completedIterations",
+    label: "Completed iterations",
+    shortLabel: "Iterations",
+    description: "Full loop iterations completed before termination.",
+    unit: "iters",
+  },
+  slowPointerMoves: {
+    key: "slowPointerMoves",
+    label: "Slow pointer moves",
+    shortLabel: "Slow moves",
+    description: "Single-step advances executed by the slow pointer.",
+    unit: "moves",
+  },
+  fastPointerMoves: {
+    key: "fastPointerMoves",
+    label: "Fast pointer moves",
+    shortLabel: "Fast moves",
+    description: "Double-step two-reference advances executed by the fast pointer.",
+    unit: "moves",
+  },
+  mapLookups: {
+    key: "mapLookups",
+    label: "Visited map lookups",
+    shortLabel: "Map reads",
+    description: "Hash-map lookups testing whether a node identity has already been visited.",
+    unit: "ops",
+  },
+  mapWrites: {
+    key: "mapWrites",
+    label: "Visited map writes",
+    shortLabel: "Map writes",
+    description: "Hash-map insertions recording visited node identities and arrival indices.",
+    unit: "ops",
+  },
+  maxVisitedMapSize: {
+    key: "maxVisitedMapSize",
+    label: "Max visited map size",
+    shortLabel: "Max map",
+    description: "Peak number of node identity entries stored simultaneously in the visited map.",
+    unit: "entries",
+  },
+  valueComparisons: {
+    key: "valueComparisons",
+    label: "Value comparisons",
+    shortLabel: "Val cmp",
+    description: "Ordered scalar payload comparisons (e.g. a.value <= b.value) executed by the kernel.",
+    unit: "cmps",
+  },
+  identityComparisons: {
+    key: "identityComparisons",
+    label: "Identity comparisons",
+    shortLabel: "ID cmp",
+    description: "Node identity equality checks (pointerA === pointerB) executed by the kernel.",
+    unit: "cmps",
+  },
+  headSwitches: {
+    key: "headSwitches",
+    label: "Head switches",
+    shortLabel: "Switches",
+    description: "Pointer transitions from null to the opposite list head during two-pointer alignment.",
+    unit: "switches",
+  },
+  setInsertions: {
+    key: "setInsertions",
+    label: "Set insertions",
+    shortLabel: "Set puts",
+    description: "Visited node identity insertions into an auxiliary hash set.",
+    unit: "ops",
+  },
+  setLookups: {
+    key: "setLookups",
+    label: "Set lookups",
+    shortLabel: "Set gets",
+    description: "Membership tests checking whether a node identity exists in the visited set.",
+    unit: "ops",
+  },
+  maxSetSize: {
+    key: "maxSetSize",
+    label: "Peak set size",
+    shortLabel: "Peak set",
+    description: "Maximum distinct node identities stored in the visited hash set.",
+    unit: "entries",
+  },
 }
 
 export function createEmptyMetrics(): MetricCounts {
@@ -1557,7 +1753,12 @@ export function applyMetricDeltas(
   for (const [key, delta] of Object.entries(deltas)) {
     if (typeof delta === "number" && Number.isFinite(delta)) {
       const k = key as MetricKey
-      if (k === "maxRecursionDepth" || k === "peakStorageSlots") {
+      if (
+        k === "maxRecursionDepth" ||
+        k === "peakStorageSlots" ||
+        k === "maxVisitedMapSize" ||
+        k === "maxSetSize"
+      ) {
         next[k] = Math.max(next[k], delta)
       } else {
         next[k] = Math.max(0, next[k] + delta)

@@ -49,6 +49,22 @@ export const SEARCH_SYNONYM_MAP: Readonly<Record<string, readonly string[]>> = {
   dutchnationalflag: ["dutch national flag", "sort colors", "three-way partition", "dnf"],
   dnf: ["dutch national flag", "sort colors", "three-way partition"],
   sortcolors: ["dutch national flag", "three-way partition", "sort 0s 1s 2s"],
+  linkedlist: ["linked list", "linked lists", "linked list traversal", "singly linked list", "doubly linked list", "circular linked list"],
+  linkedlists: ["linked list", "linked lists", "nodes and references", "linked list traversal"],
+  singlylinked: ["singly linked list", "linked list traversal", "next pointer"],
+  doublylinked: ["doubly linked list", "linked list traversal", "prev pointer", "bidirectional traversal"],
+  circularlinked: ["circular linked list", "linked list traversal", "ring buffer", "tail next head"],
+  linkedlistinsertion: ["linked list insertion", "insert at head", "insert at tail", "insert at index", "sorted linked list insertion", "node allocation", "pointer rewiring"],
+  linkedlistdeletion: ["linked list deletion", "delete head", "delete tail", "delete node", "delete all occurrences", "node release", "pointer rewiring"],
+  linkedlistreversal: ["linked list reversal", "reverse linked list", "iterative reversal", "recursive reversal", "reverse doubly linked list", "reverse circular linked list", "reverse sublist"],
+  pointerrewiring: ["pointer rewiring", "linked list insertion", "linked list deletion", "linked list reversal"],
+  findmiddlenode: ["find middle node", "middle of linked list", "fast and slow pointers", "tortoise and hare"],
+  cycledetection: ["cycle detection", "floyd cycle detection", "detect loop in linked list", "tortoise and hare", "cycle entry"],
+  cycleremoval: ["cycle removal", "remove cycle", "break cycle", "remove loop in linked list"],
+  floyd: ["floyd cycle detection", "tortoise and hare", "cycle removal"],
+  mergesortedlists: ["merge sorted linked lists", "merge two sorted lists", "stable linked list merge"],
+  removenthnode: ["remove nth node from end", "nth from end", "fixed gap two pointer"],
+  linkedlistintersection: ["intersection of linked lists", "y intersection", "shared node identity", "pointer switching"],
 }
 
 /**

@@ -1,21 +1,94 @@
 "use client"
 
-import type { MetricCounts } from "@rabit/algorithm-engine"
+import {
+  generateExecutionTrace,
+  type MetricCounts,
+} from "@rabit/algorithm-engine"
 import { InsetPanel, ResponsiveGrid, Text } from "@rabit/ui"
+import {
+  buildAlgorithmInputForDoc,
+  resolveValidatedAlgorithm,
+} from "./helpers"
 
 export function OperationCounter({
-  metrics,
+  metrics: providedMetrics,
   showShifts = false,
   showAuxiliary = false,
   isSearch = false,
   algorithmId,
+  preset,
 }: {
-  metrics: MetricCounts
+  metrics?: MetricCounts
   showShifts?: boolean
   showAuxiliary?: boolean
   isSearch?: boolean
   algorithmId?: string
+  preset?: string
 }) {
+  let metrics = providedMetrics
+  if (!metrics && algorithmId) {
+    const def = resolveValidatedAlgorithm({ algorithmId, preset })
+    const input = buildAlgorithmInputForDoc(def, preset)
+    const out = generateExecutionTrace(def, input, {
+      seed: 1337,
+      limits: { maxTraceEvents: 6000 },
+    })
+    metrics = out.ok ? out.trace.finalMetrics : def.createInitialState(input, 1337).metrics
+  }
+  if (!metrics) return null
+
+  if (
+    algorithmId === "linked-list-traversal" ||
+    algorithmId === "linked-list-insertion" ||
+    algorithmId === "linked-list-deletion" ||
+    algorithmId === "linked-list-reversal"
+  ) {
+    const thirdLabel =
+      algorithmId === "linked-list-deletion"
+        ? "Releases"
+        : algorithmId === "linked-list-reversal"
+          ? "Recursive calls"
+          : algorithmId === "linked-list-insertion"
+            ? "Allocations"
+            : "Current reads"
+    const thirdValue =
+      algorithmId === "linked-list-deletion"
+        ? metrics.nodeReleases
+        : algorithmId === "linked-list-reversal"
+          ? metrics.recursiveCalls
+          : algorithmId === "linked-list-insertion"
+            ? metrics.nodeAllocations
+            : metrics.pointerMovements
+    return (
+      <ResponsiveGrid minimum={115} gap={8}>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Visited nodes
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>{metrics.visitedElements}</div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Link reads
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>{metrics.referenceReads}</div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            Link writes
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>{metrics.referenceWrites}</div>
+        </InsetPanel>
+        <InsetPanel>
+          <Text variant="caption" as="span" style={{ color: "var(--text-secondary)" }}>
+            {thirdLabel}
+          </Text>
+          <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>{thirdValue}</div>
+        </InsetPanel>
+      </ResponsiveGrid>
+    )
+  }
+
   if (algorithmId === "dutch-national-flag") {
     return (
       <ResponsiveGrid minimum={115} gap={8}>

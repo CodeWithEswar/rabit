@@ -353,7 +353,35 @@ var METRIC_KEYS = [
   "loopEvaluations",
   "lowIncrements",
   "midIncrements",
-  "highDecrements"
+  "highDecrements",
+  "nodeLookups",
+  "valueReads",
+  "nextReferenceReads",
+  "prevReferenceReads",
+  "referenceReads",
+  "pointerAssignments",
+  "nodeAllocations",
+  "nodeReleases",
+  "referenceWrites",
+  "nextReferenceWrites",
+  "prevReferenceWrites",
+  "headAssignments",
+  "tailAssignments",
+  "sizeUpdates",
+  "nodeInitializations",
+  "nullChecks",
+  "completedIterations",
+  "slowPointerMoves",
+  "fastPointerMoves",
+  "mapLookups",
+  "mapWrites",
+  "maxVisitedMapSize",
+  "valueComparisons",
+  "identityComparisons",
+  "headSwitches",
+  "setInsertions",
+  "setLookups",
+  "maxSetSize"
 ];
 
 // ../../packages/algorithm-engine/src/metrics/operation-counter.ts
@@ -370,7 +398,7 @@ function applyMetricDeltas(current, deltas2) {
   for (const [key, delta] of Object.entries(deltas2)) {
     if (typeof delta === "number" && Number.isFinite(delta)) {
       const k = key;
-      if (k === "maxRecursionDepth" || k === "peakStorageSlots") {
+      if (k === "maxRecursionDepth" || k === "peakStorageSlots" || k === "maxVisitedMapSize" || k === "maxSetSize") {
         next[k] = Math.max(next[k], delta);
       } else {
         next[k] = Math.max(0, next[k] + delta);
@@ -12360,6 +12388,218 @@ function syncDNFUniversalSharedEvent(next, event) {
   }
 }
 
+// ../../packages/algorithm-engine/src/validation/input-validation.ts
+import { z } from "zod";
+
+// ../../packages/algorithm-engine/src/algorithms/searching/interpolation-search/distributions.ts
+var INTERPOLATION_MIN_BOUND = -999999;
+var INTERPOLATION_MAX_BOUND = 999999;
+var INTERPOLATION_MAX_LENGTH = 128;
+function clampLength(size, fallback2) {
+  if (size === void 0 || !Number.isFinite(size)) return fallback2;
+  return Math.max(0, Math.min(INTERPOLATION_MAX_LENGTH, Math.round(size)));
+}
+function assertBoundedSortedIntegers(values, label) {
+  for (let i = 0; i < values.length; i++) {
+    const val = values[i];
+    if (!Number.isSafeInteger(val) || val < INTERPOLATION_MIN_BOUND || val > INTERPOLATION_MAX_BOUND) {
+      throw new RangeError(
+        `Distribution "${label}" generated out-of-bounds value ${val} at index ${i}.`
+      );
+    }
+    if (i > 0 && values[i - 1] > val) {
+      throw new RangeError(
+        `Distribution "${label}" violated sorted order at index ${i}.`
+      );
+    }
+  }
+  return values;
+}
+function generateUniformArithmeticProgression(length = 10, start = 10, step = 10) {
+  const n3 = clampLength(length, 10);
+  if (n3 === 0) return [];
+  const maxAllowedStep = n3 > 1 ? Math.max(1, Math.floor((INTERPOLATION_MAX_BOUND - start) / (n3 - 1))) : step;
+  const safeStep = Math.max(0, Math.min(Math.round(step), maxAllowedStep));
+  const safeStart = Math.max(
+    INTERPOLATION_MIN_BOUND,
+    Math.min(
+      INTERPOLATION_MAX_BOUND - safeStep * Math.max(0, n3 - 1),
+      Math.round(start)
+    )
+  );
+  return assertBoundedSortedIntegers(
+    Array.from({ length: n3 }, (_, i) => safeStart + i * safeStep),
+    "uniform-arithmetic"
+  );
+}
+function generateSeededApproximatelyUniform(length = 12, seed = 1337, start = 8, step = 9) {
+  const n3 = clampLength(length, 12);
+  if (n3 === 0) return [];
+  const rng = createSeededRng(seed);
+  const out = [];
+  let current = Math.max(
+    INTERPOLATION_MIN_BOUND,
+    Math.min(INTERPOLATION_MAX_BOUND - 1e3, Math.round(start))
+  );
+  for (let i = 0; i < n3; i++) {
+    const jitter = Math.floor(rng() * Math.max(2, Math.round(step * 0.6)));
+    const delta = i === 0 ? 0 : Math.max(1, Math.round(step * 0.7) + jitter);
+    current = Math.min(INTERPOLATION_MAX_BOUND, current + delta);
+    out.push(current);
+  }
+  return assertBoundedSortedIntegers(out, "seeded-uniform");
+}
+function generateQuadraticGrowth(length = 12, start = 2, scale2 = 3) {
+  const n3 = clampLength(length, 12);
+  if (n3 === 0) return [];
+  const maxSpan = INTERPOLATION_MAX_BOUND - start;
+  const maxSafeN = scale2 > 0 ? Math.min(n3, Math.floor(Math.sqrt(maxSpan / scale2)) + 1) : n3;
+  const out = [];
+  for (let i = 0; i < maxSafeN; i++) {
+    out.push(Math.round(start) + Math.round(scale2) * i * i);
+  }
+  return assertBoundedSortedIntegers(out, "quadratic-growth");
+}
+function generateExponentialGrowth(length = 10, start = 1, scale2 = 2, base = 2) {
+  const requested = clampLength(length, 10);
+  if (requested === 0) return [];
+  const safeBase = Math.max(2, Math.min(5, Math.round(base)));
+  const safeScale = Math.max(1, Math.round(scale2));
+  const safeStart = Math.round(start);
+  const out = [];
+  let power = 1;
+  for (let i = 0; i < requested; i++) {
+    const val = safeStart + safeScale * (power - 1);
+    if (val > INTERPOLATION_MAX_BOUND || !Number.isSafeInteger(val)) {
+      break;
+    }
+    out.push(val);
+    power *= safeBase;
+  }
+  return assertBoundedSortedIntegers(out, "exponential-growth");
+}
+function generateClusteredDistribution(length = 12, seed = 20204) {
+  const n3 = clampLength(length, 12);
+  if (n3 === 0) return [];
+  const rng = createSeededRng(seed);
+  const anchors = [10, 140, 420, 860];
+  const raw = [];
+  for (let i = 0; i < n3; i++) {
+    const anchor = anchors[Math.floor(i * anchors.length / n3)] ?? 10;
+    const offset = Math.floor(rng() * 14) - 6;
+    raw.push(
+      Math.max(
+        INTERPOLATION_MIN_BOUND,
+        Math.min(INTERPOLATION_MAX_BOUND, anchor + offset)
+      )
+    );
+  }
+  raw.sort((a2, b3) => a2 - b3);
+  return assertBoundedSortedIntegers(raw, "clustered-values");
+}
+function generateLargeGapsDistribution(length = 10) {
+  const n3 = clampLength(length, 10);
+  if (n3 === 0) return [];
+  const template = [2, 5, 9, 14, 210, 215, 1400, 1406, 9500, 9510, 24e3, 24020];
+  if (n3 <= template.length) {
+    return assertBoundedSortedIntegers(template.slice(0, n3), "large-gaps");
+  }
+  const out = [...template];
+  let current = out[out.length - 1];
+  for (let i = template.length; i < n3; i++) {
+    current = Math.min(
+      INTERPOLATION_MAX_BOUND,
+      current + (i % 3 === 0 ? 5e3 : 12)
+    );
+    out.push(current);
+  }
+  return assertBoundedSortedIntegers(out, "large-gaps");
+}
+function generateDuplicateHeavyDistribution(length = 10) {
+  const n3 = clampLength(length, 10);
+  if (n3 === 0) return [];
+  const out = [];
+  for (let i = 0; i < n3; i++) {
+    if (i === 0) out.push(1);
+    else if (i === 1) out.push(2);
+    else if (i < Math.max(4, n3 - 2)) out.push(4);
+    else out.push(4 + (i - (n3 - 3)) * 3);
+  }
+  return assertBoundedSortedIntegers(out, "duplicate-heavy");
+}
+function generateNegativeValuesDistribution(length = 9) {
+  const n3 = clampLength(length, 9);
+  if (n3 === 0) return [];
+  const start = -Math.floor(n3 / 2) * 10;
+  return generateUniformArithmeticProgression(n3, start, 10);
+}
+function generateSkewedTailDistribution(length = 10) {
+  const n3 = clampLength(length, 10);
+  if (n3 === 0) return [];
+  if (n3 === 1) return [1];
+  return assertBoundedSortedIntegers(
+    Array.from({ length: n3 }, (_, i) => i === n3 - 1 ? 1e3 : i + 1),
+    "skewed-tail"
+  );
+}
+function generateInterpolationDistribution(kind, options = {}) {
+  const seed = options.seed ?? 20204;
+  switch (kind) {
+    case "uniform-arithmetic":
+      return generateUniformArithmeticProgression(
+        options.size ?? 10,
+        options.start ?? 10,
+        options.step ?? 10
+      );
+    case "seeded-uniform":
+      return generateSeededApproximatelyUniform(
+        options.size ?? 12,
+        seed,
+        options.start ?? 8,
+        options.step ?? 9
+      );
+    case "quadratic-growth":
+      return generateQuadraticGrowth(
+        options.size ?? 10,
+        options.start ?? 2,
+        options.scale ?? 4
+      );
+    case "exponential-growth":
+      return generateExponentialGrowth(
+        options.size ?? 10,
+        options.start ?? 1,
+        options.scale ?? 2,
+        options.base ?? 2
+      );
+    case "clustered-values":
+      return generateClusteredDistribution(options.size ?? 12, seed);
+    case "large-gaps":
+      return generateLargeGapsDistribution(options.size ?? 10);
+    case "duplicate-heavy":
+      return generateDuplicateHeavyDistribution(options.size ?? 8);
+    case "all-equal": {
+      const n3 = clampLength(options.size ?? 4, 4);
+      return Array.from({ length: n3 }, () => 7);
+    }
+    case "negative-values":
+      return generateNegativeValuesDistribution(options.size ?? 7);
+    case "skewed-tail":
+      return generateSkewedTailDistribution(options.size ?? 10);
+    case "target-below-min":
+    case "target-above-max":
+      return generateUniformArithmeticProgression(options.size ?? 4, 10, 10);
+    case "target-absent-between":
+      return generateUniformArithmeticProgression(options.size ?? 5, 10, 10);
+    case "single-element":
+      return [42];
+    case "empty-array":
+      return [];
+    case "custom":
+    default:
+      return generateUniformArithmeticProgression(options.size ?? 10, 10, 10);
+  }
+}
+
 // ../../packages/algorithm-engine/src/structures/heap/heap-state.ts
 function heapLeftChildIndex(index, heapSize) {
   if (index < 0) return null;
@@ -12446,6 +12686,2692 @@ function createInitialHeapState(elementCount, mode = "max") {
     lastComparisonNote: null,
     lastTerminationReason: null,
     lastInvariant: elementCount > 0 ? verifyHeapProperty([], 0, mode, "idle", "Ready for bottom-up Floyd construction.") : null
+  };
+}
+
+// ../../packages/algorithm-engine/src/validation/execution-limits.ts
+var DEFAULT_EXECUTION_LIMITS = {
+  minArrayLength: 2,
+  maxArrayLength: 128,
+  maxGraphNodes: 100,
+  maxGraphEdges: 500,
+  maxMatrixRows: 50,
+  maxMatrixCols: 50,
+  maxTraceEvents: 1e5,
+  maxTraceMemoryBytes: 32 * 1024 * 1024,
+  generationTimeoutMs: 5e3
+};
+var ExecutionResourceLimitError = class extends Error {
+  code;
+  limit;
+  actual;
+  constructor(code, message, limit, actual) {
+    super(message);
+    this.name = "ExecutionResourceLimitError";
+    this.code = code;
+    this.limit = limit;
+    this.actual = actual;
+  }
+};
+var ExecutionCancelledError = class extends Error {
+  constructor(message = "Execution generation was cancelled.") {
+    super(message);
+    this.name = "ExecutionCancelledError";
+  }
+};
+function resolveExecutionLimits(overrides) {
+  return {
+    ...DEFAULT_EXECUTION_LIMITS,
+    ...overrides
+  };
+}
+function estimateEventBytes(event) {
+  try {
+    const encoded = JSON.stringify(event);
+    return encoded ? encoded.length * 2 : 256;
+  } catch {
+    return 512;
+  }
+}
+
+// ../../packages/algorithm-engine/src/validation/input-validation.ts
+function createSeededRng(seed) {
+  let state = Math.floor(seed) >>> 0 || 1831565813;
+  return () => {
+    state = state + 1831565813 | 0;
+    let t = Math.imul(state ^ state >>> 15, 1 | state);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function createNumericArraySchema(options = {}) {
+  const minLength = options.minLength ?? DEFAULT_EXECUTION_LIMITS.minArrayLength;
+  const maxLength = options.maxLength ?? DEFAULT_EXECUTION_LIMITS.maxArrayLength;
+  const minValue = options.minValue ?? -999;
+  const maxValue = options.maxValue ?? 999;
+  const integerOnly = options.integerOnly ?? false;
+  return z.object({
+    values: z.array(
+      z.number().refine((val) => Number.isFinite(val), "Values must be finite.").refine(
+        (val) => !integerOnly || Number.isInteger(val),
+        "Values must be integers."
+      ).min(minValue, `Values must be >= ${minValue}.`).max(maxValue, `Values must be <= ${maxValue}.`)
+    ).min(minLength, `Array must contain at least ${minLength} elements.`).max(maxLength, `Array must contain at most ${maxLength} elements.`)
+  });
+}
+
+// ../../packages/algorithm-engine/src/structures/linked-list/allocator.ts
+var DEFAULT_SIMULATED_HEAP_BASE = 4096;
+var DEFAULT_ALIGNMENT_BYTES = 8;
+var DEFAULT_VALUE_FIELD_BYTES = 4;
+function linkedListSupportsPrev(kind) {
+  return kind === "doubly" || kind === "circular-doubly";
+}
+function isCircularLinkedListKind(kind) {
+  return kind === "circular-singly" || kind === "circular-doubly";
+}
+function computeIllustrativeLinkedListMemory(kind, allocatedNodeCount, options = {}) {
+  const valueBytes = options.valueBytes ?? DEFAULT_VALUE_FIELD_BYTES;
+  const referenceBytes = options.referenceBytes ?? 8;
+  const alignmentBytes = options.alignmentBytes ?? referenceBytes;
+  const referenceFieldCount = linkedListSupportsPrev(kind) ? 2 : 1;
+  const rawValueBlock = Math.ceil(valueBytes / alignmentBytes) * alignmentBytes;
+  const paddingBytes = Math.max(0, rawValueBlock - valueBytes);
+  const bytesPerNode = valueBytes + paddingBytes + referenceFieldCount * referenceBytes;
+  const count = Math.max(0, Math.trunc(allocatedNodeCount));
+  const valueStorageBytes = count * valueBytes;
+  const paddingStorageBytes = count * paddingBytes;
+  const referenceStorageBytes = count * referenceFieldCount * referenceBytes;
+  const totalNodeStorageBytes = count * bytesPerNode;
+  return {
+    kind,
+    valueBytes,
+    referenceBytes,
+    alignmentBytes,
+    paddingBytes,
+    referenceFieldCount,
+    bytesPerNode,
+    allocatedNodeCount: count,
+    totalNodeStorageBytes,
+    valueStorageBytes,
+    referenceStorageBytes,
+    paddingStorageBytes,
+    illustrative: true,
+    formula: `${count} \xD7 (${valueBytes}B value${paddingBytes > 0 ? ` + ${paddingBytes}B padding` : ""} + ${referenceFieldCount} \xD7 ${referenceBytes}B ref) = ${totalNodeStorageBytes} B`,
+    disclaimer: "Illustrative fixed-width C-style layout excluding VM object headers, GC tags, and allocator bookkeeping. Not actual JavaScript heap measurements."
+  };
+}
+function createSeededLinkedListAllocator(config = {}) {
+  const seed = Math.trunc(config.seed ?? 20260401);
+  const rng = createSeededRng(seed);
+  const alignmentBytes = Math.max(4, config.alignmentBytes ?? DEFAULT_ALIGNMENT_BYTES);
+  const baseAddress = Math.ceil((config.baseAddress ?? DEFAULT_SIMULATED_HEAP_BASE) / alignmentBytes) * alignmentBytes;
+  const referenceBytes = config.referenceBytes === 4 ? 4 : 8;
+  const valueBytes = config.valueBytes ?? DEFAULT_VALUE_FIELD_BYTES;
+  const usedAddresses = /* @__PURE__ */ new Set();
+  const entriesByNode = /* @__PURE__ */ new Map();
+  const freedPool = [];
+  let allocationOrder = 0;
+  let cursorAddress = baseAddress + Math.floor(rng() * 6) * alignmentBytes;
+  function nextNoncontiguousAddress() {
+    if (freedPool.length > 0) {
+      const reused = freedPool.shift();
+      if (!usedAddresses.has(reused)) {
+        usedAddresses.add(reused);
+        return reused;
+      }
+    }
+    const gapUnits = 3 + Math.floor(rng() * 11);
+    let candidate = cursorAddress + gapUnits * alignmentBytes;
+    while (usedAddresses.has(candidate)) {
+      candidate += 2 * alignmentBytes;
+    }
+    cursorAddress = candidate;
+    usedAddresses.add(candidate);
+    return candidate;
+  }
+  return {
+    seed,
+    alignmentBytes,
+    allocate(nodeId, kind) {
+      const existing = entriesByNode.get(nodeId);
+      if (existing) {
+        return existing;
+      }
+      const layout = computeIllustrativeLinkedListMemory(kind, 1, {
+        valueBytes,
+        referenceBytes,
+        alignmentBytes
+      });
+      const entry = {
+        nodeId,
+        simulatedAddress: nextNoncontiguousAddress(),
+        bytesAllocated: layout.bytesPerNode,
+        orderAllocated: allocationOrder++
+      };
+      entriesByNode.set(nodeId, entry);
+      return entry;
+    },
+    release(nodeId) {
+      const entry = entriesByNode.get(nodeId);
+      if (!entry) return null;
+      entriesByNode.delete(nodeId);
+      usedAddresses.delete(entry.simulatedAddress);
+      freedPool.push(entry.simulatedAddress);
+      return entry;
+    },
+    getMetadata() {
+      return {
+        seed,
+        illustrative: true,
+        allocationCount: entriesByNode.size,
+        addressSpaceStart: baseAddress,
+        alignmentBytes,
+        entries: Array.from(entriesByNode.values()),
+        disclaimer: "Simulated noncontiguous addresses allocated deterministically from seed; logical link order determines traversal."
+      };
+    }
+  };
+}
+function allocateNoncontiguousNodeAddresses(nodeIds, kind, seed = 20260401) {
+  const allocator = createSeededLinkedListAllocator({ seed });
+  const slots = nodeIds.map((id2) => allocator.allocate(id2, kind).simulatedAddress);
+  const rng = createSeededRng(seed ^ 2654435769);
+  const shuffled = [...slots];
+  if (shuffled.length >= 2) {
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const tmp = shuffled[i];
+      shuffled[i] = shuffled[j];
+      shuffled[j] = tmp;
+    }
+    if (shuffled.length >= 3) {
+      const isSorted = shuffled.every((v, idx) => idx === 0 || shuffled[idx - 1] < v);
+      if (isSorted) {
+        const last = shuffled[shuffled.length - 1];
+        shuffled[shuffled.length - 1] = shuffled[0];
+        shuffled[0] = last;
+      }
+    }
+  }
+  const addressesByNodeId = {};
+  const baseMeta = allocator.getMetadata();
+  const updatedEntries = nodeIds.map((nodeId, idx) => {
+    const addr = shuffled[idx];
+    addressesByNodeId[nodeId] = addr;
+    const prevEntry = baseMeta.entries[idx];
+    return {
+      ...prevEntry,
+      simulatedAddress: addr
+    };
+  });
+  return {
+    addressesByNodeId,
+    metadata: {
+      ...baseMeta,
+      entries: updatedEntries
+    }
+  };
+}
+
+// ../../packages/algorithm-engine/src/structures/linked-list/invariants.ts
+var LINKED_LIST_CONSTRAINTS = {
+  minNodes: 0,
+  maxNodes: 128,
+  minValue: -999999,
+  maxValue: 999999
+};
+var VALID_LINKED_LIST_KINDS = [
+  "singly",
+  "doubly",
+  "circular-singly",
+  "circular-doubly"
+];
+function failValidation(code, message, extra) {
+  return {
+    ok: false,
+    code,
+    message,
+    ...extra,
+    validationTimeComplexity: "Theta(n + 1)",
+    validationSpaceComplexity: "O(n)"
+  };
+}
+function validateNodeValue(node) {
+  if (!node.id || typeof node.id !== "string" || node.id.trim().length === 0) {
+    return failValidation("INVALID_NODE_ID", "Every linked-list node must define a non-empty string ID.");
+  }
+  if (typeof node.value !== "number" || !Number.isFinite(node.value)) {
+    return failValidation(
+      "INVALID_VALUE",
+      `Node ${node.id} contains non-finite numeric value.`,
+      { failingNodeId: node.id }
+    );
+  }
+  if (!Number.isInteger(node.value)) {
+    return failValidation(
+      "NON_INTEGER_VALUE",
+      `Node ${node.id} value ${node.value} must be an integer in [${LINKED_LIST_CONSTRAINTS.minValue}, ${LINKED_LIST_CONSTRAINTS.maxValue}].`,
+      { failingNodeId: node.id }
+    );
+  }
+  if (node.value < LINKED_LIST_CONSTRAINTS.minValue || node.value > LINKED_LIST_CONSTRAINTS.maxValue) {
+    return failValidation(
+      "INVALID_VALUE",
+      `Node ${node.id} value ${node.value} exceeds bounds [${LINKED_LIST_CONSTRAINTS.minValue}, ${LINKED_LIST_CONSTRAINTS.maxValue}].`,
+      { failingNodeId: node.id }
+    );
+  }
+  return null;
+}
+function validateLinkedListState(state) {
+  if (!VALID_LINKED_LIST_KINDS.includes(state.kind)) {
+    return failValidation(
+      "INVALID_KIND",
+      `Unsupported linked list topology "${String(state.kind)}".`
+    );
+  }
+  const nodeEntries = Object.entries(state.nodes);
+  const actualCount = nodeEntries.length;
+  if (actualCount > LINKED_LIST_CONSTRAINTS.maxNodes) {
+    return failValidation(
+      "INVALID_SIZE_BOUNDS",
+      `Linked list node count ${actualCount} exceeds maximum supported limit ${LINKED_LIST_CONSTRAINTS.maxNodes}.`
+    );
+  }
+  if (state.size < 0 || !Number.isInteger(state.size)) {
+    return failValidation(
+      "INCONSISTENT_SIZE",
+      `Linked list size metadata (${state.size}) must be a non-negative integer.`
+    );
+  }
+  const supportsPrev = linkedListSupportsPrev(state.kind);
+  for (const [key, node] of nodeEntries) {
+    if (!node || key !== node.id) {
+      return failValidation(
+        "DUPLICATE_NODE_ID",
+        `Normalized node dictionary key "${key}" does not match node ID "${node?.id}".`,
+        { failingNodeId: node?.id ?? key }
+      );
+    }
+    const valueErr = validateNodeValue(node);
+    if (valueErr) return valueErr;
+    if (node.next !== null && !Object.prototype.hasOwnProperty.call(state.nodes, node.next)) {
+      return failValidation(
+        "DANGLING_REFERENCE",
+        `Node ${node.id}.next references missing node "${node.next}".`,
+        { failingNodeId: node.id }
+      );
+    }
+    if (!supportsPrev && node.prev !== void 0 && node.prev !== null) {
+      return failValidation(
+        "UNSUPPORTED_PREV_REFERENCE",
+        `Singly linked node ${node.id} must not hold an active previous reference (${node.prev}).`,
+        { failingNodeId: node.id }
+      );
+    }
+    if (supportsPrev && node.prev !== void 0 && node.prev !== null && !Object.prototype.hasOwnProperty.call(state.nodes, node.prev)) {
+      return failValidation(
+        "DANGLING_REFERENCE",
+        `Node ${node.id}.prev references missing node "${node.prev}".`,
+        { failingNodeId: node.id }
+      );
+    }
+  }
+  if (actualCount === 0) {
+    if (state.head !== null || state.tail !== null || state.size !== 0) {
+      return failValidation(
+        "INCONSISTENT_SIZE",
+        "Empty linked list must satisfy head = null, tail = null, and size = 0 with empty nodes."
+      );
+    }
+    return {
+      ok: true,
+      orderedIds: [],
+      validationTimeComplexity: "Theta(n + 1)",
+      validationSpaceComplexity: "O(n)"
+    };
+  }
+  if (state.head === null || !Object.prototype.hasOwnProperty.call(state.nodes, state.head)) {
+    return failValidation(
+      "INVALID_HEAD",
+      `Nonempty list head reference (${String(state.head)}) must point to an existing node.`
+    );
+  }
+  if (state.tail === null || !Object.prototype.hasOwnProperty.call(state.nodes, state.tail)) {
+    return failValidation(
+      "INVALID_TAIL",
+      `Nonempty list tail reference (${String(state.tail)}) must point to an existing node.`
+    );
+  }
+  if (state.size !== actualCount) {
+    return failValidation(
+      "INCONSISTENT_SIZE",
+      `Size metadata (${state.size}) does not match stored node count (${actualCount}).`
+    );
+  }
+  const headNode = state.nodes[state.head];
+  const tailNode = state.nodes[state.tail];
+  const circular = isCircularLinkedListKind(state.kind);
+  if (!circular) {
+    if (tailNode.next !== null) {
+      return failValidation(
+        "INVALID_TAIL_NEXT",
+        `Linear list tail ${tailNode.id}.next must be null (found ${tailNode.next}).`,
+        { failingNodeId: tailNode.id }
+      );
+    }
+    if (supportsPrev && (headNode.prev ?? null) !== null) {
+      return failValidation(
+        "INVALID_HEAD_PREV",
+        `Linear doubly linked list head ${headNode.id}.prev must be null (found ${headNode.prev}).`,
+        { failingNodeId: headNode.id }
+      );
+    }
+  } else {
+    if (tailNode.next !== state.head) {
+      return failValidation(
+        "INVALID_TAIL_NEXT",
+        `Circular list tail ${tailNode.id}.next must reference head ${state.head} (found ${String(tailNode.next)}).`,
+        { failingNodeId: tailNode.id }
+      );
+    }
+    if (supportsPrev && headNode.prev !== state.tail) {
+      return failValidation(
+        "INVALID_HEAD_PREV",
+        `Circular doubly linked list head ${headNode.id}.prev must reference tail ${state.tail} (found ${String(headNode.prev)}).`,
+        { failingNodeId: headNode.id }
+      );
+    }
+  }
+  const orderedIds = [];
+  const visited = /* @__PURE__ */ new Set();
+  let cursor = state.head;
+  while (cursor !== null) {
+    if (visited.has(cursor)) {
+      if (circular && cursor === state.head && orderedIds.length === actualCount) {
+        break;
+      }
+      if (circular) {
+        return failValidation(
+          "DISCONNECTED_CYCLE",
+          `Circular list returned to already-visited node ${cursor} after ${orderedIds.length} of ${actualCount} nodes.`,
+          { failingNodeId: cursor }
+        );
+      }
+      return failValidation(
+        "UNEXPECTED_CYCLE",
+        `Accidental cycle detected at node ${cursor} in linear ${state.kind} list.`,
+        { failingNodeId: cursor }
+      );
+    }
+    const node = state.nodes[cursor];
+    if (!node) {
+      return failValidation("DANGLING_REFERENCE", `Dangling pointer to ${cursor}.`);
+    }
+    visited.add(cursor);
+    orderedIds.push(cursor);
+    if (circular && node.next === null) {
+      return failValidation(
+        "UNEXPECTED_NULL",
+        `Circular list encountered unexpected null next pointer at node ${node.id}.`,
+        { failingNodeId: node.id }
+      );
+    }
+    if (orderedIds.length > LINKED_LIST_CONSTRAINTS.maxNodes) {
+      return failValidation(
+        "UNEXPECTED_CYCLE",
+        "Traversal safety guard exceeded maximum node bound during validation.",
+        { failingNodeId: cursor }
+      );
+    }
+    cursor = node.next;
+    if (circular && cursor === state.head) {
+      break;
+    }
+  }
+  if (orderedIds.length !== actualCount) {
+    const unreachable = Object.keys(state.nodes).filter((id2) => !visited.has(id2));
+    return failValidation(
+      "UNREACHABLE_NODE",
+      `Unreachable node(s) detected outside canonical head-to-tail chain: ${unreachable.join(", ")}.`,
+      { unreachableNodeIds: unreachable, failingNodeId: unreachable[0] }
+    );
+  }
+  if (orderedIds[orderedIds.length - 1] !== state.tail) {
+    return failValidation(
+      "INVALID_TAIL",
+      `Final reachable node ${orderedIds[orderedIds.length - 1]} does not match tail ${state.tail}.`,
+      { failingNodeId: state.tail }
+    );
+  }
+  if (supportsPrev) {
+    for (let i = 0; i < orderedIds.length; i++) {
+      const currentId = orderedIds[i];
+      const current = state.nodes[currentId];
+      const expectedNext = i + 1 < orderedIds.length ? orderedIds[i + 1] : circular ? state.head : null;
+      const expectedPrev = i - 1 >= 0 ? orderedIds[i - 1] : circular ? state.tail : null;
+      if (current.next !== expectedNext) {
+        return failValidation(
+          "BROKEN_RECIPROCAL_REFERENCE",
+          `Node ${currentId}.next expected ${String(expectedNext)} but found ${String(current.next)}.`,
+          { failingNodeId: currentId }
+        );
+      }
+      if ((current.prev ?? null) !== expectedPrev) {
+        return failValidation(
+          "BROKEN_RECIPROCAL_REFERENCE",
+          `Node ${currentId}.prev expected ${String(expectedPrev)} but found ${String(current.prev)}.`,
+          { failingNodeId: currentId }
+        );
+      }
+    }
+    const backwardVisited = /* @__PURE__ */ new Set();
+    let backCursor = state.tail;
+    let backSteps = 0;
+    while (backCursor !== null) {
+      if (backwardVisited.has(backCursor)) {
+        if (circular && backCursor === state.tail && backSteps === actualCount) {
+          break;
+        }
+        return failValidation(
+          "BROKEN_RECIPROCAL_REFERENCE",
+          `Backward traversal encountered premature cycle at ${backCursor}.`,
+          { failingNodeId: backCursor }
+        );
+      }
+      const bNode = state.nodes[backCursor];
+      if (!bNode) {
+        return failValidation(
+          "DANGLING_REFERENCE",
+          `Backward traversal encountered dangling reference ${backCursor}.`
+        );
+      }
+      backwardVisited.add(backCursor);
+      const expectedForwardId = orderedIds[orderedIds.length - 1 - backSteps];
+      if (backCursor !== expectedForwardId) {
+        return failValidation(
+          "BROKEN_RECIPROCAL_REFERENCE",
+          `Backward traversal node ${backCursor} mismatch against forward order (${expectedForwardId}).`,
+          { failingNodeId: backCursor }
+        );
+      }
+      backSteps++;
+      backCursor = bNode.prev ?? null;
+      if (circular && backCursor === state.tail) {
+        break;
+      }
+    }
+    if (backwardVisited.size !== orderedIds.length) {
+      return failValidation(
+        "BROKEN_RECIPROCAL_REFERENCE",
+        "Backward traversal did not visit all nodes covered by forward traversal."
+      );
+    }
+  }
+  return {
+    ok: true,
+    orderedIds,
+    validationTimeComplexity: "Theta(n + 1)",
+    validationSpaceComplexity: "O(n)"
+  };
+}
+
+// ../../packages/algorithm-engine/src/structures/linked-list/factory.ts
+function createDeterministicNodeId(ordinalIndex, prefix = "N") {
+  return `${prefix}${ordinalIndex + 1}`;
+}
+function createLinkedListState(input) {
+  const { values, kind, seed = 20260401, idPrefix = "N" } = input;
+  if (values.length > LINKED_LIST_CONSTRAINTS.maxNodes) {
+    throw new Error(
+      `Linked list size ${values.length} exceeds maximum supported limit ${LINKED_LIST_CONSTRAINTS.maxNodes}.`
+    );
+  }
+  for (let i = 0; i < values.length; i++) {
+    const v = values[i];
+    if (!Number.isInteger(v) || v < LINKED_LIST_CONSTRAINTS.minValue || v > LINKED_LIST_CONSTRAINTS.maxValue) {
+      throw new Error(
+        `Invalid value at position ${i}: ${String(v)} must be an integer in [${LINKED_LIST_CONSTRAINTS.minValue}, ${LINKED_LIST_CONSTRAINTS.maxValue}].`
+      );
+    }
+  }
+  const n3 = values.length;
+  const nodeIds = values.map(
+    (_, index) => createDeterministicNodeId(index, idPrefix)
+  );
+  const { addressesByNodeId, metadata } = allocateNoncontiguousNodeAddresses(
+    nodeIds,
+    kind,
+    seed
+  );
+  const supportsPrev = linkedListSupportsPrev(kind);
+  const circular = isCircularLinkedListKind(kind);
+  const nodes = {};
+  let referenceWrites = 0;
+  for (let i = 0; i < n3; i++) {
+    const id2 = nodeIds[i];
+    const next = i + 1 < n3 ? nodeIds[i + 1] : circular && n3 > 0 ? nodeIds[0] : null;
+    referenceWrites += 1;
+    const node = {
+      id: id2,
+      value: values[i],
+      next,
+      simulatedAddress: addressesByNodeId[id2]
+    };
+    if (supportsPrev) {
+      node.prev = i - 1 >= 0 ? nodeIds[i - 1] : circular && n3 > 0 ? nodeIds[n3 - 1] : null;
+      referenceWrites += 1;
+    }
+    nodes[id2] = node;
+  }
+  const state = {
+    kind,
+    head: n3 > 0 ? nodeIds[0] : null,
+    tail: n3 > 0 ? nodeIds[n3 - 1] : null,
+    nodes,
+    size: n3,
+    allocationMetadata: metadata
+  };
+  const validation = validateLinkedListState(state);
+  if (!validation.ok) {
+    throw new Error(`[${validation.code}] ${validation.message}`);
+  }
+  return {
+    state,
+    orderedNodeIds: validation.orderedIds,
+    constructionMetrics: {
+      nodeAllocations: n3,
+      referenceWrites
+    }
+  };
+}
+function cloneLinkedListState(state) {
+  const nodes = {};
+  for (const [id2, node] of Object.entries(state.nodes)) {
+    nodes[id2] = { ...node };
+  }
+  return {
+    kind: state.kind,
+    head: state.head,
+    tail: state.tail,
+    nodes,
+    size: state.size,
+    allocationMetadata: state.allocationMetadata ? {
+      ...state.allocationMetadata,
+      entries: state.allocationMetadata.entries.map((entry) => ({
+        ...entry
+      }))
+    } : void 0
+  };
+}
+
+// ../../packages/algorithm-engine/src/structures/linked-list/multi-list.ts
+function createDisjointMultiListState({
+  valuesA,
+  valuesB,
+  seed = 20260408
+}) {
+  if (valuesA.length + valuesB.length > LINKED_LIST_CONSTRAINTS.maxNodes) {
+    throw new Error(
+      `Combined node count (${valuesA.length + valuesB.length}) exceeds maximum of ${LINKED_LIST_CONSTRAINTS.maxNodes} distinct nodes.`
+    );
+  }
+  const allocator = createSeededLinkedListAllocator({ seed });
+  const nodes = {};
+  const provenanceByNodeId = {};
+  const buildChain = (prefix, values) => {
+    const orderedIds = [];
+    for (let i = 0; i < values.length; i++) {
+      const id2 = `${prefix}${i + 1}`;
+      const alloc = allocator.allocate(id2, "singly");
+      orderedIds.push(id2);
+      provenanceByNodeId[id2] = prefix;
+      nodes[id2] = {
+        id: id2,
+        value: Math.trunc(values[i]),
+        next: i + 1 < values.length ? `${prefix}${i + 2}` : null,
+        simulatedAddress: alloc.simulatedAddress
+      };
+    }
+    return {
+      root: {
+        id: prefix,
+        label: `List ${prefix}`,
+        head: orderedIds[0] ?? null,
+        tail: orderedIds[orderedIds.length - 1] ?? null,
+        size: orderedIds.length
+      },
+      orderedIds
+    };
+  };
+  const listA = buildChain("A", valuesA);
+  const listB = buildChain("B", valuesB);
+  return {
+    multiList: {
+      nodes,
+      roots: {
+        A: listA.root,
+        B: listB.root
+      },
+      version: 1
+    },
+    provenanceByNodeId,
+    orderedA: listA.orderedIds,
+    orderedB: listB.orderedIds
+  };
+}
+function cloneMultiListState(state) {
+  const nodes = {};
+  for (const [id2, node] of Object.entries(state.nodes)) {
+    nodes[id2] = { ...node };
+  }
+  const roots = {};
+  for (const [rootId, root] of Object.entries(state.roots)) {
+    roots[rootId] = { ...root };
+  }
+  return {
+    nodes,
+    roots,
+    version: state.version
+  };
+}
+function getMultiListRootOrder(multiList, rootId, maxSteps = LINKED_LIST_CONSTRAINTS.maxNodes + 4) {
+  const root = multiList.roots[rootId];
+  if (!root) return [];
+  const order = [];
+  const seen = /* @__PURE__ */ new Set();
+  let cursor = root.head;
+  while (cursor !== null && !seen.has(cursor) && order.length < maxSteps) {
+    if (!multiList.nodes[cursor]) break;
+    seen.add(cursor);
+    order.push(cursor);
+    cursor = multiList.nodes[cursor].next;
+  }
+  return order;
+}
+function projectRootToLinkedListState(multiList, rootId) {
+  const root = multiList.roots[rootId];
+  const ordered = getMultiListRootOrder(multiList, rootId);
+  const projectedNodes = {};
+  for (const id2 of ordered) {
+    const node = multiList.nodes[id2];
+    if (node) projectedNodes[id2] = { ...node };
+  }
+  return {
+    kind: "singly",
+    head: root?.head ?? null,
+    tail: root?.tail ?? null,
+    nodes: projectedNodes,
+    size: root?.size ?? ordered.length
+  };
+}
+
+// ../../packages/algorithm-engine/src/structures/linked-list/shared-topology.ts
+function createSharedSuffixMultiListState({
+  prefixA,
+  prefixB,
+  sharedSuffix,
+  seed = 20260410
+}) {
+  const totalDistinct = prefixA.length + prefixB.length + sharedSuffix.length;
+  if (totalDistinct > LINKED_LIST_CONSTRAINTS.maxNodes) {
+    throw new Error(
+      `Combined distinct node count (${totalDistinct}) exceeds maximum of ${LINKED_LIST_CONSTRAINTS.maxNodes}.`
+    );
+  }
+  const allocator = createSeededLinkedListAllocator({ seed });
+  const nodes = {};
+  const provenanceByNodeId = {};
+  const orderedShared = [];
+  for (let i = 0; i < sharedSuffix.length; i++) {
+    const id2 = `C${i + 1}`;
+    const alloc = allocator.allocate(id2, "singly");
+    orderedShared.push(id2);
+    provenanceByNodeId[id2] = "SHARED";
+    nodes[id2] = {
+      id: id2,
+      value: Math.trunc(sharedSuffix[i]),
+      next: i + 1 < sharedSuffix.length ? `C${i + 2}` : null,
+      simulatedAddress: alloc.simulatedAddress
+    };
+  }
+  const sharedHead = orderedShared[0] ?? null;
+  const sharedTail = orderedShared[orderedShared.length - 1] ?? null;
+  const buildBranch = (prefix, vals) => {
+    const prefixIds = [];
+    for (let i = 0; i < vals.length; i++) {
+      const id2 = `${prefix}${i + 1}`;
+      const alloc = allocator.allocate(id2, "singly");
+      prefixIds.push(id2);
+      provenanceByNodeId[id2] = prefix;
+      nodes[id2] = {
+        id: id2,
+        value: Math.trunc(vals[i]),
+        next: i + 1 < vals.length ? `${prefix}${i + 2}` : sharedHead,
+        simulatedAddress: alloc.simulatedAddress
+      };
+    }
+    const head = prefixIds[0] ?? sharedHead;
+    const tail = sharedTail ?? prefixIds[prefixIds.length - 1] ?? null;
+    const size = prefixIds.length + orderedShared.length;
+    return { prefixIds, head, tail, size };
+  };
+  const branchA = buildBranch("A", prefixA);
+  const branchB = buildBranch("B", prefixB);
+  return {
+    multiList: {
+      nodes,
+      roots: {
+        A: {
+          id: "A",
+          label: "List A",
+          head: branchA.head,
+          tail: branchA.tail,
+          size: branchA.size
+        },
+        B: {
+          id: "B",
+          label: "List B",
+          head: branchB.head,
+          tail: branchB.tail,
+          size: branchB.size
+        }
+      },
+      version: 1
+    },
+    provenanceByNodeId,
+    orderedA: [...branchA.prefixIds, ...orderedShared],
+    orderedB: [...branchB.prefixIds, ...orderedShared],
+    orderedShared
+  };
+}
+
+// ../../packages/algorithm-engine/src/structures/linked-list/topology.ts
+function createLinkedListTopology(input) {
+  const {
+    values,
+    kind,
+    cycleEnabled = isCircularLinkedListKind(kind),
+    cycleEntryIndex = isCircularLinkedListKind(kind) ? 0 : null,
+    seed = 20260405,
+    idPrefix = "N"
+  } = input;
+  if (values.length > LINKED_LIST_CONSTRAINTS.maxNodes) {
+    throw new Error(
+      `[INVALID_SIZE_BOUNDS] Linked list size ${values.length} exceeds maximum supported limit ${LINKED_LIST_CONSTRAINTS.maxNodes}.`
+    );
+  }
+  for (let i = 0; i < values.length; i++) {
+    const v = values[i];
+    if (!Number.isInteger(v) || v < LINKED_LIST_CONSTRAINTS.minValue || v > LINKED_LIST_CONSTRAINTS.maxValue) {
+      throw new Error(
+        `[INVALID_VALUE] Invalid value at position ${i}: ${String(v)} must be an integer in [${LINKED_LIST_CONSTRAINTS.minValue}, ${LINKED_LIST_CONSTRAINTS.maxValue}].`
+      );
+    }
+  }
+  const n3 = values.length;
+  const circularKind = isCircularLinkedListKind(kind);
+  if (n3 === 0) {
+    if (cycleEnabled && !circularKind) {
+      throw new Error(
+        `[INVALID_CYCLE_ENTRY] Cannot create a cycle on an empty linked list.`
+      );
+    }
+    const { metadata: metadata2 } = allocateNoncontiguousNodeAddresses([], kind, seed);
+    const emptyState = {
+      kind,
+      head: null,
+      tail: null,
+      nodes: {},
+      size: 0,
+      allocationMetadata: metadata2
+    };
+    return {
+      state: emptyState,
+      orderedNodeIds: [],
+      structure: "empty",
+      closingNodeId: null,
+      entryNodeId: null,
+      constructionMetrics: { nodeAllocations: 0, referenceWrites: 0 }
+    };
+  }
+  const effectiveCycleEnabled = circularKind ? true : Boolean(cycleEnabled);
+  let effectiveEntryIndex = null;
+  if (effectiveCycleEnabled) {
+    const candidate = cycleEntryIndex ?? 0;
+    if (!Number.isInteger(candidate) || candidate < 0 || candidate >= n3) {
+      throw new Error(
+        `[INVALID_CYCLE_ENTRY] Cycle entry index ${String(cycleEntryIndex)} must be an integer in [0, ${n3 - 1}].`
+      );
+    }
+    if (circularKind && candidate !== 0) {
+      throw new Error(
+        `[INVALID_CYCLE_ENTRY] Intentional ${kind} topology requires cycle entry index 0 (tail.next === head); use singly topology for interior lasso cycles.`
+      );
+    }
+    effectiveEntryIndex = candidate;
+  }
+  const nodeIds = values.map(
+    (_, index) => createDeterministicNodeId(index, idPrefix)
+  );
+  const { addressesByNodeId, metadata } = allocateNoncontiguousNodeAddresses(
+    nodeIds,
+    kind,
+    seed
+  );
+  const supportsPrev = linkedListSupportsPrev(kind);
+  const nodes = {};
+  let referenceWrites = 0;
+  const entryNodeId = effectiveEntryIndex !== null ? nodeIds[effectiveEntryIndex] : null;
+  const closingNodeId = effectiveCycleEnabled ? nodeIds[n3 - 1] : null;
+  for (let i = 0; i < n3; i++) {
+    const id2 = nodeIds[i];
+    const next = i + 1 < n3 ? nodeIds[i + 1] : effectiveCycleEnabled ? entryNodeId : null;
+    referenceWrites += 1;
+    const node = {
+      id: id2,
+      value: values[i],
+      next,
+      simulatedAddress: addressesByNodeId[id2]
+    };
+    if (supportsPrev) {
+      node.prev = i - 1 >= 0 ? nodeIds[i - 1] : circularKind ? nodeIds[n3 - 1] : null;
+      referenceWrites += 1;
+    }
+    nodes[id2] = node;
+  }
+  const tailId = !effectiveCycleEnabled ? nodeIds[n3 - 1] : circularKind ? nodeIds[n3 - 1] : null;
+  const state = {
+    kind,
+    head: nodeIds[0],
+    tail: tailId,
+    nodes,
+    size: n3,
+    allocationMetadata: metadata
+  };
+  if (!effectiveCycleEnabled || circularKind) {
+    const linearCheck = validateLinkedListState(state);
+    if (!linearCheck.ok) {
+      throw new Error(`[${linearCheck.code}] ${linearCheck.message}`);
+    }
+  }
+  const structure = !effectiveCycleEnabled ? "linear" : circularKind ? "circular" : "lasso";
+  return {
+    state,
+    orderedNodeIds: nodeIds,
+    structure,
+    closingNodeId,
+    entryNodeId,
+    constructionMetrics: {
+      nodeAllocations: n3,
+      referenceWrites
+    }
+  };
+}
+
+// ../../packages/algorithm-engine/src/structures/linked-list/validation.ts
+function failPolicyValidation(code, message, extra) {
+  return {
+    ok: false,
+    code,
+    message,
+    ...extra,
+    validationTimeComplexity: "Theta(n + 1)",
+    validationSpaceComplexity: "O(n)"
+  };
+}
+function validateLinkedListWithPolicy(state, policy = "linear-only") {
+  if (!VALID_LINKED_LIST_KINDS.includes(state.kind)) {
+    return failPolicyValidation(
+      "INVALID_KIND",
+      `Unsupported linked list topology "${String(state.kind)}".`
+    );
+  }
+  const nodeEntries = Object.entries(state.nodes);
+  const actualCount = nodeEntries.length;
+  if (actualCount > LINKED_LIST_CONSTRAINTS.maxNodes) {
+    return failPolicyValidation(
+      "INVALID_SIZE_BOUNDS",
+      `Linked list node count ${actualCount} exceeds maximum supported limit ${LINKED_LIST_CONSTRAINTS.maxNodes}.`
+    );
+  }
+  if (state.size < 0 || !Number.isInteger(state.size) || state.size !== actualCount) {
+    return failPolicyValidation(
+      "INCONSISTENT_SIZE",
+      `Size metadata (${state.size}) does not match stored node count (${actualCount}).`
+    );
+  }
+  const circular = isCircularLinkedListKind(state.kind);
+  const supportsPrev = linkedListSupportsPrev(state.kind);
+  if (policy === "linear-only") {
+    if (circular) {
+      return failPolicyValidation(
+        "UNSUPPORTED_TOPOLOGY",
+        `This operation requires a linear linked list and does not allow circular topology "${state.kind}".`
+      );
+    }
+    return validateLinkedListState(state);
+  }
+  if (policy === "cycle-removal" && supportsPrev) {
+    return failPolicyValidation(
+      "UNSUPPORTED_TOPOLOGY",
+      `Cycle removal is restricted to singly linked structures in this phase; "${state.kind}" requires separate reciprocal-reference repair.`
+    );
+  }
+  for (const [key, node] of nodeEntries) {
+    if (!node || key !== node.id || node.id.trim().length === 0) {
+      return failPolicyValidation(
+        "INVALID_NODE_ID",
+        `Normalized node dictionary key "${key}" has invalid or mismatched node ID "${node?.id}".`,
+        { failingNodeId: node?.id ?? key }
+      );
+    }
+    if (typeof node.value !== "number" || !Number.isFinite(node.value) || !Number.isInteger(node.value) || node.value < LINKED_LIST_CONSTRAINTS.minValue || node.value > LINKED_LIST_CONSTRAINTS.maxValue) {
+      return failPolicyValidation(
+        "INVALID_VALUE",
+        `Node ${node.id} value ${String(node.value)} must be an integer in [${LINKED_LIST_CONSTRAINTS.minValue}, ${LINKED_LIST_CONSTRAINTS.maxValue}].`,
+        { failingNodeId: node.id }
+      );
+    }
+    if (node.next !== null && !Object.prototype.hasOwnProperty.call(state.nodes, node.next)) {
+      return failPolicyValidation(
+        "DANGLING_REFERENCE",
+        `Node ${node.id}.next references missing node "${node.next}".`,
+        { failingNodeId: node.id }
+      );
+    }
+    if (!supportsPrev && node.prev !== void 0 && node.prev !== null) {
+      return failPolicyValidation(
+        "UNSUPPORTED_PREV_REFERENCE",
+        `Singly linked node ${node.id} must not carry a prev reference (${node.prev}).`,
+        { failingNodeId: node.id }
+      );
+    }
+    if (supportsPrev && node.prev !== void 0 && node.prev !== null && !Object.prototype.hasOwnProperty.call(state.nodes, node.prev)) {
+      return failPolicyValidation(
+        "DANGLING_REFERENCE",
+        `Node ${node.id}.prev references missing node "${node.prev}".`,
+        { failingNodeId: node.id }
+      );
+    }
+  }
+  if (actualCount === 0) {
+    if (state.head !== null || state.tail !== null) {
+      return failPolicyValidation(
+        "INCONSISTENT_SIZE",
+        "Empty linked list must satisfy head = null and tail = null."
+      );
+    }
+    return {
+      ok: true,
+      orderedIds: [],
+      validationTimeComplexity: "Theta(n + 1)",
+      validationSpaceComplexity: "O(n)"
+    };
+  }
+  if (state.head === null || !Object.prototype.hasOwnProperty.call(state.nodes, state.head)) {
+    return failPolicyValidation(
+      "INVALID_HEAD",
+      `Nonempty list head reference (${String(state.head)}) must point to an existing node.`
+    );
+  }
+  if (state.tail !== null && !Object.prototype.hasOwnProperty.call(state.nodes, state.tail)) {
+    return failPolicyValidation(
+      "INVALID_TAIL",
+      `Tail reference (${state.tail}) does not reference a valid stored node.`,
+      { failingNodeId: state.tail }
+    );
+  }
+  if (circular) {
+    return validateLinkedListState(state);
+  }
+  const orderedIds = [];
+  const visited = /* @__PURE__ */ new Set();
+  let cursor = state.head;
+  let hasCycle = false;
+  let cycleEntryId = null;
+  while (cursor !== null) {
+    if (visited.has(cursor)) {
+      hasCycle = true;
+      cycleEntryId = cursor;
+      break;
+    }
+    const node = state.nodes[cursor];
+    if (!node) {
+      return failPolicyValidation("DANGLING_REFERENCE", `Dangling pointer to ${cursor}.`);
+    }
+    visited.add(cursor);
+    orderedIds.push(cursor);
+    if (orderedIds.length > LINKED_LIST_CONSTRAINTS.maxNodes) {
+      return failPolicyValidation(
+        "INVALID_SIZE_BOUNDS",
+        "Validation traversal exceeded maximum supported node limit."
+      );
+    }
+    cursor = node.next;
+  }
+  if (orderedIds.length !== actualCount) {
+    const unreachable = Object.keys(state.nodes).filter((id2) => !visited.has(id2));
+    return failPolicyValidation(
+      "UNREACHABLE_NODE",
+      `Unreachable node(s) detected outside head-reachable path: ${unreachable.join(", ")}.`,
+      { unreachableNodeIds: unreachable, failingNodeId: unreachable[0] }
+    );
+  }
+  if (!hasCycle) {
+    const lastId = orderedIds[orderedIds.length - 1];
+    if (state.tail !== lastId) {
+      return failPolicyValidation(
+        "INVALID_TAIL",
+        `Linear list tail (${String(state.tail)}) must match terminal node ${lastId}.`,
+        { failingNodeId: state.tail ?? lastId }
+      );
+    }
+  } else {
+    if (state.tail !== null && !circular) {
+      return failPolicyValidation(
+        "INVALID_TAIL",
+        `Non-circular cyclic lasso input must keep terminal tail null (found ${state.tail}).`,
+        { failingNodeId: state.tail }
+      );
+    }
+  }
+  if (supportsPrev) {
+    for (let i = 0; i < orderedIds.length; i++) {
+      const id2 = orderedIds[i];
+      const node = state.nodes[id2];
+      const expectedPrev = i === 0 ? null : orderedIds[i - 1];
+      if (cycleEntryId === id2 && i > 0 && (node.prev ?? null) !== expectedPrev && (node.prev ?? null) !== orderedIds[orderedIds.length - 1]) {
+        return failPolicyValidation(
+          "BROKEN_RECIPROCAL_REFERENCE",
+          `Doubly node ${id2}.prev (${String(node.prev)}) does not match a valid adjacent predecessor.`,
+          { failingNodeId: id2 }
+        );
+      }
+      if (cycleEntryId !== id2 && (node.prev ?? null) !== expectedPrev) {
+        return failPolicyValidation(
+          "BROKEN_RECIPROCAL_REFERENCE",
+          `Doubly node ${id2}.prev expected ${String(expectedPrev)} but found ${String(node.prev)}.`,
+          { failingNodeId: id2 }
+        );
+      }
+    }
+  }
+  return {
+    ok: true,
+    orderedIds,
+    validationTimeComplexity: "Theta(n + 1)",
+    validationSpaceComplexity: "O(n)"
+  };
+}
+
+// ../../packages/algorithm-engine/src/structures/linked-list/reducer.ts
+function createDefaultAccumulator(operation, target, visitLimit) {
+  switch (operation) {
+    case "visit":
+      return { operation: "visit", visitedValues: [] };
+    case "bounded":
+      return {
+        operation: "bounded",
+        limit: visitLimit ?? 128,
+        visitedValues: []
+      };
+    case "sum":
+      return { operation: "sum", sum: 0, additions: 0 };
+    case "count":
+      return { operation: "count", count: 0 };
+    case "min":
+      return {
+        operation: "min",
+        minimum: null,
+        minimumNodeId: null,
+        candidateCount: 0
+      };
+    case "max":
+      return {
+        operation: "max",
+        maximum: null,
+        maximumNodeId: null,
+        candidateCount: 0
+      };
+    case "average":
+      return {
+        operation: "average",
+        sum: 0,
+        count: 0,
+        average: null,
+        additions: 0,
+        divided: false
+      };
+    case "frequency":
+      return {
+        operation: "frequency",
+        target: target ?? 7,
+        frequency: 0,
+        matchingNodeIds: []
+      };
+    case "first-occurrence":
+      return {
+        operation: "first-occurrence",
+        target: target ?? 7,
+        found: false,
+        match: null
+      };
+  }
+}
+function createInitialLinkedListVisualizationState(options) {
+  const { state: list, orderedNodeIds } = createLinkedListState({
+    values: options.values,
+    kind: options.kind,
+    seed: options.seed
+  });
+  const validation = validateLinkedListState(list);
+  const pointers = {
+    HEAD: {
+      name: "HEAD",
+      targetNodeId: list.head,
+      role: "head"
+    },
+    TAIL: {
+      name: "TAIL",
+      targetNodeId: list.tail,
+      role: "tail"
+    }
+  };
+  return {
+    algorithmKind: "traversal",
+    list,
+    initialValues: [...options.values],
+    initialOrderedNodeIds: [...orderedNodeIds],
+    direction: options.direction,
+    operation: options.operation,
+    target: options.target,
+    visitLimit: options.visitLimit,
+    orderedNodeIds: options.direction === "backward" ? [...orderedNodeIds].reverse() : orderedNodeIds,
+    currentNodeId: null,
+    startNodeId: options.direction === "backward" ? list.tail : list.head,
+    pointers,
+    visitedNodeIds: [],
+    visitedOrderByNodeId: {},
+    matchedNodeIds: [],
+    reversedNodeIds: [],
+    unreachableNodeIds: [],
+    errorNodeIds: [],
+    allocatedNodes: {},
+    detachedNodes: {},
+    releasedNodes: [],
+    activeReference: null,
+    phaseLabel: null,
+    cycleCompleted: false,
+    nullReached: false,
+    limitReached: false,
+    accumulator: createDefaultAccumulator(
+      options.operation,
+      options.target,
+      options.visitLimit
+    ),
+    result: null,
+    memoryModel: computeIllustrativeLinkedListMemory(list.kind, list.size),
+    validation,
+    operationMetrics: {},
+    lastOperationDetails: null,
+    history: []
+  };
+}
+function createInitialLinkedListMutationVisualizationState(options) {
+  const { state: list, orderedNodeIds } = createLinkedListState({
+    values: options.values,
+    kind: options.kind,
+    seed: options.seed
+  });
+  const validation = validateLinkedListState(list);
+  const pointers = {
+    HEAD: {
+      name: "HEAD",
+      targetNodeId: list.head,
+      role: "head"
+    },
+    TAIL: {
+      name: "TAIL",
+      targetNodeId: list.tail,
+      role: "tail"
+    }
+  };
+  return {
+    algorithmKind: options.algorithmKind,
+    list,
+    initialValues: [...options.values],
+    initialOrderedNodeIds: [...orderedNodeIds],
+    direction: "forward",
+    operation: options.operation,
+    target: options.target,
+    selectedNodeId: options.selectedNodeId ?? null,
+    insertValue: options.insertValue,
+    insertIndex: options.insertIndex,
+    deleteIndex: options.deleteIndex,
+    sublistStart: options.sublistStart,
+    sublistEnd: options.sublistEnd,
+    orderedNodeIds,
+    currentNodeId: null,
+    startNodeId: list.head,
+    pointers,
+    visitedNodeIds: [],
+    visitedOrderByNodeId: {},
+    matchedNodeIds: [],
+    reversedNodeIds: [],
+    unreachableNodeIds: [],
+    errorNodeIds: [],
+    allocatedNodes: {},
+    detachedNodes: {},
+    releasedNodes: [],
+    activeReference: null,
+    phaseLabel: "Ready",
+    cycleCompleted: false,
+    nullReached: false,
+    limitReached: false,
+    accumulator: createDefaultAccumulator("visit"),
+    result: null,
+    memoryModel: computeIllustrativeLinkedListMemory(list.kind, list.size),
+    validation,
+    operationMetrics: {},
+    lastOperationDetails: null,
+    history: []
+  };
+}
+function createDefaultLinkedListMathState(middlePolicy) {
+  return {
+    slowDistance: 0,
+    fastDistance: 0,
+    relativeDistance: 0,
+    completedIterations: 0,
+    discoveredPrefixLength: null,
+    discoveredCycleLength: null,
+    meetingIteration: null,
+    meetingOffset: null,
+    entryDiscoverySteps: 0,
+    middleIndex: null,
+    targetIndex: null,
+    measuredCount: null,
+    ...middlePolicy ? { policy: middlePolicy } : {}
+  };
+}
+function createInitialLinkedListPointerAnalysisState(options) {
+  let topoOut;
+  try {
+    topoOut = createLinkedListTopology({
+      values: options.values,
+      kind: options.kind,
+      cycleEnabled: options.cycleEnabled,
+      cycleEntryIndex: options.cycleEntryIndex,
+      seed: options.seed
+    });
+  } catch {
+    topoOut = createLinkedListTopology({
+      values: options.values,
+      kind: options.kind,
+      cycleEnabled: false,
+      seed: options.seed
+    });
+  }
+  const list = topoOut.state;
+  const validation = validateLinkedListWithPolicy(list, options.topologyPolicy);
+  const pointers = {
+    HEAD: {
+      name: "HEAD",
+      targetNodeId: list.head,
+      role: "head"
+    },
+    ...list.tail ? {
+      TAIL: {
+        name: "TAIL",
+        targetNodeId: list.tail,
+        role: "tail"
+      }
+    } : {}
+  };
+  return {
+    algorithmKind: options.algorithmKind,
+    list,
+    topologyStructure: topoOut.structure,
+    cycleClosingNodeId: topoOut.closingNodeId,
+    intentionalCircular: topoOut.structure === "circular",
+    initialValues: [...options.values],
+    initialOrderedNodeIds: [...topoOut.orderedNodeIds],
+    direction: "forward",
+    operation: options.operation,
+    middlePolicy: options.middlePolicy,
+    analysisMode: options.analysisMode,
+    orderedNodeIds: topoOut.orderedNodeIds,
+    currentNodeId: null,
+    startNodeId: list.head,
+    slowNodeId: null,
+    fastNodeId: null,
+    seekerNodeId: null,
+    meetingNodeId: null,
+    entryNodeId: null,
+    discoveredPredecessorId: null,
+    middleNodeId: null,
+    removedEdgeFromId: null,
+    removedEdgeToId: null,
+    pointerTrails: {},
+    visitedMapEntries: [],
+    pointerTimeline: [],
+    mathState: createDefaultLinkedListMathState(options.middlePolicy),
+    pointers,
+    visitedNodeIds: [],
+    visitedOrderByNodeId: {},
+    matchedNodeIds: [],
+    reversedNodeIds: [],
+    unreachableNodeIds: [],
+    errorNodeIds: [],
+    allocatedNodes: {},
+    detachedNodes: {},
+    releasedNodes: [],
+    activeReference: null,
+    phaseLabel: "Ready",
+    cycleCompleted: false,
+    nullReached: false,
+    limitReached: false,
+    accumulator: createDefaultAccumulator("visit"),
+    result: null,
+    memoryModel: computeIllustrativeLinkedListMemory(list.kind, list.size),
+    validation,
+    operationMetrics: {},
+    lastOperationDetails: null,
+    history: []
+  };
+}
+function createInitialLinkedListMultiListState(options) {
+  let multiList;
+  let provenanceByNodeId = {};
+  let primaryOrdered = [];
+  let list;
+  if (options.algorithmKind === "remove-nth-node-from-end") {
+    const vals = options.valuesA ?? [];
+    const built = createLinkedListState({
+      values: vals,
+      kind: "singly",
+      seed: options.seed
+    });
+    list = built.state;
+    primaryOrdered = built.orderedNodeIds;
+    for (const id2 of primaryOrdered) {
+      provenanceByNodeId[id2] = "A";
+    }
+    multiList = {
+      nodes: { ...list.nodes },
+      roots: {
+        A: {
+          id: "A",
+          label: "List A",
+          head: list.head,
+          tail: list.tail,
+          size: list.size
+        }
+      },
+      version: 1
+    };
+  } else if (options.algorithmKind === "merge-sorted-linked-lists") {
+    try {
+      const built = createDisjointMultiListState({
+        valuesA: options.valuesA ?? [],
+        valuesB: options.valuesB ?? [],
+        seed: options.seed
+      });
+      multiList = built.multiList;
+      provenanceByNodeId = built.provenanceByNodeId;
+      primaryOrdered = [...built.orderedA, ...built.orderedB];
+    } catch {
+      multiList = { nodes: {}, roots: { A: { id: "A", label: "List A", head: null, tail: null, size: 0 }, B: { id: "B", label: "List B", head: null, tail: null, size: 0 } }, version: 1 };
+    }
+    list = projectRootToLinkedListState(multiList, "A");
+    list.nodes = { ...multiList.nodes };
+    list.size = Object.keys(multiList.nodes).length;
+  } else {
+    try {
+      const built = createSharedSuffixMultiListState({
+        prefixA: options.prefixA ?? [],
+        prefixB: options.prefixB ?? [],
+        sharedSuffix: options.sharedSuffix ?? [],
+        seed: options.seed
+      });
+      multiList = built.multiList;
+      provenanceByNodeId = built.provenanceByNodeId;
+      primaryOrdered = [...built.orderedA];
+    } catch {
+      multiList = { nodes: {}, roots: { A: { id: "A", label: "List A", head: null, tail: null, size: 0 }, B: { id: "B", label: "List B", head: null, tail: null, size: 0 } }, version: 1 };
+    }
+    list = projectRootToLinkedListState(multiList, "A");
+    list.nodes = { ...multiList.nodes };
+    list.size = Object.keys(multiList.nodes).length;
+  }
+  return {
+    algorithmKind: options.algorithmKind,
+    list,
+    multiList,
+    provenanceByNodeId,
+    copiedSourceByNodeId: {},
+    mergedOrderIds: [],
+    intersectionNodeId: null,
+    fixedGap: options.algorithmKind === "remove-nth-node-from-end" ? {
+      requestedN: options.requestedN ?? 1,
+      slowIndex: null,
+      fastIndex: null,
+      currentGap: null,
+      targetIndex: null,
+      targetNodeId: null,
+      phase: "ready"
+    } : null,
+    visitedSetIds: [],
+    headSwitchEvents: [],
+    topologyStructure: list.size === 0 ? "empty" : "linear",
+    cycleClosingNodeId: null,
+    intentionalCircular: false,
+    initialValues: [...options.valuesA ?? options.prefixA ?? []],
+    initialOrderedNodeIds: [...primaryOrdered],
+    direction: "forward",
+    operation: options.operation,
+    orderedNodeIds: primaryOrdered,
+    currentNodeId: null,
+    startNodeId: list.head,
+    pointers: {
+      ...multiList.roots.A ? { HEAD_A: { name: "HEAD A", targetNodeId: multiList.roots.A.head, role: "head" } } : {},
+      ...multiList.roots.B ? { HEAD_B: { name: "HEAD B", targetNodeId: multiList.roots.B.head, role: "head" } } : {}
+    },
+    visitedNodeIds: [],
+    visitedOrderByNodeId: {},
+    matchedNodeIds: [],
+    reversedNodeIds: [],
+    unreachableNodeIds: [],
+    errorNodeIds: [],
+    allocatedNodes: {},
+    detachedNodes: {},
+    releasedNodes: [],
+    activeReference: null,
+    phaseLabel: "Ready",
+    cycleCompleted: false,
+    nullReached: false,
+    limitReached: false,
+    accumulator: { operation: "visit", visitedValues: [] },
+    result: null,
+    memoryModel: computeIllustrativeLinkedListMemory(
+      "singly",
+      Object.keys(multiList.nodes).length
+    ),
+    validation: {
+      ok: true,
+      orderedIds: primaryOrdered,
+      validationTimeComplexity: "\u0398(n + 1)",
+      validationSpaceComplexity: "\u0398(1)"
+    },
+    operationMetrics: {},
+    lastOperationDetails: null,
+    history: []
+  };
+}
+function cloneNodeRecord(record) {
+  const cloned = {};
+  for (const [id2, node] of Object.entries(record)) {
+    cloned[id2] = { ...node };
+  }
+  return cloned;
+}
+function cloneAccumulator2(acc) {
+  switch (acc.operation) {
+    case "visit":
+      return { ...acc, visitedValues: [...acc.visitedValues] };
+    case "bounded":
+      return { ...acc, visitedValues: [...acc.visitedValues] };
+    case "frequency":
+      return { ...acc, matchingNodeIds: [...acc.matchingNodeIds] };
+    case "first-occurrence":
+      return { ...acc, match: acc.match ? { ...acc.match } : null };
+    default:
+      return { ...acc };
+  }
+}
+function cloneLinkedListVisualizationState(state) {
+  if (!state) return null;
+  const pointers = {};
+  for (const [key, ptr] of Object.entries(state.pointers)) {
+    pointers[key] = { ...ptr };
+  }
+  const pointerTrails = {};
+  if (state.pointerTrails) {
+    for (const [key, trail] of Object.entries(state.pointerTrails)) {
+      pointerTrails[key] = [...trail];
+    }
+  }
+  return {
+    ...state,
+    list: cloneLinkedListState(state.list),
+    multiList: state.multiList ? cloneMultiListState(state.multiList) : state.multiList,
+    provenanceByNodeId: state.provenanceByNodeId ? { ...state.provenanceByNodeId } : void 0,
+    copiedSourceByNodeId: state.copiedSourceByNodeId ? { ...state.copiedSourceByNodeId } : void 0,
+    mergedOrderIds: state.mergedOrderIds ? [...state.mergedOrderIds] : void 0,
+    fixedGap: state.fixedGap ? { ...state.fixedGap } : state.fixedGap,
+    visitedSetIds: state.visitedSetIds ? [...state.visitedSetIds] : void 0,
+    headSwitchEvents: state.headSwitchEvents ? state.headSwitchEvents.map((e) => ({ ...e })) : void 0,
+    initialValues: [...state.initialValues],
+    initialOrderedNodeIds: [...state.initialOrderedNodeIds],
+    orderedNodeIds: [...state.orderedNodeIds],
+    pointerTrails,
+    visitedMapEntries: state.visitedMapEntries ? state.visitedMapEntries.map((entry) => ({ ...entry })) : void 0,
+    pointerTimeline: state.pointerTimeline ? state.pointerTimeline.map((row) => ({ ...row })) : void 0,
+    mathState: state.mathState ? { ...state.mathState } : void 0,
+    pointers,
+    visitedNodeIds: [...state.visitedNodeIds],
+    visitedOrderByNodeId: { ...state.visitedOrderByNodeId },
+    matchedNodeIds: [...state.matchedNodeIds],
+    reversedNodeIds: [...state.reversedNodeIds],
+    unreachableNodeIds: [...state.unreachableNodeIds],
+    errorNodeIds: [...state.errorNodeIds],
+    allocatedNodes: cloneNodeRecord(state.allocatedNodes),
+    detachedNodes: cloneNodeRecord(state.detachedNodes),
+    releasedNodes: state.releasedNodes.map((r) => ({ ...r })),
+    activeReference: state.activeReference ? { ...state.activeReference } : null,
+    accumulator: cloneAccumulator2(state.accumulator),
+    result: state.result ? {
+      ...state.result,
+      ..."visitedNodeIds" in state.result ? { visitedNodeIds: [...state.result.visitedNodeIds] } : {},
+      ..."visitedValues" in state.result ? { visitedValues: [...state.result.visitedValues] } : {},
+      ..."matchingNodeIds" in state.result ? { matchingNodeIds: [...state.result.matchingNodeIds] } : {},
+      ..."match" in state.result && state.result.match ? { match: { ...state.result.match } } : {},
+      ..."finalValues" in state.result ? { finalValues: [...state.result.finalValues] } : {},
+      ..."finalOrderedNodeIds" in state.result ? { finalOrderedNodeIds: [...state.result.finalOrderedNodeIds] } : {},
+      ..."removedNodes" in state.result ? { removedNodes: state.result.removedNodes.map((n3) => ({ ...n3 })) } : {},
+      ..."insertedNode" in state.result && state.result.insertedNode ? { insertedNode: { ...state.result.insertedNode } } : {}
+    } : null,
+    memoryModel: { ...state.memoryModel },
+    validation: state.validation.ok ? {
+      ...state.validation,
+      orderedIds: [...state.validation.orderedIds]
+    } : {
+      ...state.validation,
+      unreachableNodeIds: state.validation.unreachableNodeIds ? [...state.validation.unreachableNodeIds] : void 0
+    },
+    operationMetrics: { ...state.operationMetrics },
+    lastOperationDetails: state.lastOperationDetails ? { ...state.lastOperationDetails } : null,
+    history: state.history.map((row) => ({ ...row }))
+  };
+}
+function summarizeAccumulator2(acc) {
+  switch (acc.operation) {
+    case "visit":
+      return `visited = [${acc.visitedValues.join(", ")}]`;
+    case "bounded":
+      return `visited = ${acc.visitedValues.length} / k=${acc.limit}`;
+    case "sum":
+      return `sum = ${acc.sum}`;
+    case "count":
+      return `count = ${acc.count}`;
+    case "min":
+      return acc.minimum === null ? "min = null" : `min = ${acc.minimum} (${acc.minimumNodeId})`;
+    case "max":
+      return acc.maximum === null ? "max = null" : `max = ${acc.maximum} (${acc.maximumNodeId})`;
+    case "average":
+      return acc.average !== null ? `avg = ${Number.isInteger(acc.average) ? acc.average : acc.average.toFixed(2)}` : acc.count > 0 ? `${acc.sum} / ${acc.count}` : "avg = null";
+    case "frequency":
+      return `freq(${acc.target}) = ${acc.frequency}`;
+    case "first-occurrence":
+      return acc.match ? `match = ${acc.match.nodeId} (#${acc.match.visitIndex})` : `searching(${acc.target})`;
+  }
+}
+function reduceLinkedListEvent(next, event) {
+  if (!next.linkedListState) {
+    return false;
+  }
+  const ll = next.linkedListState;
+  switch (event.type) {
+    case "linkedList.initialized": {
+      ll.list = cloneLinkedListState(event.payload.list);
+      ll.direction = event.payload.direction;
+      ll.operation = event.payload.operation;
+      ll.target = event.payload.target;
+      ll.visitLimit = event.payload.visitLimit;
+      ll.orderedNodeIds = [...event.payload.orderedNodeIds];
+      ll.startNodeId = event.payload.startNodeId;
+      ll.currentNodeId = null;
+      ll.visitedNodeIds = [];
+      ll.visitedOrderByNodeId = {};
+      ll.matchedNodeIds = [];
+      ll.activeReference = null;
+      ll.cycleCompleted = false;
+      ll.nullReached = false;
+      ll.limitReached = false;
+      ll.memoryModel = computeIllustrativeLinkedListMemory(
+        ll.list.kind,
+        ll.list.size
+      );
+      ll.validation = validateLinkedListState(ll.list);
+      ll.pointers = {
+        HEAD: { name: "HEAD", targetNodeId: ll.list.head, role: "head" },
+        TAIL: { name: "TAIL", targetNodeId: ll.list.tail, role: "tail" }
+      };
+      ll.accumulator = cloneAccumulator2(event.payload.accumulator);
+      ll.lastOperationDetails = { ...event.payload.detail };
+      next.currentNodeId = null;
+      next.visitedNodeIds = [];
+      return true;
+    }
+    case "linkedList.traversalStarted": {
+      ll.currentNodeId = event.payload.startNodeId;
+      ll.activeReference = null;
+      ll.pointers.CURRENT = {
+        name: "CURRENT",
+        targetNodeId: event.payload.startNodeId,
+        role: "current"
+      };
+      ll.lastOperationDetails = { ...event.payload.detail };
+      next.currentNodeId = event.payload.startNodeId;
+      return true;
+    }
+    case "linkedList.nodeVisited": {
+      const { nodeId, value, visitIndex } = event.payload;
+      ll.currentNodeId = nodeId;
+      ll.activeReference = null;
+      if (!ll.visitedNodeIds.includes(nodeId)) {
+        ll.visitedNodeIds.push(nodeId);
+      }
+      ll.visitedOrderByNodeId[nodeId] = visitIndex;
+      ll.pointers.CURRENT = {
+        name: "CURRENT",
+        targetNodeId: nodeId,
+        role: "current"
+      };
+      ll.lastOperationDetails = { ...event.payload.detail };
+      next.currentNodeId = nodeId;
+      if (!next.visitedNodeIds.includes(nodeId)) {
+        next.visitedNodeIds.push(nodeId);
+      }
+      ll.history.push({
+        stepIndex: event.stepIndex,
+        visitIndex,
+        nodeId,
+        value: event.payload.readsValue ? value : null,
+        referenceField: null,
+        nextTargetId: null,
+        operation: ll.operation,
+        accumulatorSummary: summarizeAccumulator2(ll.accumulator),
+        explanation: event.explanation.summary
+      });
+      return true;
+    }
+    case "linkedList.nodeValueRead": {
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.nodeCompared": {
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.nodeMatched": {
+      if (!ll.matchedNodeIds.includes(event.payload.nodeId)) {
+        ll.matchedNodeIds.push(event.payload.nodeId);
+      }
+      ll.accumulator = cloneAccumulator2(event.payload.accumulator);
+      ll.lastOperationDetails = { ...event.payload.detail };
+      if (ll.history.length > 0) {
+        ll.history[ll.history.length - 1].accumulatorSummary = summarizeAccumulator2(ll.accumulator);
+      }
+      return true;
+    }
+    case "linkedList.aggregateUpdated": {
+      ll.accumulator = cloneAccumulator2(event.payload.accumulator);
+      ll.lastOperationDetails = { ...event.payload.detail };
+      if (ll.history.length > 0) {
+        ll.history[ll.history.length - 1].accumulatorSummary = summarizeAccumulator2(ll.accumulator);
+      }
+      return true;
+    }
+    case "linkedList.referenceRead": {
+      ll.activeReference = {
+        fromNodeId: event.payload.fromNodeId,
+        field: event.payload.field,
+        toNodeId: event.payload.toNodeId,
+        highlightedAtStep: event.stepIndex
+      };
+      ll.lastOperationDetails = { ...event.payload.detail };
+      const lastRow = ll.history[ll.history.length - 1];
+      if (lastRow && lastRow.nodeId === event.payload.fromNodeId) {
+        lastRow.referenceField = event.payload.field;
+        lastRow.nextTargetId = event.payload.toNodeId;
+      }
+      return true;
+    }
+    case "linkedList.pointerMoved": {
+      const { pointerName, toNodeId, viaNodeId, stepSize } = event.payload;
+      ll.pointers[pointerName] = {
+        name: pointerName,
+        targetNodeId: toNodeId,
+        role: event.payload.pointerRole ?? (pointerName === "HEAD" ? "head" : pointerName === "TAIL" ? "tail" : pointerName === "PREVIOUS" ? "previous" : pointerName === "NEXT" ? "next" : pointerName === "CURRENT" ? "current" : "auxiliary")
+      };
+      if (!ll.pointerTrails) ll.pointerTrails = {};
+      const trail = ll.pointerTrails[pointerName] ?? [];
+      if (viaNodeId) trail.push(viaNodeId);
+      if (toNodeId) trail.push(toNodeId);
+      ll.pointerTrails[pointerName] = trail;
+      if (!ll.mathState) ll.mathState = createDefaultLinkedListMathState(ll.middlePolicy);
+      if (pointerName === "SLOW") {
+        ll.slowNodeId = toNodeId;
+        ll.mathState.slowDistance += stepSize ?? 1;
+        ll.mathState.relativeDistance = Math.max(
+          0,
+          ll.mathState.fastDistance - ll.mathState.slowDistance
+        );
+      } else if (pointerName === "FAST") {
+        ll.fastNodeId = toNodeId;
+        ll.mathState.fastDistance += stepSize ?? 1;
+        ll.mathState.relativeDistance = Math.max(
+          0,
+          ll.mathState.fastDistance - ll.mathState.slowDistance
+        );
+        ll.mathState.completedIterations += 1;
+      } else if (pointerName === "SEEKER") {
+        ll.seekerNodeId = toNodeId;
+        ll.mathState.entryDiscoverySteps += 1;
+      } else if (pointerName === "MEETING") {
+        ll.meetingNodeId = toNodeId;
+      } else if (pointerName === "CURRENT") {
+        ll.currentNodeId = toNodeId;
+        next.currentNodeId = toNodeId;
+      }
+      if (toNodeId && !ll.visitedNodeIds.includes(toNodeId)) {
+        ll.visitedNodeIds.push(toNodeId);
+        ll.visitedOrderByNodeId[toNodeId] = ll.visitedNodeIds.length;
+      }
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.traversalNullReached": {
+      ll.nullReached = true;
+      ll.activeReference = null;
+      ll.lastOperationDetails = { ...event.payload.detail };
+      ll.history.push({
+        stepIndex: event.stepIndex,
+        visitIndex: null,
+        nodeId: null,
+        value: null,
+        referenceField: event.payload.field,
+        nextTargetId: null,
+        operation: ll.operation,
+        accumulatorSummary: summarizeAccumulator2(ll.accumulator),
+        explanation: event.explanation.summary
+      });
+      return true;
+    }
+    case "linkedList.traversalStartReached": {
+      ll.cycleCompleted = true;
+      ll.activeReference = null;
+      ll.lastOperationDetails = { ...event.payload.detail };
+      ll.history.push({
+        stepIndex: event.stepIndex,
+        visitIndex: null,
+        nodeId: event.payload.startNodeId,
+        value: null,
+        referenceField: event.payload.field,
+        nextTargetId: event.payload.startNodeId,
+        operation: ll.operation,
+        accumulatorSummary: summarizeAccumulator2(ll.accumulator),
+        explanation: event.explanation.summary
+      });
+      return true;
+    }
+    case "linkedList.traversalLimitReached": {
+      ll.limitReached = true;
+      ll.activeReference = null;
+      ll.lastOperationDetails = { ...event.payload.detail };
+      ll.history.push({
+        stepIndex: event.stepIndex,
+        visitIndex: null,
+        nodeId: event.payload.lastNodeId,
+        value: null,
+        referenceField: null,
+        nextTargetId: null,
+        operation: ll.operation,
+        accumulatorSummary: summarizeAccumulator2(ll.accumulator),
+        explanation: event.explanation.summary
+      });
+      return true;
+    }
+    case "linkedList.traversalCompleted": {
+      ll.accumulator = cloneAccumulator2(event.payload.accumulator);
+      ll.result = {
+        ...event.payload.result,
+        visitedNodeIds: [...event.payload.result.visitedNodeIds],
+        ..."visitedValues" in event.payload.result ? { visitedValues: [...event.payload.result.visitedValues] } : {},
+        ..."matchingNodeIds" in event.payload.result ? { matchingNodeIds: [...event.payload.result.matchingNodeIds] } : {},
+        ..."match" in event.payload.result && event.payload.result.match ? { match: { ...event.payload.result.match } } : {}
+      };
+      ll.activeReference = null;
+      ll.lastOperationDetails = { ...event.payload.detail };
+      if (event.payload.result.operation !== "first-occurrence" || !event.payload.result.match) {
+        ll.currentNodeId = null;
+        next.currentNodeId = null;
+      }
+      return true;
+    }
+    case "linkedList.mutationInitialized": {
+      ll.algorithmKind = event.payload.algorithmKind;
+      ll.list = cloneLinkedListState(event.payload.list);
+      ll.operation = event.payload.operation;
+      ll.orderedNodeIds = [...event.payload.orderedNodeIds];
+      ll.selectedNodeId = event.payload.selectedNodeId ?? null;
+      ll.target = event.payload.target;
+      ll.insertValue = event.payload.insertValue;
+      ll.insertIndex = event.payload.insertIndex;
+      ll.deleteIndex = event.payload.deleteIndex;
+      ll.sublistStart = event.payload.sublistStart;
+      ll.sublistEnd = event.payload.sublistEnd;
+      ll.currentNodeId = null;
+      ll.visitedNodeIds = [];
+      ll.visitedOrderByNodeId = {};
+      ll.matchedNodeIds = [];
+      ll.reversedNodeIds = [];
+      ll.allocatedNodes = {};
+      ll.detachedNodes = {};
+      ll.releasedNodes = [];
+      ll.activeReference = null;
+      ll.phaseLabel = "Initialized";
+      ll.memoryModel = computeIllustrativeLinkedListMemory(
+        ll.list.kind,
+        ll.list.size
+      );
+      ll.validation = validateLinkedListState(ll.list);
+      ll.pointers = {
+        HEAD: { name: "HEAD", targetNodeId: ll.list.head, role: "head" },
+        TAIL: { name: "TAIL", targetNodeId: ll.list.tail, role: "tail" }
+      };
+      ll.lastOperationDetails = { ...event.payload.detail };
+      next.currentNodeId = null;
+      next.visitedNodeIds = [];
+      return true;
+    }
+    case "linkedList.nodeAllocated": {
+      const allocated = { ...event.payload.node };
+      ll.list.nodes[allocated.id] = allocated;
+      if (ll.multiList) {
+        ll.multiList.nodes[allocated.id] = { ...allocated };
+        if (!ll.provenanceByNodeId) ll.provenanceByNodeId = {};
+        if (!ll.provenanceByNodeId[allocated.id]) {
+          ll.provenanceByNodeId[allocated.id] = "COPY";
+        }
+      }
+      ll.allocatedNodes[allocated.id] = { ...allocated };
+      ll.pointers.NEW = {
+        name: "NEW",
+        targetNodeId: allocated.id,
+        role: "auxiliary"
+      };
+      ll.memoryModel = computeIllustrativeLinkedListMemory(
+        ll.list.kind,
+        Object.keys(ll.list.nodes).length
+      );
+      ll.lastOperationDetails = { ...event.payload.detail };
+      ll.history.push({
+        stepIndex: event.stepIndex,
+        visitIndex: null,
+        nodeId: allocated.id,
+        value: allocated.value,
+        referenceField: null,
+        nextTargetId: null,
+        operation: ll.operation,
+        accumulatorSummary: `allocated ${allocated.id}`,
+        explanation: event.explanation.summary
+      });
+      return true;
+    }
+    case "linkedList.nodeInitialized": {
+      const targetNode = ll.list.nodes[event.payload.nodeId];
+      if (targetNode) {
+        targetNode.value = event.payload.value;
+      }
+      if (ll.allocatedNodes[event.payload.nodeId]) {
+        ll.allocatedNodes[event.payload.nodeId].value = event.payload.value;
+      }
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.temporaryReferenceSaved": {
+      ll.pointers[event.payload.pointerName] = {
+        name: event.payload.pointerName,
+        targetNodeId: event.payload.targetNodeId,
+        role: event.payload.pointerName === "NEXT" ? "next" : event.payload.pointerName === "PREVIOUS" ? "previous" : "auxiliary"
+      };
+      if (event.payload.fromNodeId && event.payload.field) {
+        ll.activeReference = {
+          fromNodeId: event.payload.fromNodeId,
+          field: event.payload.field,
+          toNodeId: event.payload.targetNodeId,
+          highlightedAtStep: event.stepIndex,
+          change: "read"
+        };
+      }
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.referenceWritten":
+    case "linkedList.reciprocalReferenceUpdated": {
+      const { nodeId, field, previousTargetId, newTargetId, orderedNodeIds, markReversed } = event.payload;
+      const targetNode = ll.list.nodes[nodeId];
+      if (targetNode) {
+        if (field === "next") {
+          targetNode.next = newTargetId;
+        } else {
+          targetNode.prev = newTargetId;
+        }
+      }
+      if (ll.multiList?.nodes[nodeId]) {
+        if (field === "next") {
+          ll.multiList.nodes[nodeId].next = newTargetId;
+        } else {
+          ll.multiList.nodes[nodeId].prev = newTargetId;
+        }
+      }
+      if (ll.allocatedNodes[nodeId]) {
+        if (field === "next") {
+          ll.allocatedNodes[nodeId].next = newTargetId;
+        } else {
+          ll.allocatedNodes[nodeId].prev = newTargetId;
+        }
+      }
+      if (orderedNodeIds) {
+        ll.orderedNodeIds = [...orderedNodeIds];
+        for (const id2 of orderedNodeIds) {
+          delete ll.allocatedNodes[id2];
+        }
+      }
+      if (markReversed && !ll.reversedNodeIds.includes(nodeId)) {
+        ll.reversedNodeIds.push(nodeId);
+      }
+      ll.activeReference = {
+        fromNodeId: nodeId,
+        field,
+        toNodeId: newTargetId,
+        previousTargetId,
+        highlightedAtStep: event.stepIndex,
+        change: newTargetId === null ? "remove" : previousTargetId === null ? "create" : "rewire"
+      };
+      ll.lastOperationDetails = { ...event.payload.detail };
+      ll.history.push({
+        stepIndex: event.stepIndex,
+        visitIndex: null,
+        nodeId,
+        value: targetNode?.value ?? null,
+        referenceField: field,
+        nextTargetId: newTargetId,
+        operation: ll.operation,
+        accumulatorSummary: `${nodeId}.${field} = ${newTargetId ?? "null"}`,
+        explanation: event.explanation.summary
+      });
+      return true;
+    }
+    case "linkedList.headUpdated": {
+      ll.list.head = event.payload.newHeadId;
+      ll.startNodeId = event.payload.newHeadId;
+      ll.pointers.HEAD = {
+        name: "HEAD",
+        targetNodeId: event.payload.newHeadId,
+        role: "head"
+      };
+      if (event.payload.orderedNodeIds) {
+        ll.orderedNodeIds = [...event.payload.orderedNodeIds];
+        for (const id2 of event.payload.orderedNodeIds) {
+          delete ll.allocatedNodes[id2];
+        }
+      }
+      ll.activeReference = null;
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.tailUpdated": {
+      ll.list.tail = event.payload.newTailId;
+      ll.pointers.TAIL = {
+        name: "TAIL",
+        targetNodeId: event.payload.newTailId,
+        role: "tail"
+      };
+      if (event.payload.orderedNodeIds) {
+        ll.orderedNodeIds = [...event.payload.orderedNodeIds];
+        for (const id2 of event.payload.orderedNodeIds) {
+          delete ll.allocatedNodes[id2];
+        }
+      }
+      ll.activeReference = null;
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.sizeUpdated": {
+      ll.list.size = event.payload.newSize;
+      if (event.payload.orderedNodeIds) {
+        ll.orderedNodeIds = [...event.payload.orderedNodeIds];
+        for (const id2 of event.payload.orderedNodeIds) {
+          delete ll.allocatedNodes[id2];
+        }
+      }
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.nodeDetached": {
+      const detached = { ...event.payload.node };
+      delete ll.list.nodes[detached.id];
+      delete ll.allocatedNodes[detached.id];
+      ll.detachedNodes[detached.id] = detached;
+      ll.orderedNodeIds = [...event.payload.orderedNodeIds];
+      ll.activeReference = null;
+      ll.lastOperationDetails = { ...event.payload.detail };
+      ll.history.push({
+        stepIndex: event.stepIndex,
+        visitIndex: null,
+        nodeId: detached.id,
+        value: detached.value,
+        referenceField: null,
+        nextTargetId: null,
+        operation: ll.operation,
+        accumulatorSummary: `detached ${detached.id}`,
+        explanation: event.explanation.summary
+      });
+      return true;
+    }
+    case "linkedList.nodeReleased": {
+      const { nodeId, value, simulatedAddress } = event.payload;
+      delete ll.list.nodes[nodeId];
+      delete ll.detachedNodes[nodeId];
+      ll.releasedNodes.push({
+        id: nodeId,
+        value,
+        simulatedAddress,
+        releasedAtStep: event.stepIndex
+      });
+      ll.memoryModel = computeIllustrativeLinkedListMemory(
+        ll.list.kind,
+        Object.keys(ll.list.nodes).length
+      );
+      ll.activeReference = null;
+      ll.lastOperationDetails = { ...event.payload.detail };
+      ll.history.push({
+        stepIndex: event.stepIndex,
+        visitIndex: null,
+        nodeId,
+        value,
+        referenceField: null,
+        nextTargetId: null,
+        operation: ll.operation,
+        accumulatorSummary: `released ${nodeId}`,
+        explanation: event.explanation.summary
+      });
+      return true;
+    }
+    case "linkedList.phaseChanged": {
+      ll.phaseLabel = event.payload.phaseLabel;
+      if (event.payload.orderedNodeIds) {
+        ll.orderedNodeIds = [...event.payload.orderedNodeIds];
+      }
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.mutationCompleted": {
+      ll.list = cloneLinkedListState(event.payload.list);
+      ll.orderedNodeIds = [...event.payload.orderedNodeIds];
+      ll.allocatedNodes = {};
+      ll.detachedNodes = {};
+      ll.result = event.payload.result;
+      ll.validation = validateLinkedListState(ll.list);
+      ll.memoryModel = computeIllustrativeLinkedListMemory(
+        ll.list.kind,
+        ll.list.size
+      );
+      ll.pointers.HEAD = {
+        name: "HEAD",
+        targetNodeId: ll.list.head,
+        role: "head"
+      };
+      ll.pointers.TAIL = {
+        name: "TAIL",
+        targetNodeId: ll.list.tail,
+        role: "tail"
+      };
+      ll.activeReference = null;
+      ll.currentNodeId = null;
+      next.currentNodeId = null;
+      ll.phaseLabel = "Completed";
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.mutationFailed": {
+      ll.result = event.payload.result;
+      ll.activeReference = null;
+      ll.currentNodeId = null;
+      next.currentNodeId = null;
+      ll.phaseLabel = `Rejected (${event.payload.code})`;
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.pointerInitialized": {
+      const { pointerName, role, targetNodeId, resetTrails } = event.payload;
+      if (resetTrails) {
+        ll.pointerTrails = {};
+        ll.visitedMapEntries = [];
+        ll.pointerTimeline = [];
+        ll.mathState = createDefaultLinkedListMathState(ll.middlePolicy);
+      }
+      if (!ll.pointerTrails) ll.pointerTrails = {};
+      ll.pointerTrails[pointerName] = targetNodeId ? [targetNodeId] : [];
+      ll.pointers[pointerName] = {
+        name: pointerName,
+        targetNodeId,
+        role
+      };
+      if (pointerName === "SLOW") ll.slowNodeId = targetNodeId;
+      if (pointerName === "FAST") ll.fastNodeId = targetNodeId;
+      if (pointerName === "SEEKER") ll.seekerNodeId = targetNodeId;
+      if (pointerName === "MEETING") ll.meetingNodeId = targetNodeId;
+      if (pointerName === "MIDDLE") ll.middleNodeId = targetNodeId;
+      if (pointerName === "CURRENT") {
+        ll.currentNodeId = targetNodeId;
+        next.currentNodeId = targetNodeId;
+      }
+      if (targetNodeId && !ll.visitedNodeIds.includes(targetNodeId)) {
+        ll.visitedNodeIds.push(targetNodeId);
+        ll.visitedOrderByNodeId[targetNodeId] = ll.visitedNodeIds.length;
+      }
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.nullChecked": {
+      if (event.payload.isNull && event.payload.pointerName === "fast.next") {
+        ll.activeReference = null;
+      }
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.pointerIdentityCompared": {
+      const {
+        leftPointer,
+        rightPointer,
+        leftNodeId,
+        rightNodeId,
+        equal,
+        phase,
+        iteration
+      } = event.payload;
+      if (!ll.pointerTimeline) ll.pointerTimeline = [];
+      ll.pointerTimeline.push({
+        stepIndex: event.stepIndex,
+        phase,
+        iteration,
+        primaryPointerLabel: leftPointer,
+        primaryNodeId: leftNodeId,
+        secondaryPointerLabel: rightPointer,
+        secondaryNodeId: rightNodeId,
+        equal,
+        note: event.payload.detail.label
+      });
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.middleIdentified": {
+      const { nodeId, index, policy } = event.payload;
+      ll.middleNodeId = nodeId;
+      if (nodeId) {
+        ll.pointers.MIDDLE = {
+          name: "MIDDLE",
+          targetNodeId: nodeId,
+          role: "auxiliary"
+        };
+        if (!ll.matchedNodeIds.includes(nodeId)) {
+          ll.matchedNodeIds.push(nodeId);
+        }
+      }
+      if (!ll.mathState) ll.mathState = createDefaultLinkedListMathState(policy);
+      ll.mathState.middleIndex = index;
+      ll.mathState.policy = policy;
+      ll.phaseLabel = nodeId ? `Middle identified: ${nodeId} (index ${index})` : "Empty list (null)";
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.cycleDetected": {
+      const { meetingNodeId, iterations } = event.payload;
+      ll.meetingNodeId = meetingNodeId;
+      ll.pointers.MEETING = {
+        name: "MEETING",
+        targetNodeId: meetingNodeId,
+        role: "auxiliary"
+      };
+      if (!ll.matchedNodeIds.includes(meetingNodeId)) {
+        ll.matchedNodeIds.push(meetingNodeId);
+      }
+      if (!ll.mathState) ll.mathState = createDefaultLinkedListMathState(ll.middlePolicy);
+      ll.mathState.meetingIteration = iterations;
+      ll.phaseLabel = `Cycle detected at ${meetingNodeId} (t=${iterations})`;
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.cycleEntryIdentified": {
+      const { entryNodeId, prefixLength } = event.payload;
+      ll.entryNodeId = entryNodeId;
+      ll.pointers.ENTRY = {
+        name: "ENTRY",
+        targetNodeId: entryNodeId,
+        role: "auxiliary"
+      };
+      if (!ll.mathState) ll.mathState = createDefaultLinkedListMathState(ll.middlePolicy);
+      ll.mathState.discoveredPrefixLength = prefixLength;
+      if (ll.mathState.discoveredCycleLength !== null && ll.mathState.meetingIteration !== null) {
+        const lam = ll.mathState.discoveredCycleLength;
+        ll.mathState.meetingOffset = ((ll.mathState.meetingIteration - prefixLength) % lam + lam) % lam;
+      }
+      ll.phaseLabel = `Cycle entry: ${entryNodeId} (mu=${prefixLength})`;
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.cycleLengthUpdated": {
+      const { currentNodeId, cycleLength, finalized } = event.payload;
+      if (!ll.mathState) ll.mathState = createDefaultLinkedListMathState(ll.middlePolicy);
+      ll.mathState.discoveredCycleLength = cycleLength;
+      if (finalized && ll.mathState.discoveredPrefixLength !== null && ll.mathState.meetingIteration !== null && cycleLength > 0) {
+        const mu = ll.mathState.discoveredPrefixLength;
+        ll.mathState.meetingOffset = ((ll.mathState.meetingIteration - mu) % cycleLength + cycleLength) % cycleLength;
+      }
+      if (!ll.pointerTimeline) ll.pointerTimeline = [];
+      ll.pointerTimeline.push({
+        stepIndex: event.stepIndex,
+        phase: "cycle-length",
+        iteration: cycleLength,
+        primaryPointerLabel: "CURRENT",
+        primaryNodeId: currentNodeId,
+        secondaryPointerLabel: "LENGTH",
+        secondaryNodeId: null,
+        lengthCounter: cycleLength,
+        note: event.payload.detail.label
+      });
+      if (finalized) {
+        ll.phaseLabel = `Cycle length lambda = ${cycleLength}`;
+      }
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.cyclePredecessorIdentified": {
+      const { predecessorNodeId } = event.payload;
+      ll.discoveredPredecessorId = predecessorNodeId;
+      ll.pointers.PREDECESSOR = {
+        name: "PREDECESSOR",
+        targetNodeId: predecessorNodeId,
+        role: "previous"
+      };
+      ll.phaseLabel = `Closing node identified: ${predecessorNodeId}`;
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.cycleEdgeRemoved": {
+      const { fromNodeId, previousTargetId, entryNodeId } = event.payload;
+      const node = ll.list.nodes[fromNodeId];
+      if (node) {
+        ll.list.nodes[fromNodeId] = { ...node, next: null };
+      }
+      ll.removedEdgeFromId = fromNodeId;
+      ll.removedEdgeToId = previousTargetId;
+      ll.cycleClosingNodeId = null;
+      ll.topologyStructure = "linear";
+      ll.activeReference = {
+        fromNodeId,
+        field: "next",
+        toNodeId: null,
+        previousTargetId,
+        change: "remove",
+        highlightedAtStep: event.stepIndex
+      };
+      ll.phaseLabel = `Removed edge ${fromNodeId}.next -> ${entryNodeId}`;
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.visitedMapEntryAdded": {
+      const { nodeId, value, visitIndex } = event.payload;
+      if (!ll.visitedMapEntries) ll.visitedMapEntries = [];
+      ll.visitedMapEntries.push({ nodeId, value, index: visitIndex });
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.topologyValidated": {
+      const { structure, valid, tailNodeId } = event.payload;
+      ll.topologyStructure = structure;
+      if (structure === "linear" && tailNodeId) {
+        ll.list.tail = tailNodeId;
+        ll.pointers.TAIL = {
+          name: "TAIL",
+          targetNodeId: tailNodeId,
+          role: "tail"
+        };
+      }
+      ll.phaseLabel = valid ? `Validated ${structure} topology` : "Topology validation failed";
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.multiListInitialized": {
+      const {
+        algorithmKind,
+        operation,
+        multiList,
+        provenanceByNodeId,
+        primaryRootId,
+        requestedN
+      } = event.payload;
+      ll.algorithmKind = algorithmKind;
+      ll.operation = operation;
+      ll.multiList = cloneMultiListState(multiList);
+      ll.provenanceByNodeId = { ...provenanceByNodeId };
+      ll.mergedOrderIds = [];
+      ll.intersectionNodeId = null;
+      ll.visitedSetIds = [];
+      ll.headSwitchEvents = [];
+      ll.pointerTimeline = [];
+      ll.pointerTrails = {};
+      const primary = ll.multiList.roots[primaryRootId];
+      ll.list = projectRootToLinkedListState(ll.multiList, primaryRootId);
+      ll.list.nodes = cloneMultiListState(ll.multiList).nodes;
+      ll.list.size = Object.keys(ll.multiList.nodes).length;
+      ll.orderedNodeIds = Object.keys(ll.multiList.nodes);
+      if (requestedN !== void 0) {
+        ll.fixedGap = {
+          requestedN,
+          slowIndex: null,
+          fastIndex: null,
+          currentGap: null,
+          targetIndex: null,
+          targetNodeId: null,
+          phase: "initialized"
+        };
+      }
+      ll.pointers = {
+        ...ll.multiList.roots.A ? {
+          HEAD_A: {
+            name: "HEAD A",
+            targetNodeId: ll.multiList.roots.A.head,
+            role: "head"
+          }
+        } : {},
+        ...ll.multiList.roots.B ? {
+          HEAD_B: {
+            name: "HEAD B",
+            targetNodeId: ll.multiList.roots.B.head,
+            role: "head"
+          }
+        } : {},
+        ...primary ? {
+          HEAD: {
+            name: "HEAD",
+            targetNodeId: primary.head,
+            role: "head"
+          },
+          TAIL: {
+            name: "TAIL",
+            targetNodeId: primary.tail,
+            role: "tail"
+          }
+        } : {}
+      };
+      ll.phaseLabel = "Initialized";
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.rootUpdated": {
+      const { rootId, label, head, tail, size, orderedNodeIds } = event.payload;
+      if (!ll.multiList) {
+        ll.multiList = { nodes: cloneLinkedListState(ll.list).nodes, roots: {}, version: 1 };
+      }
+      ll.multiList.roots[rootId] = {
+        id: rootId,
+        label: label ?? ll.multiList.roots[rootId]?.label ?? rootId,
+        head,
+        tail,
+        size
+      };
+      if (rootId === "MERGED") {
+        ll.pointers.MERGED_HEAD = {
+          name: "MERGED HEAD",
+          targetNodeId: head,
+          role: "head"
+        };
+        ll.pointers.MERGED_TAIL = {
+          name: "MERGED TAIL",
+          targetNodeId: tail,
+          role: "tail"
+        };
+      }
+      if (orderedNodeIds) {
+        ll.mergedOrderIds = [...orderedNodeIds];
+      }
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.nodeSelected": {
+      const { nodeId, sourceRoot } = event.payload;
+      ll.currentNodeId = nodeId;
+      next.currentNodeId = nodeId;
+      if (!ll.matchedNodeIds.includes(nodeId)) {
+        ll.matchedNodeIds.push(nodeId);
+      }
+      if (!ll.provenanceByNodeId) ll.provenanceByNodeId = {};
+      if (!ll.provenanceByNodeId[nodeId]) {
+        ll.provenanceByNodeId[nodeId] = sourceRoot;
+      }
+      ll.phaseLabel = `Selected ${nodeId} from List ${sourceRoot}`;
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.mergePrefixExtended": {
+      const { nodeId, mergedHead, mergedTail, newSize, orderedMergedIds } = event.payload;
+      if (!ll.multiList) {
+        ll.multiList = { nodes: cloneLinkedListState(ll.list).nodes, roots: {}, version: 1 };
+      }
+      ll.multiList.roots.MERGED = {
+        id: "MERGED",
+        label: "Merged output",
+        head: mergedHead,
+        tail: mergedTail,
+        size: newSize
+      };
+      ll.mergedOrderIds = [...orderedMergedIds];
+      delete ll.allocatedNodes[nodeId];
+      ll.pointers.MERGED_HEAD = {
+        name: "MERGED HEAD",
+        targetNodeId: mergedHead,
+        role: "head"
+      };
+      ll.pointers.MERGED_TAIL = {
+        name: "MERGED TAIL",
+        targetNodeId: mergedTail,
+        role: "tail"
+      };
+      ll.phaseLabel = `Appended ${nodeId} (prefix size ${newSize})`;
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.mergeSuffixAttached": {
+      const {
+        fromNodeId,
+        suffixHeadId,
+        sourceRoot,
+        finalHead,
+        finalTail,
+        finalSize,
+        orderedMergedIds
+      } = event.payload;
+      if (fromNodeId && suffixHeadId) {
+        if (ll.list.nodes[fromNodeId]) {
+          ll.list.nodes[fromNodeId] = {
+            ...ll.list.nodes[fromNodeId],
+            next: suffixHeadId
+          };
+        }
+        if (ll.multiList?.nodes[fromNodeId]) {
+          ll.multiList.nodes[fromNodeId] = {
+            ...ll.multiList.nodes[fromNodeId],
+            next: suffixHeadId
+          };
+        }
+        ll.activeReference = {
+          fromNodeId,
+          field: "next",
+          toNodeId: suffixHeadId,
+          highlightedAtStep: event.stepIndex,
+          change: "rewire"
+        };
+      }
+      if (!ll.multiList) {
+        ll.multiList = { nodes: cloneLinkedListState(ll.list).nodes, roots: {}, version: 1 };
+      }
+      ll.multiList.roots.MERGED = {
+        id: "MERGED",
+        label: "Merged output",
+        head: finalHead,
+        tail: finalTail,
+        size: finalSize
+      };
+      ll.mergedOrderIds = [...orderedMergedIds];
+      for (const id2 of orderedMergedIds) {
+        delete ll.allocatedNodes[id2];
+      }
+      ll.pointers.MERGED_HEAD = {
+        name: "MERGED HEAD",
+        targetNodeId: finalHead,
+        role: "head"
+      };
+      ll.pointers.MERGED_TAIL = {
+        name: "MERGED TAIL",
+        targetNodeId: finalTail,
+        role: "tail"
+      };
+      ll.phaseLabel = sourceRoot ? `Attached remaining List ${sourceRoot} suffix` : "Merged output finalized";
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.gapUpdated": {
+      const {
+        requestedN,
+        slowIndex,
+        fastIndex,
+        currentGap,
+        targetIndex,
+        targetNodeId,
+        phase
+      } = event.payload;
+      ll.fixedGap = {
+        requestedN,
+        slowIndex,
+        fastIndex,
+        currentGap,
+        targetIndex,
+        targetNodeId,
+        phase
+      };
+      if (targetNodeId) {
+        ll.pointers.TARGET = {
+          name: "TARGET",
+          targetNodeId,
+          role: "auxiliary"
+        };
+      }
+      ll.phaseLabel = phase;
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.pointerSwitchedHead": {
+      const { pointerName, toHeadId, toRootId } = event.payload;
+      const displayName = pointerName === "A" ? "POINTER A" : "POINTER B";
+      ll.pointers[displayName] = {
+        name: displayName,
+        targetNodeId: toHeadId,
+        role: "current"
+      };
+      if (!ll.pointerTrails) ll.pointerTrails = {};
+      if (!ll.pointerTrails[displayName]) ll.pointerTrails[displayName] = [];
+      if (toHeadId) {
+        ll.pointerTrails[displayName].push(toHeadId);
+      }
+      if (!ll.headSwitchEvents) ll.headSwitchEvents = [];
+      ll.headSwitchEvents.push({
+        pointerName: displayName,
+        toRootId,
+        toHeadId,
+        stepIndex: event.stepIndex
+      });
+      ll.phaseLabel = `${displayName} switched to HEAD ${toRootId}`;
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.intersectionIdentified": {
+      const { nodeId, value } = event.payload;
+      ll.intersectionNodeId = nodeId;
+      if (nodeId) {
+        if (!ll.matchedNodeIds.includes(nodeId)) {
+          ll.matchedNodeIds.push(nodeId);
+        }
+        ll.pointers.INTERSECTION = {
+          name: "INTERSECTION",
+          targetNodeId: nodeId,
+          role: "auxiliary"
+        };
+        ll.phaseLabel = `Intersection identified: ${nodeId} (${value})`;
+      } else {
+        ll.phaseLabel = "Disjoint lists (no intersection)";
+      }
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    case "linkedList.visitedSetEntryAdded": {
+      const { nodeId } = event.payload;
+      if (!ll.visitedSetIds) ll.visitedSetIds = [];
+      if (!ll.visitedSetIds.includes(nodeId)) {
+        ll.visitedSetIds.push(nodeId);
+      }
+      ll.lastOperationDetails = { ...event.payload.detail };
+      return true;
+    }
+    default:
+      return false;
+  }
+}
+function syncLinkedListMetricsFromState(ll, metrics) {
+  ll.operationMetrics = {
+    nodesVisited: metrics.nodesVisited,
+    nodeLookups: metrics.nodeLookups,
+    valueReads: metrics.valueReads,
+    valueComparisons: metrics.valueComparisons,
+    identityComparisons: metrics.identityComparisons,
+    headSwitches: metrics.headSwitches,
+    setInsertions: metrics.setInsertions,
+    setLookups: metrics.setLookups,
+    maxSetSize: metrics.maxSetSize,
+    nextReferenceReads: metrics.nextReferenceReads,
+    prevReferenceReads: metrics.prevReferenceReads,
+    referenceReads: metrics.referenceReads,
+    pointerAssignments: metrics.pointerAssignments,
+    pointerMovements: metrics.pointerMovements,
+    pointerComparisons: metrics.pointerComparisons,
+    nullChecks: metrics.nullChecks,
+    completedIterations: metrics.completedIterations,
+    slowPointerMoves: metrics.slowPointerMoves,
+    fastPointerMoves: metrics.fastPointerMoves,
+    mapLookups: metrics.mapLookups,
+    mapWrites: metrics.mapWrites,
+    maxVisitedMapSize: metrics.maxVisitedMapSize,
+    comparisons: metrics.comparisons,
+    accumulatorAdditions: metrics.accumulatorAdditions,
+    countIncrements: metrics.countIncrements,
+    divisions: metrics.divisions,
+    nodeAllocations: metrics.nodeAllocations,
+    nodeReleases: metrics.nodeReleases,
+    referenceWrites: metrics.referenceWrites,
+    nextReferenceWrites: metrics.nextReferenceWrites,
+    prevReferenceWrites: metrics.prevReferenceWrites,
+    headAssignments: metrics.headAssignments,
+    tailAssignments: metrics.tailAssignments,
+    sizeUpdates: metrics.sizeUpdates,
+    nodeInitializations: metrics.nodeInitializations,
+    recursiveCalls: metrics.recursiveCalls,
+    maxRecursionDepth: metrics.maxRecursionDepth
   };
 }
 
@@ -13321,6 +16247,7 @@ function createInitialArrayState(values, initialSummary = "Ready to execute.", v
     slidingWindowState: null,
     kadaneState: null,
     dnfState: null,
+    linkedListState: null,
     currentAuxiliarySlots: 0,
     peakAuxiliarySlots: 0,
     cumulativeAuxiliarySlots: 0,
@@ -13444,6 +16371,7 @@ function cloneVisualizationState(state) {
     slidingWindowState: cloneSlidingWindowState(state.slidingWindowState),
     kadaneState: cloneKadaneState(state.kadaneState),
     dnfState: cloneDNFState(state.dnfState),
+    linkedListState: cloneLinkedListVisualizationState(state.linkedListState),
     currentAuxiliarySlots: state.currentAuxiliarySlots,
     peakAuxiliarySlots: state.peakAuxiliarySlots,
     cumulativeAuxiliarySlots: state.cumulativeAuxiliarySlots,
@@ -14001,7 +16929,7 @@ function applyUniversalEvent(prevState, event) {
                                                         next.activeIndices = reduced.activeIndices;
                                                         next.activeRangeBounds = reduced.activeRangeBounds;
                                                         next.differenceArrayState = reduced.differenceArrayState;
-                                                      } else {
+                                                      } else if (!reduceLinkedListEvent(next, event)) {
                                                         reduceSearchEvent(next, event);
                                                       }
                                                     }
@@ -14053,6 +16981,9 @@ function applyUniversalEvent(prevState, event) {
   syncKadaneUniversalSharedEvent(next, event);
   syncDNFUniversalSharedEvent(next, event);
   syncSearchSharedEvent(next, event);
+  if (next.linkedListState) {
+    syncLinkedListMetricsFromState(next.linkedListState, next.metrics);
+  }
   if (next.phase !== "completed" && event.type === "execution.completed") {
     next.phase = "completed";
   }
@@ -14108,289 +17039,6 @@ function applyUniversalEvent(prevState, event) {
     }
   }
   return next;
-}
-
-// ../../packages/algorithm-engine/src/validation/input-validation.ts
-import { z } from "zod";
-
-// ../../packages/algorithm-engine/src/algorithms/searching/interpolation-search/distributions.ts
-var INTERPOLATION_MIN_BOUND = -999999;
-var INTERPOLATION_MAX_BOUND = 999999;
-var INTERPOLATION_MAX_LENGTH = 128;
-function clampLength(size, fallback2) {
-  if (size === void 0 || !Number.isFinite(size)) return fallback2;
-  return Math.max(0, Math.min(INTERPOLATION_MAX_LENGTH, Math.round(size)));
-}
-function assertBoundedSortedIntegers(values, label) {
-  for (let i = 0; i < values.length; i++) {
-    const val = values[i];
-    if (!Number.isSafeInteger(val) || val < INTERPOLATION_MIN_BOUND || val > INTERPOLATION_MAX_BOUND) {
-      throw new RangeError(
-        `Distribution "${label}" generated out-of-bounds value ${val} at index ${i}.`
-      );
-    }
-    if (i > 0 && values[i - 1] > val) {
-      throw new RangeError(
-        `Distribution "${label}" violated sorted order at index ${i}.`
-      );
-    }
-  }
-  return values;
-}
-function generateUniformArithmeticProgression(length = 10, start = 10, step = 10) {
-  const n3 = clampLength(length, 10);
-  if (n3 === 0) return [];
-  const maxAllowedStep = n3 > 1 ? Math.max(1, Math.floor((INTERPOLATION_MAX_BOUND - start) / (n3 - 1))) : step;
-  const safeStep = Math.max(0, Math.min(Math.round(step), maxAllowedStep));
-  const safeStart = Math.max(
-    INTERPOLATION_MIN_BOUND,
-    Math.min(
-      INTERPOLATION_MAX_BOUND - safeStep * Math.max(0, n3 - 1),
-      Math.round(start)
-    )
-  );
-  return assertBoundedSortedIntegers(
-    Array.from({ length: n3 }, (_, i) => safeStart + i * safeStep),
-    "uniform-arithmetic"
-  );
-}
-function generateSeededApproximatelyUniform(length = 12, seed = 1337, start = 8, step = 9) {
-  const n3 = clampLength(length, 12);
-  if (n3 === 0) return [];
-  const rng = createSeededRng(seed);
-  const out = [];
-  let current = Math.max(
-    INTERPOLATION_MIN_BOUND,
-    Math.min(INTERPOLATION_MAX_BOUND - 1e3, Math.round(start))
-  );
-  for (let i = 0; i < n3; i++) {
-    const jitter = Math.floor(rng() * Math.max(2, Math.round(step * 0.6)));
-    const delta = i === 0 ? 0 : Math.max(1, Math.round(step * 0.7) + jitter);
-    current = Math.min(INTERPOLATION_MAX_BOUND, current + delta);
-    out.push(current);
-  }
-  return assertBoundedSortedIntegers(out, "seeded-uniform");
-}
-function generateQuadraticGrowth(length = 12, start = 2, scale2 = 3) {
-  const n3 = clampLength(length, 12);
-  if (n3 === 0) return [];
-  const maxSpan = INTERPOLATION_MAX_BOUND - start;
-  const maxSafeN = scale2 > 0 ? Math.min(n3, Math.floor(Math.sqrt(maxSpan / scale2)) + 1) : n3;
-  const out = [];
-  for (let i = 0; i < maxSafeN; i++) {
-    out.push(Math.round(start) + Math.round(scale2) * i * i);
-  }
-  return assertBoundedSortedIntegers(out, "quadratic-growth");
-}
-function generateExponentialGrowth(length = 10, start = 1, scale2 = 2, base = 2) {
-  const requested = clampLength(length, 10);
-  if (requested === 0) return [];
-  const safeBase = Math.max(2, Math.min(5, Math.round(base)));
-  const safeScale = Math.max(1, Math.round(scale2));
-  const safeStart = Math.round(start);
-  const out = [];
-  let power = 1;
-  for (let i = 0; i < requested; i++) {
-    const val = safeStart + safeScale * (power - 1);
-    if (val > INTERPOLATION_MAX_BOUND || !Number.isSafeInteger(val)) {
-      break;
-    }
-    out.push(val);
-    power *= safeBase;
-  }
-  return assertBoundedSortedIntegers(out, "exponential-growth");
-}
-function generateClusteredDistribution(length = 12, seed = 20204) {
-  const n3 = clampLength(length, 12);
-  if (n3 === 0) return [];
-  const rng = createSeededRng(seed);
-  const anchors = [10, 140, 420, 860];
-  const raw = [];
-  for (let i = 0; i < n3; i++) {
-    const anchor = anchors[Math.floor(i * anchors.length / n3)] ?? 10;
-    const offset = Math.floor(rng() * 14) - 6;
-    raw.push(
-      Math.max(
-        INTERPOLATION_MIN_BOUND,
-        Math.min(INTERPOLATION_MAX_BOUND, anchor + offset)
-      )
-    );
-  }
-  raw.sort((a2, b3) => a2 - b3);
-  return assertBoundedSortedIntegers(raw, "clustered-values");
-}
-function generateLargeGapsDistribution(length = 10) {
-  const n3 = clampLength(length, 10);
-  if (n3 === 0) return [];
-  const template = [2, 5, 9, 14, 210, 215, 1400, 1406, 9500, 9510, 24e3, 24020];
-  if (n3 <= template.length) {
-    return assertBoundedSortedIntegers(template.slice(0, n3), "large-gaps");
-  }
-  const out = [...template];
-  let current = out[out.length - 1];
-  for (let i = template.length; i < n3; i++) {
-    current = Math.min(
-      INTERPOLATION_MAX_BOUND,
-      current + (i % 3 === 0 ? 5e3 : 12)
-    );
-    out.push(current);
-  }
-  return assertBoundedSortedIntegers(out, "large-gaps");
-}
-function generateDuplicateHeavyDistribution(length = 10) {
-  const n3 = clampLength(length, 10);
-  if (n3 === 0) return [];
-  const out = [];
-  for (let i = 0; i < n3; i++) {
-    if (i === 0) out.push(1);
-    else if (i === 1) out.push(2);
-    else if (i < Math.max(4, n3 - 2)) out.push(4);
-    else out.push(4 + (i - (n3 - 3)) * 3);
-  }
-  return assertBoundedSortedIntegers(out, "duplicate-heavy");
-}
-function generateNegativeValuesDistribution(length = 9) {
-  const n3 = clampLength(length, 9);
-  if (n3 === 0) return [];
-  const start = -Math.floor(n3 / 2) * 10;
-  return generateUniformArithmeticProgression(n3, start, 10);
-}
-function generateSkewedTailDistribution(length = 10) {
-  const n3 = clampLength(length, 10);
-  if (n3 === 0) return [];
-  if (n3 === 1) return [1];
-  return assertBoundedSortedIntegers(
-    Array.from({ length: n3 }, (_, i) => i === n3 - 1 ? 1e3 : i + 1),
-    "skewed-tail"
-  );
-}
-function generateInterpolationDistribution(kind, options = {}) {
-  const seed = options.seed ?? 20204;
-  switch (kind) {
-    case "uniform-arithmetic":
-      return generateUniformArithmeticProgression(
-        options.size ?? 10,
-        options.start ?? 10,
-        options.step ?? 10
-      );
-    case "seeded-uniform":
-      return generateSeededApproximatelyUniform(
-        options.size ?? 12,
-        seed,
-        options.start ?? 8,
-        options.step ?? 9
-      );
-    case "quadratic-growth":
-      return generateQuadraticGrowth(
-        options.size ?? 10,
-        options.start ?? 2,
-        options.scale ?? 4
-      );
-    case "exponential-growth":
-      return generateExponentialGrowth(
-        options.size ?? 10,
-        options.start ?? 1,
-        options.scale ?? 2,
-        options.base ?? 2
-      );
-    case "clustered-values":
-      return generateClusteredDistribution(options.size ?? 12, seed);
-    case "large-gaps":
-      return generateLargeGapsDistribution(options.size ?? 10);
-    case "duplicate-heavy":
-      return generateDuplicateHeavyDistribution(options.size ?? 8);
-    case "all-equal": {
-      const n3 = clampLength(options.size ?? 4, 4);
-      return Array.from({ length: n3 }, () => 7);
-    }
-    case "negative-values":
-      return generateNegativeValuesDistribution(options.size ?? 7);
-    case "skewed-tail":
-      return generateSkewedTailDistribution(options.size ?? 10);
-    case "target-below-min":
-    case "target-above-max":
-      return generateUniformArithmeticProgression(options.size ?? 4, 10, 10);
-    case "target-absent-between":
-      return generateUniformArithmeticProgression(options.size ?? 5, 10, 10);
-    case "single-element":
-      return [42];
-    case "empty-array":
-      return [];
-    case "custom":
-    default:
-      return generateUniformArithmeticProgression(options.size ?? 10, 10, 10);
-  }
-}
-
-// ../../packages/algorithm-engine/src/validation/execution-limits.ts
-var DEFAULT_EXECUTION_LIMITS = {
-  minArrayLength: 2,
-  maxArrayLength: 128,
-  maxGraphNodes: 100,
-  maxGraphEdges: 500,
-  maxMatrixRows: 50,
-  maxMatrixCols: 50,
-  maxTraceEvents: 1e5,
-  maxTraceMemoryBytes: 32 * 1024 * 1024,
-  generationTimeoutMs: 5e3
-};
-var ExecutionResourceLimitError = class extends Error {
-  code;
-  limit;
-  actual;
-  constructor(code, message, limit, actual) {
-    super(message);
-    this.name = "ExecutionResourceLimitError";
-    this.code = code;
-    this.limit = limit;
-    this.actual = actual;
-  }
-};
-var ExecutionCancelledError = class extends Error {
-  constructor(message = "Execution generation was cancelled.") {
-    super(message);
-    this.name = "ExecutionCancelledError";
-  }
-};
-function resolveExecutionLimits(overrides) {
-  return {
-    ...DEFAULT_EXECUTION_LIMITS,
-    ...overrides
-  };
-}
-function estimateEventBytes(event) {
-  try {
-    const encoded = JSON.stringify(event);
-    return encoded ? encoded.length * 2 : 256;
-  } catch {
-    return 512;
-  }
-}
-
-// ../../packages/algorithm-engine/src/validation/input-validation.ts
-function createSeededRng(seed) {
-  let state = Math.floor(seed) >>> 0 || 1831565813;
-  return () => {
-    state = state + 1831565813 | 0;
-    let t = Math.imul(state ^ state >>> 15, 1 | state);
-    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
-}
-function createNumericArraySchema(options = {}) {
-  const minLength = options.minLength ?? DEFAULT_EXECUTION_LIMITS.minArrayLength;
-  const maxLength = options.maxLength ?? DEFAULT_EXECUTION_LIMITS.maxArrayLength;
-  const minValue = options.minValue ?? -999;
-  const maxValue = options.maxValue ?? 999;
-  const integerOnly = options.integerOnly ?? false;
-  return z.object({
-    values: z.array(
-      z.number().refine((val) => Number.isFinite(val), "Values must be finite.").refine(
-        (val) => !integerOnly || Number.isInteger(val),
-        "Values must be integers."
-      ).min(minValue, `Values must be >= ${minValue}.`).max(maxValue, `Values must be <= ${maxValue}.`)
-    ).min(minLength, `Array must contain at least ${minLength} elements.`).max(maxLength, `Array must contain at most ${maxLength} elements.`)
-  });
 }
 
 // ../../packages/algorithm-engine/src/algorithms/sorting/bubble-sort/source-code.ts
@@ -62225,6 +64873,12012 @@ var dutchNationalFlagAlgorithm = {
   learning: dnfLearning
 };
 
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-traversal/schema.ts
+import { z as z29 } from "zod";
+var LINKED_LIST_TRAVERSAL_LIMITS = {
+  minNodes: LINKED_LIST_CONSTRAINTS.minNodes,
+  maxNodes: LINKED_LIST_CONSTRAINTS.maxNodes,
+  minValue: LINKED_LIST_CONSTRAINTS.minValue,
+  maxValue: LINKED_LIST_CONSTRAINTS.maxValue,
+  minVisitLimit: 0,
+  maxVisitLimit: LINKED_LIST_CONSTRAINTS.maxNodes,
+  defaultVisitLimit: 3,
+  defaultTarget: 7,
+  defaultSeed: 20260401
+};
+var LINKED_LIST_KINDS = [
+  {
+    id: "singly",
+    label: "Singly Linked",
+    shortLabel: "Singly",
+    description: "Forward-only next pointers terminating at tail.next = null.",
+    supportsPrev: false,
+    isCircular: false
+  },
+  {
+    id: "doubly",
+    label: "Doubly Linked",
+    shortLabel: "Doubly",
+    description: "Bidirectional next and prev pointers with head.prev = null and tail.next = null.",
+    supportsPrev: true,
+    isCircular: false
+  },
+  {
+    id: "circular-singly",
+    label: "Circular Singly Linked",
+    shortLabel: "Circular Singly",
+    description: "Closed forward ring where tail.next references head (no null terminator).",
+    supportsPrev: false,
+    isCircular: true
+  },
+  {
+    id: "circular-doubly",
+    label: "Circular Doubly Linked",
+    shortLabel: "Circular Doubly",
+    description: "Closed bidirectional ring where tail.next = head and head.prev = tail.",
+    supportsPrev: true,
+    isCircular: true
+  }
+];
+var LINKED_LIST_TRAVERSAL_OPERATIONS = [
+  {
+    id: "visit",
+    label: "Forward / visit values",
+    description: "Visit every reachable node in pointer order and collect values."
+  },
+  {
+    id: "bounded",
+    label: "Bounded traversal (limit k)",
+    description: "Visit at most k nodes and stop before reading the k-th outgoing reference."
+  },
+  {
+    id: "sum",
+    label: "Sum",
+    description: "Accumulate the signed integer sum of visited node values."
+  },
+  {
+    id: "count",
+    label: "Count",
+    description: "Count visited nodes purely via references without reading node values."
+  },
+  {
+    id: "min",
+    label: "Minimum",
+    description: "Find minimum node value and first matching node identity."
+  },
+  {
+    id: "max",
+    label: "Maximum",
+    description: "Find maximum node value and first matching node identity."
+  },
+  {
+    id: "average",
+    label: "Average",
+    description: "Accumulate sum and count, performing one final division when count > 0."
+  },
+  {
+    id: "frequency",
+    label: "Frequency",
+    description: "Count occurrences of target value and collect matching node IDs."
+  },
+  {
+    id: "first-occurrence",
+    label: "First occurrence",
+    description: "Stop immediately upon matching target without reading outgoing pointer."
+  }
+];
+var linkedListKindSchema = z29.enum([
+  "singly",
+  "doubly",
+  "circular-singly",
+  "circular-doubly"
+]);
+var traversalDirectionSchema = z29.enum(["forward", "backward"]);
+var traversalOperationSchema = z29.enum([
+  "visit",
+  "sum",
+  "count",
+  "min",
+  "max",
+  "average",
+  "frequency",
+  "first-occurrence",
+  "bounded"
+]);
+var linkedListTraversalInputSchema = z29.object({
+  values: z29.array(
+    z29.number().int().min(LINKED_LIST_TRAVERSAL_LIMITS.minValue).max(LINKED_LIST_TRAVERSAL_LIMITS.maxValue)
+  ).min(LINKED_LIST_TRAVERSAL_LIMITS.minNodes).max(LINKED_LIST_TRAVERSAL_LIMITS.maxNodes),
+  kind: linkedListKindSchema.default("singly"),
+  direction: traversalDirectionSchema.default("forward"),
+  operation: traversalOperationSchema.optional(),
+  target: z29.number().int().min(LINKED_LIST_TRAVERSAL_LIMITS.minValue).max(LINKED_LIST_TRAVERSAL_LIMITS.maxValue).optional(),
+  visitLimit: z29.number().int().min(LINKED_LIST_TRAVERSAL_LIMITS.minVisitLimit).max(LINKED_LIST_TRAVERSAL_LIMITS.maxVisitLimit).optional(),
+  seed: z29.number().int().optional(),
+  presetId: z29.custom().optional(),
+  topology: z29.custom().optional()
+}).superRefine((val, ctx) => {
+  const activeKind = val.topology?.kind ?? val.kind;
+  if (val.direction === "backward" && !linkedListSupportsPrev(activeKind)) {
+    ctx.addIssue({
+      code: z29.ZodIssueCode.custom,
+      path: ["direction"],
+      message: `Backward traversal requires previous references and is unsupported on "${activeKind}" lists.`
+    });
+  }
+});
+function normalizeLinkedListKind(raw) {
+  if (raw === "singly" || raw === "doubly" || raw === "circular-singly" || raw === "circular-doubly") {
+    return raw;
+  }
+  return "singly";
+}
+function normalizeLinkedListDirection(raw, kind = "singly") {
+  if (raw === "backward" && linkedListSupportsPrev(kind)) {
+    return "backward";
+  }
+  return "forward";
+}
+function normalizeLinkedListOperation(raw) {
+  if (raw === "visit" || raw === "sum" || raw === "count" || raw === "min" || raw === "max" || raw === "average" || raw === "frequency" || raw === "first-occurrence" || raw === "bounded") {
+    return raw;
+  }
+  return "visit";
+}
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-traversal/presets.ts
+var LINKED_LIST_TRAVERSAL_CLASSIC_VALUES = [10, 20, 30, 40, 50];
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-traversal/complexity.ts
+var LINKED_LIST_TRAVERSAL_COMPLEXITY = {
+  bestTime: "\u0398(1) (empty / first-occurrence match / bounded k=0)",
+  averageTime: "\u0398(n) full scan \xB7 (n+1)/2 expected visits on uniform hit",
+  worstTime: "\u0398(n + 1)",
+  auxiliarySpace: "\u0398(1)",
+  stable: true,
+  inPlace: true,
+  adaptive: false,
+  online: false,
+  recursive: false,
+  strategy: "pointer-following-sequential-traversal",
+  comparisonModel: "non-comparison",
+  assumptions: [
+    "Pre-validated topology guarantees finite linear termination or single complete circular cycle.",
+    "Node storage (\u0398(n) nodes) already exists prior to traversal; scalar traversal allocates \u0398(1) workspace.",
+    "Backward O(1) entry assumes maintained tail metadata; without tail, locating tail adds \u0398(n) work.",
+    "Expected successful search cost (n+1)/2 assumes a uniformly distributed target position over {0..n-1}.",
+    "Topology validation with a visited set requires \u0398(n+1) time and O(n) storage separately from the kernel.",
+    "Visualization UI history/traces and array-collecting modes are external output/trace storage, not kernel auxiliary space."
+  ],
+  explanation: "Following node.next or node.prev pointers across n reachable nodes executes n node lookups, n reference reads (or v - 1 when bounded limit k reaches v, or p when first-occurrence hits at zero-based step p), and \u0398(1) scalar pointer workspace."
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-traversal/learning.ts
+var LINKED_LIST_TRAVERSAL_LEARNING_METADATA = {
+  docArticleKeys: [
+    "cs.algorithms.linked-lists.linked-list-traversal",
+    "cs.algorithms.linked-lists.index"
+  ],
+  learningObjectives: [
+    "Trace pointer-driven forward, backward, circular, and bounded linked-list traversal without array indexing",
+    "Verify topology invariants across singly, doubly, circular-singly, and circular-doubly structures",
+    "Account exact node visits, value reads, next/prev reference reads, and pointer assignments",
+    "Explain why O(1) auxiliary traversal space separates kernel workspace from existing O(n) node storage and trace history"
+  ],
+  relatedAlgorithmIds: ["array-traversal", "linear-search"],
+  roadmapNodeIds: ["csf-linked-list-traversal"],
+  practiceExerciseIds: [],
+  passiveReplayAwardsXp: false
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-traversal/execute.ts
+function createInitialAcc(operation, target, visitLimit) {
+  switch (operation) {
+    case "visit":
+      return { operation: "visit", visitedValues: [] };
+    case "bounded":
+      return { operation: "bounded", limit: visitLimit, visitedValues: [] };
+    case "sum":
+      return { operation: "sum", sum: 0, additions: 0 };
+    case "count":
+      return { operation: "count", count: 0 };
+    case "min":
+      return {
+        operation: "min",
+        minimum: null,
+        minimumNodeId: null,
+        candidateCount: 0
+      };
+    case "max":
+      return {
+        operation: "max",
+        maximum: null,
+        maximumNodeId: null,
+        candidateCount: 0
+      };
+    case "average":
+      return {
+        operation: "average",
+        sum: 0,
+        count: 0,
+        average: null,
+        additions: 0,
+        divided: false
+      };
+    case "frequency":
+      return {
+        operation: "frequency",
+        target,
+        frequency: 0,
+        matchingNodeIds: []
+      };
+    case "first-occurrence":
+      return {
+        operation: "first-occurrence",
+        target,
+        found: false,
+        match: null
+      };
+  }
+}
+function* executeLinkedListTraversal(rawInput, context, variant) {
+  const parsed = linkedListTraversalInputSchema.parse(rawInput);
+  const listState = parsed.topology ?? createLinkedListState({
+    values: parsed.values,
+    kind: parsed.kind,
+    seed: parsed.seed ?? context.seed
+  }).state;
+  const validation = validateLinkedListState(listState);
+  if (!validation.ok) {
+    throw new Error(`[${validation.code}] ${validation.message}`);
+  }
+  const direction = normalizeLinkedListDirection(parsed.direction, listState.kind);
+  const operation = normalizeLinkedListOperation(parsed.operation ?? variant);
+  if (direction === "backward" && !linkedListSupportsPrev(listState.kind)) {
+    throw new Error(
+      `Backward traversal requires previous references and is unsupported on "${listState.kind}".`
+    );
+  }
+  const circular = isCircularLinkedListKind(listState.kind);
+  const field = direction === "backward" ? "prev" : "next";
+  const startNodeId = direction === "backward" ? listState.tail : listState.head;
+  const visitLimit = Math.max(
+    LINKED_LIST_TRAVERSAL_LIMITS.minVisitLimit,
+    Math.min(
+      LINKED_LIST_TRAVERSAL_LIMITS.maxVisitLimit,
+      Math.trunc(
+        parsed.visitLimit ?? LINKED_LIST_TRAVERSAL_LIMITS.defaultVisitLimit
+      )
+    )
+  );
+  const target = parsed.target ?? LINKED_LIST_TRAVERSAL_LIMITS.defaultTarget;
+  const orderedNodeIds = direction === "backward" ? [...validation.orderedIds].reverse() : validation.orderedIds;
+  const acc = createInitialAcc(operation, target, visitLimit);
+  const getNode = (id2) => {
+    const node = listState.nodes[id2];
+    if (!node) {
+      throw new Error(`Dangling node reference "${id2}".`);
+    }
+    return node;
+  };
+  yield context.record({
+    type: "execution.started",
+    locationKey: "signature",
+    payload: {
+      inputSummary: `${listState.kind}, n=${listState.size}, dir=${direction}, op=${operation}`,
+      elementCount: listState.size
+    }
+  });
+  yield context.record({
+    type: "linkedList.initialized",
+    locationKey: "signature",
+    payload: {
+      list: listState,
+      direction,
+      operation,
+      target,
+      visitLimit,
+      orderedNodeIds,
+      startNodeId,
+      accumulator: acc,
+      detail: {
+        label: "Topology validated",
+        detail: `Validated ${listState.kind} list with ${listState.size} node(s) (preprocessing allocations kept separate).`
+      }
+    }
+  });
+  yield context.record({
+    type: "linkedList.traversalStarted",
+    locationKey: "init_pointer",
+    metricDeltas: {
+      pointerAssignments: 1
+    },
+    payload: {
+      startNodeId,
+      direction,
+      pointerName: "CURRENT",
+      detail: {
+        label: "Initialize CURRENT",
+        formula: `CURRENT = ${startNodeId ?? "null"}`,
+        detail: startNodeId === null ? `List is empty; initialized CURRENT = null.` : `Initialized CURRENT to ${direction === "backward" ? "tail" : "head"} (${startNodeId}).`
+      }
+    }
+  });
+  const visitedNodeIds = [];
+  const visitedValues = [];
+  const matchingNodeIds = [];
+  let sum = 0;
+  let count = 0;
+  let additions = 0;
+  let minimum = null;
+  let minimumNodeId = null;
+  let maximum = null;
+  let maximumNodeId = null;
+  let match = null;
+  let terminationReason = startNodeId === null ? "empty" : circular ? "start-returned" : "null";
+  if (operation === "sum" || operation === "average" || operation === "count" || operation === "frequency") {
+    yield context.record({
+      type: "linkedList.aggregateUpdated",
+      locationKey: "init_accumulator",
+      metricDeltas: { accumulatorAssignments: 1 },
+      payload: {
+        operation,
+        accumulator: acc,
+        detail: {
+          label: "Initialize workspace",
+          detail: operation === "sum" ? "Initialized running sum = 0." : operation === "count" ? "Initialized visited counter = 0." : operation === "average" ? "Initialized sum = 0 and count = 0." : `Initialized frequency counter = 0 for target ${target}.`
+        }
+      }
+    });
+  }
+  if (operation === "bounded" && visitLimit === 0) {
+    terminationReason = "visit-limit";
+    yield context.record({
+      type: "linkedList.traversalLimitReached",
+      locationKey: "check_limit",
+      payload: {
+        lastNodeId: null,
+        visitLimit: 0,
+        visitedCount: 0,
+        detail: {
+          label: "Visit limit k = 0",
+          detail: "Bounded limit k = 0 stops before entering loop: 0 node visits, 0 value reads, 0 reference reads."
+        }
+      }
+    });
+  } else if (startNodeId !== null) {
+    let current = startNodeId;
+    const guardLimit = listState.size + 1;
+    while (current !== null) {
+      context.checkCancelled();
+      if (visitedNodeIds.length >= guardLimit) {
+        throw new Error("Bounded safety guard exceeded during traversal.");
+      }
+      const node = getNode(current);
+      const visitIndex = visitedNodeIds.length;
+      const readsValue = operation !== "count";
+      visitedNodeIds.push(current);
+      yield context.record({
+        type: "linkedList.nodeVisited",
+        locationKey: "visit_node",
+        metricDeltas: {
+          nodesVisited: 1,
+          nodeLookups: 1,
+          visitedElements: 1
+        },
+        payload: {
+          nodeId: current,
+          value: node.value,
+          visitIndex,
+          readsValue,
+          detail: {
+            label: `Visit node ${current}`,
+            formula: `visitIndex = ${visitIndex}`,
+            detail: readsValue ? `Looked up ${current} (visit #${visitIndex + 1}) to inspect value and outgoing reference.` : `Looked up ${current} (visit #${visitIndex + 1}) in count mode without reading node.value.`
+          }
+        }
+      });
+      if (readsValue) {
+        visitedValues.push(node.value);
+        yield context.record({
+          type: "linkedList.nodeValueRead",
+          locationKey: "read_value",
+          metricDeltas: {
+            valueReads: 1,
+            reads: 1
+          },
+          payload: {
+            nodeId: current,
+            value: node.value,
+            visitIndex,
+            detail: {
+              label: `Read ${current}.value`,
+              formula: `${current}.value = ${node.value}`,
+              detail: `Read value ${node.value} from node ${current}.`
+            }
+          }
+        });
+        if (operation === "visit") {
+          const nextAcc = {
+            operation: "visit",
+            visitedValues: [...visitedValues]
+          };
+          yield context.record({
+            type: "linkedList.aggregateUpdated",
+            locationKey: "update_aggregate",
+            payload: {
+              operation,
+              accumulator: nextAcc,
+              detail: {
+                label: `Collect ${node.value}`,
+                detail: `Recorded ${node.value} from ${current} (total collected: ${visitedValues.length}).`
+              }
+            }
+          });
+        } else if (operation === "bounded") {
+          const nextAcc = {
+            operation: "bounded",
+            limit: visitLimit,
+            visitedValues: [...visitedValues]
+          };
+          yield context.record({
+            type: "linkedList.aggregateUpdated",
+            locationKey: "update_aggregate",
+            payload: {
+              operation,
+              accumulator: nextAcc,
+              detail: {
+                label: `Collect ${visitedValues.length} / ${visitLimit}`,
+                detail: `Collected ${node.value} from ${current} (${visitedValues.length} of ${visitLimit} max visits).`
+              }
+            }
+          });
+        } else if (operation === "sum") {
+          const prevSum = sum;
+          sum += node.value;
+          additions += 1;
+          const nextAcc = {
+            operation: "sum",
+            sum,
+            additions
+          };
+          yield context.record({
+            type: "linkedList.aggregateUpdated",
+            locationKey: "update_aggregate",
+            metricDeltas: {
+              accumulatorAdditions: 1,
+              additions: 1
+            },
+            payload: {
+              operation,
+              accumulator: nextAcc,
+              detail: {
+                label: `Add ${node.value}`,
+                formula: `${prevSum} + ${node.value} = ${sum}`,
+                detail: `Added ${node.value} to sum (${prevSum} -> ${sum}).`
+              }
+            }
+          });
+        } else if (operation === "average") {
+          const prevSum = sum;
+          sum += node.value;
+          count += 1;
+          additions += 1;
+          const nextAcc = {
+            operation: "average",
+            sum,
+            count,
+            average: null,
+            additions,
+            divided: false
+          };
+          yield context.record({
+            type: "linkedList.aggregateUpdated",
+            locationKey: "update_aggregate",
+            metricDeltas: {
+              accumulatorAdditions: 1,
+              additions: 1,
+              countIncrements: 1
+            },
+            payload: {
+              operation,
+              accumulator: nextAcc,
+              detail: {
+                label: `Accumulate sum & count`,
+                formula: `sum = ${prevSum} + ${node.value} = ${sum}, count = ${count}`,
+                detail: `Updated running numerator ${sum} over ${count} visited node(s).`
+              }
+            }
+          });
+        } else if (operation === "min") {
+          if (minimum === null) {
+            minimum = node.value;
+            minimumNodeId = current;
+            const nextAcc = {
+              operation: "min",
+              minimum,
+              minimumNodeId,
+              candidateCount: 1
+            };
+            yield context.record({
+              type: "linkedList.aggregateUpdated",
+              locationKey: "update_aggregate",
+              metricDeltas: { accumulatorAssignments: 1 },
+              payload: {
+                operation,
+                accumulator: nextAcc,
+                detail: {
+                  label: `Seed min = ${minimum}`,
+                  formula: `min = ${minimum} (${current})`,
+                  detail: `Seeded minimum from first visited node ${current} (${node.value}) without assuming 0.`
+                }
+              }
+            });
+          } else {
+            const improved = node.value < minimum;
+            if (improved) {
+              minimum = node.value;
+              minimumNodeId = current;
+            }
+            const nextAcc = {
+              operation: "min",
+              minimum,
+              minimumNodeId,
+              candidateCount: visitedValues.length
+            };
+            yield context.record({
+              type: "linkedList.aggregateUpdated",
+              locationKey: "update_aggregate",
+              metricDeltas: { comparisons: 1 },
+              payload: {
+                operation,
+                accumulator: nextAcc,
+                detail: {
+                  label: improved ? `New min ${minimum}` : `Keep min ${minimum}`,
+                  formula: improved ? `${node.value} < prev -> min = ${minimum} (${minimumNodeId})` : `${node.value} >= ${minimum} -> keep ${minimum} (${minimumNodeId})`,
+                  detail: improved ? `Strict improvement: updated minimum to ${minimum} at node ${current}.` : `Kept existing minimum ${minimum} at earlier node ${minimumNodeId}.`
+                }
+              }
+            });
+          }
+        } else if (operation === "max") {
+          if (maximum === null) {
+            maximum = node.value;
+            maximumNodeId = current;
+            const nextAcc = {
+              operation: "max",
+              maximum,
+              maximumNodeId,
+              candidateCount: 1
+            };
+            yield context.record({
+              type: "linkedList.aggregateUpdated",
+              locationKey: "update_aggregate",
+              metricDeltas: { accumulatorAssignments: 1 },
+              payload: {
+                operation,
+                accumulator: nextAcc,
+                detail: {
+                  label: `Seed max = ${maximum}`,
+                  formula: `max = ${maximum} (${current})`,
+                  detail: `Seeded maximum from first visited node ${current} (${node.value}).`
+                }
+              }
+            });
+          } else {
+            const improved = node.value > maximum;
+            if (improved) {
+              maximum = node.value;
+              maximumNodeId = current;
+            }
+            const nextAcc = {
+              operation: "max",
+              maximum,
+              maximumNodeId,
+              candidateCount: visitedValues.length
+            };
+            yield context.record({
+              type: "linkedList.aggregateUpdated",
+              locationKey: "update_aggregate",
+              metricDeltas: { comparisons: 1 },
+              payload: {
+                operation,
+                accumulator: nextAcc,
+                detail: {
+                  label: improved ? `New max ${maximum}` : `Keep max ${maximum}`,
+                  formula: improved ? `${node.value} > prev -> max = ${maximum} (${maximumNodeId})` : `${node.value} <= ${maximum} -> keep ${maximum} (${maximumNodeId})`,
+                  detail: improved ? `Strict improvement: updated maximum to ${maximum} at node ${current}.` : `Kept existing maximum ${maximum} at earlier node ${maximumNodeId}.`
+                }
+              }
+            });
+          }
+        } else if (operation === "frequency") {
+          const matched = node.value === target;
+          if (matched) {
+            matchingNodeIds.push(current);
+            const nextAcc = {
+              operation: "frequency",
+              target,
+              frequency: matchingNodeIds.length,
+              matchingNodeIds: [...matchingNodeIds]
+            };
+            yield context.record({
+              type: "linkedList.nodeMatched",
+              locationKey: "compare_target",
+              metricDeltas: {
+                comparisons: 1,
+                countIncrements: 1,
+                matchesFound: 1
+              },
+              payload: {
+                nodeId: current,
+                value: node.value,
+                visitIndex,
+                target,
+                accumulator: nextAcc,
+                detail: {
+                  label: `Matched ${target} at ${current}`,
+                  formula: `${current}.value === ${target} -> freq = ${matchingNodeIds.length}`,
+                  detail: `Node ${current} matched target ${target}; recorded ID (count = ${matchingNodeIds.length}).`
+                }
+              }
+            });
+          } else {
+            yield context.record({
+              type: "linkedList.nodeCompared",
+              locationKey: "compare_target",
+              metricDeltas: { comparisons: 1 },
+              payload: {
+                nodeId: current,
+                value: node.value,
+                target,
+                matched: false,
+                detail: {
+                  label: `Compare ${node.value} != ${target}`,
+                  formula: `${node.value} !== ${target}`,
+                  detail: `Node ${current} (${node.value}) does not equal target ${target}.`
+                }
+              }
+            });
+          }
+        } else if (operation === "first-occurrence") {
+          const matched = node.value === target;
+          if (matched) {
+            match = { nodeId: current, value: node.value, visitIndex };
+            terminationReason = "matched";
+            const nextAcc = {
+              operation: "first-occurrence",
+              target,
+              found: true,
+              match
+            };
+            yield context.record({
+              type: "linkedList.nodeMatched",
+              locationKey: "compare_target",
+              metricDeltas: {
+                comparisons: 1,
+                matchesFound: 1
+              },
+              payload: {
+                nodeId: current,
+                value: node.value,
+                visitIndex,
+                target,
+                accumulator: nextAcc,
+                detail: {
+                  label: `Found ${target} at ${current}`,
+                  formula: `match = { nodeId: ${current}, visitIndex: ${visitIndex} }`,
+                  detail: `First occurrence found at node ${current} (visitIndex ${visitIndex}); returning immediately without reading ${current}.${field}.`
+                }
+              }
+            });
+            break;
+          }
+          yield context.record({
+            type: "linkedList.nodeCompared",
+            locationKey: "compare_target",
+            metricDeltas: { comparisons: 1 },
+            payload: {
+              nodeId: current,
+              value: node.value,
+              target,
+              matched: false,
+              detail: {
+                label: `Compare ${node.value} != ${target}`,
+                formula: `${node.value} !== ${target}`,
+                detail: `Node ${current} (${node.value}) does not match target ${target}.`
+              }
+            }
+          });
+        }
+      } else {
+        count += 1;
+        const nextAcc = { operation: "count", count };
+        yield context.record({
+          type: "linkedList.aggregateUpdated",
+          locationKey: "update_aggregate",
+          metricDeltas: { countIncrements: 1 },
+          payload: {
+            operation: "count",
+            accumulator: nextAcc,
+            detail: {
+              label: `Increment count = ${count}`,
+              formula: `count = ${count} (0 value reads)`,
+              detail: `Counted node ${current} via pointer traversal without reading node.value.`
+            }
+          }
+        });
+      }
+      if (operation === "bounded" && visitedNodeIds.length >= visitLimit) {
+        terminationReason = "visit-limit";
+        yield context.record({
+          type: "linkedList.traversalLimitReached",
+          locationKey: "check_limit",
+          payload: {
+            lastNodeId: current,
+            visitLimit,
+            visitedCount: visitedNodeIds.length,
+            detail: {
+              label: `Reached limit k = ${visitLimit}`,
+              formula: `visitedCount (${visitedNodeIds.length}) === k (${visitLimit})`,
+              detail: `Visit limit ${visitLimit} reached at node ${current}; stopping before reading ${current}.${field}.`
+            }
+          }
+        });
+        break;
+      }
+      const nextNodeId = field === "prev" ? node.prev ?? null : node.next;
+      yield context.record({
+        type: "linkedList.referenceRead",
+        locationKey: "read_ref",
+        metricDeltas: field === "prev" ? {
+          prevReferenceReads: 1,
+          referenceReads: 1,
+          successorReads: 1
+        } : {
+          nextReferenceReads: 1,
+          referenceReads: 1,
+          successorReads: 1
+        },
+        payload: {
+          fromNodeId: current,
+          field,
+          toNodeId: nextNodeId,
+          detail: {
+            label: `Read ${current}.${field}`,
+            formula: `${current}.${field} = ${nextNodeId ?? "null"}`,
+            detail: nextNodeId === null ? `Read ${current}.${field} -> null terminator.` : `Followed ${current}.${field} reference to ${nextNodeId}.`
+          }
+        }
+      });
+      const prevNodeId = current;
+      current = nextNodeId;
+      yield context.record({
+        type: "linkedList.pointerMoved",
+        locationKey: "advance_pointer",
+        metricDeltas: {
+          pointerAssignments: 1,
+          pointerMovements: 1,
+          pointerAdvances: 1
+        },
+        payload: {
+          pointerName: "CURRENT",
+          fromNodeId: prevNodeId,
+          toNodeId: current,
+          detail: {
+            label: `Move CURRENT to ${current ?? "null"}`,
+            formula: `CURRENT = ${prevNodeId}.${field} (${current ?? "null"})`,
+            detail: `Advanced CURRENT pointer from ${prevNodeId} to ${current ?? "null"}.`
+          }
+        }
+      });
+      if (circular && current === startNodeId) {
+        terminationReason = "start-returned";
+        yield context.record({
+          type: "linkedList.traversalStartReached",
+          locationKey: "terminate",
+          payload: {
+            lastNodeId: prevNodeId,
+            startNodeId,
+            field,
+            detail: {
+              label: `Returned to start (${startNodeId})`,
+              formula: `CURRENT === start (${startNodeId})`,
+              detail: `Cycle completed: ${prevNodeId}.${field} returned to starting node ${startNodeId} without revisiting it.`
+            }
+          }
+        });
+        break;
+      }
+      if (!circular && current === null) {
+        terminationReason = "null";
+        yield context.record({
+          type: "linkedList.traversalNullReached",
+          locationKey: "terminate",
+          payload: {
+            lastNodeId: prevNodeId,
+            field,
+            detail: {
+              label: "Null reference reached",
+              formula: "CURRENT === null",
+              detail: `Reached null sentinel from ${prevNodeId}.${field}; linear traversal complete.`
+            }
+          }
+        });
+        break;
+      }
+    }
+  } else {
+    yield context.record({
+      type: "linkedList.traversalNullReached",
+      locationKey: "terminate",
+      payload: {
+        lastNodeId: null,
+        field,
+        detail: {
+          label: "Empty list (CURRENT === null)",
+          formula: "head = tail = null",
+          detail: "Empty list terminated immediately with 0 node visits, 0 value reads, and 0 reference reads."
+        }
+      }
+    });
+  }
+  let average = null;
+  if (operation === "average" && count > 0) {
+    average = sum / count;
+    const finalAcc = {
+      operation: "average",
+      sum,
+      count,
+      average,
+      additions,
+      divided: true
+    };
+    yield context.record({
+      type: "linkedList.aggregateUpdated",
+      locationKey: "return_result",
+      metricDeltas: { divisions: 1, finalDivisions: 1 },
+      payload: {
+        operation: "average",
+        accumulator: finalAcc,
+        detail: {
+          label: `Compute average`,
+          formula: `${sum} / ${count} = ${Number.isInteger(average) ? average : average.toFixed(4)}`,
+          detail: `Performed single final division ${sum} / ${count}.`
+        }
+      }
+    });
+  }
+  const normalizedTerm = terminationReason === "start-returned" ? "start-returned" : terminationReason === "empty" ? "empty" : "null";
+  let finalAccumulator;
+  let finalResult;
+  let summary;
+  switch (operation) {
+    case "visit":
+      finalAccumulator = { operation: "visit", visitedValues: [...visitedValues] };
+      finalResult = {
+        operation: "visit",
+        visitedCount: visitedNodeIds.length,
+        visitedNodeIds,
+        visitedValues,
+        terminationReason: normalizedTerm
+      };
+      summary = `Visited ${visitedNodeIds.length} node(s): [${visitedValues.join(", ")}].`;
+      break;
+    case "bounded":
+      finalAccumulator = {
+        operation: "bounded",
+        limit: visitLimit,
+        visitedValues: [...visitedValues]
+      };
+      finalResult = {
+        operation: "bounded",
+        visitLimit,
+        visitedCount: visitedNodeIds.length,
+        visitedNodeIds,
+        visitedValues,
+        terminationReason: terminationReason === "visit-limit" ? "visit-limit" : normalizedTerm
+      };
+      summary = `Bounded k=${visitLimit} visited ${visitedNodeIds.length} node(s): [${visitedValues.join(", ")}].`;
+      break;
+    case "sum":
+      finalAccumulator = { operation: "sum", sum, additions };
+      finalResult = {
+        operation: "sum",
+        sum,
+        visitedCount: visitedNodeIds.length,
+        visitedNodeIds,
+        visitedValues,
+        terminationReason: normalizedTerm
+      };
+      summary = `Completed sum = ${sum} across ${visitedNodeIds.length} node(s).`;
+      break;
+    case "count":
+      finalAccumulator = { operation: "count", count };
+      finalResult = {
+        operation: "count",
+        count,
+        visitedCount: visitedNodeIds.length,
+        visitedNodeIds,
+        terminationReason: normalizedTerm
+      };
+      summary = `Counted ${count} node(s) with 0 value reads.`;
+      break;
+    case "min":
+      finalAccumulator = {
+        operation: "min",
+        minimum,
+        minimumNodeId,
+        candidateCount: visitedNodeIds.length
+      };
+      finalResult = {
+        operation: "min",
+        minimum,
+        minimumNodeId,
+        visitedCount: visitedNodeIds.length,
+        visitedNodeIds,
+        visitedValues,
+        terminationReason: normalizedTerm
+      };
+      summary = minimum === null ? "Completed min = null (empty list)." : `Completed min = ${minimum} at node ${minimumNodeId}.`;
+      break;
+    case "max":
+      finalAccumulator = {
+        operation: "max",
+        maximum,
+        maximumNodeId,
+        candidateCount: visitedNodeIds.length
+      };
+      finalResult = {
+        operation: "max",
+        maximum,
+        maximumNodeId,
+        visitedCount: visitedNodeIds.length,
+        visitedNodeIds,
+        visitedValues,
+        terminationReason: normalizedTerm
+      };
+      summary = maximum === null ? "Completed max = null (empty list)." : `Completed max = ${maximum} at node ${maximumNodeId}.`;
+      break;
+    case "average":
+      finalAccumulator = {
+        operation: "average",
+        sum,
+        count,
+        average,
+        additions,
+        divided: count > 0
+      };
+      finalResult = {
+        operation: "average",
+        average,
+        sum,
+        count,
+        numerator: sum,
+        denominator: count,
+        visitedCount: visitedNodeIds.length,
+        visitedNodeIds,
+        visitedValues,
+        terminationReason: normalizedTerm
+      };
+      summary = average === null ? "Completed average = null (empty list)." : `Completed average = ${Number.isInteger(average) ? average : average.toFixed(2)} (${sum} / ${count}).`;
+      break;
+    case "frequency":
+      finalAccumulator = {
+        operation: "frequency",
+        target,
+        frequency: matchingNodeIds.length,
+        matchingNodeIds: [...matchingNodeIds]
+      };
+      finalResult = {
+        operation: "frequency",
+        target,
+        frequency: matchingNodeIds.length,
+        matchingNodeIds,
+        visitedCount: visitedNodeIds.length,
+        visitedNodeIds,
+        visitedValues,
+        terminationReason: normalizedTerm
+      };
+      summary = `Frequency(${target}) = ${matchingNodeIds.length} [${matchingNodeIds.join(", ") || "none"}].`;
+      break;
+    case "first-occurrence":
+      finalAccumulator = {
+        operation: "first-occurrence",
+        target,
+        found: Boolean(match),
+        match
+      };
+      finalResult = {
+        operation: "first-occurrence",
+        target,
+        match,
+        visitedCount: visitedNodeIds.length,
+        visitedNodeIds,
+        visitedValues,
+        terminationReason: match ? "matched" : normalizedTerm
+      };
+      summary = match ? `Found ${target} at ${match.nodeId} (visitIndex ${match.visitIndex}).` : `Target ${target} not found across ${visitedNodeIds.length} node(s).`;
+      break;
+  }
+  yield context.record({
+    type: "linkedList.traversalCompleted",
+    locationKey: "return_result",
+    payload: {
+      accumulator: finalAccumulator,
+      result: finalResult,
+      summary,
+      detail: {
+        label: "Traversal completed",
+        detail: summary
+      }
+    }
+  });
+  yield context.record({
+    type: "execution.completed",
+    locationKey: "return_result",
+    payload: { summary }
+  });
+}
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-traversal/source-code.ts
+var LINKED_LIST_TRAVERSAL_SOURCE_CODE = [
+  {
+    language: "pseudocode",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `procedure TraverseLinkedList(head, tail, isCircular, direction, limit k)
+  start <- (direction = BACKWARD) ? tail : head
+  current <- start
+  visited <- 0
+  if current = null or k = 0 then return result
+
+  repeat
+    node <- Dereference(current)
+    value <- node.value            // omitted when op = COUNT
+    UpdateAccumulatorOrMatch(node, value)
+    if matchedFirstOccurrence then return (node.id, value, visited)
+    visited <- visited + 1
+    if bounded and visited = k then break
+    current <- (direction = BACKWARD) ? node.prev : node.next
+  until (isCircular ? current = start : current = null)
+  return result
+end procedure`,
+    locations: {
+      signature: { startLine: 1, endLine: 1, label: "Procedure signature" },
+      init_pointer: { startLine: 2, endLine: 3, label: "Initialize CURRENT pointer" },
+      init_accumulator: { startLine: 4, endLine: 5, label: "Initialize accumulator & guard" },
+      visit_node: { startLine: 8, endLine: 8, label: "Dereference current node" },
+      read_value: { startLine: 9, endLine: 9, label: "Read node.value" },
+      update_aggregate: { startLine: 10, endLine: 10, label: "Update aggregate" },
+      compare_target: { startLine: 10, endLine: 11, label: "Compare target / early return" },
+      check_limit: { startLine: 13, endLine: 13, label: "Check visit limit k" },
+      read_ref: { startLine: 14, endLine: 14, label: "Read outgoing reference field" },
+      advance_pointer: { startLine: 14, endLine: 15, label: "Advance CURRENT reference" },
+      terminate: { startLine: 15, endLine: 15, label: "Termination check (null / start)" },
+      return_result: { startLine: 16, endLine: 17, label: "Return traversal result" }
+    }
+  },
+  {
+    language: "typescript",
+    version: 1,
+    executionSupport: "canonical",
+    source: `export function traverseLinkedList<T extends { id: string; value: number; next: string | null; prev?: string | null }>(
+  nodes: Readonly<Record<string, T>>,
+  start: string | null,
+  field: "next" | "prev",
+  isCircular: boolean,
+  visitLimit = Infinity,
+): number[] {
+  let current = start;
+  const visited: number[] = [];
+  if (current === null || visitLimit === 0) return visited;
+
+  do {
+    const node = nodes[current]!;
+    visited.push(node.value);
+    if (visited.length >= visitLimit) break;
+    current = (field === "prev" ? node.prev ?? null : node.next);
+  } while (isCircular ? current !== start && current !== null : current !== null);
+
+  return visited;
+}`,
+    locations: {
+      signature: { startLine: 1, endLine: 7, label: "Canonical function signature" },
+      init_pointer: { startLine: 8, endLine: 8, label: "let current = start" },
+      init_accumulator: { startLine: 9, endLine: 10, label: "Initialize result buffer" },
+      visit_node: { startLine: 13, endLine: 13, label: "Lookup node by NodeId" },
+      read_value: { startLine: 14, endLine: 14, label: "Read node.value" },
+      update_aggregate: { startLine: 14, endLine: 14, label: "Record / update aggregate" },
+      compare_target: { startLine: 14, endLine: 14, label: "Evaluate target match" },
+      check_limit: { startLine: 15, endLine: 15, label: "Check visit limit before ref read" },
+      read_ref: { startLine: 16, endLine: 16, label: "Read node.next / node.prev" },
+      advance_pointer: { startLine: 16, endLine: 16, label: "Assign current = nextRef" },
+      terminate: { startLine: 17, endLine: 17, label: "Linear null vs circular start guard" },
+      return_result: { startLine: 19, endLine: 19, label: "Return visited result" }
+    }
+  },
+  {
+    language: "javascript",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `// JavaScript uses object references; null marks the end of linear chains.
+function traverseList(head, isCircular = false, limit = Infinity) {
+  let current = head;
+  const visited = [];
+  if (current === null || limit === 0) return visited;
+
+  do {
+    visited.push(current.value);
+    if (visited.length >= limit) break;
+    current = current.next;
+  } while (isCircular ? current !== head && current !== null : current !== null);
+
+  return visited;
+}`,
+    locations: {
+      signature: { startLine: 1, endLine: 2, label: "Function signature (JS object refs)" },
+      init_pointer: { startLine: 3, endLine: 3, label: "let current = head" },
+      init_accumulator: { startLine: 4, endLine: 5, label: "Initialize visited list & guard" },
+      visit_node: { startLine: 8, endLine: 8, label: "Access current node" },
+      read_value: { startLine: 8, endLine: 8, label: "Read current.value" },
+      update_aggregate: { startLine: 8, endLine: 8, label: "Push value / aggregate" },
+      compare_target: { startLine: 8, endLine: 8, label: "Compare node.value" },
+      check_limit: { startLine: 9, endLine: 9, label: "Bounded stop guard" },
+      read_ref: { startLine: 10, endLine: 10, label: "Follow current.next" },
+      advance_pointer: { startLine: 10, endLine: 10, label: "Advance current pointer" },
+      terminate: { startLine: 11, endLine: 11, label: "Loop condition" },
+      return_result: { startLine: 13, endLine: 13, label: "Return result" }
+    }
+  },
+  {
+    language: "python",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `# Python variables hold references to heap-allocated Node objects.
+def traverse_linked_list(head, *, is_circular=False, limit=None):
+    current = head
+    visited = []
+    if current is None or limit == 0:
+        return visited
+
+    while True:
+        visited.append(current.value)
+        if limit is not None and len(visited) >= limit:
+            break
+        current = current.next
+        if current is None or (is_circular and current is head):
+            break
+
+    return visited`,
+    locations: {
+      signature: { startLine: 1, endLine: 2, label: "Python function definition" },
+      init_pointer: { startLine: 3, endLine: 3, label: "current = head" },
+      init_accumulator: { startLine: 4, endLine: 6, label: "Empty / k=0 guard" },
+      visit_node: { startLine: 9, endLine: 9, label: "Visit current node" },
+      read_value: { startLine: 9, endLine: 9, label: "Read current.value" },
+      update_aggregate: { startLine: 9, endLine: 9, label: "Update aggregate" },
+      compare_target: { startLine: 9, endLine: 9, label: "Compare target" },
+      check_limit: { startLine: 10, endLine: 11, label: "Visit limit guard" },
+      read_ref: { startLine: 12, endLine: 12, label: "Read current.next" },
+      advance_pointer: { startLine: 12, endLine: 12, label: "Advance current" },
+      terminate: { startLine: 13, endLine: 14, label: "Check None or return to head" },
+      return_result: { startLine: 16, endLine: 16, label: "Return result" }
+    }
+  },
+  {
+    language: "c",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `/* C nodes carry explicit struct pointers (next / prev); NULL ends linear chains. */
+long long sum_list(const Node *head, int is_circular, int limit) {
+    const Node *current = head;
+    long long total = 0;
+    int visited = 0;
+    if (current == NULL || limit == 0) return 0;
+
+    do {
+        total += current->value;
+        visited++;
+        if (limit > 0 && visited >= limit) break;
+        current = current->next;
+    } while (is_circular ? (current != head && current != NULL) : (current != NULL));
+
+    return total;
+}`,
+    locations: {
+      signature: { startLine: 1, endLine: 2, label: "C traversal function" },
+      init_pointer: { startLine: 3, endLine: 3, label: "const Node *current = head" },
+      init_accumulator: { startLine: 4, endLine: 6, label: "Initialize accumulator & guard" },
+      visit_node: { startLine: 9, endLine: 9, label: "Dereference current" },
+      read_value: { startLine: 9, endLine: 9, label: "Read current->value" },
+      update_aggregate: { startLine: 9, endLine: 10, label: "Update accumulator" },
+      compare_target: { startLine: 9, endLine: 9, label: "Evaluate value" },
+      check_limit: { startLine: 11, endLine: 11, label: "Visit limit guard" },
+      read_ref: { startLine: 12, endLine: 12, label: "Read current->next" },
+      advance_pointer: { startLine: 12, endLine: 12, label: "Advance pointer" },
+      terminate: { startLine: 13, endLine: 13, label: "NULL or head cycle exit" },
+      return_result: { startLine: 15, endLine: 15, label: "Return total" }
+    }
+  },
+  {
+    language: "cpp",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `// C++ non-owning const Node* observes heap nodes without transferring ownership.
+long long traverseSum(const Node* head, bool isCircular, int limit) {
+    const Node* current = head;
+    long long sum = 0;
+    int visited = 0;
+    if (current == nullptr || limit == 0) return 0;
+
+    do {
+        sum += current->value;
+        ++visited;
+        if (limit > 0 && visited >= limit) break;
+        current = current->next;
+    } while (isCircular ? (current != head && current != nullptr) : (current != nullptr));
+
+    return sum;
+}`,
+    locations: {
+      signature: { startLine: 1, endLine: 2, label: "C++ traversal signature" },
+      init_pointer: { startLine: 3, endLine: 3, label: "const Node* current = head" },
+      init_accumulator: { startLine: 4, endLine: 6, label: "Initialize sum & nullptr guard" },
+      visit_node: { startLine: 9, endLine: 9, label: "Inspect *current" },
+      read_value: { startLine: 9, endLine: 9, label: "Read current->value" },
+      update_aggregate: { startLine: 9, endLine: 10, label: "Update sum" },
+      compare_target: { startLine: 9, endLine: 9, label: "Compare target" },
+      check_limit: { startLine: 11, endLine: 11, label: "Check visit limit" },
+      read_ref: { startLine: 12, endLine: 12, label: "Read current->next" },
+      advance_pointer: { startLine: 12, endLine: 12, label: "Advance current" },
+      terminate: { startLine: 13, endLine: 13, label: "nullptr / head condition" },
+      return_result: { startLine: 15, endLine: 15, label: "Return sum" }
+    }
+  },
+  {
+    language: "java",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `// Java variables store object references to Node instances on the managed heap.
+public static long traverseSum(Node head, boolean isCircular, int limit) {
+    Node current = head;
+    long sum = 0;
+    int visited = 0;
+    if (current == null || limit == 0) return 0L;
+
+    do {
+        sum += current.value;
+        visited++;
+        if (limit > 0 && visited >= limit) break;
+        current = current.next;
+    } while (isCircular ? (current != head && current != null) : (current != null));
+
+    return sum;
+}`,
+    locations: {
+      signature: { startLine: 1, endLine: 2, label: "Java method signature" },
+      init_pointer: { startLine: 3, endLine: 3, label: "Node current = head" },
+      init_accumulator: { startLine: 4, endLine: 6, label: "Initialize sum & guard" },
+      visit_node: { startLine: 9, endLine: 9, label: "Inspect current reference" },
+      read_value: { startLine: 9, endLine: 9, label: "Read current.value" },
+      update_aggregate: { startLine: 9, endLine: 10, label: "Update sum" },
+      compare_target: { startLine: 9, endLine: 9, label: "Compare target" },
+      check_limit: { startLine: 11, endLine: 11, label: "Check bounded visit limit" },
+      read_ref: { startLine: 12, endLine: 12, label: "Read current.next" },
+      advance_pointer: { startLine: 12, endLine: 12, label: "Advance reference" },
+      terminate: { startLine: 13, endLine: 13, label: "Loop condition" },
+      return_result: { startLine: 15, endLine: 15, label: "Return sum" }
+    }
+  }
+];
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-traversal/definition.ts
+var linkedListTraversalAlgorithm = {
+  id: "linked-list-traversal",
+  version: 1,
+  name: "Linked List Traversal",
+  category: "linked-lists",
+  description: "Pointer-driven node traversal across singly, doubly, circular-singly, and circular-doubly linked lists with forward, backward, bounded, aggregation, search, and noncontiguous simulated memory inspection.",
+  difficulty: "beginner",
+  inputSchema: linkedListTraversalInputSchema,
+  defaultInput: {
+    values: [...LINKED_LIST_TRAVERSAL_CLASSIC_VALUES],
+    kind: "singly",
+    direction: "forward",
+    operation: "visit",
+    visitLimit: LINKED_LIST_TRAVERSAL_LIMITS.defaultVisitLimit,
+    target: LINKED_LIST_TRAVERSAL_LIMITS.defaultTarget,
+    seed: LINKED_LIST_TRAVERSAL_LIMITS.defaultSeed
+  },
+  inputFields: [
+    {
+      kind: "array",
+      key: "values",
+      label: "Node values",
+      description: "Comma-separated signed integers in [-999999, 999999] (0 to 128 nodes).",
+      minLength: LINKED_LIST_TRAVERSAL_LIMITS.minNodes,
+      maxLength: LINKED_LIST_TRAVERSAL_LIMITS.maxNodes,
+      minValue: LINKED_LIST_TRAVERSAL_LIMITS.minValue,
+      maxValue: LINKED_LIST_TRAVERSAL_LIMITS.maxValue
+    },
+    {
+      kind: "enum",
+      key: "kind",
+      label: "List type",
+      description: "Topology invariant governing next, prev, head, and tail links.",
+      options: LINKED_LIST_KINDS.map((k) => ({ value: k.id, label: k.label }))
+    },
+    {
+      kind: "integer",
+      key: "visitLimit",
+      label: "Visit limit (k)",
+      description: "Maximum visits executed in bounded traversal (0..128).",
+      min: LINKED_LIST_TRAVERSAL_LIMITS.minVisitLimit,
+      max: LINKED_LIST_TRAVERSAL_LIMITS.maxVisitLimit
+    },
+    {
+      kind: "integer",
+      key: "target",
+      label: "Target value",
+      description: "Target searched or counted in frequency / first-occurrence modes.",
+      min: LINKED_LIST_TRAVERSAL_LIMITS.minValue,
+      max: LINKED_LIST_TRAVERSAL_LIMITS.maxValue
+    }
+  ],
+  supportedPresets: [
+    "linked-list-basic",
+    "linked-list-doubly",
+    "linked-list-circular",
+    "linked-list-duplicates",
+    "linked-list-signed",
+    "all-equal",
+    "linked-list-singleton",
+    "empty-array",
+    "random"
+  ],
+  rendererId: "linked-list",
+  supportedRenderers: ["linked-list", "memory"],
+  variants: LINKED_LIST_TRAVERSAL_OPERATIONS.map((op) => ({
+    id: op.id,
+    label: op.label,
+    description: op.description
+  })),
+  defaultVariant: "visit",
+  limits: {
+    minArrayLength: LINKED_LIST_TRAVERSAL_LIMITS.minNodes,
+    maxArrayLength: LINKED_LIST_TRAVERSAL_LIMITS.maxNodes,
+    maxTraceEvents: 8e3,
+    generationTimeoutMs: 4e3
+  },
+  capabilities: {
+    supportsCustomInput: true,
+    supportsRandomInput: true,
+    supportsReversePlayback: true,
+    supportsComparison: true,
+    supportsCodeSynchronization: true,
+    supportsMemoryInspection: true,
+    supportsCallStack: false,
+    supportsGraphInteraction: true,
+    supportsExport: true
+  },
+  metricKeys: [
+    "nodesVisited",
+    "nodeLookups",
+    "valueReads",
+    "nextReferenceReads",
+    "prevReferenceReads",
+    "referenceReads",
+    "pointerAssignments",
+    "comparisons",
+    "accumulatorAdditions",
+    "countIncrements",
+    "divisions",
+    "nodeAllocations",
+    "nodeReleases",
+    "referenceWrites"
+  ],
+  sourceCode: [...LINKED_LIST_TRAVERSAL_SOURCE_CODE],
+  complexity: LINKED_LIST_TRAVERSAL_COMPLEXITY,
+  learning: LINKED_LIST_TRAVERSAL_LEARNING_METADATA,
+  createInitialState(input, seed, variant) {
+    const kind = normalizeLinkedListKind(input.kind);
+    const direction = normalizeLinkedListDirection(input.direction, kind);
+    const operation = normalizeLinkedListOperation(input.operation ?? variant);
+    const effectiveSeed = seed ?? input.seed ?? LINKED_LIST_TRAVERSAL_LIMITS.defaultSeed;
+    const state = createInitialArrayState(
+      input.values,
+      `Ready to traverse ${input.values.length} node(s) (${kind}, ${direction}, ${operation}).`,
+      operation
+    );
+    state.linkedListState = createInitialLinkedListVisualizationState({
+      values: input.values,
+      kind,
+      direction,
+      operation,
+      target: input.target ?? LINKED_LIST_TRAVERSAL_LIMITS.defaultTarget,
+      visitLimit: input.visitLimit ?? LINKED_LIST_TRAVERSAL_LIMITS.defaultVisitLimit,
+      seed: effectiveSeed
+    });
+    return state;
+  },
+  execute: executeLinkedListTraversal,
+  reduce(state, event) {
+    return applyUniversalEvent(state, event);
+  }
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-insertion/complexity.ts
+var LINKED_LIST_INSERTION_COMPLEXITY = {
+  bestTime: "\u0398(1) (head, tail with tail metadata, or after known node)",
+  averageTime: "\u0398(1) boundary \xB7 O(n) indexed or sorted",
+  worstTime: "O(n) (indexed, before-node singly, or value/sorted scan)",
+  auxiliarySpace: "\u0398(1)",
+  stable: true,
+  inPlace: true,
+  adaptive: false,
+  online: false,
+  recursive: false,
+  strategy: "pointer-allocation-and-reference-rewiring",
+  comparisonModel: "non-comparison",
+  assumptions: [
+    "Head and tail metadata are maintained; without tail, tail insertion degrades to \u0398(n) unless a circular doubly ring uses head.prev.",
+    "Kernel auxiliary workspace is \u0398(1); the single newly allocated node belongs to the output list storage.",
+    "Inserting after a known node reference is \u0398(1) on both singly and doubly lists; inserting before a known node is \u0398(1) on doubly lists and O(n) on singly lists.",
+    "Sorted insertion validates nondecreasing order upfront in \u0398(n) without sorting the list, and inserts stably after existing equal values."
+  ],
+  explanation: "Linked list insertion allocates 1 new node, initializes its value and pointer defaults, and updates predecessor/successor links and boundary references in place without shifting existing nodes."
+};
+
+// ../../packages/algorithm-engine/src/structures/linked-list/mutations.ts
+function allocateNextStableNodeId(list, retiredNodeIds, idPrefix = "N") {
+  let ordinal = list.size + retiredNodeIds.size + 1;
+  for (const id2 of Object.keys(list.nodes)) {
+    const match = /^N(\d+)$/.exec(id2);
+    if (match) {
+      ordinal = Math.max(ordinal, Number(match[1]) + 1);
+    }
+  }
+  for (const id2 of retiredNodeIds) {
+    const match = /^N(\d+)$/.exec(id2);
+    if (match) {
+      ordinal = Math.max(ordinal, Number(match[1]) + 1);
+    }
+  }
+  let candidate = createDeterministicNodeId(ordinal - 1, idPrefix);
+  while (list.nodes[candidate] || retiredNodeIds.has(candidate)) {
+    ordinal += 1;
+    candidate = createDeterministicNodeId(ordinal - 1, idPrefix);
+  }
+  return candidate;
+}
+function allocateNoncontiguousMutationAddress(usedAddresses, kind, seed, allocationSeq) {
+  const layout = computeIllustrativeLinkedListMemory(kind, 1);
+  const rng = createSeededRng((seed ^ allocationSeq * 2654435761) >>> 0);
+  const existing = Array.from(usedAddresses);
+  const base = existing.length > 0 ? Math.max(...existing) : 4096;
+  const gapUnits = 3 + Math.floor(rng() * 11);
+  let address = base + gapUnits * 8;
+  while (usedAddresses.has(address)) {
+    address += 16;
+  }
+  return {
+    address,
+    entry: {
+      nodeId: `pending-${allocationSeq}`,
+      simulatedAddress: address,
+      bytesAllocated: layout.bytesPerNode,
+      orderAllocated: allocationSeq
+    }
+  };
+}
+function allocateDetachedLinkedListNode(options) {
+  const id2 = allocateNextStableNodeId(
+    options.list,
+    options.retiredNodeIds,
+    options.idPrefix ?? "N"
+  );
+  const { address, entry } = allocateNoncontiguousMutationAddress(
+    options.usedAddresses,
+    options.list.kind,
+    options.seed,
+    options.allocationSeq
+  );
+  options.usedAddresses.add(address);
+  const node = {
+    id: id2,
+    value: options.value,
+    next: null,
+    ...linkedListSupportsPrev(options.list.kind) ? { prev: null } : {},
+    simulatedAddress: address
+  };
+  return {
+    node,
+    allocationEntry: {
+      ...entry,
+      nodeId: id2
+    }
+  };
+}
+function computeSafeReachableOrder(list) {
+  if (!list.head || !list.nodes[list.head]) {
+    return [];
+  }
+  const order = [];
+  const seen = /* @__PURE__ */ new Set();
+  const limit = Math.max(Object.keys(list.nodes).length + 2, 16);
+  let cursor = list.head;
+  while (cursor && !seen.has(cursor) && order.length < limit) {
+    const node = list.nodes[cursor];
+    if (!node) break;
+    seen.add(cursor);
+    order.push(cursor);
+    cursor = node.next;
+    if (isCircularLinkedListKind(list.kind) && cursor === list.head) {
+      break;
+    }
+  }
+  return order;
+}
+function collectOrderedValuesFromState(list) {
+  return computeSafeReachableOrder(list).map((id2) => list.nodes[id2]?.value).filter((v) => typeof v === "number");
+}
+
+// ../../packages/algorithm-engine/src/structures/linked-list/transactions.ts
+function beginLinkedListTransaction(options) {
+  const { state, orderedNodeIds } = createLinkedListState({
+    values: options.values,
+    kind: options.kind,
+    seed: options.seed,
+    idPrefix: options.idPrefix
+  });
+  const initialValidation = validateLinkedListState(state);
+  return {
+    initialList: cloneLinkedListState(state),
+    initialOrderedNodeIds: [...orderedNodeIds],
+    initialValidation,
+    workingList: cloneLinkedListState(state)
+  };
+}
+function finalizeLinkedListTransaction(tx) {
+  return validateLinkedListState(tx.workingList);
+}
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-insertion/schema.ts
+import { z as z30 } from "zod";
+var LINKED_LIST_INSERTION_LIMITS = {
+  minNodes: LINKED_LIST_CONSTRAINTS.minNodes,
+  maxNodes: LINKED_LIST_CONSTRAINTS.maxNodes,
+  minValue: LINKED_LIST_CONSTRAINTS.minValue,
+  maxValue: LINKED_LIST_CONSTRAINTS.maxValue,
+  defaultInsertValue: 25,
+  defaultInsertIndex: 2,
+  defaultTarget: 7,
+  defaultSeed: 20260402
+};
+var LINKED_LIST_INSERTION_MODES = [
+  {
+    id: "head",
+    label: "Insert at head",
+    description: "Allocate a node and point its next link to the existing head in \u0398(1)."
+  },
+  {
+    id: "tail",
+    label: "Insert at tail",
+    description: "Append after maintained tail in \u0398(1) and preserve circular boundary when circular."
+  },
+  {
+    id: "index",
+    label: "Insert at index",
+    description: "Insert at zero-based position p in [0, n] with minimal traversal."
+  },
+  {
+    id: "after-node",
+    label: "Insert after selected node",
+    description: "Insert immediately after a specific NodeId in \u0398(1) given its reference."
+  },
+  {
+    id: "before-node",
+    label: "Insert before selected node",
+    description: "Insert before a specific NodeId (\u0398(1) doubly via prev; O(n) singly predecessor scan)."
+  },
+  {
+    id: "after-value",
+    label: "Insert after first matching value",
+    description: "Scan from head for the first matching value and splice after that node."
+  },
+  {
+    id: "before-value",
+    label: "Insert before first matching value",
+    description: "Scan from head for the first matching value and splice before that node."
+  },
+  {
+    id: "sorted",
+    label: "Insert into sorted linear list",
+    description: "Insert into a nondecreasing linear list after all values <= insertValue."
+  }
+];
+var INSERTION_MODE_SET = new Set(
+  LINKED_LIST_INSERTION_MODES.map((m3) => m3.id)
+);
+function normalizeLinkedListInsertionMode(raw) {
+  if (raw && INSERTION_MODE_SET.has(raw)) {
+    return raw;
+  }
+  return "head";
+}
+var linkedListInsertionInputSchema = z30.object({
+  values: z30.array(
+    z30.number().int().min(LINKED_LIST_INSERTION_LIMITS.minValue).max(LINKED_LIST_INSERTION_LIMITS.maxValue)
+  ).min(LINKED_LIST_INSERTION_LIMITS.minNodes).max(LINKED_LIST_INSERTION_LIMITS.maxNodes),
+  kind: z30.enum(["singly", "doubly", "circular-singly", "circular-doubly"]).default("singly"),
+  mode: z30.enum([
+    "head",
+    "tail",
+    "index",
+    "before-node",
+    "after-node",
+    "before-value",
+    "after-value",
+    "sorted"
+  ]).optional(),
+  insertValue: z30.number().int().min(LINKED_LIST_INSERTION_LIMITS.minValue).max(LINKED_LIST_INSERTION_LIMITS.maxValue).default(LINKED_LIST_INSERTION_LIMITS.defaultInsertValue),
+  insertIndex: z30.number().int().optional(),
+  selectedNodeId: z30.string().nullable().optional(),
+  target: z30.number().int().min(LINKED_LIST_INSERTION_LIMITS.minValue).max(LINKED_LIST_INSERTION_LIMITS.maxValue).optional(),
+  useClosestEndpoint: z30.boolean().optional(),
+  seed: z30.number().int().optional()
+});
+function validateSortedInsertionPreconditions(values, kind) {
+  if (isCircularLinkedListKind(kind)) {
+    return {
+      ok: false,
+      code: "UNSUPPORTED_TOPOLOGY",
+      message: "Sorted insertion is restricted to linear singly or doubly linked lists."
+    };
+  }
+  for (let i = 1; i < values.length; i++) {
+    if (values[i - 1] > values[i]) {
+      return {
+        ok: false,
+        code: "UNSORTED_INPUT",
+        message: `Sorted insertion requires nondecreasing values, but index ${i - 1} (${values[i - 1]}) > index ${i} (${values[i]}).`
+      };
+    }
+  }
+  return { ok: true };
+}
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-insertion/execute.ts
+function* executeLinkedListInsertion(rawInput, context, variant) {
+  const input = linkedListInsertionInputSchema.parse(rawInput);
+  if (input.values.length >= LINKED_LIST_INSERTION_LIMITS.maxNodes) {
+    throw new Error(
+      `Allocation limit reached: list already contains maximum ${LINKED_LIST_INSERTION_LIMITS.maxNodes} nodes.`
+    );
+  }
+  const mode = normalizeLinkedListInsertionMode(input.mode ?? variant);
+  const seed = input.seed ?? context.seed ?? LINKED_LIST_INSERTION_LIMITS.defaultSeed;
+  if (mode === "sorted") {
+    const sortedCheck = validateSortedInsertionPreconditions(input.values, input.kind);
+    if (!sortedCheck.ok) {
+      throw new Error(sortedCheck.message);
+    }
+  }
+  const tx = beginLinkedListTransaction({
+    values: input.values,
+    kind: input.kind,
+    seed
+  });
+  if (!tx.initialValidation.ok) {
+    throw new Error(`[${tx.initialValidation.code}] ${tx.initialValidation.message}`);
+  }
+  const list = tx.workingList;
+  const circular = isCircularLinkedListKind(list.kind);
+  const doubly = linkedListSupportsPrev(list.kind);
+  const n3 = list.size;
+  if (mode === "index") {
+    const idx = input.insertIndex ?? n3;
+    if (idx < 0 || idx > n3) {
+      throw new Error(
+        `Invalid insertion index ${idx}: valid range for size ${n3} is [0, ${n3}].`
+      );
+    }
+  }
+  if (mode === "before-node" || mode === "after-node") {
+    const targetId = input.selectedNodeId ?? "";
+    if (!targetId || !list.nodes[targetId]) {
+      throw new Error(
+        `Missing or invalid target node identity "${targetId}" for "${mode}" insertion.`
+      );
+    }
+  }
+  const retiredIds = /* @__PURE__ */ new Set();
+  const usedAddresses = new Set(
+    Object.values(list.nodes).map((node) => node.simulatedAddress)
+  );
+  yield context.record({
+    type: "execution.started",
+    locationKey: "entry",
+    payload: {
+      inputSummary: `${list.kind}, n=${n3}, mode=${mode}, insert=${input.insertValue}`,
+      elementCount: n3
+    }
+  });
+  yield context.record({
+    type: "linkedList.mutationInitialized",
+    locationKey: "entry",
+    payload: {
+      algorithmKind: "insertion",
+      list: cloneLinkedListState(list),
+      operation: mode,
+      orderedNodeIds: [...tx.initialOrderedNodeIds],
+      selectedNodeId: input.selectedNodeId ?? null,
+      target: input.target,
+      insertValue: input.insertValue,
+      insertIndex: input.insertIndex,
+      detail: {
+        label: "Initialize transaction",
+        detail: `Prepared transactional snapshot for ${mode} insertion of value ${input.insertValue}.`
+      }
+    }
+  });
+  let predecessorId = null;
+  let successorId = null;
+  let boundaryKind = "head";
+  let insertedAtPosition = 0;
+  if (mode === "head") {
+    if (n3 === 0) {
+      boundaryKind = "empty";
+      insertedAtPosition = 0;
+    } else {
+      boundaryKind = "head";
+      successorId = list.head;
+      predecessorId = circular ? list.tail : null;
+      insertedAtPosition = 0;
+    }
+  } else if (mode === "tail") {
+    if (n3 === 0) {
+      boundaryKind = "empty";
+      insertedAtPosition = 0;
+    } else {
+      boundaryKind = "tail";
+      predecessorId = list.tail;
+      successorId = circular ? list.head : null;
+      insertedAtPosition = n3;
+    }
+  } else if (mode === "index") {
+    const p3 = input.insertIndex ?? n3;
+    insertedAtPosition = p3;
+    if (n3 === 0) {
+      boundaryKind = "empty";
+    } else if (p3 === 0) {
+      boundaryKind = "head";
+      successorId = list.head;
+      predecessorId = circular ? list.tail : null;
+    } else if (p3 === n3) {
+      boundaryKind = "tail";
+      predecessorId = list.tail;
+      successorId = circular ? list.head : null;
+    } else if (doubly && input.useClosestEndpoint && p3 > Math.floor(n3 / 2)) {
+      boundaryKind = "interior";
+      let cur = list.tail;
+      yield context.record({
+        type: "linkedList.pointerMoved",
+        locationKey: "search",
+        metricDeltas: { pointerAssignments: 1, nodeLookups: 1 },
+        payload: {
+          pointerName: "CURRENT",
+          fromNodeId: null,
+          toNodeId: cur,
+          detail: {
+            label: "Start backward discovery",
+            detail: `Index ${p3} is closer to tail: start at ${cur}.`
+          }
+        }
+      });
+      for (let step = n3 - 1; step > p3 && cur; step--) {
+        const node = list.nodes[cur];
+        if (!node) break;
+        const prevId = node.prev ?? null;
+        yield context.record({
+          type: "linkedList.referenceRead",
+          locationKey: "search",
+          metricDeltas: {
+            nodesVisited: 1,
+            prevReferenceReads: 1,
+            referenceReads: 1
+          },
+          payload: {
+            fromNodeId: cur,
+            field: "prev",
+            toNodeId: prevId,
+            detail: {
+              label: "Walk backward via prev",
+              detail: `Read ${cur}.prev -> ${prevId ?? "null"}.`
+            }
+          }
+        });
+        cur = prevId;
+        yield context.record({
+          type: "linkedList.pointerMoved",
+          locationKey: "search",
+          metricDeltas: { pointerAssignments: 1, nodeLookups: 1 },
+          payload: {
+            pointerName: "CURRENT",
+            fromNodeId: node.id,
+            toNodeId: cur,
+            detail: {
+              label: "Advance cursor",
+              detail: `Move CURRENT to ${cur}.`
+            }
+          }
+        });
+      }
+      successorId = cur;
+      const succNode = successorId ? list.nodes[successorId] : void 0;
+      predecessorId = succNode?.prev ?? null;
+      if (successorId && succNode) {
+        yield context.record({
+          type: "linkedList.referenceRead",
+          locationKey: "search",
+          metricDeltas: {
+            prevReferenceReads: 1,
+            referenceReads: 1,
+            nodesVisited: 1
+          },
+          payload: {
+            fromNodeId: successorId,
+            field: "prev",
+            toNodeId: predecessorId,
+            detail: {
+              label: "Read predecessor",
+              detail: `Read ${successorId}.prev -> ${predecessorId ?? "null"}.`
+            }
+          }
+        });
+      }
+    } else {
+      boundaryKind = "interior";
+      let prev = list.head;
+      yield context.record({
+        type: "linkedList.pointerMoved",
+        locationKey: "search",
+        metricDeltas: { pointerAssignments: 1, nodeLookups: 1 },
+        payload: {
+          pointerName: "PREVIOUS",
+          fromNodeId: null,
+          toNodeId: prev,
+          detail: {
+            label: "Initialize predecessor cursor",
+            detail: `Start PREVIOUS at head (${prev}) to locate index ${p3 - 1}.`
+          }
+        }
+      });
+      for (let i = 0; i < p3 - 1; i++) {
+        const node = list.nodes[prev];
+        if (!node || !node.next) break;
+        const nextId = node.next;
+        yield context.record({
+          type: "linkedList.referenceRead",
+          locationKey: "search",
+          metricDeltas: {
+            nodesVisited: 1,
+            nextReferenceReads: 1,
+            referenceReads: 1
+          },
+          payload: {
+            fromNodeId: prev,
+            field: "next",
+            toNodeId: nextId,
+            detail: {
+              label: "Advance predecessor",
+              detail: `Read ${prev}.next -> ${nextId} (step ${i + 1}/${p3 - 1}).`
+            }
+          }
+        });
+        const prevFrom = prev;
+        prev = nextId;
+        yield context.record({
+          type: "linkedList.pointerMoved",
+          locationKey: "search",
+          metricDeltas: { pointerAssignments: 1, nodeLookups: 1 },
+          payload: {
+            pointerName: "PREVIOUS",
+            fromNodeId: prevFrom,
+            toNodeId: prev,
+            detail: {
+              label: "Move PREVIOUS",
+              detail: `PREVIOUS = ${prev}.`
+            }
+          }
+        });
+      }
+      predecessorId = prev;
+      const predNode = list.nodes[predecessorId];
+      successorId = predNode.next;
+      yield context.record({
+        type: "linkedList.temporaryReferenceSaved",
+        locationKey: "search",
+        metricDeltas: {
+          nodesVisited: 1,
+          nextReferenceReads: 1,
+          referenceReads: 1,
+          pointerAssignments: 1
+        },
+        payload: {
+          pointerName: "SUCCESSOR",
+          targetNodeId: successorId,
+          fromNodeId: predecessorId,
+          field: "next",
+          detail: {
+            label: "Save successor",
+            detail: `Save SUCCESSOR = ${predecessorId}.next (${successorId ?? "null"}) before overwriting.`
+          }
+        }
+      });
+    }
+  } else if (mode === "after-node") {
+    const targetId = input.selectedNodeId;
+    const targetNode = list.nodes[targetId];
+    yield context.record({
+      type: "linkedList.pointerMoved",
+      locationKey: "search",
+      metricDeltas: { nodeLookups: 1, pointerAssignments: 1, nodesVisited: 1 },
+      payload: {
+        pointerName: "PREVIOUS",
+        fromNodeId: null,
+        toNodeId: targetId,
+        detail: {
+          label: "Bind selected node",
+          detail: `Selected node ${targetId} acts as predecessor in \u0398(1).`
+        }
+      }
+    });
+    predecessorId = targetId;
+    successorId = targetNode.next;
+    insertedAtPosition = tx.initialOrderedNodeIds.indexOf(targetId) + 1;
+    boundaryKind = targetId === list.tail ? "tail" : "interior";
+    yield context.record({
+      type: "linkedList.temporaryReferenceSaved",
+      locationKey: "search",
+      metricDeltas: {
+        nextReferenceReads: 1,
+        referenceReads: 1,
+        pointerAssignments: 1
+      },
+      payload: {
+        pointerName: "SUCCESSOR",
+        targetNodeId: successorId,
+        fromNodeId: targetId,
+        field: "next",
+        detail: {
+          label: "Save successor",
+          detail: `Save SUCCESSOR = ${targetId}.next (${successorId ?? "null"}).`
+        }
+      }
+    });
+  } else if (mode === "before-node") {
+    const targetId = input.selectedNodeId;
+    insertedAtPosition = tx.initialOrderedNodeIds.indexOf(targetId);
+    if (targetId === list.head) {
+      boundaryKind = "head";
+      successorId = targetId;
+      predecessorId = circular ? list.tail : null;
+    } else if (doubly) {
+      boundaryKind = "interior";
+      successorId = targetId;
+      predecessorId = list.nodes[targetId].prev ?? null;
+      yield context.record({
+        type: "linkedList.referenceRead",
+        locationKey: "search",
+        metricDeltas: {
+          nodeLookups: 1,
+          nodesVisited: 1,
+          prevReferenceReads: 1,
+          referenceReads: 1
+        },
+        payload: {
+          fromNodeId: targetId,
+          field: "prev",
+          toNodeId: predecessorId,
+          detail: {
+            label: "Read prev in \u0398(1)",
+            detail: `Doubly linked node exposes predecessor ${predecessorId ?? "null"} directly via ${targetId}.prev.`
+          }
+        }
+      });
+    } else {
+      boundaryKind = "interior";
+      successorId = targetId;
+      let prev = list.head;
+      while (prev) {
+        const pNode = list.nodes[prev];
+        if (!pNode) break;
+        const nextId = pNode.next;
+        yield context.record({
+          type: "linkedList.referenceRead",
+          locationKey: "search",
+          metricDeltas: {
+            nodesVisited: 1,
+            nodeLookups: 1,
+            nextReferenceReads: 1,
+            referenceReads: 1,
+            comparisons: 1
+          },
+          payload: {
+            fromNodeId: prev,
+            field: "next",
+            toNodeId: nextId,
+            detail: {
+              label: "Discover predecessor",
+              detail: `Check if ${prev}.next (${nextId ?? "null"}) equals ${targetId}.`
+            }
+          }
+        });
+        if (nextId === targetId) {
+          predecessorId = prev;
+          break;
+        }
+        if (circular && nextId === list.head) break;
+        prev = nextId;
+      }
+    }
+  } else if (mode === "after-value" || mode === "before-value") {
+    const targetVal = input.target ?? LINKED_LIST_INSERTION_LIMITS.defaultTarget;
+    let cur = list.head;
+    let prev = circular ? list.tail : null;
+    let matchedId = null;
+    let visitIdx = 0;
+    while (cur && visitIdx < n3) {
+      const curNode = list.nodes[cur];
+      if (!curNode) break;
+      visitIdx += 1;
+      const matched = curNode.value === targetVal;
+      yield context.record({
+        type: "linkedList.nodeVisited",
+        locationKey: "search",
+        metricDeltas: {
+          nodeLookups: 1,
+          nodesVisited: 1,
+          valueReads: 1,
+          comparisons: 1
+        },
+        payload: {
+          nodeId: cur,
+          value: curNode.value,
+          visitIndex: visitIdx,
+          readsValue: true,
+          detail: {
+            label: matched ? `Found ${targetVal}` : `Check ${cur}`,
+            detail: matched ? `Node ${cur} matches target value ${targetVal}.` : `Read ${cur}.value (${curNode.value}) !== ${targetVal}.`
+          }
+        }
+      });
+      if (matched) {
+        matchedId = cur;
+        break;
+      }
+      const nextId = curNode.next;
+      yield context.record({
+        type: "linkedList.referenceRead",
+        locationKey: "search",
+        metricDeltas: { nextReferenceReads: 1, referenceReads: 1 },
+        payload: {
+          fromNodeId: cur,
+          field: "next",
+          toNodeId: nextId,
+          detail: {
+            label: "Advance search",
+            detail: `Follow ${cur}.next -> ${nextId ?? "null"}.`
+          }
+        }
+      });
+      prev = cur;
+      cur = nextId;
+      if (circular && cur === list.head) break;
+    }
+    if (!matchedId) {
+      const failedResult = {
+        operationKind: "insertion",
+        mode,
+        insertedNode: null,
+        insertedAtPosition: null,
+        finalValues: [...input.values],
+        finalOrderedNodeIds: [...tx.initialOrderedNodeIds],
+        finalHead: list.head,
+        finalTail: list.tail,
+        finalSize: list.size,
+        status: "rejected",
+        failureReason: `Target value ${targetVal} was not found in the list.`
+      };
+      yield context.record({
+        type: "linkedList.mutationFailed",
+        locationKey: "search",
+        payload: {
+          code: "TARGET_NOT_FOUND",
+          message: failedResult.failureReason,
+          result: failedResult,
+          detail: {
+            label: "Target not found",
+            detail: failedResult.failureReason
+          }
+        }
+      });
+      yield context.record({
+        type: "execution.completed",
+        locationKey: "complete",
+        payload: { summary: failedResult.failureReason }
+      });
+      return;
+    }
+    const matchedNode = list.nodes[matchedId];
+    if (mode === "after-value") {
+      predecessorId = matchedId;
+      successorId = matchedNode.next;
+      insertedAtPosition = visitIdx;
+      boundaryKind = matchedId === list.tail ? "tail" : "interior";
+    } else {
+      successorId = matchedId;
+      insertedAtPosition = visitIdx - 1;
+      if (matchedId === list.head) {
+        boundaryKind = "head";
+        predecessorId = circular ? list.tail : null;
+      } else {
+        boundaryKind = "interior";
+        predecessorId = prev;
+      }
+    }
+  } else {
+    if (n3 === 0) {
+      boundaryKind = "empty";
+      insertedAtPosition = 0;
+    } else {
+      let cur = list.head;
+      let prev = null;
+      let pos = 0;
+      while (cur) {
+        const curNode = list.nodes[cur];
+        if (!curNode) break;
+        pos += 1;
+        const le = curNode.value <= input.insertValue;
+        yield context.record({
+          type: "linkedList.nodeVisited",
+          locationKey: "search",
+          metricDeltas: {
+            nodeLookups: 1,
+            nodesVisited: 1,
+            valueReads: 1,
+            comparisons: 1
+          },
+          payload: {
+            nodeId: cur,
+            value: curNode.value,
+            visitIndex: pos,
+            readsValue: true,
+            detail: {
+              label: le ? `Advance past ${curNode.value}` : `Stop before ${curNode.value}`,
+              detail: le ? `${cur}.value (${curNode.value}) <= ${input.insertValue}: continue so duplicates keep stable order.` : `${cur}.value (${curNode.value}) > ${input.insertValue}: insert before ${cur}.`
+            }
+          }
+        });
+        if (!le) {
+          break;
+        }
+        prev = cur;
+        const nextId = curNode.next;
+        yield context.record({
+          type: "linkedList.referenceRead",
+          locationKey: "search",
+          metricDeltas: { nextReferenceReads: 1, referenceReads: 1 },
+          payload: {
+            fromNodeId: cur,
+            field: "next",
+            toNodeId: nextId,
+            detail: {
+              label: "Read next",
+              detail: `Follow ${cur}.next -> ${nextId ?? "null"}.`
+            }
+          }
+        });
+        cur = nextId;
+        insertedAtPosition = pos;
+      }
+      if (prev === null) {
+        boundaryKind = "head";
+        successorId = list.head;
+        predecessorId = null;
+        insertedAtPosition = 0;
+      } else if (cur === null) {
+        boundaryKind = "tail";
+        predecessorId = prev;
+        successorId = null;
+        insertedAtPosition = n3;
+      } else {
+        boundaryKind = "interior";
+        predecessorId = prev;
+        successorId = cur;
+      }
+    }
+  }
+  const { node: newNode } = allocateDetachedLinkedListNode({
+    list,
+    value: input.insertValue,
+    retiredNodeIds: retiredIds,
+    usedAddresses,
+    seed,
+    allocationSeq: 1
+  });
+  yield context.record({
+    type: "linkedList.nodeAllocated",
+    locationKey: "alloc",
+    metricDeltas: { nodeAllocations: 1 },
+    payload: {
+      node: { ...newNode },
+      detail: {
+        label: `Allocate node ${newNode.id}`,
+        detail: `Allocated detached node ${newNode.id} (value = ${newNode.value}) in simulated memory.`
+      }
+    }
+  });
+  list.nodes[newNode.id] = newNode;
+  yield context.record({
+    type: "linkedList.nodeInitialized",
+    locationKey: "init",
+    metricDeltas: { nodeInitializations: 1 },
+    payload: {
+      nodeId: newNode.id,
+      value: newNode.value,
+      detail: {
+        label: `Initialize ${newNode.id}`,
+        detail: `Initialized ${newNode.id}.value = ${newNode.value}, next = null${doubly ? ", prev = null" : ""}.`
+      }
+    }
+  });
+  if (boundaryKind === "empty") {
+    if (circular) {
+      newNode.next = newNode.id;
+      yield context.record({
+        type: "linkedList.referenceWritten",
+        locationKey: "link_new",
+        metricDeltas: { referenceWrites: 1, nextReferenceWrites: 1 },
+        payload: {
+          nodeId: newNode.id,
+          field: "next",
+          previousTargetId: null,
+          newTargetId: newNode.id,
+          detail: {
+            label: "Create circular self-loop",
+            detail: `Singleton circular list: ${newNode.id}.next = ${newNode.id}.`
+          }
+        }
+      });
+      if (doubly) {
+        newNode.prev = newNode.id;
+        yield context.record({
+          type: "linkedList.reciprocalReferenceUpdated",
+          locationKey: "link_prev",
+          metricDeltas: { referenceWrites: 1, prevReferenceWrites: 1 },
+          payload: {
+            nodeId: newNode.id,
+            field: "prev",
+            previousTargetId: null,
+            newTargetId: newNode.id,
+            detail: {
+              label: "Create reciprocal self-loop",
+              detail: `Singleton circular doubly: ${newNode.id}.prev = ${newNode.id}.`
+            }
+          }
+        });
+      }
+    }
+    list.head = newNode.id;
+    yield context.record({
+      type: "linkedList.headUpdated",
+      locationKey: "update_head",
+      metricDeltas: { headAssignments: 1, pointerAssignments: 1 },
+      payload: {
+        previousHeadId: null,
+        newHeadId: newNode.id,
+        orderedNodeIds: [newNode.id],
+        detail: {
+          label: "Assign head",
+          detail: `Empty list: head = ${newNode.id}.`
+        }
+      }
+    });
+    list.tail = newNode.id;
+    yield context.record({
+      type: "linkedList.tailUpdated",
+      locationKey: "update_tail",
+      metricDeltas: { tailAssignments: 1, pointerAssignments: 1 },
+      payload: {
+        previousTailId: null,
+        newTailId: newNode.id,
+        orderedNodeIds: [newNode.id],
+        detail: {
+          label: "Assign tail",
+          detail: `Empty list: tail = ${newNode.id}.`
+        }
+      }
+    });
+  } else {
+    if (successorId !== null) {
+      newNode.next = successorId;
+      yield context.record({
+        type: "linkedList.referenceWritten",
+        locationKey: "link_new",
+        metricDeltas: { referenceWrites: 1, nextReferenceWrites: 1 },
+        payload: {
+          nodeId: newNode.id,
+          field: "next",
+          previousTargetId: null,
+          newTargetId: successorId,
+          detail: {
+            label: `Connect ${newNode.id}.next`,
+            detail: `Set ${newNode.id}.next = ${successorId} before rewiring predecessor.`
+          }
+        }
+      });
+    }
+    if (doubly && predecessorId !== null) {
+      newNode.prev = predecessorId;
+      yield context.record({
+        type: "linkedList.referenceWritten",
+        locationKey: "link_prev",
+        metricDeltas: { referenceWrites: 1, prevReferenceWrites: 1 },
+        payload: {
+          nodeId: newNode.id,
+          field: "prev",
+          previousTargetId: null,
+          newTargetId: predecessorId,
+          detail: {
+            label: `Connect ${newNode.id}.prev`,
+            detail: `Set ${newNode.id}.prev = ${predecessorId}.`
+          }
+        }
+      });
+    }
+    if (boundaryKind === "head") {
+      const oldHead = list.head;
+      list.head = newNode.id;
+      if (circular && predecessorId) {
+        const tailNode = list.nodes[predecessorId];
+        const oldTailNext = tailNode.next;
+        tailNode.next = newNode.id;
+        yield context.record({
+          type: "linkedList.referenceWritten",
+          locationKey: "link_next",
+          metricDeltas: { referenceWrites: 1, nextReferenceWrites: 1 },
+          payload: {
+            nodeId: predecessorId,
+            field: "next",
+            previousTargetId: oldTailNext,
+            newTargetId: newNode.id,
+            orderedNodeIds: computeSafeReachableOrder({ ...list, head: newNode.id }),
+            detail: {
+              label: "Preserve circular tail.next",
+              detail: `Set ${predecessorId}.next = ${newNode.id} to maintain circular head wrap.`
+            }
+          }
+        });
+      }
+      yield context.record({
+        type: "linkedList.headUpdated",
+        locationKey: "update_head",
+        metricDeltas: { headAssignments: 1, pointerAssignments: 1 },
+        payload: {
+          previousHeadId: oldHead,
+          newHeadId: newNode.id,
+          orderedNodeIds: computeSafeReachableOrder(list),
+          detail: {
+            label: "Update head",
+            detail: `Move head from ${oldHead ?? "null"} to ${newNode.id}.`
+          }
+        }
+      });
+      if (doubly && successorId) {
+        const succNode = list.nodes[successorId];
+        const prevTarget = succNode.prev ?? null;
+        succNode.prev = newNode.id;
+        yield context.record({
+          type: "linkedList.reciprocalReferenceUpdated",
+          locationKey: "link_prev",
+          metricDeltas: { referenceWrites: 1, prevReferenceWrites: 1 },
+          payload: {
+            nodeId: successorId,
+            field: "prev",
+            previousTargetId: prevTarget,
+            newTargetId: newNode.id,
+            orderedNodeIds: computeSafeReachableOrder(list),
+            detail: {
+              label: "Update old head prev",
+              detail: `Set ${successorId}.prev = ${newNode.id}.`
+            }
+          }
+        });
+      }
+    } else {
+      const predNode = list.nodes[predecessorId];
+      const oldPredNext = predNode.next;
+      predNode.next = newNode.id;
+      yield context.record({
+        type: "linkedList.referenceWritten",
+        locationKey: "link_next",
+        metricDeltas: { referenceWrites: 1, nextReferenceWrites: 1 },
+        payload: {
+          nodeId: predecessorId,
+          field: "next",
+          previousTargetId: oldPredNext,
+          newTargetId: newNode.id,
+          orderedNodeIds: computeSafeReachableOrder(list),
+          detail: {
+            label: `Link ${predecessorId}.next`,
+            detail: `Point ${predecessorId}.next from ${oldPredNext ?? "null"} to ${newNode.id}.`
+          }
+        }
+      });
+      if (doubly && successorId) {
+        const succNode = list.nodes[successorId];
+        const prevTarget = succNode.prev ?? null;
+        succNode.prev = newNode.id;
+        yield context.record({
+          type: "linkedList.reciprocalReferenceUpdated",
+          locationKey: "link_prev",
+          metricDeltas: { referenceWrites: 1, prevReferenceWrites: 1 },
+          payload: {
+            nodeId: successorId,
+            field: "prev",
+            previousTargetId: prevTarget,
+            newTargetId: newNode.id,
+            orderedNodeIds: computeSafeReachableOrder(list),
+            detail: {
+              label: "Update successor prev",
+              detail: `Set ${successorId}.prev = ${newNode.id} to preserve reciprocity.`
+            }
+          }
+        });
+      }
+      if (boundaryKind === "tail") {
+        const oldTail = list.tail;
+        list.tail = newNode.id;
+        yield context.record({
+          type: "linkedList.tailUpdated",
+          locationKey: "update_tail",
+          metricDeltas: { tailAssignments: 1, pointerAssignments: 1 },
+          payload: {
+            previousTailId: oldTail,
+            newTailId: newNode.id,
+            orderedNodeIds: computeSafeReachableOrder(list),
+            detail: {
+              label: "Update tail",
+              detail: `Advance tail from ${oldTail ?? "null"} to ${newNode.id}.`
+            }
+          }
+        });
+      }
+    }
+  }
+  list.size += 1;
+  const finalOrderedIds = computeSafeReachableOrder(list);
+  yield context.record({
+    type: "linkedList.sizeUpdated",
+    locationKey: "update_size",
+    metricDeltas: { sizeUpdates: 1 },
+    payload: {
+      previousSize: n3,
+      newSize: list.size,
+      orderedNodeIds: finalOrderedIds,
+      detail: {
+        label: "Increment size",
+        detail: `Updated list size from ${n3} to ${list.size}.`
+      }
+    }
+  });
+  const finalValidation = finalizeLinkedListTransaction(tx);
+  if (!finalValidation.ok) {
+    throw new Error(`Post-insertion invariant failure: ${finalValidation.message}`);
+  }
+  const finalValues = collectOrderedValuesFromState(list);
+  const result = {
+    operationKind: "insertion",
+    mode,
+    insertedNode: {
+      id: newNode.id,
+      value: newNode.value,
+      simulatedAddress: newNode.simulatedAddress
+    },
+    insertedAtPosition,
+    finalValues,
+    finalOrderedNodeIds: finalOrderedIds,
+    finalHead: list.head,
+    finalTail: list.tail,
+    finalSize: list.size,
+    status: "inserted"
+  };
+  yield context.record({
+    type: "linkedList.mutationCompleted",
+    locationKey: "complete",
+    payload: {
+      list: cloneLinkedListState(list),
+      orderedNodeIds: finalOrderedIds,
+      result,
+      detail: {
+        label: "Insertion complete",
+        detail: `Inserted ${newNode.id} (${newNode.value}) at position ${insertedAtPosition}. Final size = ${list.size}.`
+      }
+    }
+  });
+  yield context.record({
+    type: "execution.completed",
+    locationKey: "complete",
+    payload: {
+      summary: `Inserted ${newNode.id} (${newNode.value}) cleanly.`
+    }
+  });
+}
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-insertion/learning.ts
+var LINKED_LIST_INSERTION_LEARNING_METADATA = {
+  docArticleKeys: [
+    "cs.algorithms.linked-lists.linked-list-insertion",
+    "cs.algorithms.linked-lists.index"
+  ],
+  learningObjectives: [
+    "Allocate a detached node cleanly and wire newNode.next to successor before overwriting predecessor.next",
+    "Explain why tail insertion is \u0398(1) with maintained tail metadata vs \u0398(n) without tail",
+    "Contrast inserting before a known node reference on singly O(n) vs doubly \u0398(1) lists",
+    "Maintain circular boundary links and stable sorted insertion invariants"
+  ],
+  relatedAlgorithmIds: ["linked-list-traversal", "linked-list-deletion", "array-insertion"],
+  roadmapNodeIds: ["csf-linked-list-insertion"],
+  practiceExerciseIds: [],
+  passiveReplayAwardsXp: false
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-insertion/presets.ts
+var LINKED_LIST_INSERTION_CLASSIC_VALUES = [10, 20, 30, 40];
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-insertion/source-code.ts
+var LINKED_LIST_INSERTION_SOURCE_CODE = [
+  {
+    language: "pseudocode",
+    version: 1,
+    executionSupport: "canonical",
+    source: `procedure INSERT_LINKED_LIST(list, mode, value, param):
+  if list.size >= 128 then error "Capacity exceeded"
+  pred, succ <- FIND_BOUNDARY(list, mode, param)
+  newNode <- ALLOCATE_NODE(value)
+  newNode.next <- succ
+  if list.supportsPrev then newNode.prev <- pred
+  if pred = null and not list.circular then
+    list.head <- newNode
+  else
+    pred.next <- newNode
+  if list.supportsPrev and succ != null then succ.prev <- newNode
+  if mode = "tail" or list.tail = null then list.tail <- newNode
+  list.size <- list.size + 1`,
+    locations: {
+      entry: { startLine: 1, endLine: 2, label: "Validate capacity" },
+      search: { startLine: 3, endLine: 3, label: "Discover predecessor/successor" },
+      alloc: { startLine: 4, endLine: 4, label: "Allocate detached node" },
+      init: { startLine: 4, endLine: 4, label: "Initialize value" },
+      link_new: { startLine: 5, endLine: 5, label: "Attach newNode.next = succ" },
+      link_prev: { startLine: 6, endLine: 10, label: "Attach prev links" },
+      link_next: { startLine: 9, endLine: 9, label: "Rewire pred.next = newNode" },
+      update_head: { startLine: 8, endLine: 8, label: "Update head" },
+      update_tail: { startLine: 11, endLine: 11, label: "Update tail" },
+      update_size: { startLine: 12, endLine: 12, label: "Increment size" },
+      complete: { startLine: 12, endLine: 12, label: "Commit transaction" }
+    }
+  },
+  {
+    language: "typescript",
+    version: 1,
+    executionSupport: "canonical",
+    source: `// JS/TS runtimes manage node lifetimes via garbage collection once reachable
+function insertAfter(list: List, pred: Node | null, value: number): Node {
+  const newNode: Node = { value, next: null, prev: null };
+  const succ = pred ? pred.next : list.head;
+  newNode.next = succ;
+  if (pred) {
+    pred.next = newNode;
+    newNode.prev = pred;
+  } else {
+    list.head = newNode;
+  }
+  if (succ) succ.prev = newNode;
+  if (!pred || pred === list.tail) list.tail = newNode;
+  list.size += 1;
+  return newNode;
+}`,
+    locations: {
+      entry: { startLine: 2, endLine: 2 },
+      alloc: { startLine: 3, endLine: 3 },
+      init: { startLine: 3, endLine: 3 },
+      search: { startLine: 4, endLine: 4 },
+      link_new: { startLine: 5, endLine: 5 },
+      link_next: { startLine: 6, endLine: 7 },
+      link_prev: { startLine: 8, endLine: 12 },
+      update_head: { startLine: 10, endLine: 10 },
+      update_tail: { startLine: 13, endLine: 13 },
+      update_size: { startLine: 14, endLine: 14 },
+      complete: { startLine: 15, endLine: 15 }
+    }
+  },
+  {
+    language: "javascript",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `function insertAtHead(list, value) {
+  const newNode = { value, next: list.head };
+  list.head = newNode;
+  if (list.size === 0) list.tail = newNode;
+  list.size += 1;
+  return newNode;
+}`,
+    locations: {
+      entry: { startLine: 1, endLine: 1 },
+      alloc: { startLine: 2, endLine: 2 },
+      init: { startLine: 2, endLine: 2 },
+      link_new: { startLine: 2, endLine: 2 },
+      update_head: { startLine: 3, endLine: 3 },
+      update_tail: { startLine: 4, endLine: 4 },
+      update_size: { startLine: 5, endLine: 5 },
+      complete: { startLine: 6, endLine: 6 }
+    }
+  },
+  {
+    language: "python",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `# Python tracks reference counts + cyclic GC automatically
+def insert_at_index(head, index, value):
+    new_node = Node(value)
+    if index == 0:
+        new_node.next = head
+        return new_node
+    prev = head
+    for _ in range(index - 1):
+        prev = prev.next
+    successor = prev.next
+    new_node.next = successor
+    prev.next = new_node
+    return head`,
+    locations: {
+      entry: { startLine: 2, endLine: 2 },
+      alloc: { startLine: 3, endLine: 3 },
+      init: { startLine: 3, endLine: 3 },
+      search: { startLine: 7, endLine: 10 },
+      link_new: { startLine: 11, endLine: 11 },
+      link_next: { startLine: 12, endLine: 12 },
+      update_head: { startLine: 5, endLine: 6 },
+      complete: { startLine: 13, endLine: 13 }
+    }
+  },
+  {
+    language: "c",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `/* C requires explicit malloc allocation and checked NULL pointer safety */
+Node* insert_head(Node* head, int value) {
+    Node* newNode = (Node*)malloc(sizeof(Node));
+    if (!newNode) return head;
+    newNode->value = value;
+    newNode->next = head;
+    return newNode;
+}`,
+    locations: {
+      entry: { startLine: 2, endLine: 2 },
+      alloc: { startLine: 3, endLine: 4 },
+      init: { startLine: 5, endLine: 5 },
+      link_new: { startLine: 6, endLine: 6 },
+      update_head: { startLine: 7, endLine: 7 },
+      complete: { startLine: 7, endLine: 7 }
+    }
+  },
+  {
+    language: "cpp",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `// C++ RAII / smart pointers (e.g. unique_ptr<Node>) tie node lifetime to owning link
+void insertHead(std::unique_ptr<Node>& head, int value) {
+    auto newNode = std::make_unique<Node>(value);
+    newNode->next = std::move(head);
+    head = std::move(newNode);
+}`,
+    locations: {
+      entry: { startLine: 2, endLine: 2 },
+      alloc: { startLine: 3, endLine: 3 },
+      init: { startLine: 3, endLine: 3 },
+      link_new: { startLine: 4, endLine: 4 },
+      update_head: { startLine: 5, endLine: 5 },
+      complete: { startLine: 6, endLine: 6 }
+    }
+  },
+  {
+    language: "java",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `// JVM manages heap objects via tracing garbage collection
+static Node insertAfter(Node prev, int value) {
+    Node newNode = new Node(value);
+    Node successor = prev.next;
+    newNode.next = successor;
+    prev.next = newNode;
+    return newNode;
+}`,
+    locations: {
+      entry: { startLine: 2, endLine: 2 },
+      alloc: { startLine: 3, endLine: 3 },
+      init: { startLine: 3, endLine: 3 },
+      search: { startLine: 4, endLine: 4 },
+      link_new: { startLine: 5, endLine: 5 },
+      link_next: { startLine: 6, endLine: 6 },
+      complete: { startLine: 7, endLine: 7 }
+    }
+  }
+];
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-insertion/definition.ts
+var linkedListInsertionAlgorithm = {
+  id: "linked-list-insertion",
+  version: 1,
+  name: "Linked List Insertion",
+  category: "linked-lists",
+  description: "Allocate a detached node and rewire next/prev/head/tail references across singly, doubly, circular-singly, and circular-doubly linked lists without element shifting.",
+  difficulty: "beginner",
+  inputSchema: linkedListInsertionInputSchema,
+  defaultInput: {
+    values: [...LINKED_LIST_INSERTION_CLASSIC_VALUES],
+    kind: "singly",
+    mode: "head",
+    insertValue: LINKED_LIST_INSERTION_LIMITS.defaultInsertValue,
+    insertIndex: LINKED_LIST_INSERTION_LIMITS.defaultInsertIndex,
+    target: LINKED_LIST_INSERTION_LIMITS.defaultTarget,
+    seed: LINKED_LIST_INSERTION_LIMITS.defaultSeed
+  },
+  inputFields: [
+    {
+      kind: "array",
+      key: "values",
+      label: "Node values",
+      description: "Initial integers in [-999999, 999999] (0 to 127 nodes for insertion).",
+      minLength: 0,
+      maxLength: 127,
+      minValue: LINKED_LIST_INSERTION_LIMITS.minValue,
+      maxValue: LINKED_LIST_INSERTION_LIMITS.maxValue
+    },
+    {
+      kind: "enum",
+      key: "kind",
+      label: "List type",
+      description: "Topology invariant governing next, prev, head, and tail links.",
+      options: LINKED_LIST_KINDS.map((k) => ({ value: k.id, label: k.label }))
+    },
+    {
+      kind: "integer",
+      key: "insertValue",
+      label: "New node value",
+      description: "Integer payload assigned to the newly allocated node.",
+      min: LINKED_LIST_INSERTION_LIMITS.minValue,
+      max: LINKED_LIST_INSERTION_LIMITS.maxValue
+    },
+    {
+      kind: "integer",
+      key: "insertIndex",
+      label: "Insertion index",
+      description: "Zero-based index in [0, n] used by indexed insertion.",
+      min: 0,
+      max: 128
+    }
+  ],
+  supportedPresets: [
+    "linked-list-insert-head",
+    "linked-list-insert-tail",
+    "linked-list-insert-index",
+    "linked-list-insert-empty",
+    "linked-list-insert-after-value",
+    "linked-list-insert-sorted",
+    "linked-list-doubly",
+    "linked-list-circular",
+    "empty-array"
+  ],
+  rendererId: "linked-list",
+  supportedRenderers: ["linked-list", "memory"],
+  variants: LINKED_LIST_INSERTION_MODES.map((m3) => ({
+    id: m3.id,
+    label: m3.label,
+    description: m3.description
+  })),
+  defaultVariant: "head",
+  limits: {
+    minArrayLength: 0,
+    maxArrayLength: 128,
+    maxTraceEvents: 8e3,
+    generationTimeoutMs: 4e3
+  },
+  capabilities: {
+    supportsCustomInput: true,
+    supportsRandomInput: true,
+    supportsReversePlayback: true,
+    supportsComparison: true,
+    supportsCodeSynchronization: true,
+    supportsMemoryInspection: true,
+    supportsCallStack: false,
+    supportsGraphInteraction: true,
+    supportsExport: true
+  },
+  metricKeys: [
+    "nodeAllocations",
+    "nodeInitializations",
+    "nodesVisited",
+    "nextReferenceReads",
+    "prevReferenceReads",
+    "referenceReads",
+    "referenceWrites",
+    "nextReferenceWrites",
+    "prevReferenceWrites",
+    "headAssignments",
+    "tailAssignments",
+    "sizeUpdates",
+    "pointerAssignments",
+    "comparisons"
+  ],
+  sourceCode: [...LINKED_LIST_INSERTION_SOURCE_CODE],
+  complexity: LINKED_LIST_INSERTION_COMPLEXITY,
+  learning: LINKED_LIST_INSERTION_LEARNING_METADATA,
+  createInitialState(input, seed, variant) {
+    const kind = normalizeLinkedListKind(input.kind);
+    const mode = normalizeLinkedListInsertionMode(input.mode ?? variant);
+    const effectiveSeed = seed ?? input.seed ?? LINKED_LIST_INSERTION_LIMITS.defaultSeed;
+    const state = createInitialArrayState(
+      input.values,
+      `Ready for ${mode} insertion of ${input.insertValue} into ${kind} list.`,
+      mode
+    );
+    state.linkedListState = createInitialLinkedListMutationVisualizationState({
+      algorithmKind: "insertion",
+      values: input.values,
+      kind,
+      operation: mode,
+      selectedNodeId: input.selectedNodeId ?? null,
+      target: input.target ?? LINKED_LIST_INSERTION_LIMITS.defaultTarget,
+      insertValue: input.insertValue ?? LINKED_LIST_INSERTION_LIMITS.defaultInsertValue,
+      insertIndex: input.insertIndex ?? input.values.length,
+      seed: effectiveSeed
+    });
+    return state;
+  },
+  execute: executeLinkedListInsertion,
+  reduce(state, event) {
+    return applyUniversalEvent(state, event);
+  }
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-deletion/complexity.ts
+var LINKED_LIST_DELETION_COMPLEXITY = {
+  bestTime: "\u0398(1) (head, doubly tail/known-node, or empty no-op)",
+  averageTime: "\u0398(1) boundary \xB7 O(n) indexed/first \xB7 \u0398(n) delete-all",
+  worstTime: "\u0398(n + 1)",
+  auxiliarySpace: "\u0398(1)",
+  stable: true,
+  inPlace: true,
+  adaptive: false,
+  online: false,
+  recursive: false,
+  strategy: "pointer-detachment-and-neighbor-reconnection",
+  comparisonModel: "non-comparison",
+  assumptions: [
+    "Maintaining tail metadata speeds tail insertion to \u0398(1) but does NOT speed singly linked tail deletion because finding tail's predecessor still walks \u0398(n) nodes.",
+    "Doubly linked lists expose node.prev so deleting tail or a known node runs in \u0398(1).",
+    "Auxiliary workspace for pointer rewiring is \u0398(1); the returned removedNodes array uses \u0398(m) output storage for m detached nodes.",
+    "Simulated release moves detached nodes into release history; managed languages (JS, Python, Java) rely on reference drops + GC rather than immediate physical free."
+  ],
+  explanation: "Linked list deletion detaches matching nodes by saving successors first, updating predecessor.next (and successor.prev if doubly) and boundary pointers, then releasing detached identities cleanly."
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-deletion/schema.ts
+import { z as z31 } from "zod";
+var LINKED_LIST_DELETION_LIMITS = {
+  minNodes: LINKED_LIST_CONSTRAINTS.minNodes,
+  maxNodes: LINKED_LIST_CONSTRAINTS.maxNodes,
+  minValue: LINKED_LIST_CONSTRAINTS.minValue,
+  maxValue: LINKED_LIST_CONSTRAINTS.maxValue,
+  defaultDeleteIndex: 2,
+  defaultTarget: 7,
+  defaultSeed: 20260403
+};
+var LINKED_LIST_DELETION_MODES = [
+  {
+    id: "head",
+    label: "Delete head",
+    description: "Unlink head, advance head = head.next, and release the removed node in \u0398(1)."
+  },
+  {
+    id: "tail",
+    label: "Delete tail",
+    description: "Unlink tail (\u0398(n) predecessor discovery singly; \u0398(1) via tail.prev doubly)."
+  },
+  {
+    id: "index",
+    label: "Delete at index",
+    description: "Unlink the node at zero-based index p in [0, n - 1]."
+  },
+  {
+    id: "selected-node",
+    label: "Delete selected node",
+    description: "Remove the chosen NodeId identity rather than a value-matched substitute."
+  },
+  {
+    id: "first-value",
+    label: "Delete first matching value",
+    description: "Scan forward, unlink the first node matching target, and stop immediately."
+  },
+  {
+    id: "all-values",
+    label: "Delete all matching values",
+    description: "Single-pass \u0398(n) pointer sweep removing every node equal to target."
+  }
+];
+var DELETION_MODE_SET = new Set(
+  LINKED_LIST_DELETION_MODES.map((m3) => m3.id)
+);
+function normalizeLinkedListDeletionMode(raw) {
+  if (raw && DELETION_MODE_SET.has(raw)) {
+    return raw;
+  }
+  return "head";
+}
+var linkedListDeletionInputSchema = z31.object({
+  values: z31.array(
+    z31.number().int().min(LINKED_LIST_DELETION_LIMITS.minValue).max(LINKED_LIST_DELETION_LIMITS.maxValue)
+  ).min(LINKED_LIST_DELETION_LIMITS.minNodes).max(LINKED_LIST_DELETION_LIMITS.maxNodes),
+  kind: z31.enum(["singly", "doubly", "circular-singly", "circular-doubly"]).default("singly"),
+  mode: z31.enum(["head", "tail", "index", "selected-node", "first-value", "all-values"]).optional(),
+  deleteIndex: z31.number().int().optional(),
+  selectedNodeId: z31.string().nullable().optional(),
+  target: z31.number().int().min(LINKED_LIST_DELETION_LIMITS.minValue).max(LINKED_LIST_DELETION_LIMITS.maxValue).optional(),
+  seed: z31.number().int().optional()
+});
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-deletion/execute.ts
+function* executeLinkedListDeletion(rawInput, context, variant) {
+  const input = linkedListDeletionInputSchema.parse(rawInput);
+  const mode = normalizeLinkedListDeletionMode(input.mode ?? variant);
+  const seed = input.seed ?? context.seed ?? LINKED_LIST_DELETION_LIMITS.defaultSeed;
+  const tx = beginLinkedListTransaction({
+    values: input.values,
+    kind: input.kind,
+    seed
+  });
+  if (!tx.initialValidation.ok) {
+    throw new Error(`[${tx.initialValidation.code}] ${tx.initialValidation.message}`);
+  }
+  const list = tx.workingList;
+  const circular = isCircularLinkedListKind(list.kind);
+  const doubly = linkedListSupportsPrev(list.kind);
+  const originalSize = list.size;
+  if (mode === "index") {
+    if (originalSize === 0) {
+      throw new Error("Invalid deletion index: list is empty (no valid indices in [0, -1]).");
+    }
+    const idx = input.deleteIndex ?? 0;
+    if (idx < 0 || idx >= originalSize) {
+      throw new Error(
+        `Invalid deletion index ${idx}: valid range for size ${originalSize} is [0, ${originalSize - 1}].`
+      );
+    }
+  }
+  if (mode === "selected-node") {
+    const targetId = input.selectedNodeId ?? "";
+    if (!targetId || !list.nodes[targetId]) {
+      throw new Error(`Missing or unknown target node identity "${targetId}" for deletion.`);
+    }
+  }
+  const removedNodes = [];
+  yield context.record({
+    type: "execution.started",
+    locationKey: "entry",
+    payload: {
+      inputSummary: `${list.kind}, n=${originalSize}, mode=${mode}`,
+      elementCount: originalSize
+    }
+  });
+  yield context.record({
+    type: "linkedList.mutationInitialized",
+    locationKey: "entry",
+    payload: {
+      algorithmKind: "deletion",
+      list: cloneLinkedListState(list),
+      operation: mode,
+      orderedNodeIds: [...tx.initialOrderedNodeIds],
+      selectedNodeId: input.selectedNodeId ?? null,
+      target: input.target,
+      deleteIndex: input.deleteIndex,
+      detail: {
+        label: "Initialize transaction",
+        detail: `Prepared transactional snapshot for ${mode} deletion.`
+      }
+    }
+  });
+  function* detachAndReleaseSingleNode(targetId, knownPredecessorId) {
+    const targetNode = list.nodes[targetId];
+    if (!targetNode) return;
+    const successorId = targetNode.next;
+    yield context.record({
+      type: "linkedList.temporaryReferenceSaved",
+      locationKey: "save_succ",
+      metricDeltas: {
+        nextReferenceReads: 1,
+        referenceReads: 1,
+        pointerAssignments: 1
+      },
+      payload: {
+        pointerName: "SUCCESSOR",
+        targetNodeId: successorId,
+        fromNodeId: targetId,
+        field: "next",
+        detail: {
+          label: "Save successor",
+          detail: `Save SUCCESSOR = ${targetId}.next (${successorId ?? "null"}) before detaching.`
+        }
+      }
+    });
+    if (list.size === 1) {
+      const oldHead = list.head;
+      const oldTail = list.tail;
+      list.head = null;
+      yield context.record({
+        type: "linkedList.headUpdated",
+        locationKey: "update_head",
+        metricDeltas: { headAssignments: 1, pointerAssignments: 1 },
+        payload: {
+          previousHeadId: oldHead,
+          newHeadId: null,
+          orderedNodeIds: [],
+          detail: { label: "Clear head", detail: "Singleton deletion sets head = null." }
+        }
+      });
+      list.tail = null;
+      yield context.record({
+        type: "linkedList.tailUpdated",
+        locationKey: "update_tail",
+        metricDeltas: { tailAssignments: 1, pointerAssignments: 1 },
+        payload: {
+          previousTailId: oldTail,
+          newTailId: null,
+          orderedNodeIds: [],
+          detail: { label: "Clear tail", detail: "Singleton deletion sets tail = null." }
+        }
+      });
+    } else {
+      const isRemovingHead = targetId === list.head;
+      const isRemovingTail = targetId === list.tail;
+      const predId = isRemovingHead ? circular ? list.tail : null : knownPredecessorId;
+      const nextId = isRemovingTail ? circular ? list.head : null : successorId;
+      if (predId !== null) {
+        const predNode = list.nodes[predId];
+        const oldPredNext = predNode.next;
+        predNode.next = nextId;
+        const provisionalHead = isRemovingHead ? nextId : list.head;
+        yield context.record({
+          type: "linkedList.referenceWritten",
+          locationKey: "reconnect_pred",
+          metricDeltas: { referenceWrites: 1, nextReferenceWrites: 1 },
+          payload: {
+            nodeId: predId,
+            field: "next",
+            previousTargetId: oldPredNext,
+            newTargetId: nextId,
+            orderedNodeIds: computeSafeReachableOrder({ ...list, head: provisionalHead }),
+            detail: {
+              label: "Reconnect predecessor",
+              detail: `Set ${predId}.next = ${nextId ?? "null"} bypassing ${targetId}.`
+            }
+          }
+        });
+      }
+      if (doubly && nextId !== null) {
+        const succNode = list.nodes[nextId];
+        const oldSuccPrev = succNode.prev ?? null;
+        succNode.prev = predId;
+        const provisionalHead = isRemovingHead ? nextId : list.head;
+        yield context.record({
+          type: "linkedList.reciprocalReferenceUpdated",
+          locationKey: "reconnect_succ",
+          metricDeltas: { referenceWrites: 1, prevReferenceWrites: 1 },
+          payload: {
+            nodeId: nextId,
+            field: "prev",
+            previousTargetId: oldSuccPrev,
+            newTargetId: predId,
+            orderedNodeIds: computeSafeReachableOrder({ ...list, head: provisionalHead }),
+            detail: {
+              label: "Reconnect successor prev",
+              detail: `Set ${nextId}.prev = ${predId ?? "null"}.`
+            }
+          }
+        });
+      }
+      if (isRemovingHead) {
+        const oldHead = list.head;
+        list.head = nextId;
+        yield context.record({
+          type: "linkedList.headUpdated",
+          locationKey: "update_head",
+          metricDeltas: { headAssignments: 1, pointerAssignments: 1 },
+          payload: {
+            previousHeadId: oldHead,
+            newHeadId: nextId,
+            orderedNodeIds: computeSafeReachableOrder(list),
+            detail: {
+              label: "Advance head",
+              detail: `Move head from ${oldHead ?? "null"} to ${nextId ?? "null"}.`
+            }
+          }
+        });
+      }
+      if (isRemovingTail) {
+        const oldTail = list.tail;
+        list.tail = predId;
+        yield context.record({
+          type: "linkedList.tailUpdated",
+          locationKey: "update_tail",
+          metricDeltas: { tailAssignments: 1, pointerAssignments: 1 },
+          payload: {
+            previousTailId: oldTail,
+            newTailId: predId,
+            orderedNodeIds: computeSafeReachableOrder(list),
+            detail: {
+              label: "Update tail",
+              detail: `Retreat tail from ${oldTail ?? "null"} to ${predId ?? "null"}.`
+            }
+          }
+        });
+      }
+    }
+    const snapshotNode = { ...targetNode };
+    delete list.nodes[targetId];
+    const remainingOrder = computeSafeReachableOrder(list);
+    yield context.record({
+      type: "linkedList.nodeDetached",
+      locationKey: "detach",
+      payload: {
+        node: snapshotNode,
+        orderedNodeIds: remainingOrder,
+        detail: {
+          label: `Detach ${targetId}`,
+          detail: `Detached ${targetId} (${snapshotNode.value}) cleanly from active links.`
+        }
+      }
+    });
+    const prevSize = list.size;
+    list.size = prevSize - 1;
+    yield context.record({
+      type: "linkedList.sizeUpdated",
+      locationKey: "detach",
+      metricDeltas: { sizeUpdates: 1 },
+      payload: {
+        previousSize: prevSize,
+        newSize: list.size,
+        orderedNodeIds: remainingOrder,
+        detail: {
+          label: "Decrement size",
+          detail: `Updated size from ${prevSize} to ${list.size}.`
+        }
+      }
+    });
+    yield context.record({
+      type: "linkedList.nodeReleased",
+      locationKey: "release",
+      metricDeltas: { nodeReleases: 1 },
+      payload: {
+        nodeId: snapshotNode.id,
+        value: snapshotNode.value,
+        simulatedAddress: snapshotNode.simulatedAddress,
+        detail: {
+          label: `Release ${snapshotNode.id}`,
+          detail: `Recorded simulated memory release of ${snapshotNode.id} (${snapshotNode.value}).`
+        }
+      }
+    });
+    removedNodes.push({
+      id: snapshotNode.id,
+      value: snapshotNode.value,
+      simulatedAddress: snapshotNode.simulatedAddress
+    });
+  }
+  if (originalSize === 0) {
+    const emptyResult = {
+      operationKind: "deletion",
+      mode,
+      removedCount: 0,
+      removedNodes: [],
+      finalValues: [],
+      finalOrderedNodeIds: [],
+      finalHead: null,
+      finalTail: null,
+      finalSize: 0,
+      status: "empty",
+      failureReason: "Empty list: no node to delete; list remained unchanged."
+    };
+    yield context.record({
+      type: "linkedList.mutationCompleted",
+      locationKey: "complete",
+      payload: {
+        list: cloneLinkedListState(list),
+        orderedNodeIds: [],
+        result: emptyResult,
+        detail: {
+          label: "Empty list (no-op)",
+          detail: emptyResult.failureReason
+        }
+      }
+    });
+    yield context.record({
+      type: "execution.completed",
+      locationKey: "complete",
+      payload: { summary: emptyResult.failureReason }
+    });
+    return;
+  }
+  if (mode === "head") {
+    const headId = list.head;
+    yield context.record({
+      type: "linkedList.pointerMoved",
+      locationKey: "locate",
+      metricDeltas: { nodeLookups: 1, nodesVisited: 1, pointerAssignments: 1 },
+      payload: {
+        pointerName: "TARGET",
+        fromNodeId: null,
+        toNodeId: headId,
+        detail: {
+          label: "Target head node",
+          detail: `Select head node ${headId} for \u0398(1) detachment.`
+        }
+      }
+    });
+    yield* detachAndReleaseSingleNode(headId, circular ? list.tail : null);
+  } else if (mode === "tail") {
+    const tailId = list.tail;
+    if (list.size === 1) {
+      yield context.record({
+        type: "linkedList.pointerMoved",
+        locationKey: "locate",
+        metricDeltas: { nodeLookups: 1, nodesVisited: 1, pointerAssignments: 1 },
+        payload: {
+          pointerName: "TARGET",
+          fromNodeId: null,
+          toNodeId: tailId,
+          detail: {
+            label: "Target singleton tail",
+            detail: `Singleton tail ${tailId} also equals head.`
+          }
+        }
+      });
+      yield* detachAndReleaseSingleNode(tailId, null);
+    } else if (doubly) {
+      const predId = list.nodes[tailId].prev ?? null;
+      yield context.record({
+        type: "linkedList.referenceRead",
+        locationKey: "locate",
+        metricDeltas: {
+          nodeLookups: 1,
+          nodesVisited: 1,
+          prevReferenceReads: 1,
+          referenceReads: 1
+        },
+        payload: {
+          fromNodeId: tailId,
+          field: "prev",
+          toNodeId: predId,
+          detail: {
+            label: "Locate predecessor via prev",
+            detail: `Doubly tail deletion reads ${tailId}.prev -> ${predId} in \u0398(1).`
+          }
+        }
+      });
+      yield* detachAndReleaseSingleNode(tailId, predId);
+    } else {
+      let prev = list.head;
+      yield context.record({
+        type: "linkedList.pointerMoved",
+        locationKey: "locate",
+        metricDeltas: { nodeLookups: 1, pointerAssignments: 1 },
+        payload: {
+          pointerName: "PREVIOUS",
+          fromNodeId: null,
+          toNodeId: prev,
+          detail: {
+            label: "Start predecessor search",
+            detail: `Tail metadata does not provide tail.prev in singly lists; walk from ${prev}.`
+          }
+        }
+      });
+      while (list.nodes[prev].next !== tailId) {
+        const nextId = list.nodes[prev].next;
+        yield context.record({
+          type: "linkedList.referenceRead",
+          locationKey: "locate",
+          metricDeltas: {
+            nodesVisited: 1,
+            nextReferenceReads: 1,
+            referenceReads: 1,
+            comparisons: 1
+          },
+          payload: {
+            fromNodeId: prev,
+            field: "next",
+            toNodeId: nextId,
+            detail: {
+              label: "Check previous.next !== tail",
+              detail: `${prev}.next (${nextId}) !== ${tailId}: advance PREVIOUS.`
+            }
+          }
+        });
+        const oldPrev = prev;
+        prev = nextId;
+        yield context.record({
+          type: "linkedList.pointerMoved",
+          locationKey: "locate",
+          metricDeltas: { pointerAssignments: 1, nodeLookups: 1 },
+          payload: {
+            pointerName: "PREVIOUS",
+            fromNodeId: oldPrev,
+            toNodeId: prev,
+            detail: {
+              label: "Advance PREVIOUS",
+              detail: `Move PREVIOUS to ${prev}.`
+            }
+          }
+        });
+      }
+      yield context.record({
+        type: "linkedList.referenceRead",
+        locationKey: "locate",
+        metricDeltas: {
+          nodesVisited: 1,
+          nextReferenceReads: 1,
+          referenceReads: 1,
+          comparisons: 1
+        },
+        payload: {
+          fromNodeId: prev,
+          field: "next",
+          toNodeId: tailId,
+          detail: {
+            label: "Confirmed tail predecessor",
+            detail: `${prev}.next === ${tailId}; ready to detach tail.`
+          }
+        }
+      });
+      yield* detachAndReleaseSingleNode(tailId, prev);
+    }
+  } else if (mode === "index") {
+    const p3 = input.deleteIndex ?? 0;
+    if (p3 === 0) {
+      yield* detachAndReleaseSingleNode(list.head, circular ? list.tail : null);
+    } else {
+      let prev = list.head;
+      yield context.record({
+        type: "linkedList.pointerMoved",
+        locationKey: "locate",
+        metricDeltas: { nodeLookups: 1, pointerAssignments: 1 },
+        payload: {
+          pointerName: "PREVIOUS",
+          fromNodeId: null,
+          toNodeId: prev,
+          detail: {
+            label: "Initialize predecessor",
+            detail: `Walk from head (${prev}) to index ${p3 - 1}.`
+          }
+        }
+      });
+      for (let i = 0; i < p3 - 1; i++) {
+        const nextId = list.nodes[prev].next;
+        yield context.record({
+          type: "linkedList.referenceRead",
+          locationKey: "locate",
+          metricDeltas: { nodesVisited: 1, nextReferenceReads: 1, referenceReads: 1 },
+          payload: {
+            fromNodeId: prev,
+            field: "next",
+            toNodeId: nextId,
+            detail: {
+              label: "Walk forward",
+              detail: `Read ${prev}.next -> ${nextId}.`
+            }
+          }
+        });
+        const fromId = prev;
+        prev = nextId;
+        yield context.record({
+          type: "linkedList.pointerMoved",
+          locationKey: "locate",
+          metricDeltas: { nodeLookups: 1, pointerAssignments: 1 },
+          payload: {
+            pointerName: "PREVIOUS",
+            fromNodeId: fromId,
+            toNodeId: prev,
+            detail: {
+              label: "Move PREVIOUS",
+              detail: `PREVIOUS = ${prev}.`
+            }
+          }
+        });
+      }
+      const targetId = list.nodes[prev].next;
+      yield context.record({
+        type: "linkedList.referenceRead",
+        locationKey: "locate",
+        metricDeltas: { nodesVisited: 1, nextReferenceReads: 1, referenceReads: 1 },
+        payload: {
+          fromNodeId: prev,
+          field: "next",
+          toNodeId: targetId,
+          detail: {
+            label: "Target identified",
+            detail: `Target at index ${p3} is ${targetId} (${prev}.next).`
+          }
+        }
+      });
+      yield* detachAndReleaseSingleNode(targetId, prev);
+    }
+  } else if (mode === "selected-node") {
+    const targetId = input.selectedNodeId;
+    if (targetId === list.head) {
+      yield* detachAndReleaseSingleNode(targetId, circular ? list.tail : null);
+    } else if (doubly) {
+      const predId = list.nodes[targetId].prev ?? null;
+      yield context.record({
+        type: "linkedList.referenceRead",
+        locationKey: "locate",
+        metricDeltas: {
+          nodeLookups: 1,
+          nodesVisited: 1,
+          prevReferenceReads: 1,
+          referenceReads: 1
+        },
+        payload: {
+          fromNodeId: targetId,
+          field: "prev",
+          toNodeId: predId,
+          detail: {
+            label: "Read selected.prev",
+            detail: `Doubly selected node exposes predecessor ${predId ?? "null"} in \u0398(1).`
+          }
+        }
+      });
+      yield* detachAndReleaseSingleNode(targetId, predId);
+    } else {
+      let prev = list.head;
+      while (prev && list.nodes[prev].next !== targetId) {
+        const nextId = list.nodes[prev].next;
+        yield context.record({
+          type: "linkedList.referenceRead",
+          locationKey: "locate",
+          metricDeltas: {
+            nodesVisited: 1,
+            nextReferenceReads: 1,
+            referenceReads: 1,
+            comparisons: 1
+          },
+          payload: {
+            fromNodeId: prev,
+            field: "next",
+            toNodeId: nextId,
+            detail: {
+              label: "Locate predecessor",
+              detail: `Compare ${prev}.next (${nextId ?? "null"}) with ${targetId}.`
+            }
+          }
+        });
+        prev = nextId;
+        if (!prev || circular && prev === list.head) break;
+      }
+      yield* detachAndReleaseSingleNode(targetId, prev);
+    }
+  } else if (mode === "first-value") {
+    const targetVal = input.target ?? LINKED_LIST_DELETION_LIMITS.defaultTarget;
+    let cur = list.head;
+    let prev = circular ? list.tail : null;
+    let foundId = null;
+    for (let step = 0; step < originalSize && cur; step++) {
+      const curNode = list.nodes[cur];
+      if (!curNode) break;
+      const isMatch = curNode.value === targetVal;
+      yield context.record({
+        type: "linkedList.nodeVisited",
+        locationKey: "locate",
+        metricDeltas: {
+          nodeLookups: 1,
+          nodesVisited: 1,
+          valueReads: 1,
+          comparisons: 1
+        },
+        payload: {
+          nodeId: cur,
+          value: curNode.value,
+          visitIndex: step + 1,
+          readsValue: true,
+          detail: {
+            label: isMatch ? `Matched ${targetVal}` : `Check ${cur}`,
+            detail: isMatch ? `Node ${cur} matches value ${targetVal}; stop scan and detach.` : `Read ${cur}.value (${curNode.value}) !== ${targetVal}.`
+          }
+        }
+      });
+      if (isMatch) {
+        foundId = cur;
+        break;
+      }
+      const nextId = curNode.next;
+      yield context.record({
+        type: "linkedList.referenceRead",
+        locationKey: "locate",
+        metricDeltas: { nextReferenceReads: 1, referenceReads: 1 },
+        payload: {
+          fromNodeId: cur,
+          field: "next",
+          toNodeId: nextId,
+          detail: {
+            label: "Advance cursor",
+            detail: `Follow ${cur}.next -> ${nextId ?? "null"}.`
+          }
+        }
+      });
+      prev = cur;
+      cur = nextId;
+    }
+    if (foundId) {
+      yield* detachAndReleaseSingleNode(foundId, prev);
+    }
+  } else {
+    const targetVal = input.target ?? LINKED_LIST_DELETION_LIMITS.defaultTarget;
+    let cur = list.head;
+    let survivingPrev = null;
+    for (let processed = 0; processed < originalSize && cur; processed++) {
+      const curNode = list.nodes[cur];
+      if (!curNode) break;
+      const savedNext = curNode.next;
+      const matched = curNode.value === targetVal;
+      yield context.record({
+        type: "linkedList.nodeVisited",
+        locationKey: "locate",
+        metricDeltas: {
+          nodeLookups: 1,
+          nodesVisited: 1,
+          valueReads: 1,
+          comparisons: 1
+        },
+        payload: {
+          nodeId: cur,
+          value: curNode.value,
+          visitIndex: processed + 1,
+          readsValue: true,
+          detail: {
+            label: matched ? `Delete matching ${cur}` : `Keep ${cur}`,
+            detail: matched ? `Node ${cur} (${curNode.value}) === ${targetVal}: detach in single pass.` : `Node ${cur} (${curNode.value}) !== ${targetVal}: advance survivingPrev = ${cur}.`
+          }
+        }
+      });
+      if (matched) {
+        const predForDetach = cur === list.head ? circular ? list.tail : null : survivingPrev;
+        yield* detachAndReleaseSingleNode(cur, predForDetach);
+      } else {
+        survivingPrev = cur;
+        if (processed + 1 < originalSize) {
+          yield context.record({
+            type: "linkedList.referenceRead",
+            locationKey: "locate",
+            metricDeltas: { nextReferenceReads: 1, referenceReads: 1 },
+            payload: {
+              fromNodeId: cur,
+              field: "next",
+              toNodeId: savedNext,
+              detail: {
+                label: "Step next survivor",
+                detail: `Advance to saved next node ${savedNext ?? "null"}.`
+              }
+            }
+          });
+        }
+      }
+      if (list.size === 0) break;
+      cur = savedNext;
+    }
+  }
+  const finalValidation = finalizeLinkedListTransaction(tx);
+  if (!finalValidation.ok) {
+    throw new Error(`Post-deletion invariant failure: ${finalValidation.message}`);
+  }
+  const finalOrderedIds = computeSafeReachableOrder(list);
+  const finalValues = collectOrderedValuesFromState(list);
+  const status = removedNodes.length > 0 ? "deleted" : "not-found";
+  const result = {
+    operationKind: "deletion",
+    mode,
+    removedCount: removedNodes.length,
+    removedNodes,
+    finalValues,
+    finalOrderedNodeIds: finalOrderedIds,
+    finalHead: list.head,
+    finalTail: list.tail,
+    finalSize: list.size,
+    status,
+    ...status === "not-found" ? {
+      failureReason: `Value ${input.target ?? LINKED_LIST_DELETION_LIMITS.defaultTarget} was not found; topology remained unchanged.`
+    } : {}
+  };
+  yield context.record({
+    type: "linkedList.mutationCompleted",
+    locationKey: "complete",
+    payload: {
+      list: cloneLinkedListState(list),
+      orderedNodeIds: finalOrderedIds,
+      result,
+      detail: {
+        label: removedNodes.length > 0 ? "Deletion complete" : "Target not found",
+        detail: removedNodes.length > 0 ? `Removed ${removedNodes.length} node(s); final size = ${list.size}.` : result.failureReason
+      }
+    }
+  });
+  yield context.record({
+    type: "execution.completed",
+    locationKey: "complete",
+    payload: {
+      summary: removedNodes.length > 0 ? `Deleted ${removedNodes.length} node(s) cleanly.` : result.failureReason
+    }
+  });
+}
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-deletion/learning.ts
+var LINKED_LIST_DELETION_LEARNING_METADATA = {
+  docArticleKeys: [
+    "cs.algorithms.linked-lists.linked-list-deletion",
+    "cs.algorithms.linked-lists.index"
+  ],
+  learningObjectives: [
+    "Explain why singly linked tail deletion takes \u0398(n) even when tail metadata is maintained",
+    "Detach selected nodes by identity in doubly \u0398(1) vs singly O(n) lists without copying successor values",
+    "Execute single-pass delete-all safely across consecutive matches, head/tail matches, and circular rings",
+    "Distinguish simulated node release in C/C++ manual lifetime vs JS/Python/Java garbage collection"
+  ],
+  relatedAlgorithmIds: ["linked-list-traversal", "linked-list-insertion", "array-deletion"],
+  roadmapNodeIds: ["csf-linked-list-deletion"],
+  practiceExerciseIds: [],
+  passiveReplayAwardsXp: false
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-deletion/presets.ts
+var LINKED_LIST_DELETION_CLASSIC_VALUES = [10, 20, 30, 40];
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-deletion/source-code.ts
+var LINKED_LIST_DELETION_SOURCE_CODE = [
+  {
+    language: "pseudocode",
+    version: 1,
+    executionSupport: "canonical",
+    source: `procedure DELETE_LINKED_LIST(list, mode, param):
+  if list.head = null then return { removedCount: 0 }
+  target, pred <- LOCATE_TARGET(list, mode, param)
+  if target = null then return { removedCount: 0 }
+  successor <- target.next
+  if list.size = 1 then
+    list.head <- null; list.tail <- null
+  else
+    if pred != null then pred.next <- successor
+    if list.supportsPrev and successor != null then successor.prev <- pred
+    if target = list.head then list.head <- successor
+    if target = list.tail then list.tail <- pred
+  list.size <- list.size - 1
+  RELEASE_NODE(target)`,
+    locations: {
+      entry: { startLine: 1, endLine: 2 },
+      locate: { startLine: 3, endLine: 4 },
+      save_succ: { startLine: 5, endLine: 5 },
+      reconnect_pred: { startLine: 9, endLine: 9 },
+      reconnect_succ: { startLine: 10, endLine: 10 },
+      update_head: { startLine: 7, endLine: 11 },
+      update_tail: { startLine: 7, endLine: 12 },
+      detach: { startLine: 13, endLine: 13 },
+      release: { startLine: 14, endLine: 14 },
+      complete: { startLine: 14, endLine: 14 }
+    }
+  },
+  {
+    language: "typescript",
+    version: 1,
+    executionSupport: "canonical",
+    source: `// Dropping all references in JS/TS makes unlinked nodes eligible for GC
+function deleteNode(list: List, pred: Node | null, target: Node): Node {
+  const successor = target.next;
+  if (list.size === 1) {
+    list.head = null;
+    list.tail = null;
+  } else {
+    if (pred) pred.next = successor;
+    if (successor) successor.prev = pred;
+    if (target === list.head) list.head = successor;
+    if (target === list.tail) list.tail = pred;
+  }
+  list.size -= 1;
+  return target;
+}`,
+    locations: {
+      entry: { startLine: 2, endLine: 2 },
+      save_succ: { startLine: 3, endLine: 3 },
+      reconnect_pred: { startLine: 8, endLine: 8 },
+      reconnect_succ: { startLine: 9, endLine: 9 },
+      update_head: { startLine: 5, endLine: 10 },
+      update_tail: { startLine: 6, endLine: 11 },
+      detach: { startLine: 13, endLine: 13 },
+      release: { startLine: 14, endLine: 14 },
+      complete: { startLine: 14, endLine: 14 }
+    }
+  },
+  {
+    language: "javascript",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `function deleteAllMatching(list, target) {
+  let prev = null, current = list.head, steps = list.size;
+  for (let i = 0; i < steps && current !== null; i++) {
+    const savedNext = current.next;
+    if (current.value === target) {
+      if (prev) prev.next = savedNext;
+      else list.head = savedNext;
+      if (current === list.tail) list.tail = prev;
+      list.size -= 1;
+    } else {
+      prev = current;
+    }
+    current = savedNext;
+  }
+}`,
+    locations: {
+      entry: { startLine: 1, endLine: 2 },
+      locate: { startLine: 3, endLine: 5 },
+      save_succ: { startLine: 4, endLine: 4 },
+      reconnect_pred: { startLine: 6, endLine: 6 },
+      update_head: { startLine: 7, endLine: 7 },
+      update_tail: { startLine: 8, endLine: 8 },
+      detach: { startLine: 9, endLine: 9 },
+      release: { startLine: 9, endLine: 9 },
+      complete: { startLine: 15, endLine: 15 }
+    }
+  },
+  {
+    language: "python",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `# Python reclaims unreferenced nodes via refcounting + cyclic GC
+def delete_first(head, target):
+    if head is None:
+        return None
+    if head.value == target:
+        return head.next
+    prev = head
+    while prev.next is not None and prev.next.value != target:
+        prev = prev.next
+    if prev.next is not None:
+        saved_next = prev.next.next
+        prev.next = saved_next
+    return head`,
+    locations: {
+      entry: { startLine: 2, endLine: 4 },
+      locate: { startLine: 7, endLine: 9 },
+      save_succ: { startLine: 11, endLine: 11 },
+      reconnect_pred: { startLine: 12, endLine: 12 },
+      update_head: { startLine: 5, endLine: 6 },
+      complete: { startLine: 13, endLine: 13 }
+    }
+  },
+  {
+    language: "c",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `/* C requires explicit free(target) AFTER saving successor references */
+Node* delete_head(Node* head) {
+    if (!head) return NULL;
+    Node* removed = head;
+    Node* next = removed->next;
+    free(removed);
+    return next;
+}`,
+    locations: {
+      entry: { startLine: 2, endLine: 3 },
+      locate: { startLine: 4, endLine: 4 },
+      save_succ: { startLine: 5, endLine: 5 },
+      release: { startLine: 6, endLine: 6 },
+      update_head: { startLine: 7, endLine: 7 },
+      complete: { startLine: 7, endLine: 7 }
+    }
+  },
+  {
+    language: "cpp",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `// Reassigning unique_ptr<Node> automatically destroys the detached node deterministically
+void deleteHead(std::unique_ptr<Node>& head) {
+    if (!head) return;
+    head = std::move(head->next);
+}`,
+    locations: {
+      entry: { startLine: 2, endLine: 3 },
+      update_head: { startLine: 4, endLine: 4 },
+      release: { startLine: 4, endLine: 4 },
+      complete: { startLine: 5, endLine: 5 }
+    }
+  },
+  {
+    language: "java",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `// JVM GC reclaims detached Node instances asynchronously
+static void unlinkDoubly(DoublyNode target) {
+    DoublyNode previous = target.prev;
+    DoublyNode next = target.next;
+    if (previous != null) previous.next = next;
+    if (next != null) next.prev = previous;
+}`,
+    locations: {
+      entry: { startLine: 2, endLine: 2 },
+      save_succ: { startLine: 4, endLine: 4 },
+      reconnect_pred: { startLine: 5, endLine: 5 },
+      reconnect_succ: { startLine: 6, endLine: 6 },
+      complete: { startLine: 7, endLine: 7 }
+    }
+  }
+];
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-deletion/definition.ts
+var linkedListDeletionAlgorithm = {
+  id: "linked-list-deletion",
+  version: 1,
+  name: "Linked List Deletion",
+  category: "linked-lists",
+  description: "Unlink boundary, indexed, identity-selected, first-matching, or all-matching nodes cleanly and track detached and simulated-released memory history across all four linked-list topologies.",
+  difficulty: "beginner",
+  inputSchema: linkedListDeletionInputSchema,
+  defaultInput: {
+    values: [...LINKED_LIST_DELETION_CLASSIC_VALUES],
+    kind: "singly",
+    mode: "head",
+    deleteIndex: LINKED_LIST_DELETION_LIMITS.defaultDeleteIndex,
+    target: LINKED_LIST_DELETION_LIMITS.defaultTarget,
+    seed: LINKED_LIST_DELETION_LIMITS.defaultSeed
+  },
+  inputFields: [
+    {
+      kind: "array",
+      key: "values",
+      label: "Node values",
+      description: "Initial integers in [-999999, 999999] (0 to 128 nodes).",
+      minLength: 0,
+      maxLength: 128,
+      minValue: LINKED_LIST_DELETION_LIMITS.minValue,
+      maxValue: LINKED_LIST_DELETION_LIMITS.maxValue
+    },
+    {
+      kind: "enum",
+      key: "kind",
+      label: "List type",
+      description: "Topology invariant governing next, prev, head, and tail links.",
+      options: LINKED_LIST_KINDS.map((k) => ({ value: k.id, label: k.label }))
+    },
+    {
+      kind: "integer",
+      key: "deleteIndex",
+      label: "Deletion index",
+      description: "Zero-based index in [0, n - 1] used by indexed deletion.",
+      min: 0,
+      max: 127
+    },
+    {
+      kind: "integer",
+      key: "target",
+      label: "Target value",
+      description: "Target value matched in first-value or all-values deletion.",
+      min: LINKED_LIST_DELETION_LIMITS.minValue,
+      max: LINKED_LIST_DELETION_LIMITS.maxValue
+    }
+  ],
+  supportedPresets: [
+    "linked-list-delete-head",
+    "linked-list-delete-tail",
+    "linked-list-delete-index",
+    "linked-list-delete-first",
+    "linked-list-delete-all",
+    "linked-list-delete-all-empty",
+    "linked-list-delete-singleton",
+    "linked-list-delete-missing",
+    "linked-list-doubly",
+    "linked-list-circular",
+    "empty-array"
+  ],
+  rendererId: "linked-list",
+  supportedRenderers: ["linked-list", "memory"],
+  variants: LINKED_LIST_DELETION_MODES.map((m3) => ({
+    id: m3.id,
+    label: m3.label,
+    description: m3.description
+  })),
+  defaultVariant: "head",
+  limits: {
+    minArrayLength: 0,
+    maxArrayLength: 128,
+    maxTraceEvents: 8e3,
+    generationTimeoutMs: 4e3
+  },
+  capabilities: {
+    supportsCustomInput: true,
+    supportsRandomInput: true,
+    supportsReversePlayback: true,
+    supportsComparison: true,
+    supportsCodeSynchronization: true,
+    supportsMemoryInspection: true,
+    supportsCallStack: false,
+    supportsGraphInteraction: true,
+    supportsExport: true
+  },
+  metricKeys: [
+    "nodeReleases",
+    "nodesVisited",
+    "nodeLookups",
+    "valueReads",
+    "comparisons",
+    "nextReferenceReads",
+    "prevReferenceReads",
+    "referenceReads",
+    "referenceWrites",
+    "nextReferenceWrites",
+    "prevReferenceWrites",
+    "headAssignments",
+    "tailAssignments",
+    "sizeUpdates",
+    "pointerAssignments"
+  ],
+  sourceCode: [...LINKED_LIST_DELETION_SOURCE_CODE],
+  complexity: LINKED_LIST_DELETION_COMPLEXITY,
+  learning: LINKED_LIST_DELETION_LEARNING_METADATA,
+  createInitialState(input, seed, variant) {
+    const kind = normalizeLinkedListKind(input.kind);
+    const mode = normalizeLinkedListDeletionMode(input.mode ?? variant);
+    const effectiveSeed = seed ?? input.seed ?? LINKED_LIST_DELETION_LIMITS.defaultSeed;
+    const state = createInitialArrayState(
+      input.values,
+      `Ready for ${mode} deletion on ${kind} list (${input.values.length} nodes).`,
+      mode
+    );
+    state.linkedListState = createInitialLinkedListMutationVisualizationState({
+      algorithmKind: "deletion",
+      values: input.values,
+      kind,
+      operation: mode,
+      selectedNodeId: input.selectedNodeId ?? null,
+      target: input.target ?? LINKED_LIST_DELETION_LIMITS.defaultTarget,
+      deleteIndex: input.deleteIndex ?? 0,
+      seed: effectiveSeed
+    });
+    return state;
+  },
+  execute: executeLinkedListDeletion,
+  reduce(state, event) {
+    return applyUniversalEvent(state, event);
+  }
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-reversal/complexity.ts
+var LINKED_LIST_REVERSAL_COMPLEXITY = {
+  bestTime: "\u0398(n + 1) iterative/circular/doubly \xB7 O(n) sublist",
+  averageTime: "\u0398(n + 1)",
+  worstTime: "\u0398(n + 1)",
+  auxiliarySpace: "\u0398(1) iterative \xB7 \u0398(n + 1) recursive stack",
+  stable: true,
+  inPlace: true,
+  adaptive: false,
+  online: false,
+  recursive: true,
+  strategy: "pointer-direction-reversal",
+  comparisonModel: "non-comparison",
+  assumptions: [
+    "Iterative singly, doubly, circular-singly, and circular-doubly kernels execute 0 node allocations and 0 releases.",
+    "Canonical full iterative singly kernel executes exact n visits, n next-reads, and n next-writes (n >= 1); doubly executes n reads and n writes on both next and prev.",
+    "Recursive singly reversal requires \u0398(n + 1) call-stack frames proportional to chain length, so it is NOT constant auxiliary space.",
+    "Sublist reversal [start, end) takes \u0398(start + k) pointer work where k = end - start."
+  ],
+  explanation: "In-place reversal flips actual node reference fields rather than copying or reversing an array of values, preserving every original NodeId and simulated address."
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-reversal/schema.ts
+import { z as z32 } from "zod";
+var LINKED_LIST_REVERSAL_LIMITS = {
+  minNodes: LINKED_LIST_CONSTRAINTS.minNodes,
+  maxNodes: LINKED_LIST_CONSTRAINTS.maxNodes,
+  minValue: LINKED_LIST_CONSTRAINTS.minValue,
+  maxValue: LINKED_LIST_CONSTRAINTS.maxValue,
+  defaultSublistStart: 1,
+  defaultSublistEnd: 5,
+  defaultSeed: 20260404
+};
+var LINKED_LIST_REVERSAL_MODES = [
+  {
+    id: "iterative-singly",
+    label: "Iterative (Singly)",
+    description: "In-place 3-pointer reversal (PREVIOUS, CURRENT, NEXT) in \u0398(n) time and \u0398(1) space.",
+    requiredKind: "singly"
+  },
+  {
+    id: "recursive-singly",
+    label: "Recursive (Singly)",
+    description: "Call-stack unwinding reversal in \u0398(n) time and \u0398(n) stack space.",
+    requiredKind: "singly"
+  },
+  {
+    id: "iterative-doubly",
+    label: "Iterative (Doubly)",
+    description: "Exchange original next/prev fields per node and swap head/tail.",
+    requiredKind: "doubly"
+  },
+  {
+    id: "circular-singly",
+    label: "Circular Singly",
+    description: "Reverse circular singly links starting with previous = tail, preserving tail.next = head.",
+    requiredKind: "circular-singly"
+  },
+  {
+    id: "circular-doubly",
+    label: "Circular Doubly",
+    description: "Exchange next/prev links around the full ring preserving both circular boundary invariants.",
+    requiredKind: "circular-doubly"
+  },
+  {
+    id: "sublist",
+    label: "Sublist [start, end)",
+    description: "Reverse half-open linear singly range [start, end) and reconnect boundaries.",
+    requiredKind: "singly"
+  }
+];
+var REVERSAL_MODE_SET = new Set(
+  LINKED_LIST_REVERSAL_MODES.map((m3) => m3.id)
+);
+function defaultReversalModeForKind(kind) {
+  switch (kind) {
+    case "doubly":
+      return "iterative-doubly";
+    case "circular-singly":
+      return "circular-singly";
+    case "circular-doubly":
+      return "circular-doubly";
+    default:
+      return "iterative-singly";
+  }
+}
+function normalizeLinkedListReversalMode(raw, kind = "singly") {
+  if (raw && REVERSAL_MODE_SET.has(raw)) {
+    return raw;
+  }
+  return defaultReversalModeForKind(kind);
+}
+function isReversalModeCompatibleWithKind(mode, kind) {
+  const spec = LINKED_LIST_REVERSAL_MODES.find((m3) => m3.id === mode);
+  return spec ? spec.requiredKind === kind : false;
+}
+var linkedListReversalInputSchema = z32.object({
+  values: z32.array(
+    z32.number().int().min(LINKED_LIST_REVERSAL_LIMITS.minValue).max(LINKED_LIST_REVERSAL_LIMITS.maxValue)
+  ).min(LINKED_LIST_REVERSAL_LIMITS.minNodes).max(LINKED_LIST_REVERSAL_LIMITS.maxNodes),
+  kind: z32.enum(["singly", "doubly", "circular-singly", "circular-doubly"]).default("singly"),
+  mode: z32.enum([
+    "iterative-singly",
+    "recursive-singly",
+    "iterative-doubly",
+    "circular-singly",
+    "circular-doubly",
+    "sublist"
+  ]).optional(),
+  sublistStart: z32.number().int().optional(),
+  sublistEnd: z32.number().int().optional(),
+  seed: z32.number().int().optional()
+});
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-reversal/execute.ts
+function* executeLinkedListReversal(rawInput, context, variant) {
+  const input = linkedListReversalInputSchema.parse(rawInput);
+  const requestedVariant = variant && variant !== "default" ? variant : void 0;
+  const mode = normalizeLinkedListReversalMode(input.mode ?? requestedVariant, input.kind);
+  if (!isReversalModeCompatibleWithKind(mode, input.kind)) {
+    throw new Error(
+      `Reversal strategy "${mode}" is unsupported on "${input.kind}" linked lists.`
+    );
+  }
+  const seed = input.seed ?? context.seed ?? LINKED_LIST_REVERSAL_LIMITS.defaultSeed;
+  const tx = beginLinkedListTransaction({
+    values: input.values,
+    kind: input.kind,
+    seed
+  });
+  if (!tx.initialValidation.ok) {
+    throw new Error(`[${tx.initialValidation.code}] ${tx.initialValidation.message}`);
+  }
+  const list = tx.workingList;
+  const n3 = list.size;
+  const sublistStart = input.sublistStart ?? 0;
+  const sublistEnd = input.sublistEnd ?? n3;
+  if (mode === "sublist") {
+    if (sublistStart < 0 || sublistEnd > n3 || sublistStart > sublistEnd) {
+      throw new Error(
+        `Invalid half-open interval [${sublistStart}, ${sublistEnd}) for list of size ${n3}: requires 0 <= start <= end <= ${n3}.`
+      );
+    }
+  }
+  yield context.record({
+    type: "execution.started",
+    locationKey: "entry",
+    payload: {
+      inputSummary: `${list.kind}, n=${n3}, mode=${mode}`,
+      elementCount: n3
+    }
+  });
+  yield context.record({
+    type: "linkedList.mutationInitialized",
+    locationKey: "entry",
+    payload: {
+      algorithmKind: "reversal",
+      list: cloneLinkedListState(list),
+      operation: mode,
+      orderedNodeIds: [...tx.initialOrderedNodeIds],
+      sublistStart: mode === "sublist" ? sublistStart : void 0,
+      sublistEnd: mode === "sublist" ? sublistEnd : void 0,
+      detail: {
+        label: "Initialize transaction",
+        detail: `Prepared in-place ${mode} reversal over ${n3} node(s) (0 allocations, 0 releases).`
+      }
+    }
+  });
+  let reversedCount = 0;
+  if (n3 === 0 || mode === "sublist" && sublistEnd - sublistStart <= 1) {
+    const reason = n3 === 0 ? "Empty list: nothing to reverse." : `Sublist interval [${sublistStart}, ${sublistEnd}) has <= 1 node: clean no-op.`;
+    const noopResult = {
+      operationKind: "reversal",
+      mode,
+      reversedCount: 0,
+      ...mode === "sublist" ? { sublistRange: { start: sublistStart, end: sublistEnd } } : {},
+      finalValues: collectOrderedValuesFromState(list),
+      finalOrderedNodeIds: [...tx.initialOrderedNodeIds],
+      finalHead: list.head,
+      finalTail: list.tail,
+      finalSize: list.size,
+      status: "noop"
+    };
+    yield context.record({
+      type: "linkedList.mutationCompleted",
+      locationKey: "complete",
+      payload: {
+        list: cloneLinkedListState(list),
+        orderedNodeIds: [...tx.initialOrderedNodeIds],
+        result: noopResult,
+        detail: { label: "No-op reversal", detail: reason }
+      }
+    });
+    yield context.record({
+      type: "execution.completed",
+      locationKey: "complete",
+      payload: { summary: reason }
+    });
+    return;
+  }
+  if (mode === "iterative-singly") {
+    const oldHead = list.head;
+    let previous = null;
+    let current = oldHead;
+    const reversedPrefix = [];
+    yield context.record({
+      type: "linkedList.pointerMoved",
+      locationKey: "init",
+      metricDeltas: { pointerAssignments: 1 },
+      payload: {
+        pointerName: "PREVIOUS",
+        fromNodeId: null,
+        toNodeId: null,
+        detail: { label: "Initialize PREVIOUS", detail: "Set PREVIOUS = null." }
+      }
+    });
+    yield context.record({
+      type: "linkedList.pointerMoved",
+      locationKey: "init",
+      metricDeltas: { pointerAssignments: 1 },
+      payload: {
+        pointerName: "CURRENT",
+        fromNodeId: null,
+        toNodeId: current,
+        detail: { label: "Initialize CURRENT", detail: `Set CURRENT = head (${current}).` }
+      }
+    });
+    let step = 0;
+    while (current !== null) {
+      step += 1;
+      const curNode = list.nodes[current];
+      yield context.record({
+        type: "linkedList.nodeVisited",
+        locationKey: "loop",
+        metricDeltas: { nodesVisited: 1, nodeLookups: 1 },
+        payload: {
+          nodeId: current,
+          value: curNode.value,
+          visitIndex: step,
+          readsValue: false,
+          detail: {
+            label: `Visit ${current}`,
+            detail: `Process CURRENT = ${current} (value = ${curNode.value}).`
+          }
+        }
+      });
+      const nextNodeId = curNode.next;
+      yield context.record({
+        type: "linkedList.temporaryReferenceSaved",
+        locationKey: "save_next",
+        metricDeltas: {
+          nextReferenceReads: 1,
+          referenceReads: 1,
+          pointerAssignments: 1
+        },
+        payload: {
+          pointerName: "NEXT",
+          targetNodeId: nextNodeId,
+          fromNodeId: current,
+          field: "next",
+          detail: {
+            label: `Save NEXT = ${nextNodeId ?? "null"}`,
+            detail: `Save temporary NEXT = ${current}.next (${nextNodeId ?? "null"}) before rewiring.`
+          }
+        }
+      });
+      const prevTarget = curNode.next;
+      curNode.next = previous;
+      reversedPrefix.unshift(current);
+      const suffixOrder = [];
+      let scan = nextNodeId;
+      while (scan && list.nodes[scan]) {
+        suffixOrder.push(scan);
+        scan = list.nodes[scan].next;
+      }
+      yield context.record({
+        type: "linkedList.referenceWritten",
+        locationKey: "reverse_link",
+        metricDeltas: { referenceWrites: 1, nextReferenceWrites: 1 },
+        payload: {
+          nodeId: current,
+          field: "next",
+          previousTargetId: prevTarget,
+          newTargetId: previous,
+          orderedNodeIds: [...reversedPrefix, ...suffixOrder],
+          markReversed: true,
+          detail: {
+            label: `Flip ${current}.next`,
+            detail: `Set ${current}.next = ${previous ?? "null"} (was ${prevTarget ?? "null"}).`
+          }
+        }
+      });
+      const oldPrev = previous;
+      previous = current;
+      yield context.record({
+        type: "linkedList.pointerMoved",
+        locationKey: "advance",
+        metricDeltas: { pointerAssignments: 1 },
+        payload: {
+          pointerName: "PREVIOUS",
+          fromNodeId: oldPrev,
+          toNodeId: previous,
+          detail: { label: "Advance PREVIOUS", detail: `PREVIOUS = ${previous}.` }
+        }
+      });
+      const oldCur = current;
+      current = nextNodeId;
+      yield context.record({
+        type: "linkedList.pointerMoved",
+        locationKey: "advance",
+        metricDeltas: { pointerAssignments: 1 },
+        payload: {
+          pointerName: "CURRENT",
+          fromNodeId: oldCur,
+          toNodeId: current,
+          detail: {
+            label: "Advance CURRENT",
+            detail: `CURRENT = ${current ?? "null"}.`
+          }
+        }
+      });
+      reversedCount += 1;
+    }
+    list.head = previous;
+    yield context.record({
+      type: "linkedList.headUpdated",
+      locationKey: "update_boundaries",
+      metricDeltas: { headAssignments: 1, pointerAssignments: 1 },
+      payload: {
+        previousHeadId: oldHead,
+        newHeadId: previous,
+        orderedNodeIds: computeSafeReachableOrder(list),
+        detail: { label: "Update head", detail: `Set head = ${previous ?? "null"}.` }
+      }
+    });
+    list.tail = oldHead;
+    yield context.record({
+      type: "linkedList.tailUpdated",
+      locationKey: "update_boundaries",
+      metricDeltas: { tailAssignments: 1, pointerAssignments: 1 },
+      payload: {
+        previousTailId: previous,
+        newTailId: oldHead,
+        orderedNodeIds: computeSafeReachableOrder(list),
+        detail: { label: "Update tail", detail: `Set tail = ${oldHead}.` }
+      }
+    });
+  } else if (mode === "recursive-singly") {
+    const oldHead = list.head;
+    const idOrder = [...tx.initialOrderedNodeIds];
+    let frameSeq = 0;
+    function* reverseRec(nodeId, index, parentFrameId) {
+      frameSeq += 1;
+      const frameId = `rev-frame-${frameSeq}`;
+      const curNode = list.nodes[nodeId];
+      const sliceVals = idOrder.slice(index).map((id2) => list.nodes[id2].value);
+      yield context.record({
+        type: "recursion.entered",
+        locationKey: "rec_enter",
+        payload: {
+          frameId,
+          parentId: parentFrameId,
+          depth: index + 1,
+          functionName: `reverse(${nodeId})`,
+          lo: index,
+          hi: n3 - 1,
+          values: sliceVals,
+          side: parentFrameId === null ? "root" : "left"
+        }
+      });
+      yield context.record({
+        type: "linkedList.nodeVisited",
+        locationKey: "rec_enter",
+        metricDeltas: { nodesVisited: 1, nodeLookups: 1 },
+        payload: {
+          nodeId,
+          value: curNode.value,
+          visitIndex: index + 1,
+          readsValue: false,
+          detail: {
+            label: `Call reverse(${nodeId})`,
+            detail: `Push frame depth ${index + 1} for ${nodeId} (value ${curNode.value}).`
+          }
+        }
+      });
+      const successorId = curNode.next;
+      yield context.record({
+        type: "linkedList.temporaryReferenceSaved",
+        locationKey: "rec_base",
+        metricDeltas: {
+          nextReferenceReads: 1,
+          referenceReads: 1,
+          pointerAssignments: 1
+        },
+        payload: {
+          pointerName: "SUCCESSOR",
+          targetNodeId: successorId,
+          fromNodeId: nodeId,
+          field: "next",
+          detail: {
+            label: `Inspect ${nodeId}.next`,
+            detail: `${nodeId}.next = ${successorId ?? "null"}.`
+          }
+        }
+      });
+      if (successorId === null) {
+        yield context.record({
+          type: "recursion.base_case",
+          locationKey: "rec_base",
+          payload: {
+            frameId,
+            lo: index,
+            hi: index,
+            value: curNode.value
+          }
+        });
+        yield context.record({
+          type: "recursion.returned",
+          locationKey: "rec_base",
+          payload: {
+            frameId,
+            parentId: parentFrameId,
+            depth: index + 1,
+            lo: index,
+            hi: index,
+            sortedValues: [curNode.value]
+          }
+        });
+        reversedCount += 1;
+        return nodeId;
+      }
+      const childSeqId = `rev-frame-${frameSeq + 1}`;
+      yield context.record({
+        type: "recursion.child_started",
+        locationKey: "rec_call",
+        payload: {
+          parentId: frameId,
+          childId: childSeqId,
+          branch: "left",
+          lo: index + 1,
+          hi: n3 - 1
+        }
+      });
+      const newHead = yield* reverseRec(successorId, index + 1, frameId);
+      yield context.record({
+        type: "recursion.child_completed",
+        locationKey: "rec_call",
+        payload: {
+          parentId: frameId,
+          childId: childSeqId,
+          branch: "left",
+          lo: index + 1,
+          hi: n3 - 1
+        }
+      });
+      const succNode = list.nodes[successorId];
+      const oldSuccNext = succNode.next;
+      succNode.next = nodeId;
+      yield context.record({
+        type: "linkedList.referenceWritten",
+        locationKey: "rec_unwind",
+        metricDeltas: { referenceWrites: 1, nextReferenceWrites: 1 },
+        payload: {
+          nodeId: successorId,
+          field: "next",
+          previousTargetId: oldSuccNext,
+          newTargetId: nodeId,
+          markReversed: true,
+          orderedNodeIds: idOrder.slice(index + 1).reverse().concat([nodeId]),
+          detail: {
+            label: `Unwind: ${successorId}.next = ${nodeId}`,
+            detail: `Reversed child link: set ${successorId}.next = ${nodeId}.`
+          }
+        }
+      });
+      const oldCurNext = curNode.next;
+      curNode.next = null;
+      yield context.record({
+        type: "linkedList.referenceWritten",
+        locationKey: "rec_unwind",
+        metricDeltas: { referenceWrites: 1, nextReferenceWrites: 1 },
+        payload: {
+          nodeId,
+          field: "next",
+          previousTargetId: oldCurNext,
+          newTargetId: null,
+          markReversed: true,
+          detail: {
+            label: `Clear ${nodeId}.next = null`,
+            detail: `Terminate partial reversed tail: ${nodeId}.next = null.`
+          }
+        }
+      });
+      const reversedTailValues = sliceVals.slice().reverse();
+      yield context.record({
+        type: "recursion.returned",
+        locationKey: "rec_return",
+        payload: {
+          frameId,
+          parentId: parentFrameId,
+          depth: index + 1,
+          lo: index,
+          hi: n3 - 1,
+          sortedValues: reversedTailValues
+        }
+      });
+      reversedCount += 1;
+      return newHead;
+    }
+    const newHeadId = yield* reverseRec(oldHead, 0, null);
+    list.head = newHeadId;
+    yield context.record({
+      type: "linkedList.headUpdated",
+      locationKey: "update_boundaries",
+      metricDeltas: { headAssignments: 1, pointerAssignments: 1 },
+      payload: {
+        previousHeadId: oldHead,
+        newHeadId,
+        orderedNodeIds: computeSafeReachableOrder(list),
+        detail: { label: "Update head", detail: `Set head = ${newHeadId}.` }
+      }
+    });
+    list.tail = oldHead;
+    yield context.record({
+      type: "linkedList.tailUpdated",
+      locationKey: "update_boundaries",
+      metricDeltas: { tailAssignments: 1, pointerAssignments: 1 },
+      payload: {
+        previousTailId: newHeadId,
+        newTailId: oldHead,
+        orderedNodeIds: computeSafeReachableOrder(list),
+        detail: { label: "Update tail", detail: `Set tail = ${oldHead}.` }
+      }
+    });
+  } else if (mode === "circular-singly") {
+    const oldHead = list.head;
+    const oldTail = list.tail;
+    let previous = oldTail;
+    let current = oldHead;
+    let step = 0;
+    yield context.record({
+      type: "linkedList.pointerMoved",
+      locationKey: "init",
+      metricDeltas: { pointerAssignments: 1 },
+      payload: {
+        pointerName: "PREVIOUS",
+        fromNodeId: null,
+        toNodeId: previous,
+        detail: { label: "Initialize PREVIOUS = tail", detail: `Set PREVIOUS = ${previous}.` }
+      }
+    });
+    yield context.record({
+      type: "linkedList.pointerMoved",
+      locationKey: "init",
+      metricDeltas: { pointerAssignments: 1 },
+      payload: {
+        pointerName: "CURRENT",
+        fromNodeId: null,
+        toNodeId: current,
+        detail: { label: "Initialize CURRENT = head", detail: `Set CURRENT = ${current}.` }
+      }
+    });
+    do {
+      step += 1;
+      const curNode = list.nodes[current];
+      yield context.record({
+        type: "linkedList.nodeVisited",
+        locationKey: "loop",
+        metricDeltas: { nodesVisited: 1, nodeLookups: 1 },
+        payload: {
+          nodeId: current,
+          value: curNode.value,
+          visitIndex: step,
+          readsValue: false,
+          detail: {
+            label: `Visit ${current}`,
+            detail: `Process ring node ${current} (value = ${curNode.value}).`
+          }
+        }
+      });
+      const nextNodeId = curNode.next;
+      yield context.record({
+        type: "linkedList.temporaryReferenceSaved",
+        locationKey: "save_next",
+        metricDeltas: {
+          nextReferenceReads: 1,
+          referenceReads: 1,
+          pointerAssignments: 1
+        },
+        payload: {
+          pointerName: "NEXT",
+          targetNodeId: nextNodeId,
+          fromNodeId: current,
+          field: "next",
+          detail: { label: `Save NEXT = ${nextNodeId}`, detail: `Save ${current}.next = ${nextNodeId}.` }
+        }
+      });
+      const oldTarget = curNode.next;
+      curNode.next = previous;
+      yield context.record({
+        type: "linkedList.referenceWritten",
+        locationKey: "reverse_link",
+        metricDeltas: { referenceWrites: 1, nextReferenceWrites: 1 },
+        payload: {
+          nodeId: current,
+          field: "next",
+          previousTargetId: oldTarget,
+          newTargetId: previous,
+          markReversed: true,
+          detail: {
+            label: `Flip ${current}.next`,
+            detail: `Set ${current}.next = ${previous} around circular ring.`
+          }
+        }
+      });
+      previous = current;
+      current = nextNodeId;
+      yield context.record({
+        type: "linkedList.pointerMoved",
+        locationKey: "advance",
+        metricDeltas: { pointerAssignments: 1 },
+        payload: {
+          pointerName: "PREVIOUS",
+          fromNodeId: null,
+          toNodeId: previous,
+          detail: { label: "Advance PREVIOUS", detail: `PREVIOUS = ${previous}.` }
+        }
+      });
+      yield context.record({
+        type: "linkedList.pointerMoved",
+        locationKey: "advance",
+        metricDeltas: { pointerAssignments: 1 },
+        payload: {
+          pointerName: "CURRENT",
+          fromNodeId: null,
+          toNodeId: current,
+          detail: { label: "Advance CURRENT", detail: `CURRENT = ${current}.` }
+        }
+      });
+      reversedCount += 1;
+    } while (current !== oldHead && step < n3);
+    list.head = oldTail;
+    list.tail = oldHead;
+    const finalOrder = computeSafeReachableOrder(list);
+    yield context.record({
+      type: "linkedList.headUpdated",
+      locationKey: "update_boundaries",
+      metricDeltas: { headAssignments: 1, pointerAssignments: 1 },
+      payload: {
+        previousHeadId: oldHead,
+        newHeadId: oldTail,
+        orderedNodeIds: finalOrder,
+        detail: { label: "Swap head = oldTail", detail: `Set head = ${oldTail}.` }
+      }
+    });
+    yield context.record({
+      type: "linkedList.tailUpdated",
+      locationKey: "update_boundaries",
+      metricDeltas: { tailAssignments: 1, pointerAssignments: 1 },
+      payload: {
+        previousTailId: oldTail,
+        newTailId: oldHead,
+        orderedNodeIds: finalOrder,
+        detail: { label: "Swap tail = oldHead", detail: `Set tail = ${oldHead}.` }
+      }
+    });
+  } else if (mode === "iterative-doubly" || mode === "circular-doubly") {
+    const oldHead = list.head;
+    const oldTail = list.tail;
+    const circular = mode === "circular-doubly";
+    let current = oldHead;
+    let step = 0;
+    while (current !== null && step < n3) {
+      step += 1;
+      const curNode = list.nodes[current];
+      yield context.record({
+        type: "linkedList.nodeVisited",
+        locationKey: "loop",
+        metricDeltas: { nodesVisited: 1, nodeLookups: 1 },
+        payload: {
+          nodeId: current,
+          value: curNode.value,
+          visitIndex: step,
+          readsValue: false,
+          detail: {
+            label: `Visit ${current}`,
+            detail: `Exchange next and prev on ${current} (${curNode.value}).`
+          }
+        }
+      });
+      const originalNext = curNode.next;
+      const originalPrev = curNode.prev ?? null;
+      yield context.record({
+        type: "linkedList.temporaryReferenceSaved",
+        locationKey: "save_next",
+        metricDeltas: {
+          nextReferenceReads: 1,
+          referenceReads: 1,
+          pointerAssignments: 1
+        },
+        payload: {
+          pointerName: "NEXT",
+          targetNodeId: originalNext,
+          fromNodeId: current,
+          field: "next",
+          detail: {
+            label: "Save originalNext",
+            detail: `Save NEXT = ${current}.next (${originalNext ?? "null"}).`
+          }
+        }
+      });
+      yield context.record({
+        type: "linkedList.temporaryReferenceSaved",
+        locationKey: "save_next",
+        metricDeltas: {
+          prevReferenceReads: 1,
+          referenceReads: 1,
+          pointerAssignments: 1
+        },
+        payload: {
+          pointerName: "PREVIOUS",
+          targetNodeId: originalPrev,
+          fromNodeId: current,
+          field: "prev",
+          detail: {
+            label: "Save originalPrev",
+            detail: `Save PREVIOUS = ${current}.prev (${originalPrev ?? "null"}).`
+          }
+        }
+      });
+      curNode.next = originalPrev;
+      yield context.record({
+        type: "linkedList.referenceWritten",
+        locationKey: "reverse_link",
+        metricDeltas: { referenceWrites: 1, nextReferenceWrites: 1 },
+        payload: {
+          nodeId: current,
+          field: "next",
+          previousTargetId: originalNext,
+          newTargetId: originalPrev,
+          markReversed: true,
+          detail: {
+            label: `Set ${current}.next = ${originalPrev ?? "null"}`,
+            detail: `Exchange ${current}.next to saved originalPrev.`
+          }
+        }
+      });
+      curNode.prev = originalNext;
+      yield context.record({
+        type: "linkedList.reciprocalReferenceUpdated",
+        locationKey: "reverse_link",
+        metricDeltas: { referenceWrites: 1, prevReferenceWrites: 1 },
+        payload: {
+          nodeId: current,
+          field: "prev",
+          previousTargetId: originalPrev,
+          newTargetId: originalNext,
+          markReversed: true,
+          detail: {
+            label: `Set ${current}.prev = ${originalNext ?? "null"}`,
+            detail: `Exchange ${current}.prev to saved originalNext.`
+          }
+        }
+      });
+      current = originalNext;
+      reversedCount += 1;
+      if (circular && current === oldHead) break;
+    }
+    list.head = oldTail;
+    list.tail = oldHead;
+    const finalOrder = computeSafeReachableOrder(list);
+    yield context.record({
+      type: "linkedList.headUpdated",
+      locationKey: "update_boundaries",
+      metricDeltas: { headAssignments: 1, pointerAssignments: 1 },
+      payload: {
+        previousHeadId: oldHead,
+        newHeadId: oldTail,
+        orderedNodeIds: finalOrder,
+        detail: { label: "Swap head = oldTail", detail: `Set head = ${oldTail}.` }
+      }
+    });
+    yield context.record({
+      type: "linkedList.tailUpdated",
+      locationKey: "update_boundaries",
+      metricDeltas: { tailAssignments: 1, pointerAssignments: 1 },
+      payload: {
+        previousTailId: oldTail,
+        newTailId: oldHead,
+        orderedNodeIds: finalOrder,
+        detail: { label: "Swap tail = oldHead", detail: `Set tail = ${oldHead}.` }
+      }
+    });
+  } else {
+    let beforeStart = null;
+    let cursor = list.head;
+    for (let i = 0; i < sublistStart; i++) {
+      const curNode = list.nodes[cursor];
+      const nextId = curNode.next;
+      yield context.record({
+        type: "linkedList.referenceRead",
+        locationKey: "search",
+        metricDeltas: {
+          nodesVisited: 1,
+          nodeLookups: 1,
+          nextReferenceReads: 1,
+          referenceReads: 1
+        },
+        payload: {
+          fromNodeId: cursor,
+          field: "next",
+          toNodeId: nextId,
+          detail: {
+            label: "Discover sublist start",
+            detail: `Walk ${cursor}.next -> ${nextId} toward start = ${sublistStart}.`
+          }
+        }
+      });
+      beforeStart = cursor;
+      cursor = nextId;
+    }
+    const sublistOldFirst = cursor;
+    let previous = null;
+    let cur = sublistOldFirst;
+    const count = sublistEnd - sublistStart;
+    for (let step = 0; step < count && cur; step++) {
+      const curNode = list.nodes[cur];
+      yield context.record({
+        type: "linkedList.nodeVisited",
+        locationKey: "loop",
+        metricDeltas: { nodesVisited: 1, nodeLookups: 1 },
+        payload: {
+          nodeId: cur,
+          value: curNode.value,
+          visitIndex: step + 1,
+          readsValue: false,
+          detail: {
+            label: `Reverse sublist node ${cur}`,
+            detail: `Process sublist element ${step + 1}/${count}: ${cur} (${curNode.value}).`
+          }
+        }
+      });
+      const nextNodeId = curNode.next;
+      yield context.record({
+        type: "linkedList.temporaryReferenceSaved",
+        locationKey: "save_next",
+        metricDeltas: {
+          nextReferenceReads: 1,
+          referenceReads: 1,
+          pointerAssignments: 1
+        },
+        payload: {
+          pointerName: "NEXT",
+          targetNodeId: nextNodeId,
+          fromNodeId: cur,
+          field: "next",
+          detail: { label: "Save NEXT", detail: `NEXT = ${nextNodeId ?? "null"}.` }
+        }
+      });
+      const prevTarget = curNode.next;
+      curNode.next = previous;
+      yield context.record({
+        type: "linkedList.referenceWritten",
+        locationKey: "reverse_link",
+        metricDeltas: { referenceWrites: 1, nextReferenceWrites: 1 },
+        payload: {
+          nodeId: cur,
+          field: "next",
+          previousTargetId: prevTarget,
+          newTargetId: previous,
+          markReversed: true,
+          detail: {
+            label: `Reverse ${cur}.next`,
+            detail: `Set ${cur}.next = ${previous ?? "null"}.`
+          }
+        }
+      });
+      previous = cur;
+      cur = nextNodeId;
+      reversedCount += 1;
+    }
+    const afterEnd = cur;
+    const sublistNewFirst = previous;
+    if (beforeStart !== null) {
+      const beforeNode = list.nodes[beforeStart];
+      const oldBeforeNext = beforeNode.next;
+      beforeNode.next = sublistNewFirst;
+      yield context.record({
+        type: "linkedList.referenceWritten",
+        locationKey: "update_boundaries",
+        metricDeltas: { referenceWrites: 1, nextReferenceWrites: 1 },
+        payload: {
+          nodeId: beforeStart,
+          field: "next",
+          previousTargetId: oldBeforeNext,
+          newTargetId: sublistNewFirst,
+          detail: { label: "Reconnect prefix boundary", detail: `Set ${beforeStart}.next = ${sublistNewFirst}.` }
+        }
+      });
+    } else {
+      const oldHead = list.head;
+      list.head = sublistNewFirst;
+      yield context.record({
+        type: "linkedList.headUpdated",
+        locationKey: "update_boundaries",
+        metricDeltas: { headAssignments: 1, pointerAssignments: 1 },
+        payload: {
+          previousHeadId: oldHead,
+          newHeadId: sublistNewFirst,
+          detail: { label: "Update head to sublist head", detail: `start = 0: move head to ${sublistNewFirst}.` }
+        }
+      });
+    }
+    const firstNode = list.nodes[sublistOldFirst];
+    const oldTailNext = firstNode.next;
+    firstNode.next = afterEnd;
+    yield context.record({
+      type: "linkedList.referenceWritten",
+      locationKey: "update_boundaries",
+      metricDeltas: { referenceWrites: 1, nextReferenceWrites: 1 },
+      payload: {
+        nodeId: sublistOldFirst,
+        field: "next",
+        previousTargetId: oldTailNext,
+        newTargetId: afterEnd,
+        orderedNodeIds: computeSafeReachableOrder(list),
+        detail: { label: "Reconnect suffix boundary", detail: `Set ${sublistOldFirst}.next = ${afterEnd ?? "null"}.` }
+      }
+    });
+    if (sublistEnd === n3) {
+      const oldTail = list.tail;
+      list.tail = sublistOldFirst;
+      yield context.record({
+        type: "linkedList.tailUpdated",
+        locationKey: "update_boundaries",
+        metricDeltas: { tailAssignments: 1, pointerAssignments: 1 },
+        payload: {
+          previousTailId: oldTail,
+          newTailId: sublistOldFirst,
+          orderedNodeIds: computeSafeReachableOrder(list),
+          detail: { label: "Update tail to sublist end", detail: `end = ${n3}: move tail to ${sublistOldFirst}.` }
+        }
+      });
+    }
+  }
+  const finalValidation = finalizeLinkedListTransaction(tx);
+  if (!finalValidation.ok) {
+    throw new Error(`Post-reversal invariant failure: ${finalValidation.message}`);
+  }
+  const finalOrderedIds = computeSafeReachableOrder(list);
+  const finalValues = collectOrderedValuesFromState(list);
+  const result = {
+    operationKind: "reversal",
+    mode,
+    reversedCount,
+    ...mode === "sublist" ? { sublistRange: { start: sublistStart, end: sublistEnd } } : {},
+    finalValues,
+    finalOrderedNodeIds: finalOrderedIds,
+    finalHead: list.head,
+    finalTail: list.tail,
+    finalSize: list.size,
+    status: "reversed"
+  };
+  yield context.record({
+    type: "linkedList.mutationCompleted",
+    locationKey: "complete",
+    payload: {
+      list: cloneLinkedListState(list),
+      orderedNodeIds: finalOrderedIds,
+      result,
+      detail: {
+        label: "Reversal complete",
+        detail: `Reversed ${reversedCount} node(s) in place (0 allocations, 0 releases).`
+      }
+    }
+  });
+  yield context.record({
+    type: "execution.completed",
+    locationKey: "complete",
+    payload: { summary: `Completed ${mode} reversal (${reversedCount} node(s)).` }
+  });
+}
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-reversal/learning.ts
+var LINKED_LIST_REVERSAL_LEARNING_METADATA = {
+  docArticleKeys: [
+    "cs.algorithms.linked-lists.linked-list-reversal",
+    "cs.algorithms.linked-lists.index"
+  ],
+  learningObjectives: [
+    "Trace three-pointer iterative reversal (PREVIOUS, CURRENT, NEXT) without breaking the remaining suffix",
+    "Trace recursive singly reversal unwinding and explain its \u0398(n) call-stack space vs iterative \u0398(1)",
+    "Reverse doubly and circular linked lists while preserving reciprocal and wrap boundaries",
+    "Reverse half-open sublists [start, end) cleanly and reconnect outer boundaries"
+  ],
+  relatedAlgorithmIds: ["linked-list-traversal", "linked-list-insertion", "array-reversal"],
+  roadmapNodeIds: ["csf-linked-list-reversal"],
+  practiceExerciseIds: [],
+  passiveReplayAwardsXp: false
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-reversal/presets.ts
+var LINKED_LIST_REVERSAL_CLASSIC_VALUES = [10, 20, 30, 40];
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-reversal/source-code.ts
+var LINKED_LIST_REVERSAL_SOURCE_CODE = [
+  {
+    language: "pseudocode",
+    version: 1,
+    executionSupport: "canonical",
+    source: `procedure REVERSE_ITERATIVE(list):
+  oldHead <- list.head
+  previous <- null; current <- oldHead
+  while current != null do
+    next <- current.next
+    current.next <- previous
+    previous <- current
+    current <- next
+  list.head <- previous
+  list.tail <- oldHead`,
+    locations: {
+      entry: { startLine: 1, endLine: 2 },
+      init: { startLine: 2, endLine: 3 },
+      loop: { startLine: 4, endLine: 4 },
+      save_next: { startLine: 5, endLine: 5 },
+      reverse_link: { startLine: 6, endLine: 6 },
+      advance: { startLine: 7, endLine: 8 },
+      update_boundaries: { startLine: 9, endLine: 10 },
+      search: { startLine: 4, endLine: 4 },
+      rec_enter: { startLine: 1, endLine: 4 },
+      rec_base: { startLine: 5, endLine: 5 },
+      rec_call: { startLine: 4, endLine: 8 },
+      rec_unwind: { startLine: 6, endLine: 6 },
+      rec_return: { startLine: 9, endLine: 10 },
+      complete: { startLine: 10, endLine: 10 }
+    }
+  },
+  {
+    language: "typescript",
+    version: 1,
+    executionSupport: "canonical",
+    source: `// 0 heap allocations & 0 GC pressure: pointers flip in place
+function reverseSinglyIterative(list: LinkedList): void {
+  const oldHead = list.head;
+  let previous: Node | null = null;
+  let current: Node | null = oldHead;
+  while (current !== null) {
+    const next = current.next;
+    current.next = previous;
+    previous = current;
+    current = next;
+  }
+  list.head = previous;
+  list.tail = oldHead;
+}`,
+    locations: {
+      entry: { startLine: 2, endLine: 3 },
+      init: { startLine: 4, endLine: 5 },
+      loop: { startLine: 6, endLine: 6 },
+      save_next: { startLine: 7, endLine: 7 },
+      reverse_link: { startLine: 8, endLine: 8 },
+      advance: { startLine: 9, endLine: 10 },
+      update_boundaries: { startLine: 12, endLine: 13 },
+      search: { startLine: 6, endLine: 6 },
+      rec_enter: { startLine: 6, endLine: 7 },
+      rec_base: { startLine: 6, endLine: 7 },
+      rec_call: { startLine: 7, endLine: 8 },
+      rec_unwind: { startLine: 8, endLine: 8 },
+      rec_return: { startLine: 12, endLine: 13 },
+      complete: { startLine: 13, endLine: 13 }
+    }
+  },
+  {
+    language: "javascript",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `function reverseDoubly(list) {
+  let current = list.head;
+  while (current !== null) {
+    const originalNext = current.next;
+    current.next = current.prev;
+    current.prev = originalNext;
+    current = originalNext;
+  }
+  [list.head, list.tail] = [list.tail, list.head];
+}`,
+    locations: {
+      entry: { startLine: 1, endLine: 2 },
+      init: { startLine: 2, endLine: 2 },
+      loop: { startLine: 3, endLine: 3 },
+      save_next: { startLine: 4, endLine: 4 },
+      reverse_link: { startLine: 5, endLine: 6 },
+      advance: { startLine: 7, endLine: 7 },
+      update_boundaries: { startLine: 9, endLine: 9 },
+      complete: { startLine: 10, endLine: 10 }
+    }
+  },
+  {
+    language: "python",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `# Recursive reversal uses Theta(n) call stack frames in Python
+def reverse_recursive(node):
+    if node is None or node.next is None:
+        return node
+    successor = node.next
+    new_head = reverse_recursive(successor)
+    successor.next = node
+    node.next = None
+    return new_head`,
+    locations: {
+      entry: { startLine: 2, endLine: 2 },
+      rec_enter: { startLine: 2, endLine: 2 },
+      rec_base: { startLine: 3, endLine: 4 },
+      rec_call: { startLine: 5, endLine: 6 },
+      rec_unwind: { startLine: 7, endLine: 8 },
+      rec_return: { startLine: 9, endLine: 9 },
+      complete: { startLine: 9, endLine: 9 }
+    }
+  },
+  {
+    language: "c",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `/* C reverses struct pointers in place without free() or malloc() */
+Node* reverse_list(Node* head) {
+    Node *previous = NULL, *current = head, *next = NULL;
+    while (current != NULL) {
+        next = current->next;
+        current->next = previous;
+        previous = current;
+        current = next;
+    }
+    return previous;
+}`,
+    locations: {
+      entry: { startLine: 2, endLine: 3 },
+      init: { startLine: 3, endLine: 3 },
+      loop: { startLine: 4, endLine: 4 },
+      save_next: { startLine: 5, endLine: 5 },
+      reverse_link: { startLine: 6, endLine: 6 },
+      advance: { startLine: 7, endLine: 8 },
+      update_boundaries: { startLine: 10, endLine: 10 },
+      complete: { startLine: 10, endLine: 10 }
+    }
+  },
+  {
+    language: "cpp",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `// With unique_ptr<Node>, pointer transfers preserve single ownership cleanly
+std::unique_ptr<Node> reverseList(std::unique_ptr<Node> head) {
+    std::unique_ptr<Node> previous = nullptr;
+    while (head) {
+        auto next = std::move(head->next);
+        head->next = std::move(previous);
+        previous = std::move(head);
+        head = std::move(next);
+    }
+    return previous;
+}`,
+    locations: {
+      entry: { startLine: 2, endLine: 3 },
+      loop: { startLine: 4, endLine: 4 },
+      save_next: { startLine: 5, endLine: 5 },
+      reverse_link: { startLine: 6, endLine: 6 },
+      advance: { startLine: 7, endLine: 8 },
+      update_boundaries: { startLine: 10, endLine: 10 },
+      complete: { startLine: 10, endLine: 10 }
+    }
+  },
+  {
+    language: "java",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    source: `static Node reverseList(Node head) {
+    Node previous = null;
+    Node current = head;
+    while (current != null) {
+        Node next = current.next;
+        current.next = previous;
+        previous = current;
+        current = next;
+    }
+    return previous;
+}`,
+    locations: {
+      entry: { startLine: 1, endLine: 1 },
+      init: { startLine: 2, endLine: 3 },
+      loop: { startLine: 4, endLine: 4 },
+      save_next: { startLine: 5, endLine: 5 },
+      reverse_link: { startLine: 6, endLine: 6 },
+      advance: { startLine: 7, endLine: 8 },
+      update_boundaries: { startLine: 10, endLine: 10 },
+      complete: { startLine: 10, endLine: 10 }
+    }
+  }
+];
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/linked-list-reversal/definition.ts
+var linkedListReversalAlgorithm = {
+  id: "linked-list-reversal",
+  version: 1,
+  name: "Linked List Reversal",
+  category: "linked-lists",
+  description: "Reverse next and prev pointer links in place across iterative, recursive call-stack, doubly, circular-singly, circular-doubly, and half-open sublist ranges with zero node allocations.",
+  difficulty: "intermediate",
+  inputSchema: linkedListReversalInputSchema,
+  defaultInput: {
+    values: [...LINKED_LIST_REVERSAL_CLASSIC_VALUES],
+    kind: "singly",
+    mode: "iterative-singly",
+    sublistStart: 0,
+    sublistEnd: 4,
+    seed: LINKED_LIST_REVERSAL_LIMITS.defaultSeed
+  },
+  inputFields: [
+    {
+      kind: "array",
+      key: "values",
+      label: "Node values",
+      description: "Initial integers in [-999999, 999999] (0 to 128 nodes).",
+      minLength: 0,
+      maxLength: 128,
+      minValue: LINKED_LIST_REVERSAL_LIMITS.minValue,
+      maxValue: LINKED_LIST_REVERSAL_LIMITS.maxValue
+    },
+    {
+      kind: "enum",
+      key: "kind",
+      label: "List type",
+      description: "Topology invariant governing next, prev, head, and tail links.",
+      options: LINKED_LIST_KINDS.map((k) => ({ value: k.id, label: k.label }))
+    },
+    {
+      kind: "integer",
+      key: "sublistStart",
+      label: "Sublist start (inclusive)",
+      description: "Inclusive start index in [0, n] for half-open [start, end) sublist reversal.",
+      min: 0,
+      max: 128
+    },
+    {
+      kind: "integer",
+      key: "sublistEnd",
+      label: "Sublist end (exclusive)",
+      description: "Exclusive end index in [start, n] for half-open [start, end) sublist reversal.",
+      min: 0,
+      max: 128
+    }
+  ],
+  supportedPresets: [
+    "linked-list-reverse-classic",
+    "linked-list-reverse-empty",
+    "linked-list-reverse-singleton",
+    "linked-list-reverse-duplicates",
+    "linked-list-reverse-sublist",
+    "linked-list-reverse-sublist-full",
+    "linked-list-reverse-sublist-noop",
+    "linked-list-doubly",
+    "linked-list-circular",
+    "empty-array"
+  ],
+  rendererId: "linked-list",
+  supportedRenderers: ["linked-list", "memory"],
+  variants: LINKED_LIST_REVERSAL_MODES.map((m3) => ({
+    id: m3.id,
+    label: m3.label,
+    description: m3.description
+  })),
+  defaultVariant: "iterative-singly",
+  limits: {
+    minArrayLength: 0,
+    maxArrayLength: 128,
+    maxTraceEvents: 1e4,
+    generationTimeoutMs: 4e3
+  },
+  capabilities: {
+    supportsCustomInput: true,
+    supportsRandomInput: true,
+    supportsReversePlayback: true,
+    supportsComparison: true,
+    supportsCodeSynchronization: true,
+    supportsMemoryInspection: true,
+    supportsCallStack: true,
+    supportsGraphInteraction: true,
+    supportsExport: true
+  },
+  metricKeys: [
+    "nodesVisited",
+    "nextReferenceReads",
+    "prevReferenceReads",
+    "referenceReads",
+    "referenceWrites",
+    "nextReferenceWrites",
+    "prevReferenceWrites",
+    "headAssignments",
+    "tailAssignments",
+    "pointerAssignments",
+    "nodeAllocations",
+    "nodeReleases",
+    "recursiveCalls",
+    "maxRecursionDepth"
+  ],
+  sourceCode: [...LINKED_LIST_REVERSAL_SOURCE_CODE],
+  complexity: LINKED_LIST_REVERSAL_COMPLEXITY,
+  learning: LINKED_LIST_REVERSAL_LEARNING_METADATA,
+  createInitialState(input, seed, variant) {
+    const kind = normalizeLinkedListKind(input.kind);
+    const requestedVariant = variant && variant !== "default" ? variant : void 0;
+    const mode = normalizeLinkedListReversalMode(input.mode ?? requestedVariant, kind);
+    const effectiveSeed = seed ?? input.seed ?? LINKED_LIST_REVERSAL_LIMITS.defaultSeed;
+    const state = createInitialArrayState(
+      input.values,
+      `Ready for ${mode} reversal on ${kind} list (${input.values.length} nodes).`,
+      mode
+    );
+    state.linkedListState = createInitialLinkedListMutationVisualizationState({
+      algorithmKind: "reversal",
+      values: input.values,
+      kind,
+      operation: mode,
+      sublistStart: input.sublistStart ?? 0,
+      sublistEnd: input.sublistEnd ?? input.values.length,
+      seed: effectiveSeed
+    });
+    return state;
+  },
+  execute: executeLinkedListReversal,
+  reduce(state, event) {
+    return applyUniversalEvent(state, event);
+  }
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/find-middle-node/schema.ts
+import { z as z33 } from "zod";
+var FIND_MIDDLE_NODE_LIMITS = {
+  minNodes: LINKED_LIST_CONSTRAINTS.minNodes,
+  maxNodes: LINKED_LIST_CONSTRAINTS.maxNodes,
+  minValue: LINKED_LIST_CONSTRAINTS.minValue,
+  maxValue: LINKED_LIST_CONSTRAINTS.maxValue,
+  defaultSeed: 20260405
+};
+var FIND_MIDDLE_NODE_STRATEGIES = [
+  {
+    id: "fast-slow",
+    label: "Fast & Slow Pointers",
+    description: "Advance slow by 1 link and fast by 2 cached links in one pass cleanly in \u0398(n + 1) time and \u0398(1) workspace."
+  },
+  {
+    id: "two-pass",
+    label: "Two-Pass Counting",
+    description: "Count nodes via a full next-reference pass, compute target index from policy, then walk forward from head."
+  }
+];
+var FIND_MIDDLE_NODE_POLICIES = [
+  {
+    id: "second",
+    label: "Second Middle (n/2)",
+    description: "For even lengths, returns index n / 2 (e.g. index 3 / value 40 on 6 items)."
+  },
+  {
+    id: "first",
+    label: "First Middle (n/2 - 1)",
+    description: "For even lengths, returns index (n / 2) - 1 (e.g. index 2 / value 30 on 6 items)."
+  }
+];
+function normalizeFindMiddleStrategy(raw) {
+  if (raw === "two-pass") return "two-pass";
+  return "fast-slow";
+}
+function normalizeFindMiddlePolicy(raw) {
+  if (raw === "first") return "first";
+  return "second";
+}
+var findMiddleNodeInputSchema = z33.object({
+  values: z33.array(
+    z33.number().int().min(FIND_MIDDLE_NODE_LIMITS.minValue).max(FIND_MIDDLE_NODE_LIMITS.maxValue)
+  ).min(FIND_MIDDLE_NODE_LIMITS.minNodes).max(FIND_MIDDLE_NODE_LIMITS.maxNodes),
+  kind: z33.enum(["singly", "doubly", "circular-singly", "circular-doubly"]).default("singly"),
+  strategy: z33.enum(["fast-slow", "two-pass"]).optional(),
+  policy: z33.enum(["first", "second"]).default("second"),
+  cycleEnabled: z33.boolean().optional(),
+  topology: z33.custom().optional(),
+  seed: z33.number().int().optional()
+});
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/find-middle-node/presets.ts
+var FIND_MIDDLE_NODE_CLASSIC_VALUES = [10, 20, 30, 40, 50];
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/find-middle-node/complexity.ts
+var FIND_MIDDLE_NODE_COMPLEXITY = {
+  bestTime: "Theta(n + 1) (1 ref read on singleton; 0 on empty)",
+  averageTime: "Theta(n + 1)",
+  worstTime: "Theta(n + 1)",
+  auxiliarySpace: "Theta(1)",
+  stable: true,
+  inPlace: true,
+  adaptive: false,
+  online: false,
+  recursive: false,
+  strategy: "Two-pointer fast/slow (tortoise and hare) & two-pass counting",
+  comparisonModel: "non-comparison",
+  assumptions: [
+    "Applies to acyclic linear singly or linear doubly linked lists (forward next links).",
+    "Exact next-reference reads: n + floor(n / 2) for second middle; n + max(0, floor((n - 1) / 2)) for first middle.",
+    "Both Fast/Slow and Two-Pass counting execute the exact same number of next-reference reads under matching policy."
+  ],
+  explanation: "Fast advances 2 links per iteration (with fast.next cached) while slow advances 1 link, avoiding a separate counting pass while preserving \u0398(n + 1) time and \u0398(1) workspace."
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/find-middle-node/learning.ts
+var FIND_MIDDLE_NODE_LEARNING_METADATA = {
+  docArticleKeys: [
+    "cs.algorithms.linked-lists.find-middle-node",
+    "cs.algorithms.linked-lists.linked-list-traversal",
+    "cs.algorithms.linked-lists.index"
+  ],
+  learningObjectives: [
+    "Advance slow by 1 link and fast by 2 cached links to identify middle in one pass",
+    "Contrast first-middle ((n/2)-1) vs. second-middle (n/2) policies on even lengths",
+    "Prove identical \u0398(n + 1) next-reference read counts across Fast/Slow and Two-Pass strategies"
+  ],
+  relatedAlgorithmIds: ["linked-list-traversal", "cycle-detection", "two-pointers"],
+  roadmapNodeIds: ["csf-find-middle-node"],
+  practiceExerciseIds: [],
+  passiveReplayAwardsXp: false
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/find-middle-node/source-code.ts
+var FIND_MIDDLE_LOCATIONS = {
+  init: "init",
+  loopCheck: "loopCheck",
+  readFirst: "readFirst",
+  firstNullCheck: "firstNullCheck",
+  readSecond: "readSecond",
+  secondNullCheck: "secondNullCheck",
+  advancePointers: "advancePointers",
+  returnMiddle: "returnMiddle",
+  twoPassCount: "twoPassCount",
+  twoPassTarget: "twoPassTarget",
+  twoPassWalk: "twoPassWalk"
+};
+var FIND_MIDDLE_NODE_SOURCE_CODE = [
+  {
+    language: "pseudocode",
+    version: 1,
+    executionSupport: "canonical",
+    locations: {
+      [FIND_MIDDLE_LOCATIONS.init]: { startLine: 1, endLine: 2 },
+      [FIND_MIDDLE_LOCATIONS.loopCheck]: { startLine: 3, endLine: 3 },
+      [FIND_MIDDLE_LOCATIONS.readFirst]: { startLine: 4, endLine: 4 },
+      [FIND_MIDDLE_LOCATIONS.firstNullCheck]: { startLine: 5, endLine: 5 },
+      [FIND_MIDDLE_LOCATIONS.readSecond]: { startLine: 6, endLine: 6 },
+      [FIND_MIDDLE_LOCATIONS.secondNullCheck]: { startLine: 7, endLine: 7 },
+      [FIND_MIDDLE_LOCATIONS.advancePointers]: { startLine: 8, endLine: 9 },
+      [FIND_MIDDLE_LOCATIONS.returnMiddle]: { startLine: 11, endLine: 11 },
+      [FIND_MIDDLE_LOCATIONS.twoPassCount]: { startLine: 13, endLine: 16 },
+      [FIND_MIDDLE_LOCATIONS.twoPassTarget]: { startLine: 17, endLine: 17 },
+      [FIND_MIDDLE_LOCATIONS.twoPassWalk]: { startLine: 18, endLine: 20 }
+    },
+    source: [
+      "slow <- head; fast <- head",
+      "policy <- 'second' | 'first'",
+      "while fast != null do",
+      "  first <- fast.next",
+      "  if first == null then break",
+      "  second <- first.next        // first-middle checks second == null",
+      "  if policy == 'first' and second == null then break",
+      "  slow <- slow.next",
+      "  fast <- second",
+      "end while",
+      "return slow",
+      "",
+      "// Two-pass alternative:",
+      "count <- 0; cur <- head",
+      "while cur != null do count <- count + 1; cur <- cur.next",
+      "if count == 0 then return null",
+      "target <- policy == 'first' ? floor((count - 1) / 2) : floor(count / 2)",
+      "cur <- head; for i <- 0 to target - 1 do cur <- cur.next",
+      "// return cur",
+      "// Time: Theta(n + 1), Space: Theta(1)"
+    ].join("\n")
+  },
+  {
+    language: "typescript",
+    version: 1,
+    executionSupport: "canonical",
+    locations: {
+      [FIND_MIDDLE_LOCATIONS.init]: { startLine: 1, endLine: 2 },
+      [FIND_MIDDLE_LOCATIONS.loopCheck]: { startLine: 3, endLine: 3 },
+      [FIND_MIDDLE_LOCATIONS.readFirst]: { startLine: 4, endLine: 4 },
+      [FIND_MIDDLE_LOCATIONS.firstNullCheck]: { startLine: 5, endLine: 5 },
+      [FIND_MIDDLE_LOCATIONS.readSecond]: { startLine: 6, endLine: 6 },
+      [FIND_MIDDLE_LOCATIONS.secondNullCheck]: { startLine: 7, endLine: 7 },
+      [FIND_MIDDLE_LOCATIONS.advancePointers]: { startLine: 8, endLine: 9 },
+      [FIND_MIDDLE_LOCATIONS.returnMiddle]: { startLine: 11, endLine: 11 },
+      [FIND_MIDDLE_LOCATIONS.twoPassCount]: { startLine: 13, endLine: 16 },
+      [FIND_MIDDLE_LOCATIONS.twoPassTarget]: { startLine: 17, endLine: 17 },
+      [FIND_MIDDLE_LOCATIONS.twoPassWalk]: { startLine: 18, endLine: 21 }
+    },
+    source: [
+      "function findMiddleNode(head: Node | null, policy: 'first' | 'second' = 'second'): Node | null {",
+      "  let slow = head, fast = head;",
+      "  while (fast !== null) {",
+      "    const first = fast.next;",
+      "    if (first === null) break;",
+      "    const second = first.next;",
+      "    if (policy === 'first' && second === null) break;",
+      "    slow = slow!.next;",
+      "    fast = second;",
+      "  }",
+      "  return slow;",
+      "}",
+      "function findMiddleTwoPass(head: Node | null, policy: 'first' | 'second'): Node | null {",
+      "  let count = 0, current = head;",
+      "  while (current !== null) { count++; current = current.next; }",
+      "  if (count === 0) return null;",
+      "  const target = policy === 'first' ? Math.floor((count - 1) / 2) : Math.floor(count / 2);",
+      "  current = head;",
+      "  for (let i = 0; i < target; i++) current = current!.next;",
+      "  return current;",
+      "}"
+    ].join("\n")
+  },
+  {
+    language: "javascript",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: {
+      [FIND_MIDDLE_LOCATIONS.init]: { startLine: 2, endLine: 2 },
+      [FIND_MIDDLE_LOCATIONS.loopCheck]: { startLine: 3, endLine: 3 },
+      [FIND_MIDDLE_LOCATIONS.readFirst]: { startLine: 4, endLine: 4 },
+      [FIND_MIDDLE_LOCATIONS.firstNullCheck]: { startLine: 5, endLine: 5 },
+      [FIND_MIDDLE_LOCATIONS.readSecond]: { startLine: 6, endLine: 6 },
+      [FIND_MIDDLE_LOCATIONS.secondNullCheck]: { startLine: 7, endLine: 7 },
+      [FIND_MIDDLE_LOCATIONS.advancePointers]: { startLine: 8, endLine: 9 },
+      [FIND_MIDDLE_LOCATIONS.returnMiddle]: { startLine: 11, endLine: 11 },
+      [FIND_MIDDLE_LOCATIONS.twoPassCount]: { startLine: 14, endLine: 16 },
+      [FIND_MIDDLE_LOCATIONS.twoPassTarget]: { startLine: 17, endLine: 17 },
+      [FIND_MIDDLE_LOCATIONS.twoPassWalk]: { startLine: 18, endLine: 20 }
+    },
+    source: [
+      "function findMiddleNode(head, policy = 'second') {",
+      "  let slow = head, fast = head;",
+      "  while (fast !== null) {",
+      "    const first = fast.next;",
+      "    if (first === null) break;",
+      "    const second = first.next;",
+      "    if (policy === 'first' && second === null) break;",
+      "    slow = slow.next;",
+      "    fast = second;",
+      "  }",
+      "  return slow;",
+      "}",
+      "function findMiddleTwoPass(head, policy = 'second') {",
+      "  let count = 0, current = head;",
+      "  while (current !== null) { count++; current = current.next; }",
+      "  if (count === 0) return null;",
+      "  const target = policy === 'first' ? Math.floor((count - 1) / 2) : Math.floor(count / 2);",
+      "  current = head; for (let i = 0; i < target; i++) current = current.next;",
+      "  return current;",
+      "}"
+    ].join("\n")
+  },
+  {
+    language: "python",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: {
+      [FIND_MIDDLE_LOCATIONS.init]: { startLine: 2, endLine: 2 },
+      [FIND_MIDDLE_LOCATIONS.loopCheck]: { startLine: 3, endLine: 3 },
+      [FIND_MIDDLE_LOCATIONS.readFirst]: { startLine: 4, endLine: 4 },
+      [FIND_MIDDLE_LOCATIONS.firstNullCheck]: { startLine: 5, endLine: 5 },
+      [FIND_MIDDLE_LOCATIONS.readSecond]: { startLine: 6, endLine: 6 },
+      [FIND_MIDDLE_LOCATIONS.secondNullCheck]: { startLine: 7, endLine: 7 },
+      [FIND_MIDDLE_LOCATIONS.advancePointers]: { startLine: 8, endLine: 9 },
+      [FIND_MIDDLE_LOCATIONS.returnMiddle]: { startLine: 10, endLine: 10 },
+      [FIND_MIDDLE_LOCATIONS.twoPassCount]: { startLine: 12, endLine: 14 },
+      [FIND_MIDDLE_LOCATIONS.twoPassTarget]: { startLine: 15, endLine: 15 },
+      [FIND_MIDDLE_LOCATIONS.twoPassWalk]: { startLine: 16, endLine: 18 }
+    },
+    source: [
+      "def find_middle_node(head, policy='second'):",
+      "    slow = fast = head",
+      "    while fast is not None:",
+      "        first = fast.next",
+      "        if first is None: break",
+      "        second = first.next",
+      "        if policy == 'first' and second is None: break",
+      "        slow = slow.next",
+      "        fast = second",
+      "    return slow",
+      "def find_middle_two_pass(head, policy='second'):",
+      "    count, current = 0, head",
+      "    while current is not None: count += 1; current = current.next",
+      "    if count == 0: return None",
+      "    target = (count - 1) // 2 if policy == 'first' else count // 2",
+      "    current = head",
+      "    for _ in range(target): current = current.next",
+      "    return current"
+    ].join("\n")
+  },
+  {
+    language: "c",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: {
+      [FIND_MIDDLE_LOCATIONS.init]: { startLine: 2, endLine: 2 },
+      [FIND_MIDDLE_LOCATIONS.loopCheck]: { startLine: 3, endLine: 3 },
+      [FIND_MIDDLE_LOCATIONS.readFirst]: { startLine: 4, endLine: 4 },
+      [FIND_MIDDLE_LOCATIONS.firstNullCheck]: { startLine: 5, endLine: 5 },
+      [FIND_MIDDLE_LOCATIONS.readSecond]: { startLine: 6, endLine: 6 },
+      [FIND_MIDDLE_LOCATIONS.secondNullCheck]: { startLine: 7, endLine: 7 },
+      [FIND_MIDDLE_LOCATIONS.advancePointers]: { startLine: 8, endLine: 9 },
+      [FIND_MIDDLE_LOCATIONS.returnMiddle]: { startLine: 11, endLine: 11 },
+      [FIND_MIDDLE_LOCATIONS.twoPassCount]: { startLine: 13, endLine: 15 },
+      [FIND_MIDDLE_LOCATIONS.twoPassTarget]: { startLine: 16, endLine: 16 },
+      [FIND_MIDDLE_LOCATIONS.twoPassWalk]: { startLine: 17, endLine: 19 }
+    },
+    source: [
+      "Node* findMiddleNode(Node* head, int firstPolicy) {",
+      "    Node *slow = head, *fast = head;",
+      "    while (fast != NULL) {",
+      "        Node* first = fast->next;",
+      "        if (first == NULL) break;",
+      "        Node* second = first->next;",
+      "        if (firstPolicy && second == NULL) break;",
+      "        slow = slow->next;",
+      "        fast = second;",
+      "    }",
+      "    return slow;",
+      "}",
+      "Node* findMiddleTwoPass(Node* head, int firstPolicy) {",
+      "    int count = 0; Node* cur = head;",
+      "    while (cur != NULL) { count++; cur = cur->next; }",
+      "    if (count == 0) return NULL;",
+      "    int target = firstPolicy ? (count - 1) / 2 : count / 2;",
+      "    cur = head; for (int i = 0; i < target; i++) cur = cur->next;",
+      "    return cur;",
+      "}"
+    ].join("\n")
+  },
+  {
+    language: "cpp",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: {
+      [FIND_MIDDLE_LOCATIONS.init]: { startLine: 2, endLine: 2 },
+      [FIND_MIDDLE_LOCATIONS.loopCheck]: { startLine: 3, endLine: 3 },
+      [FIND_MIDDLE_LOCATIONS.readFirst]: { startLine: 4, endLine: 4 },
+      [FIND_MIDDLE_LOCATIONS.firstNullCheck]: { startLine: 5, endLine: 5 },
+      [FIND_MIDDLE_LOCATIONS.readSecond]: { startLine: 6, endLine: 6 },
+      [FIND_MIDDLE_LOCATIONS.secondNullCheck]: { startLine: 7, endLine: 7 },
+      [FIND_MIDDLE_LOCATIONS.advancePointers]: { startLine: 8, endLine: 9 },
+      [FIND_MIDDLE_LOCATIONS.returnMiddle]: { startLine: 11, endLine: 11 },
+      [FIND_MIDDLE_LOCATIONS.twoPassCount]: { startLine: 13, endLine: 15 },
+      [FIND_MIDDLE_LOCATIONS.twoPassTarget]: { startLine: 16, endLine: 16 },
+      [FIND_MIDDLE_LOCATIONS.twoPassWalk]: { startLine: 17, endLine: 19 }
+    },
+    source: [
+      "Node* findMiddleNode(Node* head, bool firstPolicy = false) {",
+      "    Node *slow = head, *fast = head;",
+      "    while (fast != nullptr) {",
+      "        Node* first = fast->next;",
+      "        if (first == nullptr) break;",
+      "        Node* second = first->next;",
+      "        if (firstPolicy && second == nullptr) break;",
+      "        slow = slow->next;",
+      "        fast = second;",
+      "    }",
+      "    return slow;",
+      "}",
+      "Node* findMiddleTwoPass(Node* head, bool firstPolicy = false) {",
+      "    int count = 0; Node* cur = head;",
+      "    while (cur != nullptr) { ++count; cur = cur->next; }",
+      "    if (count == 0) return nullptr;",
+      "    int target = firstPolicy ? (count - 1) / 2 : count / 2;",
+      "    cur = head; for (int i = 0; i < target; ++i) cur = cur->next;",
+      "    return cur;",
+      "}"
+    ].join("\n")
+  },
+  {
+    language: "java",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: {
+      [FIND_MIDDLE_LOCATIONS.init]: { startLine: 2, endLine: 2 },
+      [FIND_MIDDLE_LOCATIONS.loopCheck]: { startLine: 3, endLine: 3 },
+      [FIND_MIDDLE_LOCATIONS.readFirst]: { startLine: 4, endLine: 4 },
+      [FIND_MIDDLE_LOCATIONS.firstNullCheck]: { startLine: 5, endLine: 5 },
+      [FIND_MIDDLE_LOCATIONS.readSecond]: { startLine: 6, endLine: 6 },
+      [FIND_MIDDLE_LOCATIONS.secondNullCheck]: { startLine: 7, endLine: 7 },
+      [FIND_MIDDLE_LOCATIONS.advancePointers]: { startLine: 8, endLine: 9 },
+      [FIND_MIDDLE_LOCATIONS.returnMiddle]: { startLine: 11, endLine: 11 },
+      [FIND_MIDDLE_LOCATIONS.twoPassCount]: { startLine: 13, endLine: 15 },
+      [FIND_MIDDLE_LOCATIONS.twoPassTarget]: { startLine: 16, endLine: 16 },
+      [FIND_MIDDLE_LOCATIONS.twoPassWalk]: { startLine: 17, endLine: 19 }
+    },
+    source: [
+      "static Node findMiddleNode(Node head, boolean firstPolicy) {",
+      "    Node slow = head, fast = head;",
+      "    while (fast != null) {",
+      "        Node first = fast.next;",
+      "        if (first == null) break;",
+      "        Node second = first.next;",
+      "        if (firstPolicy && second == null) break;",
+      "        slow = slow.next;",
+      "        fast = second;",
+      "    }",
+      "    return slow;",
+      "}",
+      "static Node findMiddleTwoPass(Node head, boolean firstPolicy) {",
+      "    int count = 0; Node cur = head;",
+      "    while (cur != null) { count++; cur = cur.next; }",
+      "    if (count == 0) return null;",
+      "    int target = firstPolicy ? (count - 1) / 2 : count / 2;",
+      "    cur = head; for (int i = 0; i < target; i++) cur = cur.next;",
+      "    return cur;",
+      "}"
+    ].join("\n")
+  }
+];
+
+// ../../packages/algorithm-engine/src/structures/linked-list/pointer-operations.ts
+function* emitPointerInitialized(context, options) {
+  yield context.record({
+    type: "linkedList.pointerInitialized",
+    locationKey: options.locationKey,
+    metricDeltas: { pointerAssignments: 1 },
+    payload: {
+      pointerName: options.pointerName,
+      role: options.role,
+      targetNodeId: options.targetNodeId,
+      resetTrails: options.resetTrails,
+      detail: options.detail
+    }
+  });
+}
+function* emitNullCheck(context, options) {
+  yield context.record({
+    type: "linkedList.nullChecked",
+    locationKey: options.locationKey,
+    metricDeltas: { nullChecks: 1, loopEvaluations: 1 },
+    payload: {
+      pointerName: options.pointerName,
+      targetNodeId: options.targetNodeId,
+      isNull: options.targetNodeId === null,
+      detail: options.detail
+    }
+  });
+}
+function* readNodeNextReference(context, listState, fromNodeId, locationKey, pointerLabel) {
+  const node = listState.nodes[fromNodeId] ?? null;
+  if (!node) {
+    throw new Error(`[DANGLING_REFERENCE] Missing node identity "${fromNodeId}".`);
+  }
+  const nextId = node.next;
+  yield context.record({
+    type: "linkedList.referenceRead",
+    locationKey,
+    metricDeltas: {
+      nextReferenceReads: 1,
+      referenceReads: 1
+    },
+    payload: {
+      fromNodeId,
+      field: "next",
+      toNodeId: nextId,
+      detail: {
+        label: `Read ${fromNodeId}.next (${pointerLabel})`,
+        detail: `${pointerLabel} reads ${fromNodeId}.next -> ${nextId ?? "null"}.`,
+        formula: `${fromNodeId}.next = ${nextId ?? "null"}`,
+        previousValue: fromNodeId,
+        nextValue: nextId ?? "null"
+      }
+    }
+  });
+  return { node, nextId };
+}
+function* emitPointerMove(context, options) {
+  const stepSize = options.stepSize ?? 1;
+  const deltas2 = {
+    pointerAssignments: 1,
+    pointerMovements: 1,
+    pointerAdvances: 1,
+    ...options.extraMetrics
+  };
+  if (options.pointerName === "SLOW") {
+    deltas2.slowPointerMoves = (deltas2.slowPointerMoves ?? 0) + 1;
+  } else if (options.pointerName === "FAST") {
+    deltas2.fastPointerMoves = (deltas2.fastPointerMoves ?? 0) + 1;
+  }
+  yield context.record({
+    type: "linkedList.pointerMoved",
+    locationKey: options.locationKey,
+    metricDeltas: deltas2,
+    payload: {
+      pointerName: options.pointerName,
+      pointerRole: options.pointerRole,
+      fromNodeId: options.fromNodeId,
+      toNodeId: options.toNodeId,
+      viaNodeId: options.viaNodeId,
+      stepSize,
+      detail: options.detail
+    }
+  });
+}
+function* emitPointerIdentityComparison(context, options) {
+  const equal = options.leftNodeId !== null && options.leftNodeId === options.rightNodeId;
+  yield context.record({
+    type: "linkedList.pointerIdentityCompared",
+    locationKey: options.locationKey,
+    metricDeltas: {
+      pointerComparisons: 1,
+      comparisons: 1,
+      equalityComparisons: 1
+    },
+    payload: {
+      leftPointer: options.leftPointer,
+      rightPointer: options.rightPointer,
+      leftNodeId: options.leftNodeId,
+      rightNodeId: options.rightNodeId,
+      equal,
+      phase: options.phase,
+      iteration: options.iteration,
+      detail: options.detail
+    }
+  });
+  return equal;
+}
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/find-middle-node/execute.ts
+function* executeFindMiddleNode(rawInput, context, variant) {
+  const parsed = findMiddleNodeInputSchema.parse(rawInput);
+  const strategy = normalizeFindMiddleStrategy(parsed.strategy ?? variant);
+  const policy = normalizeFindMiddlePolicy(parsed.policy);
+  if (parsed.cycleEnabled) {
+    throw new Error(
+      "[UNEXPECTED_CYCLE] Find Middle Node requires an acyclic linear singly or doubly linked list; cyclic input is rejected."
+    );
+  }
+  const listState = parsed.topology ?? createLinkedListTopology({
+    values: parsed.values,
+    kind: parsed.kind,
+    cycleEnabled: parsed.kind.startsWith("circular"),
+    cycleEntryIndex: parsed.kind.startsWith("circular") ? 0 : null,
+    seed: parsed.seed ?? context.seed
+  }).state;
+  const validation = validateLinkedListWithPolicy(listState, "linear-only");
+  if (!validation.ok) {
+    throw new Error(`[${validation.code}] ${validation.message}`);
+  }
+  yield context.record({
+    type: "linkedList.topologyValidated",
+    locationKey: FIND_MIDDLE_LOCATIONS.init,
+    metricDeltas: {},
+    payload: {
+      structure: listState.size === 0 ? "empty" : "linear",
+      valid: true,
+      tailNodeId: listState.tail,
+      detail: {
+        label: `Validated ${listState.kind} (${listState.size} nodes)`,
+        detail: `Validated linear ${listState.kind} topology for Find Middle Node (${strategy}, policy=${policy}).`,
+        formula: `policy=${policy}, strategy=${strategy}`
+      }
+    }
+  });
+  if (listState.head === null) {
+    yield* emitNullCheck(context, {
+      pointerName: "HEAD",
+      targetNodeId: null,
+      locationKey: FIND_MIDDLE_LOCATIONS.init,
+      detail: {
+        label: "Empty list (head === null)",
+        detail: "List is empty; return null with zero reference reads.",
+        formula: "middle = null"
+      }
+    });
+    yield context.record({
+      type: "linkedList.middleIdentified",
+      locationKey: FIND_MIDDLE_LOCATIONS.returnMiddle,
+      metricDeltas: {},
+      payload: {
+        nodeId: null,
+        value: null,
+        index: null,
+        policy,
+        strategy,
+        detail: {
+          label: "Return null (empty list)",
+          detail: "Empty input contains no middle node.",
+          formula: "result = null"
+        }
+      }
+    });
+    const emptyResult = {
+      operationKind: "find-middle-node",
+      strategy,
+      policy,
+      middle: null,
+      status: "empty"
+    };
+    yield context.record({
+      type: "linkedList.mutationCompleted",
+      locationKey: FIND_MIDDLE_LOCATIONS.returnMiddle,
+      metricDeltas: {},
+      payload: {
+        list: listState,
+        orderedNodeIds: [],
+        result: emptyResult,
+        detail: {
+          label: "Find Middle Node complete: null",
+          detail: "Completed empty list check cleanly.",
+          formula: "null"
+        }
+      }
+    });
+    return;
+  }
+  let middleNodeId = listState.head;
+  let middleIndex = 0;
+  if (strategy === "two-pass") {
+    let count = 0;
+    let current = listState.head;
+    yield* emitPointerInitialized(context, {
+      pointerName: "CURRENT",
+      role: "current",
+      targetNodeId: current,
+      locationKey: FIND_MIDDLE_LOCATIONS.twoPassCount,
+      resetTrails: true,
+      detail: {
+        label: `Pass 1: Initialize CURRENT = ${current}`,
+        detail: "Traverse actual next references to count reachable nodes.",
+        formula: "count = 0"
+      }
+    });
+    let guard = 0;
+    while (current !== null) {
+      if (++guard > LINKED_LIST_CONSTRAINTS.maxNodes + 2) {
+        throw new Error("[EXECUTION_GUARD_EXCEEDED] Two-pass count exceeded bounds.");
+      }
+      yield* emitNullCheck(context, {
+        pointerName: "CURRENT",
+        targetNodeId: current,
+        locationKey: FIND_MIDDLE_LOCATIONS.twoPassCount,
+        detail: {
+          label: `Pass 1 check ${current} !== null`,
+          detail: `Node ${current} present; increment count (${count + 1}) and follow ${current}.next.`,
+          formula: `count = ${count + 1}`
+        }
+      });
+      const read1 = yield* readNodeNextReference(
+        context,
+        listState,
+        current,
+        FIND_MIDDLE_LOCATIONS.twoPassCount,
+        "Pass 1"
+      );
+      count += 1;
+      const prev = current;
+      current = read1.nextId;
+      yield* emitPointerMove(context, {
+        pointerName: "CURRENT",
+        pointerRole: "current",
+        fromNodeId: prev,
+        toNodeId: current,
+        stepSize: 1,
+        locationKey: FIND_MIDDLE_LOCATIONS.twoPassCount,
+        extraMetrics: { countIncrements: 1, nodesVisited: 1, visitedElements: 1 },
+        detail: {
+          label: `Pass 1 step -> ${current ?? "null"} (count=${count})`,
+          detail: `Visited ${prev}; count is now ${count}, current advances to ${current ?? "null"}.`,
+          formula: `count = ${count}`
+        }
+      });
+    }
+    yield* emitNullCheck(context, {
+      pointerName: "CURRENT",
+      targetNodeId: null,
+      locationKey: FIND_MIDDLE_LOCATIONS.twoPassCount,
+      detail: {
+        label: `Pass 1 complete (count = ${count})`,
+        detail: `Reached null; counted ${count} nodes from actual references.`,
+        formula: `count = ${count}`
+      }
+    });
+    const target = policy === "first" ? Math.floor((count - 1) / 2) : Math.floor(count / 2);
+    yield context.record({
+      type: "linkedList.phaseChanged",
+      locationKey: FIND_MIDDLE_LOCATIONS.twoPassTarget,
+      metricDeltas: { divisionOperations: 1 },
+      payload: {
+        phaseLabel: `Pass 2: walk to target index ${target}`,
+        detail: {
+          label: `Compute target middle index = ${target}`,
+          detail: policy === "first" ? `floor((${count} - 1) / 2) = ${target}.` : `floor(${count} / 2) = ${target}.`,
+          formula: `target = ${target}`
+        }
+      }
+    });
+    current = listState.head;
+    yield* emitPointerInitialized(context, {
+      pointerName: "CURRENT",
+      role: "current",
+      targetNodeId: current,
+      locationKey: FIND_MIDDLE_LOCATIONS.twoPassWalk,
+      detail: {
+        label: `Pass 2: Reset CURRENT = ${current}`,
+        detail: `Walk forward ${target} link(s) to target index ${target}.`,
+        formula: `i = 0 / ${target}`
+      }
+    });
+    for (let i = 0; i < target; i++) {
+      const walkRes = yield* readNodeNextReference(
+        context,
+        listState,
+        current,
+        FIND_MIDDLE_LOCATIONS.twoPassWalk,
+        "Pass 2"
+      );
+      const prev = current;
+      current = walkRes.nextId;
+      yield* emitPointerMove(context, {
+        pointerName: "CURRENT",
+        pointerRole: "current",
+        fromNodeId: prev,
+        toNodeId: current,
+        stepSize: 1,
+        locationKey: FIND_MIDDLE_LOCATIONS.twoPassWalk,
+        extraMetrics: { completedIterations: 1 },
+        detail: {
+          label: `Pass 2 step ${i + 1}/${target} -> ${current ?? "null"}`,
+          detail: `Advance CURRENT from ${prev} to ${current ?? "null"}.`,
+          formula: `index = ${i + 1}`
+        }
+      });
+    }
+    middleNodeId = current;
+    middleIndex = target;
+  } else {
+    let slow = listState.head;
+    let fast = listState.head;
+    let iterations = 0;
+    yield* emitPointerInitialized(context, {
+      pointerName: "SLOW",
+      role: "auxiliary",
+      targetNodeId: slow,
+      locationKey: FIND_MIDDLE_LOCATIONS.init,
+      resetTrails: true,
+      detail: {
+        label: `Initialize SLOW = ${slow}`,
+        detail: `Slow pointer starts at head ${slow} and moves 1 link per iteration.`,
+        formula: `slow = ${slow}`
+      }
+    });
+    yield* emitPointerInitialized(context, {
+      pointerName: "FAST",
+      role: "auxiliary",
+      targetNodeId: fast,
+      locationKey: FIND_MIDDLE_LOCATIONS.init,
+      detail: {
+        label: `Initialize FAST = ${fast}`,
+        detail: `Fast pointer starts coincident at head ${fast} and checks 2 links per iteration.`,
+        formula: `fast = ${fast}`
+      }
+    });
+    let guard = 0;
+    while (fast !== null) {
+      if (++guard > LINKED_LIST_CONSTRAINTS.maxNodes + 2) {
+        throw new Error("[EXECUTION_GUARD_EXCEEDED] Fast/slow middle loop exceeded bounds.");
+      }
+      yield* emitNullCheck(context, {
+        pointerName: "FAST",
+        targetNodeId: fast,
+        locationKey: FIND_MIDDLE_LOCATIONS.loopCheck,
+        detail: {
+          label: `Inspect FAST = ${fast} !== null`,
+          detail: `Fast pointer is at ${fast}; read fast.next cleanly.`,
+          formula: `fast !== null`
+        }
+      });
+      const firstRes = yield* readNodeNextReference(
+        context,
+        listState,
+        fast,
+        FIND_MIDDLE_LOCATIONS.readFirst,
+        "FAST 1"
+      );
+      const first = firstRes.nextId;
+      yield* emitNullCheck(context, {
+        pointerName: "fast.next",
+        targetNodeId: first,
+        locationKey: FIND_MIDDLE_LOCATIONS.firstNullCheck,
+        detail: {
+          label: first === null ? `Termination check: ${fast}.next === null` : `Cached first = ${fast}.next -> ${first}`,
+          detail: first === null ? `Discovered ${fast}.next === null; stop cleanly with SLOW at ${slow} (index ${iterations}).` : `First successor is ${first}; inspect second successor.`,
+          formula: `first = ${first ?? "null"}`
+        }
+      });
+      if (first === null) {
+        break;
+      }
+      const secondRes = yield* readNodeNextReference(
+        context,
+        listState,
+        first,
+        FIND_MIDDLE_LOCATIONS.readSecond,
+        "FAST 2"
+      );
+      const second = secondRes.nextId;
+      if (policy === "first") {
+        yield* emitNullCheck(context, {
+          pointerName: "first.next",
+          targetNodeId: second,
+          locationKey: FIND_MIDDLE_LOCATIONS.secondNullCheck,
+          detail: {
+            label: second === null ? `First-middle stop: ${first}.next === null` : `Second successor ready: ${second}`,
+            detail: second === null ? `Under first-middle policy, stopping because fast.next.next === null keeps SLOW at first middle ${slow}.` : `Both successors exist (${first}, ${second}); advance SLOW and FAST.`,
+            formula: `second = ${second ?? "null"}`
+          }
+        });
+        if (second === null) {
+          break;
+        }
+      }
+      const { nextId: nextSlow } = yield* readNodeNextReference(
+        context,
+        listState,
+        slow,
+        FIND_MIDDLE_LOCATIONS.advancePointers,
+        "SLOW"
+      );
+      const prevSlow = slow;
+      const prevFast = fast;
+      slow = nextSlow;
+      fast = second;
+      iterations += 1;
+      yield* emitPointerMove(context, {
+        pointerName: "SLOW",
+        pointerRole: "auxiliary",
+        fromNodeId: prevSlow,
+        toNodeId: slow,
+        stepSize: 1,
+        locationKey: FIND_MIDDLE_LOCATIONS.advancePointers,
+        detail: {
+          label: `Advance SLOW: ${prevSlow} -> ${slow}`,
+          detail: `Iteration ${iterations}: SLOW moves 1 link to ${slow} (index ${iterations}).`,
+          formula: `slow_idx = ${iterations}`
+        }
+      });
+      yield* emitPointerMove(context, {
+        pointerName: "FAST",
+        pointerRole: "auxiliary",
+        fromNodeId: prevFast,
+        toNodeId: fast,
+        viaNodeId: first,
+        stepSize: 2,
+        locationKey: FIND_MIDDLE_LOCATIONS.advancePointers,
+        extraMetrics: { completedIterations: 1 },
+        detail: {
+          label: `Advance FAST: ${prevFast} -> ${first} -> ${fast ?? "null"}`,
+          detail: `Iteration ${iterations}: FAST moves 2 links via cached ${first} to ${fast ?? "null"}.`,
+          formula: `fast_idx = ${iterations * 2}`
+        }
+      });
+    }
+    if (fast === null) {
+      yield* emitNullCheck(context, {
+        pointerName: "FAST",
+        targetNodeId: null,
+        locationKey: FIND_MIDDLE_LOCATIONS.loopCheck,
+        detail: {
+          label: "Loop exit: FAST === null",
+          detail: `FAST reached null directly after 2-step advance; stop with SLOW at ${slow} (index ${iterations}).`,
+          formula: `fast === null`
+        }
+      });
+    }
+    middleNodeId = slow;
+    middleIndex = iterations;
+  }
+  const middleNode = listState.nodes[middleNodeId];
+  yield context.record({
+    type: "linkedList.middleIdentified",
+    locationKey: FIND_MIDDLE_LOCATIONS.returnMiddle,
+    metricDeltas: {},
+    payload: {
+      nodeId: middleNodeId,
+      value: middleNode.value,
+      index: middleIndex,
+      policy,
+      strategy,
+      detail: {
+        label: `Middle node: ${middleNodeId} (value ${middleNode.value}, index ${middleIndex})`,
+        detail: `Identified ${middleNodeId} at zero-based index ${middleIndex} under ${policy}-middle policy using ${strategy}.`,
+        formula: `middle = ${middleNodeId} @ index ${middleIndex}`
+      }
+    }
+  });
+  const finalResult = {
+    operationKind: "find-middle-node",
+    strategy,
+    policy,
+    middle: {
+      nodeId: middleNodeId,
+      value: middleNode.value,
+      index: middleIndex,
+      policy
+    },
+    status: "found"
+  };
+  yield context.record({
+    type: "linkedList.mutationCompleted",
+    locationKey: FIND_MIDDLE_LOCATIONS.returnMiddle,
+    metricDeltas: {},
+    payload: {
+      list: listState,
+      orderedNodeIds: validation.ok ? validation.orderedIds : [],
+      result: finalResult,
+      detail: {
+        label: `Completed Find Middle Node -> ${middleNodeId} (${middleNode.value})`,
+        detail: `Read-only operation complete. Original node identities, values, and references untouched.`,
+        formula: `${middleNodeId} (index ${middleIndex})`
+      }
+    }
+  });
+}
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/find-middle-node/definition.ts
+var findMiddleNodeAlgorithm = {
+  id: "find-middle-node",
+  version: 1,
+  name: "Find Middle Node",
+  category: "linked-lists",
+  description: "Locate the middle node of a linear singly or doubly linked list using 1\xD7/2\xD7 Fast & Slow pointers or Two-Pass counting with explicit First vs. Second middle policy.",
+  difficulty: "beginner",
+  inputSchema: findMiddleNodeInputSchema,
+  defaultInput: {
+    values: [...FIND_MIDDLE_NODE_CLASSIC_VALUES],
+    kind: "singly",
+    strategy: "fast-slow",
+    policy: "second",
+    cycleEnabled: false,
+    seed: FIND_MIDDLE_NODE_LIMITS.defaultSeed
+  },
+  inputFields: [
+    {
+      kind: "array",
+      key: "values",
+      label: "Node values",
+      description: "Comma-separated signed integers in [-999999, 999999] (0 to 128 nodes).",
+      minLength: FIND_MIDDLE_NODE_LIMITS.minNodes,
+      maxLength: FIND_MIDDLE_NODE_LIMITS.maxNodes,
+      minValue: FIND_MIDDLE_NODE_LIMITS.minValue,
+      maxValue: FIND_MIDDLE_NODE_LIMITS.maxValue
+    },
+    {
+      kind: "enum",
+      key: "kind",
+      label: "List type",
+      description: "Linear singly or doubly linked topology.",
+      options: LINKED_LIST_KINDS.filter((k) => !k.id.startsWith("circular")).map(
+        (k) => ({ value: k.id, label: k.label })
+      )
+    },
+    {
+      kind: "enum",
+      key: "policy",
+      label: "Middle policy",
+      description: "Choose whether even lengths select index (n/2)-1 or n/2.",
+      options: FIND_MIDDLE_NODE_POLICIES.map((p3) => ({
+        value: p3.id,
+        label: p3.label
+      }))
+    }
+  ],
+  supportedPresets: [
+    "linked-list-middle-odd",
+    "linked-list-middle-even",
+    "linked-list-middle-duplicates",
+    "linked-list-middle-singleton",
+    "linked-list-middle-empty",
+    "linked-list-doubly",
+    "random"
+  ],
+  rendererId: "linked-list",
+  supportedRenderers: ["linked-list", "memory"],
+  variants: FIND_MIDDLE_NODE_STRATEGIES.map((s) => ({
+    id: s.id,
+    label: s.label,
+    description: s.description
+  })),
+  defaultVariant: "fast-slow",
+  limits: {
+    minArrayLength: FIND_MIDDLE_NODE_LIMITS.minNodes,
+    maxArrayLength: FIND_MIDDLE_NODE_LIMITS.maxNodes,
+    maxTraceEvents: 1e4,
+    generationTimeoutMs: 4e3
+  },
+  capabilities: {
+    supportsCustomInput: true,
+    supportsRandomInput: true,
+    supportsReversePlayback: true,
+    supportsComparison: true,
+    supportsCodeSynchronization: true,
+    supportsMemoryInspection: true,
+    supportsCallStack: false,
+    supportsGraphInteraction: true,
+    supportsExport: false
+  },
+  complexity: FIND_MIDDLE_NODE_COMPLEXITY,
+  metricKeys: [
+    "nextReferenceReads",
+    "referenceReads",
+    "pointerAssignments",
+    "pointerMovements",
+    "slowPointerMoves",
+    "fastPointerMoves",
+    "nullChecks",
+    "completedIterations",
+    "countIncrements",
+    "divisionOperations",
+    "referenceWrites",
+    "nodeAllocations",
+    "nodeReleases"
+  ],
+  sourceCode: [...FIND_MIDDLE_NODE_SOURCE_CODE],
+  learning: FIND_MIDDLE_NODE_LEARNING_METADATA,
+  createInitialState: (rawInput, seed = FIND_MIDDLE_NODE_LIMITS.defaultSeed, variant) => {
+    const parsed = findMiddleNodeInputSchema.parse(rawInput);
+    const base = createInitialArrayState(parsed.values);
+    const strategy = normalizeFindMiddleStrategy(parsed.strategy ?? variant);
+    const policy = normalizeFindMiddlePolicy(parsed.policy);
+    return {
+      ...base,
+      linkedListState: createInitialLinkedListPointerAnalysisState({
+        algorithmKind: "find-middle-node",
+        values: parsed.values,
+        kind: parsed.kind,
+        operation: strategy,
+        topologyPolicy: "linear-only",
+        cycleEnabled: false,
+        middlePolicy: policy,
+        seed: parsed.seed ?? seed
+      })
+    };
+  },
+  execute: executeFindMiddleNode,
+  reduce: applyUniversalEvent
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/cycle-detection/schema.ts
+import { z as z34 } from "zod";
+var CYCLE_DETECTION_LIMITS = {
+  minNodes: LINKED_LIST_CONSTRAINTS.minNodes,
+  maxNodes: LINKED_LIST_CONSTRAINTS.maxNodes,
+  minValue: LINKED_LIST_CONSTRAINTS.minValue,
+  maxValue: LINKED_LIST_CONSTRAINTS.maxValue,
+  defaultCycleEntryIndex: 2,
+  defaultSeed: 20260406
+};
+var CYCLE_DETECTION_STRATEGIES = [
+  {
+    id: "floyd",
+    label: "Floyd's Tortoise & Hare",
+    description: "Constant \u0398(1) auxiliary space cycle detection, entry discovery, and length measurement."
+  },
+  {
+    id: "visited-map",
+    label: "Visited Map (Hash Set)",
+    description: "Tracks seen NodeId identities in an expected-O(1) lookup table using \u0398(n + 1) auxiliary space."
+  }
+];
+var CYCLE_DETECTION_ANALYSIS_MODES = [
+  {
+    id: "complete",
+    label: "Complete Cycle Analysis",
+    description: "Execute cycle detection, entry discovery (\u03BC), and cycle length measurement (\u03BB)."
+  },
+  {
+    id: "detect-and-entry",
+    label: "Detect + Find Entry",
+    description: "Stop cleanly after identifying the cycle entry and prefix length \u03BC."
+  },
+  {
+    id: "detect-only",
+    label: "Detect Cycle Only",
+    description: "Stop immediately at the first meeting node (or null termination) without entry discovery."
+  }
+];
+function normalizeCycleDetectionStrategy(raw) {
+  if (raw === "visited-map") return "visited-map";
+  return "floyd";
+}
+function normalizeCycleDetectionAnalysisMode(raw) {
+  if (raw === "detect-only" || raw === "detect-and-entry") return raw;
+  return "complete";
+}
+var cycleDetectionInputSchema = z34.object({
+  values: z34.array(
+    z34.number().int().min(CYCLE_DETECTION_LIMITS.minValue).max(CYCLE_DETECTION_LIMITS.maxValue)
+  ).min(CYCLE_DETECTION_LIMITS.minNodes).max(CYCLE_DETECTION_LIMITS.maxNodes),
+  kind: z34.enum(["singly", "doubly", "circular-singly", "circular-doubly"]).default("singly"),
+  strategy: z34.enum(["floyd", "visited-map"]).optional(),
+  analysisMode: z34.enum(["detect-only", "detect-and-entry", "complete"]).default("complete"),
+  cycleEnabled: z34.boolean().default(true),
+  cycleEntryIndex: z34.number().int().nullable().optional(),
+  topology: z34.custom().optional(),
+  seed: z34.number().int().optional()
+});
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/cycle-detection/presets.ts
+var CYCLE_DETECTION_CLASSIC_VALUES = [10, 20, 30, 40, 50];
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/cycle-detection/complexity.ts
+var CYCLE_DETECTION_COMPLEXITY = {
+  bestTime: "Theta(n + 1) (linear / self-loop) or Theta(mu + lambda)",
+  averageTime: "Theta(mu + lambda) Floyd | Expected Theta(n + 1) Visited Map",
+  worstTime: "Theta(n + 1) across distinct reachable nodes",
+  auxiliarySpace: "Theta(1) Floyd | Theta(n + 1) Visited Map",
+  stable: true,
+  inPlace: true,
+  adaptive: false,
+  online: false,
+  recursive: false,
+  strategy: "Floyd's tortoise & hare (modular meeting + entry + length) vs. Visited Map",
+  comparisonModel: "non-comparison",
+  assumptions: [
+    "Identity equality tests NodeId equality rather than payload value.",
+    "Visited-map time complexity assumes O(1) expected hash-table lookup and O(n) storage.",
+    "Validation, trace storage, and visualizer state are excluded from kernel complexity."
+  ],
+  explanation: "Floyd detection checks pointer identity strictly after advancing slow (+1) and fast (+2), guaranteeing collision in \u0398(\u03BC + \u03BB) time and \u0398(1) workspace; Phase 2 resets seeker = head to locate the entry in \u03BC steps."
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/cycle-detection/learning.ts
+var CYCLE_DETECTION_LEARNING_METADATA = {
+  docArticleKeys: [
+    "cs.algorithms.linked-lists.cycle-detection",
+    "cs.algorithms.linked-lists.find-middle-node",
+    "cs.algorithms.linked-lists.index"
+  ],
+  learningObjectives: [
+    "Detect cycles using NodeId identity equality strictly after pointer movement",
+    "Explain why t = \u03BB * max(1, ceil(\u03BC / \u03BB)) governs first meeting inside a cycle",
+    "Discover cycle entry and prefix \u03BC by advancing seeker from head and meeting synchronously",
+    "Contrast \u0398(1)-space Floyd analysis against \u0398(n + 1)-space Visited Map detection"
+  ],
+  relatedAlgorithmIds: ["find-middle-node", "cycle-removal", "two-pointers"],
+  roadmapNodeIds: ["csf-cycle-detection"],
+  practiceExerciseIds: [],
+  passiveReplayAwardsXp: false
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/cycle-detection/source-code.ts
+var CYCLE_DETECTION_LOCATIONS = {
+  init: "init",
+  loopCheck: "loopCheck",
+  readFirst: "readFirst",
+  firstNullCheck: "firstNullCheck",
+  readSecond: "readSecond",
+  movePointers: "movePointers",
+  comparePointers: "comparePointers",
+  meetingFound: "meetingFound",
+  noCycle: "noCycle",
+  entryInit: "entryInit",
+  entryCompare: "entryCompare",
+  entryAdvance: "entryAdvance",
+  entryFound: "entryFound",
+  lengthInit: "lengthInit",
+  lengthCompare: "lengthCompare",
+  lengthStep: "lengthStep",
+  lengthComplete: "lengthComplete",
+  mapInit: "mapInit",
+  mapLookup: "mapLookup",
+  mapInsert: "mapInsert"
+};
+var CYCLE_DETECTION_SOURCE_CODE = [
+  {
+    language: "pseudocode",
+    version: 1,
+    executionSupport: "canonical",
+    locations: {
+      [CYCLE_DETECTION_LOCATIONS.init]: { startLine: 1, endLine: 1 },
+      [CYCLE_DETECTION_LOCATIONS.loopCheck]: { startLine: 2, endLine: 2 },
+      [CYCLE_DETECTION_LOCATIONS.readFirst]: { startLine: 3, endLine: 3 },
+      [CYCLE_DETECTION_LOCATIONS.firstNullCheck]: { startLine: 4, endLine: 4 },
+      [CYCLE_DETECTION_LOCATIONS.readSecond]: { startLine: 5, endLine: 6 },
+      [CYCLE_DETECTION_LOCATIONS.movePointers]: { startLine: 5, endLine: 6 },
+      [CYCLE_DETECTION_LOCATIONS.comparePointers]: { startLine: 7, endLine: 7 },
+      [CYCLE_DETECTION_LOCATIONS.meetingFound]: { startLine: 8, endLine: 8 },
+      [CYCLE_DETECTION_LOCATIONS.noCycle]: { startLine: 10, endLine: 10 },
+      [CYCLE_DETECTION_LOCATIONS.entryInit]: { startLine: 12, endLine: 12 },
+      [CYCLE_DETECTION_LOCATIONS.entryCompare]: { startLine: 13, endLine: 13 },
+      [CYCLE_DETECTION_LOCATIONS.entryAdvance]: { startLine: 14, endLine: 14 },
+      [CYCLE_DETECTION_LOCATIONS.entryFound]: { startLine: 15, endLine: 15 },
+      [CYCLE_DETECTION_LOCATIONS.lengthInit]: { startLine: 17, endLine: 17 },
+      [CYCLE_DETECTION_LOCATIONS.lengthCompare]: { startLine: 18, endLine: 18 },
+      [CYCLE_DETECTION_LOCATIONS.lengthStep]: { startLine: 19, endLine: 19 },
+      [CYCLE_DETECTION_LOCATIONS.lengthComplete]: { startLine: 20, endLine: 20 },
+      [CYCLE_DETECTION_LOCATIONS.mapInit]: { startLine: 22, endLine: 23 },
+      [CYCLE_DETECTION_LOCATIONS.mapLookup]: { startLine: 24, endLine: 25 },
+      [CYCLE_DETECTION_LOCATIONS.mapInsert]: { startLine: 26, endLine: 27 }
+    },
+    source: [
+      "slow <- head; fast <- head",
+      "while fast != null do",
+      "  first <- fast.next",
+      "  if first == null then return { hasCycle: false }",
+      "  slow <- slow.next",
+      "  fast <- first.next",
+      "  if slow == fast then break        // compare identity AFTER movement",
+      "end while -> meeting <- slow",
+      "// if loop ended: return { hasCycle: false }",
+      "return { hasCycle: false }          // acyclic path",
+      "",
+      "seeker <- head; mu <- 0",
+      "while seeker != meeting do",
+      "  seeker <- seeker.next; meeting <- meeting.next; mu <- mu + 1",
+      "entry <- seeker                     // Phase 2 complete (mu discovered)",
+      "",
+      "lambda <- 1; cur <- entry.next",
+      "while cur != entry do",
+      "  lambda <- lambda + 1; cur <- cur.next",
+      "return { hasCycle: true, meeting, entry, prefixLength: mu, cycleLength: lambda }",
+      "",
+      "// Visited-Map alternative (Theta(n+1) space):",
+      "visited <- empty Map(); cur <- head; index <- 0",
+      "while cur != null do",
+      "  if visited.has(cur.id) then return { entry: cur, mu: visited.get(cur.id), lambda: index - mu }",
+      "  visited.set(cur.id, index); cur <- cur.next; index <- index + 1",
+      "return { hasCycle: false }"
+    ].join("\n")
+  },
+  {
+    language: "typescript",
+    version: 1,
+    executionSupport: "canonical",
+    locations: {
+      [CYCLE_DETECTION_LOCATIONS.init]: { startLine: 2, endLine: 2 },
+      [CYCLE_DETECTION_LOCATIONS.loopCheck]: { startLine: 3, endLine: 3 },
+      [CYCLE_DETECTION_LOCATIONS.readFirst]: { startLine: 4, endLine: 4 },
+      [CYCLE_DETECTION_LOCATIONS.firstNullCheck]: { startLine: 5, endLine: 5 },
+      [CYCLE_DETECTION_LOCATIONS.readSecond]: { startLine: 6, endLine: 7 },
+      [CYCLE_DETECTION_LOCATIONS.movePointers]: { startLine: 6, endLine: 7 },
+      [CYCLE_DETECTION_LOCATIONS.comparePointers]: { startLine: 8, endLine: 8 },
+      [CYCLE_DETECTION_LOCATIONS.meetingFound]: { startLine: 8, endLine: 9 },
+      [CYCLE_DETECTION_LOCATIONS.noCycle]: { startLine: 11, endLine: 11 },
+      [CYCLE_DETECTION_LOCATIONS.entryInit]: { startLine: 14, endLine: 14 },
+      [CYCLE_DETECTION_LOCATIONS.entryCompare]: { startLine: 15, endLine: 15 },
+      [CYCLE_DETECTION_LOCATIONS.entryAdvance]: { startLine: 16, endLine: 17 },
+      [CYCLE_DETECTION_LOCATIONS.entryFound]: { startLine: 19, endLine: 19 },
+      [CYCLE_DETECTION_LOCATIONS.lengthInit]: { startLine: 21, endLine: 21 },
+      [CYCLE_DETECTION_LOCATIONS.lengthCompare]: { startLine: 22, endLine: 22 },
+      [CYCLE_DETECTION_LOCATIONS.lengthStep]: { startLine: 23, endLine: 23 },
+      [CYCLE_DETECTION_LOCATIONS.lengthComplete]: { startLine: 24, endLine: 24 },
+      [CYCLE_DETECTION_LOCATIONS.mapInit]: { startLine: 27, endLine: 28 },
+      [CYCLE_DETECTION_LOCATIONS.mapLookup]: { startLine: 29, endLine: 31 },
+      [CYCLE_DETECTION_LOCATIONS.mapInsert]: { startLine: 32, endLine: 34 }
+    },
+    source: [
+      "function detectCycleFloyd(head: Node | null): CycleResult {",
+      "  let slow = head, fast = head, meeting: Node | null = null;",
+      "  while (fast !== null) {",
+      "    const first = fast.next;",
+      "    if (first === null) return { hasCycle: false };",
+      "    slow = slow!.next;",
+      "    fast = first.next;",
+      "    if (slow === fast) { meeting = slow; break; }",
+      "  }",
+      "  if (meeting === null) return { hasCycle: false };",
+      "  // Entry discovery & cycle length",
+      "  let seeker = head!, ptr = meeting, prefixLength = 0;",
+      "  while (seeker !== ptr) {",
+      "    seeker = seeker.next!;",
+      "    ptr = ptr.next!; prefixLength++;",
+      "  }",
+      "  const entry = seeker;",
+      "  let cycleLength = 1, cur = entry.next!;",
+      "  while (cur !== entry) {",
+      "    cycleLength++; cur = cur.next!;",
+      "  }",
+      "  return { hasCycle: true, meetingNodeId: meeting.id, entryNodeId: entry.id, cycleLength, prefixLength };",
+      "}",
+      "function detectCycleVisitedMap(head: Node | null) {",
+      "  const visited = new Map<string, number>();",
+      "  let cur = head, index = 0;",
+      "  while (cur !== null) {",
+      "    if (visited.has(cur.id)) {",
+      "      const entryIndex = visited.get(cur.id)!;",
+      "      return { hasCycle: true, entryNodeId: cur.id, prefixLength: entryIndex, cycleLength: index - entryIndex };",
+      "    }",
+      "    visited.set(cur.id, index);",
+      "    cur = cur.next; index++;",
+      "  }",
+      "  return { hasCycle: false };",
+      "}"
+    ].join("\n")
+  },
+  {
+    language: "javascript",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: {
+      [CYCLE_DETECTION_LOCATIONS.init]: { startLine: 2, endLine: 2 },
+      [CYCLE_DETECTION_LOCATIONS.loopCheck]: { startLine: 3, endLine: 3 },
+      [CYCLE_DETECTION_LOCATIONS.readFirst]: { startLine: 4, endLine: 4 },
+      [CYCLE_DETECTION_LOCATIONS.firstNullCheck]: { startLine: 5, endLine: 5 },
+      [CYCLE_DETECTION_LOCATIONS.movePointers]: { startLine: 6, endLine: 7 },
+      [CYCLE_DETECTION_LOCATIONS.comparePointers]: { startLine: 8, endLine: 8 },
+      [CYCLE_DETECTION_LOCATIONS.entryAdvance]: { startLine: 11, endLine: 12 },
+      [CYCLE_DETECTION_LOCATIONS.lengthStep]: { startLine: 14, endLine: 15 }
+    },
+    source: [
+      "function detectCycleFloyd(head) {",
+      "  let slow = head, fast = head, meeting = null;",
+      "  while (fast !== null) {",
+      "    const first = fast.next;",
+      "    if (first === null) return { hasCycle: false };",
+      "    slow = slow.next; fast = first.next;",
+      "    if (slow === fast) { meeting = slow; break; }",
+      "  }",
+      "  if (!meeting) return { hasCycle: false };",
+      "  let seeker = head, ptr = meeting, prefixLength = 0;",
+      "  while (seeker !== ptr) { seeker = seeker.next; ptr = ptr.next; prefixLength++; }",
+      "  let cycleLength = 1, cur = seeker.next;",
+      "  while (cur !== seeker) { cycleLength++; cur = cur.next; }",
+      "  return { hasCycle: true, meeting, entry: seeker, prefixLength, cycleLength };",
+      "}"
+    ].join("\n")
+  },
+  {
+    language: "python",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: {
+      [CYCLE_DETECTION_LOCATIONS.init]: { startLine: 2, endLine: 2 },
+      [CYCLE_DETECTION_LOCATIONS.loopCheck]: { startLine: 3, endLine: 3 },
+      [CYCLE_DETECTION_LOCATIONS.readFirst]: { startLine: 4, endLine: 5 },
+      [CYCLE_DETECTION_LOCATIONS.movePointers]: { startLine: 6, endLine: 7 },
+      [CYCLE_DETECTION_LOCATIONS.comparePointers]: { startLine: 8, endLine: 8 }
+    },
+    source: [
+      "def detect_cycle_floyd(head):",
+      "    slow = fast = head; meeting = None",
+      "    while fast is not None:",
+      "        first = fast.next",
+      "        if first is None: return None",
+      "        slow = slow.next",
+      "        fast = first.next",
+      "        if slow is fast: meeting = slow; break",
+      "    if meeting is None: return None",
+      "    seeker, ptr, mu = head, meeting, 0",
+      "    while seeker is not ptr: seeker = seeker.next; ptr = ptr.next; mu += 1",
+      "    lam, cur = 1, seeker.next",
+      "    while cur is not seeker: lam += 1; cur = cur.next",
+      "    return (meeting, seeker, mu, lam)"
+    ].join("\n")
+  },
+  {
+    language: "c",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: {
+      [CYCLE_DETECTION_LOCATIONS.init]: { startLine: 2, endLine: 2 },
+      [CYCLE_DETECTION_LOCATIONS.loopCheck]: { startLine: 3, endLine: 3 },
+      [CYCLE_DETECTION_LOCATIONS.readFirst]: { startLine: 4, endLine: 5 },
+      [CYCLE_DETECTION_LOCATIONS.movePointers]: { startLine: 6, endLine: 7 },
+      [CYCLE_DETECTION_LOCATIONS.comparePointers]: { startLine: 8, endLine: 8 }
+    },
+    source: [
+      "Node* detectCycleEntry(Node* head, int* muOut, int* lambdaOut) {",
+      "    Node *slow = head, *fast = head, *meeting = NULL;",
+      "    while (fast != NULL) {",
+      "        Node* first = fast->next;",
+      "        if (first == NULL) return NULL;",
+      "        slow = slow->next; fast = first->next;",
+      "        if (slow == fast) { meeting = slow; break; }",
+      "    }",
+      "    if (!meeting) return NULL;",
+      "    Node *seeker = head, *ptr = meeting; int mu = 0;",
+      "    while (seeker != ptr) { seeker = seeker->next; ptr = ptr->next; mu++; }",
+      "    int lam = 1; Node* cur = seeker->next;",
+      "    while (cur != seeker) { lam++; cur = cur->next; }",
+      "    *muOut = mu; *lambdaOut = lam; return seeker;",
+      "}"
+    ].join("\n")
+  },
+  {
+    language: "cpp",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: {
+      [CYCLE_DETECTION_LOCATIONS.init]: { startLine: 2, endLine: 2 },
+      [CYCLE_DETECTION_LOCATIONS.loopCheck]: { startLine: 3, endLine: 3 },
+      [CYCLE_DETECTION_LOCATIONS.readFirst]: { startLine: 4, endLine: 5 },
+      [CYCLE_DETECTION_LOCATIONS.movePointers]: { startLine: 6, endLine: 7 },
+      [CYCLE_DETECTION_LOCATIONS.comparePointers]: { startLine: 8, endLine: 8 }
+    },
+    source: [
+      "Node* detectCycleEntry(Node* head, int& mu, int& lambda) {",
+      "    Node *slow = head, *fast = head, *meeting = nullptr;",
+      "    while (fast != nullptr) {",
+      "        Node* first = fast->next;",
+      "        if (first == nullptr) return nullptr;",
+      "        slow = slow->next; fast = first->next;",
+      "        if (slow == fast) { meeting = slow; break; }",
+      "    }",
+      "    if (!meeting) return nullptr;",
+      "    Node *seeker = head, *ptr = meeting; mu = 0;",
+      "    while (seeker != ptr) { seeker = seeker->next; ptr = ptr->next; ++mu; }",
+      "    lambda = 1; Node* cur = seeker->next;",
+      "    while (cur != seeker) { ++lambda; cur = cur->next; }",
+      "    return seeker;",
+      "}"
+    ].join("\n")
+  },
+  {
+    language: "java",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: {
+      [CYCLE_DETECTION_LOCATIONS.init]: { startLine: 2, endLine: 2 },
+      [CYCLE_DETECTION_LOCATIONS.loopCheck]: { startLine: 3, endLine: 3 },
+      [CYCLE_DETECTION_LOCATIONS.readFirst]: { startLine: 4, endLine: 5 },
+      [CYCLE_DETECTION_LOCATIONS.movePointers]: { startLine: 6, endLine: 7 },
+      [CYCLE_DETECTION_LOCATIONS.comparePointers]: { startLine: 8, endLine: 8 }
+    },
+    source: [
+      "static Node detectCycleEntry(Node head) {",
+      "    Node slow = head, fast = head, meeting = null;",
+      "    while (fast != null) {",
+      "        Node first = fast.next;",
+      "        if (first == null) return null;",
+      "        slow = slow.next; fast = first.next;",
+      "        if (slow == fast) { meeting = slow; break; }",
+      "    }",
+      "    if (meeting == null) return null;",
+      "    Node seeker = head, ptr = meeting;",
+      "    while (seeker != ptr) { seeker = seeker.next; ptr = ptr.next; }",
+      "    return seeker;",
+      "}"
+    ].join("\n")
+  }
+];
+
+// ../../packages/algorithm-engine/src/structures/linked-list/cycle-analysis.ts
+function* runFloydCycleDetectionSteps(context, listState, locations) {
+  const head = listState.head;
+  yield* emitPointerInitialized(context, {
+    pointerName: "SLOW",
+    role: "auxiliary",
+    targetNodeId: head,
+    locationKey: locations.init,
+    resetTrails: true,
+    detail: {
+      label: "Initialize SLOW and FAST at head",
+      detail: `Set slow = ${head ?? "null"} and fast = ${head ?? "null"} at iteration 0.`,
+      formula: `slow = ${head ?? "null"}, fast = ${head ?? "null"}`
+    }
+  });
+  yield* emitPointerInitialized(context, {
+    pointerName: "FAST",
+    role: "auxiliary",
+    targetNodeId: head,
+    locationKey: locations.init,
+    detail: {
+      label: "Stage FAST pointer",
+      detail: `Fast pointer starts coincident at ${head ?? "null"} (equality tested only after advancing).`,
+      formula: "t = 0"
+    }
+  });
+  let slow = head;
+  let fast = head;
+  let iterations = 0;
+  const maxIterations = Math.max(2, listState.size * 2 + 4);
+  while (fast !== null) {
+    if (iterations >= maxIterations) {
+      throw new Error(
+        `[EXECUTION_GUARD_EXCEEDED] Floyd detection exceeded bounded guard (${maxIterations} iterations).`
+      );
+    }
+    yield* emitNullCheck(context, {
+      pointerName: "FAST",
+      targetNodeId: fast,
+      locationKey: locations.loopCheck,
+      detail: {
+        label: `Check fast !== null`,
+        detail: `Fast pointer at ${fast} is non-null; read fast.next cleanly.`,
+        formula: `fast (${fast}) !== null`
+      }
+    });
+    const { nextId: first } = yield* readNodeNextReference(
+      context,
+      listState,
+      fast,
+      locations.readFirst,
+      "FAST step 1"
+    );
+    yield* emitNullCheck(context, {
+      pointerName: "fast.next",
+      targetNodeId: first,
+      locationKey: locations.firstNullCheck,
+      detail: {
+        label: "Check fast.next === null",
+        detail: first === null ? `Discovered fast.next === null at ${fast}; list is acyclic.` : `fast.next points to ${first}; continue to read second successor.`,
+        formula: `first = ${fast}.next -> ${first ?? "null"}`
+      }
+    });
+    if (first === null) {
+      yield context.record({
+        type: "linkedList.traversalNullReached",
+        locationKey: locations.noCycle,
+        metricDeltas: {},
+        payload: {
+          lastNodeId: fast,
+          field: "next",
+          detail: {
+            label: "Null reference reached (no cycle)",
+            detail: `FAST reached terminal null after ${fast}; no cycle exists.`,
+            formula: "fast.next === null -> hasCycle = false"
+          }
+        }
+      });
+      return { hasCycle: false, meetingNodeId: null, iterations };
+    }
+    const { nextId: nextSlow } = yield* readNodeNextReference(
+      context,
+      listState,
+      slow,
+      locations.movePointers,
+      "SLOW step"
+    );
+    const { nextId: second } = yield* readNodeNextReference(
+      context,
+      listState,
+      first,
+      locations.readSecond,
+      "FAST step 2"
+    );
+    const prevSlow = slow;
+    const prevFast = fast;
+    slow = nextSlow;
+    fast = second;
+    iterations += 1;
+    yield* emitPointerMove(context, {
+      pointerName: "SLOW",
+      pointerRole: "auxiliary",
+      fromNodeId: prevSlow,
+      toNodeId: slow,
+      stepSize: 1,
+      locationKey: locations.movePointers,
+      detail: {
+        label: `Advance SLOW -> ${slow ?? "null"}`,
+        detail: `Iteration ${iterations}: slow advances 1 link from ${prevSlow ?? "null"} to ${slow ?? "null"}.`,
+        formula: `d_slow = ${iterations}`
+      }
+    });
+    yield* emitPointerMove(context, {
+      pointerName: "FAST",
+      pointerRole: "auxiliary",
+      fromNodeId: prevFast,
+      toNodeId: fast,
+      viaNodeId: first,
+      stepSize: 2,
+      locationKey: locations.movePointers,
+      extraMetrics: { completedIterations: 1 },
+      detail: {
+        label: `Advance FAST ${prevFast ?? "null"} -> ${first} -> ${fast ?? "null"}`,
+        detail: `Iteration ${iterations}: fast moves 2 links via ${first} to ${fast ?? "null"}.`,
+        formula: `d_fast = ${iterations * 2}`
+      }
+    });
+    const met = yield* emitPointerIdentityComparison(context, {
+      leftPointer: "SLOW",
+      rightPointer: "FAST",
+      leftNodeId: slow,
+      rightNodeId: fast,
+      phase: "detection",
+      iteration: iterations,
+      locationKey: locations.comparePointers,
+      detail: {
+        label: slow !== null && slow === fast ? `Meeting detected: SLOW === FAST === ${slow}` : `Compare identities: SLOW (${slow ?? "null"}) !== FAST (${fast ?? "null"})`,
+        detail: slow !== null && slow === fast ? `Both pointers point to identical node ${slow} after ${iterations} iteration(s).` : `After iteration ${iterations}, slow (${slow ?? "null"}) and fast (${fast ?? "null"}) refer to distinct identities.`,
+        formula: `${slow ?? "null"} === ${fast ?? "null"} -> ${String(slow !== null && slow === fast)}`
+      }
+    });
+    if (met && slow !== null) {
+      const meetingVal = listState.nodes[slow].value;
+      yield context.record({
+        type: "linkedList.cycleDetected",
+        locationKey: locations.meetingFound,
+        metricDeltas: {},
+        payload: {
+          meetingNodeId: slow,
+          meetingValue: meetingVal,
+          iterations,
+          detail: {
+            label: `Cycle detected at meeting node ${slow}`,
+            detail: `SLOW and FAST met at ${slow} (value ${meetingVal}) on iteration t = ${iterations}.`,
+            formula: `t = ${iterations}, meeting = ${slow}`
+          }
+        }
+      });
+      return { hasCycle: true, meetingNodeId: slow, iterations };
+    }
+  }
+  yield* emitNullCheck(context, {
+    pointerName: "FAST",
+    targetNodeId: null,
+    locationKey: locations.loopCheck,
+    detail: {
+      label: "Loop exit: fast === null",
+      detail: "FAST reached null directly after double-step; list has no cycle.",
+      formula: "fast === null -> hasCycle = false"
+    }
+  });
+  yield context.record({
+    type: "linkedList.traversalNullReached",
+    locationKey: locations.noCycle,
+    metricDeltas: {},
+    payload: {
+      lastNodeId: slow,
+      field: "next",
+      detail: {
+        label: "Null termination (no cycle)",
+        detail: "FAST reached null without colliding with SLOW; list is acyclic.",
+        formula: "hasCycle = false"
+      }
+    }
+  });
+  return { hasCycle: false, meetingNodeId: null, iterations };
+}
+function* runFloydEntryDiscoverySteps(context, listState, meetingNodeId, locations) {
+  let seeker = listState.head;
+  let meeting = meetingNodeId;
+  let steps2 = 0;
+  const maxSteps = Math.max(2, listState.size + 4);
+  yield* emitPointerInitialized(context, {
+    pointerName: "SEEKER",
+    role: "auxiliary",
+    targetNodeId: seeker,
+    locationKey: locations.init,
+    detail: {
+      label: `Reset SEEKER to head (${seeker})`,
+      detail: `Start Phase 2: seeker = head (${seeker}), meeting = ${meeting}. Both advance 1 step per iteration.`,
+      formula: `seeker = ${seeker}, meeting = ${meeting}`
+    }
+  });
+  yield* emitPointerInitialized(context, {
+    pointerName: "MEETING",
+    role: "auxiliary",
+    targetNodeId: meeting,
+    locationKey: locations.init,
+    detail: {
+      label: `Track MEETING cursor at ${meeting}`,
+      detail: `Meeting pointer begins at ${meeting} and steps forward synchronously with seeker.`,
+      formula: `mu \u2261 y (mod lambda)`
+    }
+  });
+  while (true) {
+    if (steps2 > maxSteps) {
+      throw new Error(
+        `[EXECUTION_GUARD_EXCEEDED] Cycle entry discovery exceeded bounded guard (${maxSteps}).`
+      );
+    }
+    const equal = yield* emitPointerIdentityComparison(context, {
+      leftPointer: "SEEKER",
+      rightPointer: "MEETING",
+      leftNodeId: seeker,
+      rightNodeId: meeting,
+      phase: "entry-discovery",
+      iteration: steps2,
+      locationKey: locations.compare,
+      detail: {
+        label: seeker === meeting ? `Entry found: SEEKER === MEETING === ${seeker}` : `Compare SEEKER (${seeker}) !== MEETING (${meeting})`,
+        detail: seeker === meeting ? `After ${steps2} synchronous step(s), SEEKER and MEETING meet at cycle entry ${seeker}.` : `Not yet at cycle entry; advance both pointers 1 link.`,
+        formula: `steps = ${steps2}, ${seeker} === ${meeting} -> ${String(seeker === meeting)}`
+      }
+    });
+    if (equal) {
+      break;
+    }
+    const { nextId: nextSeeker } = yield* readNodeNextReference(
+      context,
+      listState,
+      seeker,
+      locations.advance,
+      "SEEKER"
+    );
+    const { nextId: nextMeeting } = yield* readNodeNextReference(
+      context,
+      listState,
+      meeting,
+      locations.advance,
+      "MEETING"
+    );
+    if (!nextSeeker || !nextMeeting) {
+      throw new Error("[UNEXPECTED_NULL] Entry discovery encountered null inside cyclic path.");
+    }
+    const prevSeeker = seeker;
+    const prevMeeting = meeting;
+    seeker = nextSeeker;
+    meeting = nextMeeting;
+    steps2 += 1;
+    yield* emitPointerMove(context, {
+      pointerName: "SEEKER",
+      pointerRole: "auxiliary",
+      fromNodeId: prevSeeker,
+      toNodeId: seeker,
+      stepSize: 1,
+      locationKey: locations.advance,
+      detail: {
+        label: `Advance SEEKER -> ${seeker}`,
+        detail: `Seeker moves from ${prevSeeker} to ${seeker} (step ${steps2}).`,
+        formula: `mu >= ${steps2}`
+      }
+    });
+    yield* emitPointerMove(context, {
+      pointerName: "MEETING",
+      pointerRole: "auxiliary",
+      fromNodeId: prevMeeting,
+      toNodeId: meeting,
+      stepSize: 1,
+      locationKey: locations.advance,
+      extraMetrics: { completedIterations: 1 },
+      detail: {
+        label: `Advance MEETING -> ${meeting}`,
+        detail: `Meeting pointer moves from ${prevMeeting} to ${meeting} (step ${steps2}).`,
+        formula: `offset stepped by +1`
+      }
+    });
+  }
+  const entryVal = listState.nodes[seeker].value;
+  yield context.record({
+    type: "linkedList.cycleEntryIdentified",
+    locationKey: locations.found,
+    metricDeltas: {},
+    payload: {
+      entryNodeId: seeker,
+      entryValue: entryVal,
+      prefixLength: steps2,
+      detail: {
+        label: `Cycle entry identified: ${seeker} (mu = ${steps2})`,
+        detail: `Node ${seeker} (value ${entryVal}) is the cycle entry after ${steps2} prefix link(s).`,
+        formula: `entry = ${seeker}, mu = ${steps2}`
+      }
+    }
+  });
+  return { entryNodeId: seeker, prefixLength: steps2 };
+}
+function* runCycleLengthMeasurementSteps(context, listState, entryNodeId, locations) {
+  let length = 1;
+  const { nextId: firstAfterEntry } = yield* readNodeNextReference(
+    context,
+    listState,
+    entryNodeId,
+    locations.init,
+    "ENTRY.next"
+  );
+  let current = firstAfterEntry;
+  const maxSteps = Math.max(2, listState.size + 4);
+  yield* emitPointerInitialized(context, {
+    pointerName: "CURRENT",
+    role: "current",
+    targetNodeId: current,
+    locationKey: locations.init,
+    detail: {
+      label: `Measure cycle length from ${entryNodeId}.next -> ${current ?? "null"}`,
+      detail: `Start length = 1 at entry ${entryNodeId} and walk cycle links until returning to ${entryNodeId}.`,
+      formula: `lambda = 1, current = ${current ?? "null"}`
+    }
+  });
+  let guard = 0;
+  while (true) {
+    if (guard++ > maxSteps || current === null) {
+      throw new Error("[EXECUTION_GUARD_EXCEEDED] Cycle length walk exceeded bounds or hit null.");
+    }
+    const returned = yield* emitPointerIdentityComparison(context, {
+      leftPointer: "CURRENT",
+      rightPointer: "ENTRY",
+      leftNodeId: current,
+      rightNodeId: entryNodeId,
+      phase: "cycle-length",
+      iteration: length,
+      locationKey: locations.compare,
+      detail: {
+        label: current === entryNodeId ? `Cycle complete: ${current} === ${entryNodeId} (lambda = ${length})` : `Count cycle node ${current} (current length = ${length})`,
+        detail: current === entryNodeId ? `Returned to entry ${entryNodeId}; exact cycle length lambda = ${length}.` : `${current} !== ${entryNodeId}; increment length counter and continue.`,
+        formula: `lambda = ${length}`
+      }
+    });
+    yield context.record({
+      type: "linkedList.cycleLengthUpdated",
+      locationKey: locations.step,
+      metricDeltas: {},
+      payload: {
+        currentNodeId: current,
+        entryNodeId,
+        cycleLength: length,
+        detail: {
+          label: `Cycle length count: ${length}`,
+          detail: `Measured ${length} node(s) in cycle so far (cursor at ${current}).`,
+          formula: `lambda = ${length}`
+        }
+      }
+    });
+    if (returned) {
+      break;
+    }
+    const { nextId } = yield* readNodeNextReference(
+      context,
+      listState,
+      current,
+      locations.step,
+      "CURRENT"
+    );
+    const prev = current;
+    current = nextId;
+    length += 1;
+    yield* emitPointerMove(context, {
+      pointerName: "CURRENT",
+      pointerRole: "current",
+      fromNodeId: prev,
+      toNodeId: current,
+      stepSize: 1,
+      locationKey: locations.step,
+      detail: {
+        label: `Advance CURRENT -> ${current ?? "null"}`,
+        detail: `Step around cycle from ${prev} to ${current ?? "null"} (length ${length}).`,
+        formula: `lambda = ${length}`
+      }
+    });
+  }
+  yield context.record({
+    type: "linkedList.cycleLengthUpdated",
+    locationKey: locations.complete,
+    metricDeltas: {},
+    payload: {
+      currentNodeId: entryNodeId,
+      entryNodeId,
+      cycleLength: length,
+      finalized: true,
+      detail: {
+        label: `Cycle length lambda = ${length}`,
+        detail: `Completed cycle traversal around ${entryNodeId}; cycle contains ${length} node(s).`,
+        formula: `lambda = ${length}`
+      }
+    }
+  });
+  return length;
+}
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/cycle-detection/execute.ts
+function* executeLinkedListCycleDetection(rawInput, context, variant) {
+  const parsed = cycleDetectionInputSchema.parse(rawInput);
+  const strategy = normalizeCycleDetectionStrategy(parsed.strategy ?? variant);
+  const analysisMode = normalizeCycleDetectionAnalysisMode(parsed.analysisMode);
+  const circularKind = parsed.kind.startsWith("circular");
+  const listState = parsed.topology ?? createLinkedListTopology({
+    values: parsed.values,
+    kind: parsed.kind,
+    cycleEnabled: circularKind ? true : parsed.cycleEnabled,
+    cycleEntryIndex: circularKind ? 0 : parsed.cycleEnabled ? parsed.cycleEntryIndex ?? (parsed.values.length > 0 ? Math.min(2, Math.max(0, parsed.values.length - 1)) : null) : null,
+    seed: parsed.seed ?? context.seed
+  }).state;
+  const validation = validateLinkedListWithPolicy(
+    listState,
+    "allow-cyclic-forward"
+  );
+  if (!validation.ok) {
+    throw new Error(`[${validation.code}] ${validation.message}`);
+  }
+  yield context.record({
+    type: "linkedList.topologyValidated",
+    locationKey: CYCLE_DETECTION_LOCATIONS.init,
+    metricDeltas: {},
+    payload: {
+      structure: listState.size === 0 ? "empty" : circularKind ? "circular" : "linear",
+      valid: true,
+      tailNodeId: listState.tail,
+      detail: {
+        label: `Validated ${listState.kind} forward topology (${listState.size} nodes)`,
+        detail: `Topology validated cleanly before running ${strategy} (${analysisMode}) without exposing cycle configuration metadata to the execution kernel.`,
+        formula: `strategy=${strategy}, mode=${analysisMode}`
+      }
+    }
+  });
+  if (listState.head === null) {
+    yield* emitNullCheck(context, {
+      pointerName: "HEAD",
+      targetNodeId: null,
+      locationKey: CYCLE_DETECTION_LOCATIONS.noCycle,
+      detail: {
+        label: "Empty list (hasCycle = false)",
+        detail: "Head is null; empty list contains no cycles (0 reference reads).",
+        formula: "hasCycle = false"
+      }
+    });
+    const emptyResult = {
+      operationKind: "cycle-detection",
+      strategy,
+      analysisMode,
+      hasCycle: false,
+      status: "acyclic"
+    };
+    yield context.record({
+      type: "linkedList.mutationCompleted",
+      locationKey: CYCLE_DETECTION_LOCATIONS.noCycle,
+      metricDeltas: {},
+      payload: {
+        list: listState,
+        orderedNodeIds: [],
+        result: emptyResult,
+        detail: {
+          label: "Completed Cycle Detection -> hasCycle = false",
+          detail: "Empty list has no cycles.",
+          formula: "hasCycle = false"
+        }
+      }
+    });
+    return;
+  }
+  if (strategy === "visited-map") {
+    const visited = /* @__PURE__ */ new Map();
+    let current = listState.head;
+    let index = 0;
+    const maxSteps = LINKED_LIST_CONSTRAINTS.maxNodes + 4;
+    yield* emitPointerInitialized(context, {
+      pointerName: "CURRENT",
+      role: "current",
+      targetNodeId: current,
+      locationKey: CYCLE_DETECTION_LOCATIONS.mapInit,
+      resetTrails: true,
+      detail: {
+        label: `Initialize Visited Map & CURRENT = ${current}`,
+        detail: "Record unique NodeId identities in a visited hash map (expected \u0398(1) lookup, \u0398(n+1) space).",
+        formula: "visited = Map(), index = 0"
+      }
+    });
+    while (current !== null) {
+      if (index > maxSteps) {
+        throw new Error("[EXECUTION_GUARD_EXCEEDED] Visited-map loop exceeded safety bound.");
+      }
+      yield* emitNullCheck(context, {
+        pointerName: "CURRENT",
+        targetNodeId: current,
+        locationKey: CYCLE_DETECTION_LOCATIONS.mapLookup,
+        detail: {
+          label: `Inspect CURRENT = ${current} !== null`,
+          detail: `Look up NodeId ${current} inside visited map.`,
+          formula: `visited.has("${current}")`
+        }
+      });
+      const entryIndex = visited.get(current);
+      if (entryIndex !== void 0) {
+        const prefixLength2 = analysisMode === "detect-only" ? null : entryIndex;
+        const cycleLength2 = analysisMode === "complete" ? index - entryIndex : null;
+        const val = listState.nodes[current].value;
+        yield context.record({
+          type: "linkedList.cycleEntryIdentified",
+          locationKey: CYCLE_DETECTION_LOCATIONS.mapLookup,
+          metricDeltas: { mapLookups: 1, comparisons: 1 },
+          payload: {
+            entryNodeId: current,
+            entryValue: val,
+            prefixLength: entryIndex,
+            detail: {
+              label: `Repeated NodeId ${current} found in Visited Map!`,
+              detail: `Node ${current} (value ${val}) was previously stored at arrival index ${entryIndex} (prefix=${entryIndex}, cycleLength=${index - entryIndex}).`,
+              formula: `visited.get("${current}") = ${entryIndex}`
+            }
+          }
+        });
+        if (cycleLength2 !== null) {
+          yield context.record({
+            type: "linkedList.cycleLengthUpdated",
+            locationKey: CYCLE_DETECTION_LOCATIONS.mapLookup,
+            metricDeltas: {},
+            payload: {
+              currentNodeId: current,
+              entryNodeId: current,
+              cycleLength: cycleLength2,
+              finalized: true,
+              detail: {
+                label: `Cycle length lambda = ${index} - ${entryIndex} = ${cycleLength2}`,
+                detail: `Difference between collision step ${index} and stored entry index ${entryIndex} yields exact cycle length ${cycleLength2}.`,
+                formula: `lambda = ${cycleLength2}`
+              }
+            }
+          });
+        }
+        const mapCyclicResult = {
+          operationKind: "cycle-detection",
+          strategy,
+          analysisMode,
+          hasCycle: true,
+          meetingNodeId: null,
+          // Section 42: do not invent a Floyd meeting node for visited-map
+          entryNodeId: analysisMode === "detect-only" ? current : current,
+          cycleLength: cycleLength2,
+          prefixLength: prefixLength2,
+          status: "cyclic"
+        };
+        yield context.record({
+          type: "linkedList.mutationCompleted",
+          locationKey: CYCLE_DETECTION_LOCATIONS.mapLookup,
+          metricDeltas: {},
+          payload: {
+            list: listState,
+            orderedNodeIds: validation.ok ? validation.orderedIds : [],
+            result: mapCyclicResult,
+            detail: {
+              label: `Visited Map Cycle Detected at ${current}`,
+              detail: `Completed Visited Map check without fabricating a Floyd meeting node.`,
+              formula: `hasCycle = true, entry = ${current}`
+            }
+          }
+        });
+        return;
+      }
+      const nodeVal = listState.nodes[current].value;
+      visited.set(current, index);
+      yield context.record({
+        type: "linkedList.visitedMapEntryAdded",
+        locationKey: CYCLE_DETECTION_LOCATIONS.mapInsert,
+        metricDeltas: {
+          mapLookups: 1,
+          mapWrites: 1,
+          maxVisitedMapSize: visited.size,
+          auxiliaryStorageUnits: 1,
+          auxiliaryWrites: 1
+        },
+        payload: {
+          nodeId: current,
+          value: nodeVal,
+          visitIndex: index,
+          mapSize: visited.size,
+          detail: {
+            label: `visited.set("${current}", ${index})`,
+            detail: `Stored NodeId ${current} (value ${nodeVal}) at arrival index ${index} (map size ${visited.size}).`,
+            formula: `map["${current}"] = ${index}`
+          }
+        }
+      });
+      const nextStep = yield* readNodeNextReference(
+        context,
+        listState,
+        current,
+        CYCLE_DETECTION_LOCATIONS.mapInsert,
+        "Visited-Map"
+      );
+      const prev = current;
+      current = nextStep.nextId;
+      index += 1;
+      yield* emitPointerMove(context, {
+        pointerName: "CURRENT",
+        pointerRole: "current",
+        fromNodeId: prev,
+        toNodeId: current,
+        stepSize: 1,
+        locationKey: CYCLE_DETECTION_LOCATIONS.mapInsert,
+        extraMetrics: { completedIterations: 1 },
+        detail: {
+          label: `Advance CURRENT -> ${current ?? "null"}`,
+          detail: `Move to ${current ?? "null"} (arrival index ${index}).`,
+          formula: `index = ${index}`
+        }
+      });
+    }
+    yield* emitNullCheck(context, {
+      pointerName: "CURRENT",
+      targetNodeId: null,
+      locationKey: CYCLE_DETECTION_LOCATIONS.noCycle,
+      detail: {
+        label: "Reached null (hasCycle = false)",
+        detail: `Visited ${visited.size} unique node(s) before null; no cycle exists.`,
+        formula: "hasCycle = false"
+      }
+    });
+    const mapAcyclic = {
+      operationKind: "cycle-detection",
+      strategy,
+      analysisMode,
+      hasCycle: false,
+      status: "acyclic"
+    };
+    yield context.record({
+      type: "linkedList.mutationCompleted",
+      locationKey: CYCLE_DETECTION_LOCATIONS.noCycle,
+      metricDeltas: {},
+      payload: {
+        list: listState,
+        orderedNodeIds: validation.ok ? validation.orderedIds : [],
+        result: mapAcyclic,
+        detail: {
+          label: "Completed Visited Map -> hasCycle = false",
+          detail: "Linear traversal reached null with zero repeated NodeIds.",
+          formula: "hasCycle = false"
+        }
+      }
+    });
+    return;
+  }
+  const detection = yield* runFloydCycleDetectionSteps(context, listState, {
+    init: CYCLE_DETECTION_LOCATIONS.init,
+    loopCheck: CYCLE_DETECTION_LOCATIONS.loopCheck,
+    readFirst: CYCLE_DETECTION_LOCATIONS.readFirst,
+    firstNullCheck: CYCLE_DETECTION_LOCATIONS.firstNullCheck,
+    readSecond: CYCLE_DETECTION_LOCATIONS.readSecond,
+    movePointers: CYCLE_DETECTION_LOCATIONS.movePointers,
+    comparePointers: CYCLE_DETECTION_LOCATIONS.comparePointers,
+    meetingFound: CYCLE_DETECTION_LOCATIONS.meetingFound,
+    noCycle: CYCLE_DETECTION_LOCATIONS.noCycle
+  });
+  if (!detection.hasCycle || !detection.meetingNodeId) {
+    const linearRes = {
+      operationKind: "cycle-detection",
+      strategy,
+      analysisMode,
+      hasCycle: false,
+      status: "acyclic"
+    };
+    yield context.record({
+      type: "linkedList.mutationCompleted",
+      locationKey: CYCLE_DETECTION_LOCATIONS.noCycle,
+      metricDeltas: {},
+      payload: {
+        list: listState,
+        orderedNodeIds: validation.ok ? validation.orderedIds : [],
+        result: linearRes,
+        detail: {
+          label: "Completed Floyd Detection -> No Cycle",
+          detail: "List terminated cleanly at null without any identity collision.",
+          formula: "hasCycle = false"
+        }
+      }
+    });
+    return;
+  }
+  let entryNodeId = null;
+  let prefixLength = null;
+  let cycleLength = null;
+  if (analysisMode === "detect-and-entry" || analysisMode === "complete") {
+    const entryDiscovery = yield* runFloydEntryDiscoverySteps(
+      context,
+      listState,
+      detection.meetingNodeId,
+      {
+        init: CYCLE_DETECTION_LOCATIONS.entryInit,
+        compare: CYCLE_DETECTION_LOCATIONS.entryCompare,
+        advance: CYCLE_DETECTION_LOCATIONS.entryAdvance,
+        found: CYCLE_DETECTION_LOCATIONS.entryFound
+      }
+    );
+    entryNodeId = entryDiscovery.entryNodeId;
+    prefixLength = entryDiscovery.prefixLength;
+  }
+  if (analysisMode === "complete" && entryNodeId !== null) {
+    cycleLength = yield* runCycleLengthMeasurementSteps(
+      context,
+      listState,
+      entryNodeId,
+      {
+        init: CYCLE_DETECTION_LOCATIONS.lengthInit,
+        compare: CYCLE_DETECTION_LOCATIONS.lengthCompare,
+        step: CYCLE_DETECTION_LOCATIONS.lengthStep,
+        complete: CYCLE_DETECTION_LOCATIONS.lengthComplete
+      }
+    );
+  }
+  const cyclicRes = {
+    operationKind: "cycle-detection",
+    strategy,
+    analysisMode,
+    hasCycle: true,
+    meetingNodeId: detection.meetingNodeId,
+    entryNodeId,
+    cycleLength,
+    prefixLength,
+    status: "cyclic"
+  };
+  yield context.record({
+    type: "linkedList.mutationCompleted",
+    locationKey: analysisMode === "detect-only" ? CYCLE_DETECTION_LOCATIONS.meetingFound : analysisMode === "detect-and-entry" ? CYCLE_DETECTION_LOCATIONS.entryFound : CYCLE_DETECTION_LOCATIONS.lengthComplete,
+    metricDeltas: {},
+    payload: {
+      list: listState,
+      orderedNodeIds: validation.ok ? validation.orderedIds : [],
+      result: cyclicRes,
+      detail: {
+        label: entryNodeId ? `Cycle Analysis Complete (entry=${entryNodeId}, mu=${prefixLength}, lambda=${cycleLength ?? "\u2014"})` : `Cycle Detected at meeting=${detection.meetingNodeId}`,
+        detail: `Floyd (${analysisMode}) completed deterministically with \u0398(1) workspace.`,
+        formula: cycleLength !== null ? `mu = ${prefixLength}, lambda = ${cycleLength}` : `meeting = ${detection.meetingNodeId}`
+      }
+    }
+  });
+}
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/cycle-detection/definition.ts
+var cycleDetectionAlgorithm = {
+  id: "cycle-detection",
+  version: 1,
+  name: "Floyd's Cycle Detection",
+  category: "linked-lists",
+  description: "Detect cycles using Floyd's 1\xD7/2\xD7 Tortoise & Hare pointers, compute meeting point, cycle entry, prefix length \u03BC, and cycle length \u03BB in \u0398(1) space, and contrast against a Visited Map.",
+  difficulty: "intermediate",
+  inputSchema: cycleDetectionInputSchema,
+  defaultInput: {
+    values: [...CYCLE_DETECTION_CLASSIC_VALUES],
+    kind: "singly",
+    strategy: "floyd",
+    analysisMode: "complete",
+    cycleEnabled: true,
+    cycleEntryIndex: CYCLE_DETECTION_LIMITS.defaultCycleEntryIndex,
+    seed: CYCLE_DETECTION_LIMITS.defaultSeed
+  },
+  inputFields: [
+    {
+      kind: "array",
+      key: "values",
+      label: "Node values",
+      description: "Comma-separated signed integers in [-999999, 999999] (0 to 128 nodes).",
+      minLength: CYCLE_DETECTION_LIMITS.minNodes,
+      maxLength: CYCLE_DETECTION_LIMITS.maxNodes,
+      minValue: CYCLE_DETECTION_LIMITS.minValue,
+      maxValue: CYCLE_DETECTION_LIMITS.maxValue
+    },
+    {
+      kind: "enum",
+      key: "kind",
+      label: "List type",
+      description: "Forward-reference list structure.",
+      options: LINKED_LIST_KINDS.map((k) => ({ value: k.id, label: k.label }))
+    },
+    {
+      kind: "enum",
+      key: "analysisMode",
+      label: "Analysis mode",
+      description: "Choose detection only, entry discovery, or complete analysis.",
+      options: CYCLE_DETECTION_ANALYSIS_MODES.map((m3) => ({
+        value: m3.id,
+        label: m3.label
+      }))
+    },
+    {
+      kind: "boolean",
+      key: "cycleEnabled",
+      label: "Enable cycle",
+      description: "Connect final node's next link back to the chosen cycle entry."
+    },
+    {
+      kind: "integer",
+      key: "cycleEntryIndex",
+      label: "Cycle entry index",
+      description: "Zero-based index in [0, n - 1] targeted by the final node.",
+      min: 0,
+      max: CYCLE_DETECTION_LIMITS.maxNodes - 1
+    }
+  ],
+  supportedPresets: [
+    "linked-list-cycle-lasso",
+    "linked-list-cycle-head",
+    "linked-list-cycle-self-loop",
+    "linked-list-cycle-linear",
+    "linked-list-cycle-long-prefix",
+    "linked-list-cycle-short-prefix",
+    "linked-list-cycle-duplicates",
+    "linked-list-circular",
+    "random"
+  ],
+  rendererId: "linked-list",
+  supportedRenderers: ["linked-list", "memory"],
+  variants: CYCLE_DETECTION_STRATEGIES.map((s) => ({
+    id: s.id,
+    label: s.label,
+    description: s.description
+  })),
+  defaultVariant: "floyd",
+  limits: {
+    minArrayLength: CYCLE_DETECTION_LIMITS.minNodes,
+    maxArrayLength: CYCLE_DETECTION_LIMITS.maxNodes,
+    maxTraceEvents: 12e3,
+    generationTimeoutMs: 4e3
+  },
+  capabilities: {
+    supportsCustomInput: true,
+    supportsRandomInput: true,
+    supportsReversePlayback: true,
+    supportsComparison: true,
+    supportsCodeSynchronization: true,
+    supportsMemoryInspection: true,
+    supportsCallStack: false,
+    supportsGraphInteraction: true,
+    supportsExport: false
+  },
+  complexity: CYCLE_DETECTION_COMPLEXITY,
+  metricKeys: [
+    "nextReferenceReads",
+    "referenceReads",
+    "pointerAssignments",
+    "pointerMovements",
+    "slowPointerMoves",
+    "fastPointerMoves",
+    "pointerComparisons",
+    "comparisons",
+    "nullChecks",
+    "completedIterations",
+    "mapLookups",
+    "mapWrites",
+    "maxVisitedMapSize",
+    "referenceWrites",
+    "nodeAllocations",
+    "nodeReleases"
+  ],
+  sourceCode: [...CYCLE_DETECTION_SOURCE_CODE],
+  learning: CYCLE_DETECTION_LEARNING_METADATA,
+  createInitialState: (rawInput, seed = CYCLE_DETECTION_LIMITS.defaultSeed, variant) => {
+    const parsed = cycleDetectionInputSchema.parse(rawInput);
+    const base = createInitialArrayState(parsed.values);
+    const strategy = normalizeCycleDetectionStrategy(parsed.strategy ?? variant);
+    const analysisMode = normalizeCycleDetectionAnalysisMode(parsed.analysisMode);
+    const circular = parsed.kind.startsWith("circular");
+    return {
+      ...base,
+      linkedListState: createInitialLinkedListPointerAnalysisState({
+        algorithmKind: "cycle-detection",
+        values: parsed.values,
+        kind: parsed.kind,
+        operation: strategy,
+        topologyPolicy: "allow-cyclic-forward",
+        cycleEnabled: circular ? true : parsed.cycleEnabled,
+        cycleEntryIndex: circular ? 0 : parsed.cycleEnabled ? parsed.cycleEntryIndex ?? (parsed.values.length > 0 ? Math.min(2, Math.max(0, parsed.values.length - 1)) : null) : null,
+        analysisMode,
+        seed: parsed.seed ?? seed
+      })
+    };
+  },
+  execute: executeLinkedListCycleDetection,
+  reduce: applyUniversalEvent
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/cycle-removal/schema.ts
+import { z as z35 } from "zod";
+var CYCLE_REMOVAL_LIMITS = {
+  minNodes: LINKED_LIST_CONSTRAINTS.minNodes,
+  maxNodes: LINKED_LIST_CONSTRAINTS.maxNodes,
+  minValue: LINKED_LIST_CONSTRAINTS.minValue,
+  maxValue: LINKED_LIST_CONSTRAINTS.maxValue,
+  defaultCycleEntryIndex: 2,
+  defaultSeed: 20260407
+};
+var CYCLE_REMOVAL_VARIANTS = [
+  {
+    id: "remove-cycle",
+    label: "Floyd + Tail Predecessor Repair",
+    description: "Locate meeting point and entry with Floyd's algorithm, walk cycle to closing predecessor, set predecessor.next = null, and restore tail."
+  }
+];
+var cycleRemovalInputSchema = z35.object({
+  values: z35.array(
+    z35.number().int().min(CYCLE_REMOVAL_LIMITS.minValue).max(CYCLE_REMOVAL_LIMITS.maxValue)
+  ).min(CYCLE_REMOVAL_LIMITS.minNodes).max(CYCLE_REMOVAL_LIMITS.maxNodes),
+  kind: z35.enum(["singly", "doubly", "circular-singly", "circular-doubly"]).default("singly"),
+  cycleEnabled: z35.boolean().default(true),
+  cycleEntryIndex: z35.number().int().nullable().optional(),
+  confirmLinearizeCircular: z35.boolean().optional(),
+  topology: z35.custom().optional(),
+  seed: z35.number().int().optional()
+});
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/cycle-removal/presets.ts
+var CYCLE_REMOVAL_CLASSIC_VALUES = [10, 20, 30, 40, 50];
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/cycle-removal/complexity.ts
+var CYCLE_REMOVAL_COMPLEXITY = {
+  bestTime: "Theta(n + 1) (linear / no cycle) or Theta(mu + lambda)",
+  averageTime: "Theta(mu + lambda)",
+  worstTime: "Theta(n + 1)",
+  auxiliarySpace: "Theta(1)",
+  stable: true,
+  inPlace: true,
+  adaptive: false,
+  online: false,
+  recursive: false,
+  strategy: "Floyd detection + entry discovery + cycle-closing predecessor repair",
+  comparisonModel: "non-comparison",
+  assumptions: [
+    "Restricted to singly linked structures (linear, lasso, or intentional circular singly with confirmation).",
+    "Exact kernel reads when cyclic: 3t + 2mu + lambda; exactly 1 node next-reference write; 0 allocations/releases.",
+    "Although only one edge is updated, discovering the closing predecessor requires \u0398(\u03BC + \u03BB) traversal."
+  ],
+  explanation: "Removes the cycle cleanly by locating the closing predecessor whose next link targets the cycle entry and setting predecessor.next = null while preserving every node identity, value, and address."
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/cycle-removal/learning.ts
+var CYCLE_REMOVAL_LEARNING_METADATA = {
+  docArticleKeys: [
+    "cs.algorithms.linked-lists.cycle-removal",
+    "cs.algorithms.linked-lists.cycle-detection",
+    "cs.algorithms.linked-lists.index"
+  ],
+  learningObjectives: [
+    "Identify the cycle-closing predecessor inside a loop without discarding reachable nodes",
+    "Repair cyclic singly topology in one reference write (predecessor.next = null) with 0 allocations/releases",
+    "Verify preserved NodeId identities, first-visit order, head, tail, and linear post-condition"
+  ],
+  relatedAlgorithmIds: ["cycle-detection", "linked-list-deletion", "find-middle-node"],
+  roadmapNodeIds: ["csf-cycle-removal"],
+  practiceExerciseIds: [],
+  passiveReplayAwardsXp: false
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/cycle-removal/source-code.ts
+var CYCLE_REMOVAL_LOCATIONS = {
+  init: "init",
+  loopCheck: "loopCheck",
+  readFirst: "readFirst",
+  firstNullCheck: "firstNullCheck",
+  readSecond: "readSecond",
+  movePointers: "movePointers",
+  comparePointers: "comparePointers",
+  meetingFound: "meetingFound",
+  noCycle: "noCycle",
+  entryInit: "entryInit",
+  entryCompare: "entryCompare",
+  entryAdvance: "entryAdvance",
+  entryFound: "entryFound",
+  predInit: "predInit",
+  predCheckNext: "predCheckNext",
+  predAdvance: "predAdvance",
+  predFound: "predFound",
+  removeEdge: "removeEdge",
+  updateTail: "updateTail",
+  validateLinear: "validateLinear"
+};
+var CYCLE_REMOVAL_SOURCE_CODE = [
+  {
+    language: "pseudocode",
+    version: 1,
+    executionSupport: "canonical",
+    locations: {
+      [CYCLE_REMOVAL_LOCATIONS.init]: { startLine: 1, endLine: 2 },
+      [CYCLE_REMOVAL_LOCATIONS.loopCheck]: { startLine: 3, endLine: 3 },
+      [CYCLE_REMOVAL_LOCATIONS.readFirst]: { startLine: 4, endLine: 5 },
+      [CYCLE_REMOVAL_LOCATIONS.firstNullCheck]: { startLine: 4, endLine: 5 },
+      [CYCLE_REMOVAL_LOCATIONS.readSecond]: { startLine: 6, endLine: 7 },
+      [CYCLE_REMOVAL_LOCATIONS.movePointers]: { startLine: 6, endLine: 7 },
+      [CYCLE_REMOVAL_LOCATIONS.comparePointers]: { startLine: 8, endLine: 8 },
+      [CYCLE_REMOVAL_LOCATIONS.meetingFound]: { startLine: 8, endLine: 8 },
+      [CYCLE_REMOVAL_LOCATIONS.noCycle]: { startLine: 9, endLine: 9 },
+      [CYCLE_REMOVAL_LOCATIONS.entryInit]: { startLine: 10, endLine: 10 },
+      [CYCLE_REMOVAL_LOCATIONS.entryCompare]: { startLine: 11, endLine: 11 },
+      [CYCLE_REMOVAL_LOCATIONS.entryAdvance]: { startLine: 11, endLine: 11 },
+      [CYCLE_REMOVAL_LOCATIONS.entryFound]: { startLine: 12, endLine: 12 },
+      [CYCLE_REMOVAL_LOCATIONS.predInit]: { startLine: 13, endLine: 13 },
+      [CYCLE_REMOVAL_LOCATIONS.predCheckNext]: { startLine: 14, endLine: 15 },
+      [CYCLE_REMOVAL_LOCATIONS.predAdvance]: { startLine: 16, endLine: 16 },
+      [CYCLE_REMOVAL_LOCATIONS.predFound]: { startLine: 15, endLine: 15 },
+      [CYCLE_REMOVAL_LOCATIONS.removeEdge]: { startLine: 18, endLine: 18 },
+      [CYCLE_REMOVAL_LOCATIONS.updateTail]: { startLine: 19, endLine: 19 },
+      [CYCLE_REMOVAL_LOCATIONS.validateLinear]: { startLine: 20, endLine: 20 }
+    },
+    source: [
+      "slow <- head; fast <- head",
+      "// Phase 1: Floyd detection",
+      "while fast != null do",
+      "  first <- fast.next",
+      "  if first == null then return { removed: false, reason: 'no-cycle' }",
+      "  slow <- slow.next; fast <- first.next",
+      "  // advance before identity check",
+      "  if slow == fast then meeting <- slow; break",
+      "if meeting == null then return { removed: false, reason: 'no-cycle' }",
+      "seeker <- head; ptr <- meeting",
+      "while seeker != ptr do seeker <- seeker.next; ptr <- ptr.next",
+      "entry <- seeker                     // cycle entry located",
+      "predecessor <- entry",
+      "while true do",
+      "  if predecessor.next == entry then break",
+      "  predecessor <- predecessor.next",
+      "end while",
+      "predecessor.next <- null            // single node reference write",
+      "tail <- predecessor                 // restore terminal tail metadata",
+      "validateLinearTopology(head, tail)  // confirm acyclic head-to-tail chain"
+    ].join("\n")
+  },
+  {
+    language: "typescript",
+    version: 1,
+    executionSupport: "canonical",
+    locations: {
+      [CYCLE_REMOVAL_LOCATIONS.init]: { startLine: 2, endLine: 2 },
+      [CYCLE_REMOVAL_LOCATIONS.loopCheck]: { startLine: 3, endLine: 3 },
+      [CYCLE_REMOVAL_LOCATIONS.readFirst]: { startLine: 4, endLine: 5 },
+      [CYCLE_REMOVAL_LOCATIONS.firstNullCheck]: { startLine: 5, endLine: 5 },
+      [CYCLE_REMOVAL_LOCATIONS.readSecond]: { startLine: 6, endLine: 7 },
+      [CYCLE_REMOVAL_LOCATIONS.movePointers]: { startLine: 6, endLine: 7 },
+      [CYCLE_REMOVAL_LOCATIONS.comparePointers]: { startLine: 8, endLine: 8 },
+      [CYCLE_REMOVAL_LOCATIONS.meetingFound]: { startLine: 8, endLine: 8 },
+      [CYCLE_REMOVAL_LOCATIONS.noCycle]: { startLine: 10, endLine: 10 },
+      [CYCLE_REMOVAL_LOCATIONS.entryInit]: { startLine: 11, endLine: 11 },
+      [CYCLE_REMOVAL_LOCATIONS.entryCompare]: { startLine: 12, endLine: 12 },
+      [CYCLE_REMOVAL_LOCATIONS.entryAdvance]: { startLine: 12, endLine: 12 },
+      [CYCLE_REMOVAL_LOCATIONS.entryFound]: { startLine: 13, endLine: 13 },
+      [CYCLE_REMOVAL_LOCATIONS.predInit]: { startLine: 14, endLine: 14 },
+      [CYCLE_REMOVAL_LOCATIONS.predCheckNext]: { startLine: 15, endLine: 17 },
+      [CYCLE_REMOVAL_LOCATIONS.predAdvance]: { startLine: 18, endLine: 18 },
+      [CYCLE_REMOVAL_LOCATIONS.predFound]: { startLine: 17, endLine: 17 },
+      [CYCLE_REMOVAL_LOCATIONS.removeEdge]: { startLine: 20, endLine: 20 },
+      [CYCLE_REMOVAL_LOCATIONS.updateTail]: { startLine: 21, endLine: 21 },
+      [CYCLE_REMOVAL_LOCATIONS.validateLinear]: { startLine: 22, endLine: 22 }
+    },
+    source: [
+      "function removeCycle(list: SinglyList): RemovalResult {",
+      "  let slow = list.head, fast = list.head, meeting: Node | null = null;",
+      "  while (fast !== null) {",
+      "    const first = fast.next;",
+      "    if (first === null) return { removed: false, reason: 'no-cycle' };",
+      "    slow = slow!.next; fast = first.next;",
+      "    if (slow === fast) { meeting = slow; break; }",
+      "  }",
+      "  if (meeting === null) return { removed: false, reason: 'no-cycle' };",
+      "  let seeker = list.head!, ptr = meeting;",
+      "  while (seeker !== ptr) { seeker = seeker.next!; ptr = ptr.next!; }",
+      "  const entry = seeker;",
+      "  let predecessor = entry;",
+      "  while (true) {",
+      "    const next = predecessor.next!;",
+      "    if (next === entry) break;",
+      "    predecessor = next;",
+      "  }",
+      "  predecessor.next = null;",
+      "  list.tail = predecessor;",
+      "  return { removed: true, entryNodeId: entry.id, removedEdgeFrom: predecessor.id, removedEdgeTo: entry.id };",
+      "}"
+    ].join("\n")
+  },
+  {
+    language: "javascript",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: {
+      [CYCLE_REMOVAL_LOCATIONS.init]: { startLine: 2, endLine: 2 },
+      [CYCLE_REMOVAL_LOCATIONS.predInit]: { startLine: 9, endLine: 9 },
+      [CYCLE_REMOVAL_LOCATIONS.removeEdge]: { startLine: 12, endLine: 13 }
+    },
+    source: [
+      "function removeCycle(list) {",
+      "  let slow = list.head, fast = list.head, meeting = null;",
+      "  while (fast !== null) {",
+      "    const first = fast.next; if (!first) return { removed: false, reason: 'no-cycle' };",
+      "    slow = slow.next; fast = first.next;",
+      "    if (slow === fast) { meeting = slow; break; }",
+      "  }",
+      "  if (!meeting) return { removed: false, reason: 'no-cycle' };",
+      "  let seeker = list.head, ptr = meeting;",
+      "  while (seeker !== ptr) { seeker = seeker.next; ptr = ptr.next; }",
+      "  let predecessor = seeker;",
+      "  while (predecessor.next !== seeker) predecessor = predecessor.next;",
+      "  predecessor.next = null; list.tail = predecessor;",
+      "  return { removed: true, entryNodeId: seeker.id, removedEdgeFrom: predecessor.id, removedEdgeTo: seeker.id };",
+      "}"
+    ].join("\n")
+  },
+  {
+    language: "python",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: {
+      [CYCLE_REMOVAL_LOCATIONS.init]: { startLine: 2, endLine: 2 },
+      [CYCLE_REMOVAL_LOCATIONS.removeEdge]: { startLine: 13, endLine: 14 }
+    },
+    source: [
+      "def remove_cycle(head):",
+      "    slow = fast = head; meeting = None",
+      "    while fast is not None:",
+      "        first = fast.next",
+      "        if first is None: return False",
+      "        slow = slow.next; fast = first.next",
+      "        if slow is fast: meeting = slow; break",
+      "    if meeting is None: return False",
+      "    seeker, ptr = head, meeting",
+      "    while seeker is not ptr: seeker = seeker.next; ptr = ptr.next",
+      "    pred = seeker",
+      "    while pred.next is not seeker: pred = pred.next",
+      "    pred.next = None",
+      "    return True"
+    ].join("\n")
+  },
+  {
+    language: "c",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: {
+      [CYCLE_REMOVAL_LOCATIONS.init]: { startLine: 2, endLine: 2 },
+      [CYCLE_REMOVAL_LOCATIONS.removeEdge]: { startLine: 12, endLine: 13 }
+    },
+    source: [
+      "void removeCycle(Node* head, Node** tailOut) {",
+      "    Node *slow = head, *fast = head, *meeting = NULL;",
+      "    while (fast != NULL) {",
+      "        Node* first = fast->next; if (first == NULL) return;",
+      "        slow = slow->next; fast = first->next;",
+      "        if (slow == fast) { meeting = slow; break; }",
+      "    }",
+      "    if (!meeting) return;",
+      "    Node *seeker = head, *ptr = meeting;",
+      "    while (seeker != ptr) { seeker = seeker->next; ptr = ptr->next; }",
+      "    Node* pred = seeker;",
+      "    while (pred->next != seeker) pred = pred->next;",
+      "    pred->next = NULL; *tailOut = pred;",
+      "}"
+    ].join("\n")
+  },
+  {
+    language: "cpp",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: {
+      [CYCLE_REMOVAL_LOCATIONS.init]: { startLine: 2, endLine: 2 },
+      [CYCLE_REMOVAL_LOCATIONS.removeEdge]: { startLine: 12, endLine: 13 }
+    },
+    source: [
+      "void removeCycle(Node* head, Node*& tailOut) {",
+      "    Node *slow = head, *fast = head, *meeting = nullptr;",
+      "    while (fast != nullptr) {",
+      "        Node* first = fast->next; if (first == nullptr) return;",
+      "        slow = slow->next; fast = first->next;",
+      "        if (slow == fast) { meeting = slow; break; }",
+      "    }",
+      "    if (!meeting) return;",
+      "    Node *seeker = head, *ptr = meeting;",
+      "    while (seeker != ptr) { seeker = seeker->next; ptr = ptr->next; }",
+      "    Node* pred = seeker;",
+      "    while (pred->next != seeker) pred = pred->next;",
+      "    pred->next = nullptr; tailOut = pred;",
+      "}"
+    ].join("\n")
+  },
+  {
+    language: "java",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: {
+      [CYCLE_REMOVAL_LOCATIONS.init]: { startLine: 2, endLine: 2 },
+      [CYCLE_REMOVAL_LOCATIONS.removeEdge]: { startLine: 12, endLine: 13 }
+    },
+    source: [
+      "static void removeCycle(SinglyList list) {",
+      "    Node slow = list.head, fast = list.head, meeting = null;",
+      "    while (fast != null) {",
+      "        Node first = fast.next; if (first == null) return;",
+      "        slow = slow.next; fast = first.next;",
+      "        if (slow == fast) { meeting = slow; break; }",
+      "    }",
+      "    if (meeting == null) return;",
+      "    Node seeker = list.head, ptr = meeting;",
+      "    while (seeker != ptr) { seeker = seeker.next; ptr = ptr.next; }",
+      "    Node pred = seeker;",
+      "    while (pred.next != seeker) pred = pred.next;",
+      "    pred.next = null; list.tail = pred;",
+      "}"
+    ].join("\n")
+  }
+];
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/cycle-removal/execute.ts
+function* executeCycleRemoval(rawInput, context) {
+  const parsed = cycleRemovalInputSchema.parse(rawInput);
+  const circularKind = parsed.kind.startsWith("circular");
+  const initialState = parsed.topology ?? createLinkedListTopology({
+    values: parsed.values,
+    kind: parsed.kind,
+    cycleEnabled: circularKind ? true : parsed.cycleEnabled,
+    cycleEntryIndex: circularKind ? 0 : parsed.cycleEnabled ? parsed.cycleEntryIndex ?? (parsed.values.length > 0 ? Math.min(2, Math.max(0, parsed.values.length - 1)) : null) : null,
+    seed: parsed.seed ?? context.seed
+  }).state;
+  const validation = validateLinkedListWithPolicy(initialState, "cycle-removal");
+  if (!validation.ok) {
+    throw new Error(`[${validation.code}] ${validation.message}`);
+  }
+  const intentionalCircular = initialState.kind === "circular-singly";
+  const workingList = cloneLinkedListState(initialState);
+  const initialOrderedIds = [...validation.orderedIds];
+  const initialValues = initialOrderedIds.map((id2) => workingList.nodes[id2].value);
+  yield context.record({
+    type: "linkedList.topologyValidated",
+    locationKey: CYCLE_REMOVAL_LOCATIONS.init,
+    metricDeltas: {},
+    payload: {
+      structure: workingList.size === 0 ? "empty" : intentionalCircular ? "circular" : "linear",
+      valid: true,
+      tailNodeId: workingList.tail,
+      detail: {
+        label: intentionalCircular ? "Validated intentional circular singly list" : `Validated singly topology (${workingList.size} nodes)`,
+        detail: intentionalCircular ? "This operation converts the circular list into a linear list. Explicit confirmation is required before applying." : `Staged isolated working state (${workingList.size} nodes) for Floyd cycle removal.`,
+        formula: `size = ${workingList.size}`
+      }
+    }
+  });
+  if (workingList.head === null) {
+    yield* emitNullCheck(context, {
+      pointerName: "HEAD",
+      targetNodeId: null,
+      locationKey: CYCLE_REMOVAL_LOCATIONS.noCycle,
+      detail: {
+        label: "Empty list (no cycle to remove)",
+        detail: "List is empty; 0 reads, 0 writes, 0 allocations, 0 releases.",
+        formula: "removed = false"
+      }
+    });
+    const noopEmpty = {
+      operationKind: "cycle-removal",
+      removed: false,
+      reason: "no-cycle",
+      finalValues: [],
+      finalOrderedNodeIds: [],
+      finalHead: null,
+      finalTail: null,
+      finalSize: 0,
+      status: "noop"
+    };
+    yield context.record({
+      type: "linkedList.mutationCompleted",
+      locationKey: CYCLE_REMOVAL_LOCATIONS.noCycle,
+      metricDeltas: {},
+      payload: {
+        list: workingList,
+        orderedNodeIds: [],
+        result: noopEmpty,
+        detail: {
+          label: "No cycle detected (empty list unchanged)",
+          detail: "Empty list preserved intact.",
+          formula: "removed = false"
+        }
+      }
+    });
+    return;
+  }
+  const detection = yield* runFloydCycleDetectionSteps(context, workingList, {
+    init: CYCLE_REMOVAL_LOCATIONS.init,
+    loopCheck: CYCLE_REMOVAL_LOCATIONS.loopCheck,
+    readFirst: CYCLE_REMOVAL_LOCATIONS.readFirst,
+    firstNullCheck: CYCLE_REMOVAL_LOCATIONS.firstNullCheck,
+    readSecond: CYCLE_REMOVAL_LOCATIONS.readSecond,
+    movePointers: CYCLE_REMOVAL_LOCATIONS.movePointers,
+    comparePointers: CYCLE_REMOVAL_LOCATIONS.comparePointers,
+    meetingFound: CYCLE_REMOVAL_LOCATIONS.meetingFound,
+    noCycle: CYCLE_REMOVAL_LOCATIONS.noCycle
+  });
+  if (!detection.hasCycle || !detection.meetingNodeId) {
+    const noopLinear = {
+      operationKind: "cycle-removal",
+      removed: false,
+      reason: "no-cycle",
+      finalValues: initialValues,
+      finalOrderedNodeIds: initialOrderedIds,
+      finalHead: workingList.head,
+      finalTail: workingList.tail,
+      finalSize: workingList.size,
+      status: "noop"
+    };
+    yield context.record({
+      type: "linkedList.mutationCompleted",
+      locationKey: CYCLE_REMOVAL_LOCATIONS.noCycle,
+      metricDeltas: {},
+      payload: {
+        list: workingList,
+        orderedNodeIds: initialOrderedIds,
+        result: noopLinear,
+        detail: {
+          label: "No cycle detected \u2014 linear list unchanged",
+          detail: "Preserved all references, head, tail, and metadata with 0 writes.",
+          formula: "removed = false, writes = 0"
+        }
+      }
+    });
+    return;
+  }
+  const { entryNodeId } = yield* runFloydEntryDiscoverySteps(
+    context,
+    workingList,
+    detection.meetingNodeId,
+    {
+      init: CYCLE_REMOVAL_LOCATIONS.entryInit,
+      compare: CYCLE_REMOVAL_LOCATIONS.entryCompare,
+      advance: CYCLE_REMOVAL_LOCATIONS.entryAdvance,
+      found: CYCLE_REMOVAL_LOCATIONS.entryFound
+    }
+  );
+  let predecessor = entryNodeId;
+  let cycleWalkSteps = 0;
+  const maxSteps = Math.max(2, workingList.size + 4);
+  yield* emitPointerInitialized(context, {
+    pointerName: "PREDECESSOR",
+    role: "previous",
+    targetNodeId: predecessor,
+    locationKey: CYCLE_REMOVAL_LOCATIONS.predInit,
+    detail: {
+      label: `Locate closing predecessor from entry ${entryNodeId}`,
+      detail: `Initialize predecessor = ${entryNodeId} and advance until predecessor.next === ${entryNodeId}.`,
+      formula: `pred = ${entryNodeId}`
+    }
+  });
+  while (true) {
+    if (cycleWalkSteps >= maxSteps) {
+      throw new Error(
+        `[EXECUTION_GUARD_EXCEEDED] Closing predecessor discovery exceeded ${maxSteps} steps.`
+      );
+    }
+    const { nextId } = yield* readNodeNextReference(
+      context,
+      workingList,
+      predecessor,
+      CYCLE_REMOVAL_LOCATIONS.predCheckNext,
+      "PREDECESSOR.next"
+    );
+    if (nextId === null) {
+      throw new Error(
+        `[UNEXPECTED_NULL] Predecessor scan from cyclic entry ${entryNodeId} encountered null at ${predecessor}.`
+      );
+    }
+    cycleWalkSteps += 1;
+    const closesCycle = yield* emitPointerIdentityComparison(context, {
+      leftPointer: "PREDECESSOR.next",
+      rightPointer: "ENTRY",
+      leftNodeId: nextId,
+      rightNodeId: entryNodeId,
+      phase: "predecessor-discovery",
+      iteration: cycleWalkSteps,
+      locationKey: CYCLE_REMOVAL_LOCATIONS.predCheckNext,
+      detail: {
+        label: nextId === entryNodeId ? `Closing reference found: ${predecessor}.next === ${entryNodeId}` : `${predecessor}.next (${nextId}) !== ${entryNodeId}`,
+        detail: nextId === entryNodeId ? `Node ${predecessor} closes the cycle onto entry ${entryNodeId}.` : `Continue along cycle to ${nextId}.`,
+        formula: `${predecessor}.next === ${entryNodeId} -> ${String(nextId === entryNodeId)}`
+      }
+    });
+    if (closesCycle) {
+      break;
+    }
+    const prevPred = predecessor;
+    predecessor = nextId;
+    yield* emitPointerMove(context, {
+      pointerName: "PREDECESSOR",
+      pointerRole: "previous",
+      fromNodeId: prevPred,
+      toNodeId: predecessor,
+      stepSize: 1,
+      locationKey: CYCLE_REMOVAL_LOCATIONS.predAdvance,
+      detail: {
+        label: `Advance PREDECESSOR -> ${predecessor}`,
+        detail: `Move predecessor from ${prevPred} to ${predecessor}.`,
+        formula: `pred = ${predecessor}`
+      }
+    });
+  }
+  yield context.record({
+    type: "linkedList.cyclePredecessorIdentified",
+    locationKey: CYCLE_REMOVAL_LOCATIONS.predFound,
+    metricDeltas: {},
+    payload: {
+      predecessorNodeId: predecessor,
+      entryNodeId,
+      cycleLength: cycleWalkSteps,
+      detail: {
+        label: `Closing edge: ${predecessor}.next -> ${entryNodeId}`,
+        detail: `Target edge to sever identified as ${predecessor}.next -> ${entryNodeId} (\u03BB = ${cycleWalkSteps}).`,
+        formula: `${predecessor}.next -> ${entryNodeId}`
+      }
+    }
+  });
+  const closingNode = workingList.nodes[predecessor];
+  const previousTargetId = closingNode.next;
+  closingNode.next = null;
+  yield context.record({
+    type: "linkedList.cycleEdgeRemoved",
+    locationKey: CYCLE_REMOVAL_LOCATIONS.removeEdge,
+    metricDeltas: {
+      referenceWrites: 1,
+      nextReferenceWrites: 1
+    },
+    payload: {
+      fromNodeId: predecessor,
+      previousTargetId,
+      entryNodeId,
+      detail: {
+        label: `Set ${predecessor}.next = null`,
+        detail: `Removed closing reference ${predecessor}.next -> ${entryNodeId} in 1 write with 0 node deletions.`,
+        formula: `${predecessor}.next = null`,
+        previousValue: previousTargetId,
+        nextValue: "null"
+      }
+    }
+  });
+  const prevTail = workingList.tail;
+  workingList.tail = predecessor;
+  if (workingList.kind === "circular-singly") {
+    workingList.kind = "singly";
+  }
+  yield context.record({
+    type: "linkedList.tailUpdated",
+    locationKey: CYCLE_REMOVAL_LOCATIONS.updateTail,
+    metricDeltas: { tailAssignments: 1 },
+    payload: {
+      previousTailId: prevTail,
+      newTailId: predecessor,
+      orderedNodeIds: initialOrderedIds,
+      detail: {
+        label: `Set tail = ${predecessor}`,
+        detail: `Updated terminal tail reference to ${predecessor} (${predecessor}.next === null).`,
+        formula: `tail = ${predecessor}`
+      }
+    }
+  });
+  const linearCheck = validateLinkedListState(workingList);
+  if (!linearCheck.ok || linearCheck.orderedIds.length > LINKED_LIST_CONSTRAINTS.maxNodes) {
+    throw new Error(
+      linearCheck.ok ? "[INVALID_SIZE_BOUNDS] Linear validation exceeded limits." : `[${linearCheck.code}] Post-removal validation failed: ${linearCheck.message}`
+    );
+  }
+  yield context.record({
+    type: "linkedList.topologyValidated",
+    locationKey: CYCLE_REMOVAL_LOCATIONS.validateLinear,
+    metricDeltas: {},
+    payload: {
+      structure: "linear",
+      valid: true,
+      tailNodeId: predecessor,
+      detail: {
+        label: `Linear topology verified (head=${workingList.head}, tail=${predecessor}, size=${workingList.size})`,
+        detail: `Confirmed all ${workingList.size} original node identities remain reachable in exact first-visit order with tail.next === null.`,
+        formula: `head=${workingList.head} .. tail=${predecessor} -> null`
+      }
+    }
+  });
+  const finalValues = linearCheck.orderedIds.map(
+    (id2) => workingList.nodes[id2].value
+  );
+  const removedResult = {
+    operationKind: "cycle-removal",
+    removed: true,
+    entryNodeId,
+    removedEdgeFrom: predecessor,
+    removedEdgeTo: entryNodeId,
+    intentionalCircular,
+    finalValues,
+    finalOrderedNodeIds: linearCheck.orderedIds,
+    finalHead: workingList.head,
+    finalTail: workingList.tail,
+    finalSize: workingList.size,
+    status: "removed"
+  };
+  yield context.record({
+    type: "linkedList.mutationCompleted",
+    locationKey: CYCLE_REMOVAL_LOCATIONS.validateLinear,
+    metricDeltas: {},
+    payload: {
+      list: workingList,
+      orderedNodeIds: linearCheck.orderedIds,
+      result: removedResult,
+      detail: {
+        label: `Cycle removed: ${predecessor}.next = null (linearized ${workingList.size} nodes)`,
+        detail: `Preserved all original identities [${linearCheck.orderedIds.join(", ")}] with 0 allocations and 0 releases.`,
+        formula: `${predecessor}.next = null`
+      }
+    }
+  });
+}
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/cycle-removal/definition.ts
+var cycleRemovalAlgorithm = {
+  id: "cycle-removal",
+  version: 1,
+  name: "Cycle Removal",
+  category: "linked-lists",
+  description: "Detect a cycle with Floyd's algorithm, locate the cycle-closing predecessor, set predecessor.next = null in-place, restore terminal tail metadata, and preserve every original node identity.",
+  difficulty: "intermediate",
+  inputSchema: cycleRemovalInputSchema,
+  defaultInput: {
+    values: [...CYCLE_REMOVAL_CLASSIC_VALUES],
+    kind: "singly",
+    cycleEnabled: true,
+    cycleEntryIndex: CYCLE_REMOVAL_LIMITS.defaultCycleEntryIndex,
+    confirmLinearizeCircular: false,
+    seed: CYCLE_REMOVAL_LIMITS.defaultSeed
+  },
+  inputFields: [
+    {
+      kind: "array",
+      key: "values",
+      label: "Node values",
+      description: "Comma-separated signed integers in [-999999, 999999] (0 to 128 nodes).",
+      minLength: CYCLE_REMOVAL_LIMITS.minNodes,
+      maxLength: CYCLE_REMOVAL_LIMITS.maxNodes,
+      minValue: CYCLE_REMOVAL_LIMITS.minValue,
+      maxValue: CYCLE_REMOVAL_LIMITS.maxValue
+    },
+    {
+      kind: "enum",
+      key: "kind",
+      label: "List type",
+      description: "Singly linear, lasso, or intentional circular singly list.",
+      options: LINKED_LIST_KINDS.filter((k) => !k.id.includes("doubly")).map(
+        (k) => ({ value: k.id, label: k.label })
+      )
+    },
+    {
+      kind: "boolean",
+      key: "cycleEnabled",
+      label: "Enable cycle",
+      description: "Connect final node's next reference to the cycle entry."
+    },
+    {
+      kind: "integer",
+      key: "cycleEntryIndex",
+      label: "Cycle entry index",
+      description: "Zero-based index in [0, n - 1] targeted by the final node.",
+      min: 0,
+      max: CYCLE_REMOVAL_LIMITS.maxNodes - 1
+    }
+  ],
+  supportedPresets: [
+    "linked-list-cycle-lasso",
+    "linked-list-cycle-head",
+    "linked-list-cycle-self-loop",
+    "linked-list-cycle-linear",
+    "linked-list-cycle-duplicates",
+    "linked-list-circular",
+    "random"
+  ],
+  rendererId: "linked-list",
+  supportedRenderers: ["linked-list", "memory"],
+  variants: CYCLE_REMOVAL_VARIANTS.map((v) => ({
+    id: v.id,
+    label: v.label,
+    description: v.description
+  })),
+  defaultVariant: "remove-cycle",
+  limits: {
+    minArrayLength: CYCLE_REMOVAL_LIMITS.minNodes,
+    maxArrayLength: CYCLE_REMOVAL_LIMITS.maxNodes,
+    maxTraceEvents: 14e3,
+    generationTimeoutMs: 4e3
+  },
+  capabilities: {
+    supportsCustomInput: true,
+    supportsRandomInput: true,
+    supportsReversePlayback: true,
+    supportsComparison: true,
+    supportsCodeSynchronization: true,
+    supportsMemoryInspection: true,
+    supportsCallStack: false,
+    supportsGraphInteraction: true,
+    supportsExport: false
+  },
+  complexity: CYCLE_REMOVAL_COMPLEXITY,
+  metricKeys: [
+    "nextReferenceReads",
+    "referenceReads",
+    "nextReferenceWrites",
+    "referenceWrites",
+    "tailAssignments",
+    "pointerAssignments",
+    "pointerMovements",
+    "slowPointerMoves",
+    "fastPointerMoves",
+    "pointerComparisons",
+    "nullChecks",
+    "completedIterations",
+    "nodeAllocations",
+    "nodeReleases"
+  ],
+  sourceCode: [...CYCLE_REMOVAL_SOURCE_CODE],
+  learning: CYCLE_REMOVAL_LEARNING_METADATA,
+  createInitialState: (rawInput, seed = CYCLE_REMOVAL_LIMITS.defaultSeed) => {
+    const parsed = cycleRemovalInputSchema.parse(rawInput);
+    const base = createInitialArrayState(parsed.values);
+    const circular = parsed.kind.startsWith("circular");
+    return {
+      ...base,
+      linkedListState: createInitialLinkedListPointerAnalysisState({
+        algorithmKind: "cycle-removal",
+        values: parsed.values,
+        kind: parsed.kind,
+        operation: "remove-cycle",
+        topologyPolicy: "cycle-removal",
+        cycleEnabled: circular ? true : parsed.cycleEnabled,
+        cycleEntryIndex: circular ? 0 : parsed.cycleEnabled ? parsed.cycleEntryIndex ?? (parsed.values.length > 0 ? Math.min(2, Math.max(0, parsed.values.length - 1)) : null) : null,
+        seed: parsed.seed ?? seed
+      })
+    };
+  },
+  execute: executeCycleRemoval,
+  reduce: applyUniversalEvent
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/merge-sorted-linked-lists/schema.ts
+import { z as z36 } from "zod";
+var MERGE_SORTED_LIMITS = {
+  minNodes: LINKED_LIST_CONSTRAINTS.minNodes,
+  maxNodes: LINKED_LIST_CONSTRAINTS.maxNodes,
+  minValue: LINKED_LIST_CONSTRAINTS.minValue,
+  maxValue: LINKED_LIST_CONSTRAINTS.maxValue,
+  defaultSeed: 20260408
+};
+var MERGE_SORTED_STRATEGIES = [
+  {
+    id: "iterative",
+    label: "Iterative Reference Merge",
+    description: "Sentinel-free in-place reference rewiring across disjoint A and B chains (0 allocations, \u0398(1) extra space)."
+  },
+  {
+    id: "recursive",
+    label: "Recursive Merge (Call Stack)",
+    description: "Divide-and-rewire recursive merge displaying live call frames and unwinding assignments (\u0398(c + 1) stack space)."
+  },
+  {
+    id: "copy",
+    label: "Copy-Based Merge (Allocating)",
+    description: "Educational comparison that preserves inputs A and B by allocating m + n new output nodes with provenance links."
+  }
+];
+function normalizeMergeStrategy(raw) {
+  if (raw === "recursive" || raw === "copy") return raw;
+  return "iterative";
+}
+var nodeValueSchema = z36.number().int().min(MERGE_SORTED_LIMITS.minValue).max(MERGE_SORTED_LIMITS.maxValue);
+var mergeSortedLinkedListsInputSchema = z36.object({
+  valuesA: z36.array(nodeValueSchema).max(MERGE_SORTED_LIMITS.maxNodes).default([1, 3, 5, 7]),
+  valuesB: z36.array(nodeValueSchema).max(MERGE_SORTED_LIMITS.maxNodes).default([2, 4, 6, 8]),
+  kind: z36.enum(["singly", "doubly", "circular-singly", "circular-doubly"]).default("singly"),
+  strategy: z36.enum(["iterative", "recursive", "copy"]).optional(),
+  multiList: z36.custom().optional(),
+  seed: z36.number().int().optional()
+});
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/merge-sorted-linked-lists/presets.ts
+var MERGE_SORTED_CLASSIC_A = [1, 3, 5, 7];
+var MERGE_SORTED_CLASSIC_B = [2, 4, 6, 8];
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/merge-sorted-linked-lists/complexity.ts
+var MERGE_SORTED_COMPLEXITY = {
+  bestTime: "Theta(1) (if either list is empty) \xB7 Omega(min(m, n))",
+  averageTime: "Theta(m + n)",
+  worstTime: "Theta(m + n)",
+  auxiliarySpace: "Theta(1) iterative \xB7 Theta(m + n) recursive/copy",
+  stable: true,
+  inPlace: true,
+  adaptive: true,
+  online: false,
+  recursive: false,
+  strategy: "Two-pointer stable reference merge (a.value <= b.value)",
+  comparisonModel: "comparison",
+  assumptions: [
+    "Inputs A and B are disjoint nondecreasing linear singly linked lists.",
+    "Tail suffix attachment finishes remaining nodes in \u0398(1) without extra comparisons.",
+    "Copy-based variant allocates m + n new nodes strictly for educational comparison."
+  ],
+  explanation: "Comparing heads and breaking ties with a.value <= b.value finalizes one node per comparison in \u0398(m + n) time and \u0398(1) auxiliary space iteratively."
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/merge-sorted-linked-lists/learning.ts
+var MERGE_SORTED_LEARNING_METADATA = {
+  docArticleKeys: [
+    "cs.algorithms.linked-lists.merge-sorted-linked-lists",
+    "cs.algorithms.linked-lists.intersection-of-linked-lists",
+    "cs.algorithms.linked-lists.index"
+  ],
+  learningObjectives: [
+    "Rewire existing next links across two chains with 0 allocations and 0 releases",
+    "Enforce A-first stability via a.value <= b.value tie breaking",
+    "Contrast iterative \u0398(1) workspace with recursive call-stack frames and copy-based provenance"
+  ],
+  relatedAlgorithmIds: [
+    "merge-sort",
+    "intersection-of-linked-lists",
+    "linked-list-reversal"
+  ],
+  roadmapNodeIds: ["csf-merge-sorted-linked-lists"],
+  practiceExerciseIds: [],
+  passiveReplayAwardsXp: false
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/merge-sorted-linked-lists/source-code.ts
+function buildMergeLocations() {
+  return {
+    init: { startLine: 2, endLine: 3 },
+    compare: { startLine: 4, endLine: 5 },
+    selectA: { startLine: 6, endLine: 6 },
+    selectB: { startLine: 8, endLine: 8 },
+    append: { startLine: 10, endLine: 12 },
+    attachSuffix: { startLine: 14, endLine: 17 },
+    recursiveBase: { startLine: 14, endLine: 15 },
+    recursiveCall: { startLine: 10, endLine: 13 }
+  };
+}
+var MERGE_SORTED_SOURCE_CODE = [
+  {
+    language: "pseudocode",
+    version: 1,
+    executionSupport: "canonical",
+    locations: buildMergeLocations(),
+    source: [
+      "procedure MERGE_SORTED_LISTS(headA, headB)",
+      "  a <- headA; b <- headB",
+      "  mergedHead <- null; mergedTail <- null",
+      "  while a != null and b != null do",
+      "    if a.value <= b.value then",
+      "      selected <- a; a <- a.next",
+      "    else",
+      "      selected <- b; b <- b.next",
+      "    end if",
+      "    if mergedHead == null then mergedHead <- selected",
+      "    else mergedTail.next <- selected",
+      "    mergedTail <- selected",
+      "  end while",
+      "  remaining <- (a != null) ? a : b",
+      "  if mergedTail == null then mergedHead <- remaining",
+      "  else mergedTail.next <- remaining",
+      "  return mergedHead",
+      "end procedure"
+    ].join("\n")
+  },
+  {
+    language: "typescript",
+    version: 1,
+    executionSupport: "canonical",
+    locations: buildMergeLocations(),
+    source: [
+      "function mergeSortedLists(headA: Node | null, headB: Node | null): Node | null {",
+      "  let a = headA, b = headB;",
+      "  let mergedHead: Node | null = null, mergedTail: Node | null = null;",
+      "  while (a !== null && b !== null) {",
+      "    let selected: Node;",
+      "    if (a.value <= b.value) { selected = a; a = a.next; }",
+      "    else { selected = b; b = b.next; }",
+      "    // attach selected strictly preserving A-before-B stability",
+      "    if (mergedHead === null) mergedHead = selected;",
+      "    else mergedTail!.next = selected;",
+      "    mergedTail = selected;",
+      "  }",
+      "  const remaining = a !== null ? a : b;",
+      "  if (mergedTail === null) mergedHead = remaining;",
+      "  else mergedTail.next = remaining;",
+      "  return mergedHead;",
+      "}"
+    ].join("\n")
+  },
+  {
+    language: "javascript",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: buildMergeLocations(),
+    source: [
+      "function mergeSortedLists(headA, headB) {",
+      "  let a = headA, b = headB;",
+      "  let mergedHead = null, mergedTail = null;",
+      "  while (a !== null && b !== null) {",
+      "    let selected;",
+      "    if (a.value <= b.value) { selected = a; a = a.next; }",
+      "    else { selected = b; b = b.next; }",
+      "    if (mergedHead === null) mergedHead = selected;",
+      "    else mergedTail.next = selected;",
+      "    mergedTail = selected;",
+      "  }",
+      "  const remaining = a !== null ? a : b;",
+      "  if (mergedTail === null) mergedHead = remaining;",
+      "  else mergedTail.next = remaining;",
+      "  return mergedHead;",
+      "}"
+    ].join("\n")
+  },
+  {
+    language: "python",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: buildMergeLocations(),
+    source: [
+      "def merge_sorted_lists(head_a, head_b):",
+      "    a, b = head_a, head_b",
+      "    merged_head = merged_tail = None",
+      "    while a is not None and b is not None:",
+      "        if a.value <= b.value:",
+      "            selected = a; a = a.next",
+      "        else:",
+      "            selected = b; b = b.next",
+      "        if merged_head is None: merged_head = selected",
+      "        else: merged_tail.next = selected",
+      "        merged_tail = selected",
+      "    remaining = a if a is not None else b",
+      "    if merged_tail is None: merged_head = remaining",
+      "    else: merged_tail.next = remaining",
+      "    return merged_head"
+    ].join("\n")
+  },
+  {
+    language: "c",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: buildMergeLocations(),
+    source: [
+      "Node* mergeSortedLists(Node* headA, Node* headB) {",
+      "    Node *a = headA, *b = headB;",
+      "    Node *mergedHead = NULL, *mergedTail = NULL;",
+      "    while (a != NULL && b != NULL) {",
+      "        Node* selected;",
+      "        if (a->value <= b->value) { selected = a; a = a->next; }",
+      "        else { selected = b; b = b->next; }",
+      "        if (mergedHead == NULL) mergedHead = selected;",
+      "        else mergedTail->next = selected;",
+      "        mergedTail = selected;",
+      "    }",
+      "    Node* remaining = a != NULL ? a : b;",
+      "    if (mergedTail == NULL) mergedHead = remaining;",
+      "    else mergedTail->next = remaining;",
+      "    return mergedHead;",
+      "}"
+    ].join("\n")
+  },
+  {
+    language: "cpp",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: buildMergeLocations(),
+    source: [
+      "Node* mergeSortedLists(Node* headA, Node* headB) {",
+      "    Node *a = headA, *b = headB;",
+      "    Node *mergedHead = nullptr, *mergedTail = nullptr;",
+      "    while (a != nullptr && b != nullptr) {",
+      "        Node* selected;",
+      "        if (a->value <= b->value) { selected = a; a = a->next; }",
+      "        else { selected = b; b = b->next; }",
+      "        if (mergedHead == nullptr) mergedHead = selected;",
+      "        else mergedTail->next = selected;",
+      "        mergedTail = selected;",
+      "    }",
+      "    Node* remaining = a != nullptr ? a : b;",
+      "    if (mergedTail == nullptr) mergedHead = remaining;",
+      "    else mergedTail->next = remaining;",
+      "    return mergedHead;",
+      "}"
+    ].join("\n")
+  },
+  {
+    language: "java",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: buildMergeLocations(),
+    source: [
+      "static Node mergeSortedLists(Node headA, Node headB) {",
+      "    Node a = headA, b = headB;",
+      "    Node mergedHead = null, mergedTail = null;",
+      "    while (a != null && b != null) {",
+      "        Node selected;",
+      "        if (a.value <= b.value) { selected = a; a = a.next; }",
+      "        else { selected = b; b = b.next; }",
+      "        if (mergedHead == null) mergedHead = selected;",
+      "        else mergedTail.next = selected;",
+      "        mergedTail = selected;",
+      "    }",
+      "    Node remaining = (a != null) ? a : b;",
+      "    if (mergedTail == null) mergedHead = remaining;",
+      "    else mergedTail.next = remaining;",
+      "    return mergedHead;",
+      "}"
+    ].join("\n")
+  }
+];
+
+// ../../packages/algorithm-engine/src/structures/linked-list/identity-validation.ts
+function validateMultiListIntegrity(multiList, options = {}) {
+  const distinctIds = Object.keys(multiList.nodes);
+  if (distinctIds.length > LINKED_LIST_CONSTRAINTS.maxNodes) {
+    return {
+      ok: false,
+      code: "INVALID_SIZE_BOUNDS",
+      message: `Combined distinct node count (${distinctIds.length}) exceeds maximum of ${LINKED_LIST_CONSTRAINTS.maxNodes}.`
+    };
+  }
+  for (const [id2, node] of Object.entries(multiList.nodes)) {
+    if (!Number.isFinite(node.value) || !Number.isInteger(node.value)) {
+      return {
+        ok: false,
+        code: "NON_INTEGER_VALUE",
+        message: `Node ${id2} holds a non-integer value (${node.value}).`,
+        failingNodeId: id2
+      };
+    }
+    if (node.value < LINKED_LIST_CONSTRAINTS.minValue || node.value > LINKED_LIST_CONSTRAINTS.maxValue) {
+      return {
+        ok: false,
+        code: "INVALID_VALUE",
+        message: `Node ${id2} value ${node.value} is outside [${LINKED_LIST_CONSTRAINTS.minValue}, ${LINKED_LIST_CONSTRAINTS.maxValue}].`,
+        failingNodeId: id2
+      };
+    }
+    if (node.prev !== void 0 && node.prev !== null) {
+      return {
+        ok: false,
+        code: "UNEXPECTED_PREV",
+        message: `Multi-list singly topology prohibits non-null prev reference on ${id2}.`,
+        failingNodeId: id2
+      };
+    }
+    if (node.next !== null && !multiList.nodes[node.next]) {
+      return {
+        ok: false,
+        code: "DANGLING_REFERENCE",
+        message: `Node ${id2}.next references missing node "${node.next}".`,
+        failingNodeId: id2
+      };
+    }
+  }
+  const orderedByRoot = {};
+  const visitedPerRoot = {};
+  for (const [rootId, root] of Object.entries(multiList.roots)) {
+    if (root.head !== null && !multiList.nodes[root.head]) {
+      return {
+        ok: false,
+        code: "INVALID_HEAD",
+        message: `Root "${rootId}" head references missing node "${root.head}".`,
+        failingRootId: rootId
+      };
+    }
+    if (root.tail !== null && !multiList.nodes[root.tail]) {
+      return {
+        ok: false,
+        code: "INVALID_TAIL",
+        message: `Root "${rootId}" tail references missing node "${root.tail}".`,
+        failingRootId: rootId
+      };
+    }
+    const seen = /* @__PURE__ */ new Set();
+    const ordered = [];
+    let cursor = root.head;
+    while (cursor !== null) {
+      if (seen.has(cursor)) {
+        return {
+          ok: false,
+          code: "UNEXPECTED_CYCLE",
+          message: `Root "${rootId}" contains a cycle at node ${cursor}; linear singly topology required.`,
+          failingRootId: rootId,
+          failingNodeId: cursor
+        };
+      }
+      seen.add(cursor);
+      ordered.push(cursor);
+      cursor = multiList.nodes[cursor].next;
+    }
+    if (ordered.length !== root.size) {
+      return {
+        ok: false,
+        code: "INCONSISTENT_SIZE",
+        message: `Root "${rootId}" size metadata (${root.size}) disagrees with reachable length (${ordered.length}).`,
+        failingRootId: rootId
+      };
+    }
+    const expectedTail = ordered[ordered.length - 1] ?? null;
+    if (root.tail !== expectedTail) {
+      return {
+        ok: false,
+        code: "INVALID_TAIL",
+        message: `Root "${rootId}" tail metadata (${root.tail ?? "null"}) disagrees with actual terminal node (${expectedTail ?? "null"}).`,
+        failingRootId: rootId
+      };
+    }
+    orderedByRoot[rootId] = ordered;
+    visitedPerRoot[rootId] = seen;
+  }
+  const orderA = orderedByRoot.A ?? [];
+  const orderB = orderedByRoot.B ?? [];
+  const setA = visitedPerRoot.A ?? /* @__PURE__ */ new Set();
+  if (options.requireDisjoint) {
+    for (const id2 of orderB) {
+      if (setA.has(id2)) {
+        return {
+          ok: false,
+          code: "OVERLAPPING_LISTS",
+          message: `Input lists A and B share node identity "${id2}". Destructive merge requires disjoint input ownership.`,
+          failingNodeId: id2
+        };
+      }
+    }
+  } else {
+    const firstSharedInB = orderB.findIndex((id2) => setA.has(id2));
+    if (firstSharedInB !== -1) {
+      const sharedHead = orderB[firstSharedInB];
+      const idxInA = orderA.indexOf(sharedHead);
+      const tailA = orderA.slice(idxInA);
+      const tailB = orderB.slice(firstSharedInB);
+      if (tailA.length !== tailB.length || tailA.some((id2, i) => id2 !== tailB[i])) {
+        return {
+          ok: false,
+          code: "INVALID_SHARED_SUFFIX",
+          message: `Shared node "${sharedHead}" diverges across downstream tails, violating singly linear next semantics.`,
+          failingNodeId: sharedHead
+        };
+      }
+    }
+  }
+  return {
+    ok: true,
+    distinctNodeCount: distinctIds.length,
+    orderedByRoot
+  };
+}
+function validateMergeInputs(multiList) {
+  const base = validateMultiListIntegrity(multiList, { requireDisjoint: true });
+  if (!base.ok) return base;
+  for (const rootId of ["A", "B"]) {
+    const ordered = base.orderedByRoot[rootId] ?? [];
+    for (let i = 1; i < ordered.length; i++) {
+      const prevNode = multiList.nodes[ordered[i - 1]];
+      const currNode = multiList.nodes[ordered[i]];
+      if (prevNode.value > currNode.value) {
+        return {
+          ok: false,
+          code: "UNSORTED_INPUT",
+          message: `List ${rootId} is not sorted in nondecreasing order (${prevNode.id}:${prevNode.value} > ${currNode.id}:${currNode.value}).`,
+          failingRootId: rootId,
+          failingNodeId: currNode.id
+        };
+      }
+    }
+  }
+  return base;
+}
+function validateRemoveNthInput(listState, requestedN) {
+  if (listState.kind !== "singly") {
+    return {
+      ok: false,
+      code: "UNSUPPORTED_TOPOLOGY",
+      message: `Remove Nth Node from End initially supports linear singly linked lists; received "${listState.kind}".`
+    };
+  }
+  const topoCheck = validateLinkedListWithPolicy(listState, "linear-only");
+  if (!topoCheck.ok) {
+    return {
+      ok: false,
+      code: topoCheck.code,
+      message: topoCheck.message
+    };
+  }
+  if (!Number.isFinite(requestedN) || !Number.isInteger(requestedN)) {
+    return {
+      ok: false,
+      code: "INVALID_N",
+      message: `Requested position N must be an integer; received ${requestedN}.`
+    };
+  }
+  const L = topoCheck.orderedIds.length;
+  if (L === 0) {
+    return {
+      ok: false,
+      code: "EMPTY_LIST",
+      message: `Cannot remove N = ${requestedN} from an empty linked list (L = 0).`
+    };
+  }
+  if (requestedN < 1 || requestedN > L) {
+    return {
+      ok: false,
+      code: "INVALID_N",
+      message: `Requested N = ${requestedN} is out of valid bounds [1, ${L}].`
+    };
+  }
+  return {
+    ok: true,
+    orderedIds: topoCheck.orderedIds,
+    length: L
+  };
+}
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/merge-sorted-linked-lists/execute.ts
+function* executeMergeSortedLinkedLists(rawInput, context, variant) {
+  const parsed = mergeSortedLinkedListsInputSchema.parse(rawInput);
+  const strategy = normalizeMergeStrategy(variant ?? parsed.strategy);
+  let multiList;
+  let provenanceByNodeId = {};
+  if (parsed.multiList) {
+    multiList = cloneMultiListState(parsed.multiList);
+    const ordA = getMultiListRootOrder(multiList, "A");
+    const ordB = getMultiListRootOrder(multiList, "B");
+    for (const id2 of ordA) provenanceByNodeId[id2] = "A";
+    for (const id2 of ordB) {
+      if (!provenanceByNodeId[id2]) provenanceByNodeId[id2] = "B";
+    }
+  } else {
+    const combined = parsed.valuesA.length + parsed.valuesB.length;
+    if (combined > LINKED_LIST_CONSTRAINTS.maxNodes) {
+      const failResult = {
+        operationKind: "merge-sorted-linked-lists",
+        strategy,
+        head: null,
+        tail: null,
+        size: 0,
+        reusedNodeCount: 0,
+        allocatedNodeCount: 0,
+        finalValues: [],
+        finalOrderedNodeIds: [],
+        status: "rejected",
+        failureReason: `Combined node count (${combined}) exceeds maximum of ${LINKED_LIST_CONSTRAINTS.maxNodes} distinct nodes.`
+      };
+      yield context.record({
+        type: "linkedList.mutationFailed",
+        locationKey: "init",
+        payload: {
+          code: "INVALID_SIZE_BOUNDS",
+          message: failResult.failureReason,
+          result: failResult,
+          detail: {
+            label: "Combined Node Limit Exceeded",
+            detail: failResult.failureReason
+          }
+        }
+      });
+      return;
+    }
+    const built = createDisjointMultiListState({
+      valuesA: parsed.valuesA,
+      valuesB: parsed.valuesB,
+      seed: parsed.seed
+    });
+    multiList = built.multiList;
+    provenanceByNodeId = built.provenanceByNodeId;
+  }
+  yield context.record({
+    type: "linkedList.multiListInitialized",
+    locationKey: "init",
+    payload: {
+      algorithmKind: "merge-sorted-linked-lists",
+      operation: strategy,
+      multiList: cloneMultiListState(multiList),
+      provenanceByNodeId,
+      primaryRootId: "A",
+      detail: {
+        label: `Initialize ${strategy} merge (A: ${multiList.roots.A?.size ?? 0}, B: ${multiList.roots.B?.size ?? 0})`,
+        detail: `Staged List A (${multiList.roots.A?.size ?? 0} nodes) and List B (${multiList.roots.B?.size ?? 0} nodes).`
+      }
+    }
+  });
+  if (parsed.kind !== "singly") {
+    const failResult = {
+      operationKind: "merge-sorted-linked-lists",
+      strategy,
+      head: null,
+      tail: null,
+      size: 0,
+      reusedNodeCount: 0,
+      allocatedNodeCount: 0,
+      finalValues: [],
+      finalOrderedNodeIds: [],
+      status: "rejected",
+      failureReason: `Merge Sorted Linked Lists initially supports linear singly linked lists; "${parsed.kind}" is unsupported.`
+    };
+    yield context.record({
+      type: "linkedList.mutationFailed",
+      locationKey: "init",
+      payload: {
+        code: "UNSUPPORTED_TOPOLOGY",
+        message: failResult.failureReason,
+        result: failResult,
+        detail: {
+          label: "Unsupported Topology",
+          detail: failResult.failureReason
+        }
+      }
+    });
+    return;
+  }
+  const validation = validateMergeInputs(multiList);
+  if (!validation.ok) {
+    const failResult = {
+      operationKind: "merge-sorted-linked-lists",
+      strategy,
+      head: null,
+      tail: null,
+      size: 0,
+      reusedNodeCount: 0,
+      allocatedNodeCount: 0,
+      finalValues: [],
+      finalOrderedNodeIds: [],
+      status: "rejected",
+      failureReason: validation.message
+    };
+    yield context.record({
+      type: "linkedList.mutationFailed",
+      locationKey: "init",
+      payload: {
+        code: validation.code,
+        message: validation.message,
+        result: failResult,
+        detail: {
+          label: `Validation Failed (${validation.code})`,
+          detail: validation.message
+        }
+      }
+    });
+    return;
+  }
+  const rootA = multiList.roots.A;
+  const rootB = multiList.roots.B;
+  const sizeA = rootA.size;
+  const sizeB = rootB.size;
+  if (strategy === "copy") {
+    yield* executeCopyMerge(multiList, provenanceByNodeId, parsed.seed, context);
+    return;
+  }
+  if (strategy === "recursive") {
+    yield* executeRecursiveMerge(multiList, provenanceByNodeId, context);
+    return;
+  }
+  let a2 = rootA.head;
+  let b3 = rootB.head;
+  let mergedHead = null;
+  let mergedTail = null;
+  const mergedOrder = [];
+  yield context.record({
+    type: "linkedList.pointerInitialized",
+    locationKey: "init",
+    metricDeltas: { pointerAssignments: 4 },
+    payload: {
+      pointerName: "POINTER A",
+      role: "current",
+      targetNodeId: a2,
+      resetTrails: true,
+      detail: {
+        label: `Initialize POINTER A -> ${a2 ?? "null"}`,
+        detail: `Set a = headA (${a2 ?? "null"}), b = headB (${b3 ?? "null"}), mergedHead = null, mergedTail = null.`
+      }
+    }
+  });
+  yield context.record({
+    type: "linkedList.pointerInitialized",
+    locationKey: "init",
+    payload: {
+      pointerName: "POINTER B",
+      role: "auxiliary",
+      targetNodeId: b3,
+      detail: {
+        label: `Initialize POINTER B -> ${b3 ?? "null"}`,
+        detail: `Position secondary input cursor b at headB (${b3 ?? "null"}).`
+      }
+    }
+  });
+  while (a2 !== null && b3 !== null) {
+    yield context.record({
+      type: "linkedList.nullChecked",
+      locationKey: "compare",
+      metricDeltas: { nullChecks: 2 },
+      payload: {
+        pointerName: "a && b",
+        targetNodeId: a2,
+        isNull: false,
+        detail: {
+          label: `Check a !== null && b !== null`,
+          detail: `Both cursors active: a = ${a2}, b = ${b3}.`
+        }
+      }
+    });
+    const nodeA = multiList.nodes[a2];
+    const nodeB = multiList.nodes[b3];
+    const pickA = nodeA.value <= nodeB.value;
+    yield context.record({
+      type: "linkedList.nodeCompared",
+      locationKey: "compare",
+      metricDeltas: {
+        valueReads: 2,
+        comparisons: 1,
+        valueComparisons: 1
+      },
+      payload: {
+        nodeId: a2,
+        value: nodeA.value,
+        target: nodeB.value,
+        matched: pickA,
+        detail: {
+          label: `Compare ${a2}(${nodeA.value}) <= ${b3}(${nodeB.value}) -> ${pickA ? `pick ${a2}` : `pick ${b3}`}`,
+          formula: `${nodeA.value} <= ${nodeB.value} is ${pickA ? "true (stable tie favors A)" : "false (pick B)"}`,
+          detail: `Read a.value (${nodeA.value}) and b.value (${nodeB.value}); select ${pickA ? `${a2} from List A` : `${b3} from List B`}.`
+        }
+      }
+    });
+    let selectedId;
+    let sourceRoot;
+    let nextCursor;
+    if (pickA) {
+      selectedId = a2;
+      sourceRoot = "A";
+      nextCursor = nodeA.next;
+      a2 = nextCursor;
+    } else {
+      selectedId = b3;
+      sourceRoot = "B";
+      nextCursor = nodeB.next;
+      b3 = nextCursor;
+    }
+    yield context.record({
+      type: "linkedList.nodeSelected",
+      locationKey: pickA ? "selectA" : "selectB",
+      metricDeltas: {
+        nextReferenceReads: 1,
+        referenceReads: 1,
+        pointerAssignments: 2
+      },
+      payload: {
+        nodeId: selectedId,
+        value: multiList.nodes[selectedId].value,
+        sourceRoot,
+        detail: {
+          label: `Select ${selectedId} & advance POINTER ${sourceRoot} -> ${nextCursor ?? "null"}`,
+          detail: `Cached ${selectedId}.next (${nextCursor ?? "null"}) and advanced List ${sourceRoot} cursor cleanly.`
+        }
+      }
+    });
+    yield context.record({
+      type: "linkedList.pointerMoved",
+      locationKey: pickA ? "selectA" : "selectB",
+      metricDeltas: { pointerMovements: 1 },
+      payload: {
+        pointerName: pickA ? "POINTER A" : "POINTER B",
+        fromNodeId: selectedId,
+        toNodeId: nextCursor,
+        detail: {
+          label: `Advance POINTER ${sourceRoot} to ${nextCursor ?? "null"}`,
+          detail: `List ${sourceRoot} cursor now references ${nextCursor ?? "null"}.`
+        }
+      }
+    });
+    if (mergedHead === null) {
+      mergedHead = selectedId;
+      mergedTail = selectedId;
+      mergedOrder.push(selectedId);
+      yield context.record({
+        type: "linkedList.mergePrefixExtended",
+        locationKey: "append",
+        metricDeltas: { headAssignments: 1, tailAssignments: 1 },
+        payload: {
+          nodeId: selectedId,
+          mergedHead,
+          mergedTail,
+          newSize: mergedOrder.length,
+          orderedMergedIds: [...mergedOrder],
+          detail: {
+            label: `Set mergedHead = mergedTail = ${selectedId}`,
+            detail: `First selected node ${selectedId} initializes merged output prefix.`
+          }
+        }
+      });
+    } else {
+      const prevTailId = mergedTail;
+      const prevTarget = multiList.nodes[prevTailId].next;
+      multiList.nodes[prevTailId].next = selectedId;
+      mergedTail = selectedId;
+      mergedOrder.push(selectedId);
+      yield context.record({
+        type: "linkedList.referenceWritten",
+        locationKey: "append",
+        metricDeltas: { nextReferenceWrites: 1, referenceWrites: 1 },
+        payload: {
+          nodeId: prevTailId,
+          field: "next",
+          previousTargetId: prevTarget,
+          newTargetId: selectedId,
+          detail: {
+            label: `Write ${prevTailId}.next = ${selectedId}`,
+            detail: `Connected previous merged tail ${prevTailId} to ${selectedId}.`
+          }
+        }
+      });
+      yield context.record({
+        type: "linkedList.mergePrefixExtended",
+        locationKey: "append",
+        metricDeltas: { tailAssignments: 1 },
+        payload: {
+          nodeId: selectedId,
+          mergedHead,
+          mergedTail,
+          newSize: mergedOrder.length,
+          orderedMergedIds: [...mergedOrder],
+          detail: {
+            label: `Advance mergedTail -> ${selectedId} (size ${mergedOrder.length})`,
+            detail: `Updated mergedTail = ${selectedId}; prefix length is ${mergedOrder.length}.`
+          }
+        }
+      });
+    }
+  }
+  yield context.record({
+    type: "linkedList.nullChecked",
+    locationKey: "compare",
+    metricDeltas: { nullChecks: 1 },
+    payload: {
+      pointerName: a2 === null ? "a" : "b",
+      targetNodeId: null,
+      isNull: true,
+      detail: {
+        label: `${a2 === null ? "POINTER A" : "POINTER B"} reached null -> exit compare loop`,
+        detail: `One input exhausted (${a2 === null ? "a === null" : "b === null"}); attach remaining suffix directly.`
+      }
+    }
+  });
+  const remainingHead = a2 !== null ? a2 : b3;
+  const remainingSource = a2 !== null ? "A" : b3 !== null ? "B" : null;
+  const remainderOrder = [];
+  let remWalk = remainingHead;
+  while (remWalk !== null) {
+    remainderOrder.push(remWalk);
+    remWalk = multiList.nodes[remWalk].next;
+  }
+  let finalTail = mergedTail;
+  if (mergedTail === null) {
+    mergedHead = remainingHead;
+    finalTail = remainingSource === "A" ? rootA.tail : remainingSource === "B" ? rootB.tail : null;
+  } else {
+    const prevRemTail = mergedTail;
+    multiList.nodes[prevRemTail].next = remainingHead;
+    finalTail = remainingSource === "A" ? rootA.tail : remainingSource === "B" ? rootB.tail : mergedTail;
+  }
+  const finalOrder = [...mergedOrder, ...remainderOrder];
+  const totalSize = sizeA + sizeB;
+  yield context.record({
+    type: "linkedList.mergeSuffixAttached",
+    locationKey: "attachSuffix",
+    metricDeltas: mergedTail === null ? {
+      headAssignments: remainingHead ? 1 : 0,
+      tailAssignments: finalTail ? 1 : 0
+    } : {
+      nextReferenceWrites: 1,
+      referenceWrites: 1,
+      tailAssignments: 1
+    },
+    payload: {
+      fromNodeId: mergedTail,
+      suffixHeadId: remainingHead,
+      sourceRoot: remainingSource,
+      finalHead: mergedHead,
+      finalTail,
+      finalSize: totalSize,
+      orderedMergedIds: finalOrder,
+      detail: {
+        label: mergedTail === null ? remainingHead ? `mergedHead = remaining List ${remainingSource} (${remainingHead})` : "Both lists empty -> null" : `Attach remaining List ${remainingSource} (${mergedTail}.next = ${remainingHead ?? "null"})`,
+        detail: mergedTail === null ? `Zero comparisons needed; non-empty input ${remainingSource ?? "none"} supplies entire merged sequence.` : `Attached remaining suffix [${remainderOrder.join(" -> ")}] in O(1) using original root tail metadata (${finalTail}).`
+      }
+    }
+  });
+  const finalValues = finalOrder.map((id2) => multiList.nodes[id2].value);
+  const finalResult = {
+    operationKind: "merge-sorted-linked-lists",
+    strategy: "iterative",
+    head: mergedHead,
+    tail: finalTail,
+    size: totalSize,
+    reusedNodeCount: totalSize,
+    allocatedNodeCount: 0,
+    finalValues,
+    finalOrderedNodeIds: finalOrder,
+    status: "merged"
+  };
+  yield context.record({
+    type: "linkedList.mutationCompleted",
+    locationKey: "attachSuffix",
+    payload: {
+      list: {
+        kind: "singly",
+        head: mergedHead,
+        tail: finalTail,
+        nodes: multiList.nodes,
+        size: totalSize
+      },
+      orderedNodeIds: finalOrder,
+      result: finalResult,
+      detail: {
+        label: `Merged ${totalSize} node(s) cleanly (0 allocs)`,
+        detail: `Completed iterative reference merge: [${finalValues.join(", ")}] preserving all original NodeIds and simulated addresses.`
+      }
+    }
+  });
+}
+function* executeRecursiveMerge(multiList, _provenanceByNodeId, context) {
+  const rootA = multiList.roots.A;
+  const rootB = multiList.roots.B;
+  const totalSize = rootA.size + rootB.size;
+  let frameSeq = 0;
+  function* mergeRec(aId, bId, depth, parentFrameId, remainingCountA, remainingCountB) {
+    frameSeq += 1;
+    const frameId = `merge-rec-${frameSeq}`;
+    const totalRem = remainingCountA + remainingCountB;
+    yield context.record({
+      type: "recursion.entered",
+      locationKey: "recursiveBase",
+      payload: {
+        frameId,
+        parentId: parentFrameId,
+        depth,
+        functionName: `merge(${aId ?? "null"}, ${bId ?? "null"})`,
+        lo: 0,
+        hi: Math.max(0, totalRem - 1),
+        values: [],
+        side: parentFrameId === null ? "root" : "left"
+      }
+    });
+    if (aId === null || bId === null) {
+      const baseRes = aId ?? bId;
+      yield context.record({
+        type: "recursion.base_case",
+        locationKey: "recursiveBase",
+        payload: {
+          frameId,
+          lo: 0,
+          hi: 0,
+          value: baseRes ? multiList.nodes[baseRes].value : 0
+        }
+      });
+      yield context.record({
+        type: "recursion.returned",
+        locationKey: "recursiveBase",
+        payload: {
+          frameId,
+          parentId: parentFrameId,
+          depth,
+          lo: 0,
+          hi: 0,
+          sortedValues: []
+        }
+      });
+      return baseRes;
+    }
+    const nodeA = multiList.nodes[aId];
+    const nodeB = multiList.nodes[bId];
+    const pickA = nodeA.value <= nodeB.value;
+    yield context.record({
+      type: "linkedList.nodeCompared",
+      locationKey: "recursiveCall",
+      metricDeltas: {
+        valueReads: 2,
+        comparisons: 1,
+        valueComparisons: 1
+      },
+      payload: {
+        nodeId: aId,
+        value: nodeA.value,
+        target: nodeB.value,
+        matched: pickA,
+        detail: {
+          label: `Compare ${aId}(${nodeA.value}) <= ${bId}(${nodeB.value})`,
+          detail: `${aId}.value (${nodeA.value}) <= ${bId}.value (${nodeB.value}) -> choose ${pickA ? aId : bId}.`
+        }
+      }
+    });
+    const selectedId = pickA ? aId : bId;
+    const nextA = pickA ? nodeA.next : aId;
+    const nextB = pickA ? bId : nodeB.next;
+    const readFromNode = pickA ? aId : bId;
+    yield context.record({
+      type: "linkedList.nodeSelected",
+      locationKey: "recursiveCall",
+      metricDeltas: { nextReferenceReads: 1, referenceReads: 1 },
+      payload: {
+        nodeId: selectedId,
+        value: multiList.nodes[selectedId].value,
+        sourceRoot: pickA ? "A" : "B",
+        detail: {
+          label: `Select ${selectedId} & recurse`,
+          detail: `Read ${readFromNode}.next before recursing into child subproblem.`
+        }
+      }
+    });
+    const subHead = yield* mergeRec(
+      nextA,
+      nextB,
+      depth + 1,
+      frameId,
+      pickA ? remainingCountA - 1 : remainingCountA,
+      pickA ? remainingCountB : remainingCountB - 1
+    );
+    const prevNext = multiList.nodes[selectedId].next;
+    multiList.nodes[selectedId].next = subHead;
+    yield context.record({
+      type: "linkedList.referenceWritten",
+      locationKey: "recursiveCall",
+      metricDeltas: { nextReferenceWrites: 1, referenceWrites: 1 },
+      payload: {
+        nodeId: selectedId,
+        field: "next",
+        previousTargetId: prevNext,
+        newTargetId: subHead,
+        detail: {
+          label: `Unwind: ${selectedId}.next = ${subHead ?? "null"}`,
+          detail: `Assigned ${selectedId}.next = ${subHead ?? "null"} during frame ${frameId} unwind.`
+        }
+      }
+    });
+    yield context.record({
+      type: "recursion.returned",
+      locationKey: "recursiveCall",
+      payload: {
+        frameId,
+        parentId: parentFrameId,
+        depth,
+        lo: 0,
+        hi: Math.max(0, totalRem - 1),
+        sortedValues: [multiList.nodes[selectedId].value]
+      }
+    });
+    return selectedId;
+  }
+  const finalHead = yield* mergeRec(
+    rootA.head,
+    rootB.head,
+    1,
+    null,
+    rootA.size,
+    rootB.size
+  );
+  const finalOrder = [];
+  let cursor = finalHead;
+  while (cursor !== null && finalOrder.length <= totalSize) {
+    finalOrder.push(cursor);
+    cursor = multiList.nodes[cursor].next;
+  }
+  const finalTail = finalOrder[finalOrder.length - 1] ?? null;
+  const finalValues = finalOrder.map((id2) => multiList.nodes[id2].value);
+  yield context.record({
+    type: "linkedList.rootUpdated",
+    locationKey: "attachSuffix",
+    metricDeltas: {
+      headAssignments: finalHead ? 1 : 0,
+      tailAssignments: finalTail ? 1 : 0
+    },
+    payload: {
+      rootId: "MERGED",
+      label: "Merged output",
+      head: finalHead,
+      tail: finalTail,
+      size: totalSize,
+      orderedNodeIds: finalOrder,
+      detail: {
+        label: `Recursive merge finalized (${totalSize} nodes)`,
+        detail: `MERGED head = ${finalHead ?? "null"}, tail = ${finalTail ?? "null"}.`
+      }
+    }
+  });
+  const finalResult = {
+    operationKind: "merge-sorted-linked-lists",
+    strategy: "recursive",
+    head: finalHead,
+    tail: finalTail,
+    size: totalSize,
+    reusedNodeCount: totalSize,
+    allocatedNodeCount: 0,
+    finalValues,
+    finalOrderedNodeIds: finalOrder,
+    status: "merged"
+  };
+  yield context.record({
+    type: "linkedList.mutationCompleted",
+    locationKey: "recursiveCall",
+    payload: {
+      list: {
+        kind: "singly",
+        head: finalHead,
+        tail: finalTail,
+        nodes: multiList.nodes,
+        size: totalSize
+      },
+      orderedNodeIds: finalOrder,
+      result: finalResult,
+      detail: {
+        label: `Completed recursive merge (${totalSize} nodes)`,
+        detail: `Rewound ${frameSeq} call frame(s) producing [${finalValues.join(", ")}] with 0 heap node allocations.`
+      }
+    }
+  });
+}
+function* executeCopyMerge(multiList, _provenanceByNodeId, seed, context) {
+  const rootA = multiList.roots.A;
+  const rootB = multiList.roots.B;
+  const totalSize = rootA.size + rootB.size;
+  const copyAllocator = createSeededLinkedListAllocator({
+    seed: (seed ?? 20260408) + 99
+  });
+  if (Object.keys(multiList.nodes).length + totalSize > LINKED_LIST_CONSTRAINTS.maxNodes) {
+    const failResult = {
+      operationKind: "merge-sorted-linked-lists",
+      strategy: "copy",
+      head: null,
+      tail: null,
+      size: 0,
+      reusedNodeCount: 0,
+      allocatedNodeCount: 0,
+      finalValues: [],
+      finalOrderedNodeIds: [],
+      status: "rejected",
+      failureReason: `Copy-based merge requires ${Object.keys(multiList.nodes).length + totalSize} distinct nodes (inputs + copies), exceeding the ${LINKED_LIST_CONSTRAINTS.maxNodes}-node limit.`
+    };
+    yield context.record({
+      type: "linkedList.mutationFailed",
+      locationKey: "init",
+      payload: {
+        code: "ALLOCATION_LIMIT_EXCEEDED",
+        message: failResult.failureReason,
+        result: failResult,
+        detail: {
+          label: "Allocation Budget Exceeded",
+          detail: failResult.failureReason
+        }
+      }
+    });
+    return;
+  }
+  let a2 = rootA.head;
+  let b3 = rootB.head;
+  let copyIdx = 0;
+  let copyHead = null;
+  let copyTail = null;
+  const copiedIds = [];
+  const appendCopy = function* (srcId, sourceRoot) {
+    copyIdx += 1;
+    const newId = `M${copyIdx}`;
+    const srcNode = multiList.nodes[srcId];
+    const alloc = copyAllocator.allocate(newId, "singly");
+    const copiedNode = {
+      id: newId,
+      value: srcNode.value,
+      next: null,
+      simulatedAddress: alloc.simulatedAddress
+    };
+    multiList.nodes[newId] = copiedNode;
+    copiedIds.push(newId);
+    yield context.record({
+      type: "linkedList.nodeAllocated",
+      locationKey: sourceRoot === "A" ? "selectA" : "selectB",
+      metricDeltas: { nodeAllocations: 1, nodeInitializations: 1 },
+      payload: {
+        node: copiedNode,
+        detail: {
+          label: `Allocate copy ${newId}(${copiedNode.value}) from ${srcId}`,
+          detail: `Allocated new output node ${newId} preserving source ${srcId} in List ${sourceRoot}.`
+        }
+      }
+    });
+    if (copyHead === null) {
+      copyHead = newId;
+      copyTail = newId;
+    } else {
+      multiList.nodes[copyTail].next = newId;
+      yield context.record({
+        type: "linkedList.referenceWritten",
+        locationKey: "append",
+        metricDeltas: { nextReferenceWrites: 1, referenceWrites: 1 },
+        payload: {
+          nodeId: copyTail,
+          field: "next",
+          previousTargetId: null,
+          newTargetId: newId,
+          detail: {
+            label: `Link ${copyTail}.next = ${newId}`,
+            detail: `Appended copy ${newId} to copied output list.`
+          }
+        }
+      });
+      copyTail = newId;
+    }
+    yield context.record({
+      type: "linkedList.mergePrefixExtended",
+      locationKey: "append",
+      metricDeltas: {
+        headAssignments: copyIdx === 1 ? 1 : 0,
+        tailAssignments: 1
+      },
+      payload: {
+        nodeId: newId,
+        mergedHead: copyHead,
+        mergedTail: copyTail,
+        newSize: copiedIds.length,
+        orderedMergedIds: [...copiedIds],
+        detail: {
+          label: `Copied output size ${copiedIds.length}`,
+          detail: `Copy ${newId} (from ${srcId}) added to MERGED lane.`
+        }
+      }
+    });
+  };
+  while (a2 !== null && b3 !== null) {
+    const nodeA = multiList.nodes[a2];
+    const nodeB = multiList.nodes[b3];
+    const pickA = nodeA.value <= nodeB.value;
+    yield context.record({
+      type: "linkedList.nodeCompared",
+      locationKey: "compare",
+      metricDeltas: {
+        valueReads: 2,
+        comparisons: 1,
+        valueComparisons: 1
+      },
+      payload: {
+        nodeId: a2,
+        value: nodeA.value,
+        target: nodeB.value,
+        matched: pickA,
+        detail: {
+          label: `Compare ${a2}(${nodeA.value}) <= ${b3}(${nodeB.value})`,
+          detail: `Copy-merge selects ${pickA ? `${a2} (A)` : `${b3} (B)`}.`
+        }
+      }
+    });
+    if (pickA) {
+      yield* appendCopy(a2, "A");
+      a2 = nodeA.next;
+    } else {
+      yield* appendCopy(b3, "B");
+      b3 = nodeB.next;
+    }
+  }
+  while (a2 !== null) {
+    yield* appendCopy(a2, "A");
+    a2 = multiList.nodes[a2].next;
+  }
+  while (b3 !== null) {
+    yield* appendCopy(b3, "B");
+    b3 = multiList.nodes[b3].next;
+  }
+  const finalValues = copiedIds.map((id2) => multiList.nodes[id2].value);
+  const finalResult = {
+    operationKind: "merge-sorted-linked-lists",
+    strategy: "copy",
+    head: copyHead,
+    tail: copyTail,
+    size: totalSize,
+    reusedNodeCount: 0,
+    allocatedNodeCount: totalSize,
+    finalValues,
+    finalOrderedNodeIds: copiedIds,
+    status: "merged"
+  };
+  yield context.record({
+    type: "linkedList.mutationCompleted",
+    locationKey: "attachSuffix",
+    payload: {
+      list: {
+        kind: "singly",
+        head: copyHead,
+        tail: copyTail,
+        nodes: multiList.nodes,
+        size: totalSize
+      },
+      orderedNodeIds: copiedIds,
+      result: finalResult,
+      detail: {
+        label: `Copy-merged ${totalSize} new node(s)`,
+        detail: `Allocated ${totalSize} fresh copies [${copiedIds.join(", ")}] while leaving List A and List B intact.`
+      }
+    }
+  });
+}
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/merge-sorted-linked-lists/definition.ts
+var mergeSortedLinkedListsAlgorithm = {
+  id: "merge-sorted-linked-lists",
+  version: 1,
+  name: "Merge Sorted Linked Lists",
+  category: "linked-lists",
+  difficulty: "intermediate",
+  rendererId: "linked-list",
+  supportedRenderers: ["linked-list", "memory"],
+  defaultVariant: "iterative",
+  variants: MERGE_SORTED_STRATEGIES.map((s) => ({
+    id: s.id,
+    label: s.label,
+    description: s.description
+  })),
+  description: "Merge two disjoint nondecreasing singly linked lists via sentinel-free iterative rewiring, recursive call-stack unwinding, or copy-based allocation while guaranteeing stability.",
+  complexity: MERGE_SORTED_COMPLEXITY,
+  inputSchema: mergeSortedLinkedListsInputSchema,
+  defaultInput: {
+    valuesA: [...MERGE_SORTED_CLASSIC_A],
+    valuesB: [...MERGE_SORTED_CLASSIC_B],
+    kind: "singly",
+    strategy: "iterative",
+    seed: MERGE_SORTED_LIMITS.defaultSeed
+  },
+  inputFields: [
+    {
+      kind: "array",
+      key: "valuesA",
+      label: "Sorted List A",
+      description: "Comma-separated nondecreasing signed integers in [-999999, 999999].",
+      minLength: MERGE_SORTED_LIMITS.minNodes,
+      maxLength: MERGE_SORTED_LIMITS.maxNodes,
+      minValue: MERGE_SORTED_LIMITS.minValue,
+      maxValue: MERGE_SORTED_LIMITS.maxValue
+    },
+    {
+      kind: "array",
+      key: "valuesB",
+      label: "Sorted List B",
+      description: "Comma-separated nondecreasing signed integers in [-999999, 999999].",
+      minLength: MERGE_SORTED_LIMITS.minNodes,
+      maxLength: MERGE_SORTED_LIMITS.maxNodes,
+      minValue: MERGE_SORTED_LIMITS.minValue,
+      maxValue: MERGE_SORTED_LIMITS.maxValue
+    },
+    {
+      kind: "enum",
+      key: "kind",
+      label: "List type",
+      description: "Linear singly linked topology required.",
+      options: LINKED_LIST_KINDS.map((k) => ({ value: k.id, label: k.label }))
+    }
+  ],
+  supportedPresets: [
+    "linked-list-merge-classic",
+    "linked-list-merge-equal",
+    "linked-list-merge-disjoint-ranges",
+    "linked-list-merge-empty-left",
+    "linked-list-merge-both-empty",
+    "linked-list-merge-signed"
+  ],
+  limits: {
+    minArrayLength: MERGE_SORTED_LIMITS.minNodes,
+    maxArrayLength: MERGE_SORTED_LIMITS.maxNodes,
+    maxTraceEvents: 12e3,
+    generationTimeoutMs: 4e3
+  },
+  metricKeys: [
+    "valueReads",
+    "valueComparisons",
+    "comparisons",
+    "nextReferenceReads",
+    "nextReferenceWrites",
+    "pointerAssignments",
+    "nullChecks",
+    "headAssignments",
+    "tailAssignments",
+    "nodeAllocations",
+    "nodeReleases",
+    "recursiveCalls",
+    "maxRecursionDepth"
+  ],
+  sourceCode: [...MERGE_SORTED_SOURCE_CODE],
+  learning: MERGE_SORTED_LEARNING_METADATA,
+  capabilities: {
+    supportsCustomInput: true,
+    supportsRandomInput: false,
+    supportsReversePlayback: true,
+    supportsComparison: true,
+    supportsCodeSynchronization: true,
+    supportsMemoryInspection: true,
+    supportsCallStack: true,
+    supportsGraphInteraction: true,
+    supportsExport: false
+  },
+  createInitialState: (rawInput, seed = MERGE_SORTED_LIMITS.defaultSeed, variant) => {
+    const parsed = mergeSortedLinkedListsInputSchema.parse(rawInput);
+    const valuesA = parsed.valuesA ?? MERGE_SORTED_CLASSIC_A;
+    const valuesB = parsed.valuesB ?? MERGE_SORTED_CLASSIC_B;
+    const base = createInitialArrayState([...valuesA, ...valuesB]);
+    base.linkedListState = createInitialLinkedListMultiListState({
+      algorithmKind: "merge-sorted-linked-lists",
+      operation: normalizeMergeStrategy(variant ?? parsed.strategy),
+      valuesA,
+      valuesB,
+      seed: parsed.seed ?? seed
+    });
+    return base;
+  },
+  execute: (input, context, variant) => executeMergeSortedLinkedLists(input, context, variant),
+  reduce: applyUniversalEvent
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/remove-nth-node-from-end/schema.ts
+import { z as z37 } from "zod";
+var REMOVE_NTH_LIMITS = {
+  minNodes: LINKED_LIST_CONSTRAINTS.minNodes,
+  maxNodes: LINKED_LIST_CONSTRAINTS.maxNodes,
+  minValue: LINKED_LIST_CONSTRAINTS.minValue,
+  maxValue: LINKED_LIST_CONSTRAINTS.maxValue,
+  defaultN: 2,
+  defaultSeed: 20260409
+};
+var REMOVE_NTH_STRATEGIES = [
+  {
+    id: "one-pass",
+    label: "One-Pass Fixed-Gap Pointers",
+    description: "Advance fast by N links first so fast - slow = N; advance both in lockstep until fast reaches tail."
+  },
+  {
+    id: "two-pass",
+    label: "Two-Pass Length Counting",
+    description: "Count total length L in pass 1, compute zero-based target L - N, then unlink at predecessor in pass 2."
+  }
+];
+function normalizeRemoveNthStrategy(raw) {
+  if (raw === "two-pass") return "two-pass";
+  return "one-pass";
+}
+var removeNthNodeInputSchema = z37.object({
+  values: z37.array(
+    z37.number().int().min(REMOVE_NTH_LIMITS.minValue).max(REMOVE_NTH_LIMITS.maxValue)
+  ).max(REMOVE_NTH_LIMITS.maxNodes).default([10, 20, 30, 40, 50]),
+  kind: z37.enum(["singly", "doubly", "circular-singly", "circular-doubly"]).default("singly"),
+  requestedN: z37.number().default(REMOVE_NTH_LIMITS.defaultN),
+  strategy: z37.enum(["one-pass", "two-pass"]).optional(),
+  listState: z37.custom().optional(),
+  seed: z37.number().int().optional()
+});
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/remove-nth-node-from-end/presets.ts
+var REMOVE_NTH_CLASSIC_VALUES = [10, 20, 30, 40, 50];
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/remove-nth-node-from-end/complexity.ts
+var REMOVE_NTH_COMPLEXITY = {
+  bestTime: "Theta(n + 1)",
+  averageTime: "Theta(n + 1)",
+  worstTime: "Theta(n + 1)",
+  auxiliarySpace: "Theta(1)",
+  stable: true,
+  inPlace: true,
+  adaptive: false,
+  online: false,
+  recursive: false,
+  strategy: "Fixed-gap fast & slow pointers / Two-pass counting",
+  comparisonModel: "non-comparison",
+  assumptions: [
+    "Input is a linear singly linked list with 1 <= N <= L.",
+    "One-pass maintains fastIndex - slowIndex = N until fast.next === null.",
+    "Both strategies preserve surviving node identities and simulated addresses."
+  ],
+  explanation: "Pre-advancing fast by N links establishes a fixed N-node offset so synchronized stepping stops slow strictly at the predecessor (or detects fast === null for head removal) in \u0398(L + 1) time and \u0398(1) space."
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/remove-nth-node-from-end/learning.ts
+var REMOVE_NTH_LEARNING_METADATA = {
+  docArticleKeys: [
+    "cs.algorithms.linked-lists.remove-nth-node-from-end",
+    "cs.algorithms.linked-lists.linked-list-deletion",
+    "cs.algorithms.linked-lists.index"
+  ],
+  learningObjectives: [
+    "Establish and preserve the fixed pointer gap fastIndex - slowIndex = N",
+    "Handle head (N = L), tail (N = 1), singleton (L = 1), and invalid N boundaries safely",
+    "Compare one-pass fixed-gap reads against two-pass counting without false read-count claims"
+  ],
+  relatedAlgorithmIds: [
+    "linked-list-deletion",
+    "find-middle-node",
+    "intersection-of-linked-lists"
+  ],
+  roadmapNodeIds: ["csf-remove-nth-node-from-end"],
+  practiceExerciseIds: [],
+  passiveReplayAwardsXp: false
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/remove-nth-node-from-end/source-code.ts
+function buildRemoveNthLocations() {
+  return {
+    init: { startLine: 2, endLine: 2 },
+    advanceGap: { startLine: 3, endLine: 6 },
+    headCase: { startLine: 7, endLine: 10 },
+    syncStep: { startLine: 11, endLine: 14 },
+    unlink: { startLine: 15, endLine: 19 }
+  };
+}
+var REMOVE_NTH_SOURCE_CODE = [
+  {
+    language: "pseudocode",
+    version: 1,
+    executionSupport: "canonical",
+    locations: buildRemoveNthLocations(),
+    source: [
+      "procedure REMOVE_NTH_FROM_END(head, N)",
+      "  fast <- head; slow <- head",
+      "  for i <- 0 to N - 1 do",
+      '    if fast == null then error "Invalid N"',
+      "    fast <- fast.next",
+      "  end for",
+      "  if fast == null then",
+      "    removed <- head; head <- removed.next",
+      "    release(removed); return head",
+      "  end if",
+      "  while fast.next != null do",
+      "    fast <- fast.next",
+      "    slow <- slow.next",
+      "  end while",
+      "  removed <- slow.next",
+      "  successor <- removed.next",
+      "  slow.next <- successor",
+      "  release(removed)",
+      "  return head",
+      "end procedure"
+    ].join("\n")
+  },
+  {
+    language: "typescript",
+    version: 1,
+    executionSupport: "canonical",
+    locations: buildRemoveNthLocations(),
+    source: [
+      "function removeNthFromEnd(head: Node | null, N: number): Node | null {",
+      "  let fast = head, slow = head;",
+      "  for (let i = 0; i < N; i++) {",
+      '    if (fast === null) throw new Error("Invalid N");',
+      "    fast = fast.next;",
+      "  }",
+      "  if (fast === null) {",
+      "    const removed = head!;",
+      "    return removed.next;",
+      "  }",
+      "  while (true) {",
+      "    const nextFast = fast.next;",
+      "    if (nextFast === null) break;",
+      "    fast = nextFast; slow = slow!.next!;",
+      "  }",
+      "  const removed = slow!.next!;",
+      "  const successor = removed.next;",
+      "  slow!.next = successor;",
+      "  return head;",
+      "}"
+    ].join("\n")
+  },
+  {
+    language: "javascript",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: buildRemoveNthLocations(),
+    source: [
+      "function removeNthFromEnd(head, N) {",
+      "  let fast = head, slow = head;",
+      "  for (let i = 0; i < N; i++) {",
+      '    if (fast === null) throw new Error("Invalid N");',
+      "    fast = fast.next;",
+      "  }",
+      "  if (fast === null) return head.next;",
+      "  while (true) {",
+      "    const nextFast = fast.next;",
+      "    if (nextFast === null) break;",
+      "    fast = nextFast; slow = slow.next;",
+      "  }",
+      "  const removed = slow.next;",
+      "  slow.next = removed.next;",
+      "  return head;",
+      "}"
+    ].join("\n")
+  },
+  {
+    language: "python",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: buildRemoveNthLocations(),
+    source: [
+      "def remove_nth_from_end(head, n):",
+      "    fast = slow = head",
+      "    for _ in range(n):",
+      '        if fast is None: raise ValueError("Invalid N")',
+      "        fast = fast.next",
+      "    if fast is None: return head.next",
+      "    while True:",
+      "        next_fast = fast.next",
+      "        if next_fast is None: break",
+      "        fast = next_fast; slow = slow.next",
+      "    removed = slow.next",
+      "    slow.next = removed.next",
+      "    return head"
+    ].join("\n")
+  },
+  {
+    language: "c",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: buildRemoveNthLocations(),
+    source: [
+      "Node* removeNthFromEnd(Node* head, int n) {",
+      "    Node *fast = head, *slow = head;",
+      "    for (int i = 0; i < n; i++) {",
+      "        if (fast == NULL) return NULL;",
+      "        fast = fast->next;",
+      "    }",
+      "    if (fast == NULL) {",
+      "        Node* removed = head;",
+      "        head = removed->next; free(removed); return head;",
+      "    }",
+      "    while (fast->next != NULL) {",
+      "        fast = fast->next; slow = slow->next;",
+      "    }",
+      "    Node* removed = slow->next;",
+      "    slow->next = removed->next; free(removed);",
+      "    return head;",
+      "}"
+    ].join("\n")
+  },
+  {
+    language: "cpp",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: buildRemoveNthLocations(),
+    source: [
+      "Node* removeNthFromEnd(Node* head, int n) {",
+      "    Node *fast = head, *slow = head;",
+      "    for (int i = 0; i < n; ++i) {",
+      '        if (!fast) throw std::invalid_argument("Invalid N");',
+      "        fast = fast->next;",
+      "    }",
+      "    if (!fast) {",
+      "        Node* removed = head;",
+      "        head = removed->next; delete removed; return head;",
+      "    }",
+      "    while (fast->next) {",
+      "        fast = fast->next; slow = slow->next;",
+      "    }",
+      "    Node* removed = slow->next;",
+      "    slow->next = removed->next; delete removed;",
+      "    return head;",
+      "}"
+    ].join("\n")
+  },
+  {
+    language: "java",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: buildRemoveNthLocations(),
+    source: [
+      "static Node removeNthFromEnd(Node head, int n) {",
+      "    Node fast = head, slow = head;",
+      "    for (int i = 0; i < n; i++) {",
+      '        if (fast == null) throw new IllegalArgumentException("Invalid N");',
+      "        fast = fast.next;",
+      "    }",
+      "    if (fast == null) return head.next;",
+      "    while (fast.next != null) {",
+      "        fast = fast.next; slow = slow.next;",
+      "    }",
+      "    Node removed = slow.next;",
+      "    slow.next = removed.next;",
+      "    return head;",
+      "}"
+    ].join("\n")
+  }
+];
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/remove-nth-node-from-end/execute.ts
+function* executeRemoveNthNodeFromEnd(rawInput, context, variant) {
+  const parsed = removeNthNodeInputSchema.parse(rawInput);
+  const strategy = normalizeRemoveNthStrategy(variant ?? parsed.strategy);
+  const listState = parsed.listState ? cloneLinkedListState(parsed.listState) : createLinkedListState({
+    values: parsed.values,
+    kind: parsed.kind,
+    seed: parsed.seed
+  }).state;
+  const provenanceByNodeId = {};
+  for (const id2 of Object.keys(listState.nodes)) {
+    provenanceByNodeId[id2] = "A";
+  }
+  const initialMulti = {
+    nodes: { ...listState.nodes },
+    roots: {
+      A: {
+        id: "A",
+        label: "List A",
+        head: listState.head,
+        tail: listState.tail,
+        size: listState.size
+      }
+    },
+    version: 1
+  };
+  yield context.record({
+    type: "linkedList.multiListInitialized",
+    locationKey: "init",
+    payload: {
+      algorithmKind: "remove-nth-node-from-end",
+      operation: strategy,
+      multiList: initialMulti,
+      provenanceByNodeId,
+      primaryRootId: "A",
+      requestedN: parsed.requestedN,
+      detail: {
+        label: `Initialize Nth Removal (N=${parsed.requestedN}, ${strategy})`,
+        detail: `Validating linear singly input of size ${listState.size} for target position N = ${parsed.requestedN} from end.`
+      }
+    }
+  });
+  const validation = validateRemoveNthInput(listState, parsed.requestedN);
+  if (!validation.ok) {
+    const surviving = Object.values(listState.nodes).map((n3) => n3.value);
+    const failResult = {
+      operationKind: "remove-nth-node-from-end",
+      strategy,
+      requestedN: parsed.requestedN,
+      removedIndex: null,
+      removedNodeId: null,
+      removedValue: null,
+      finalHead: listState.head,
+      finalTail: listState.tail,
+      finalSize: listState.size,
+      finalValues: surviving,
+      finalOrderedNodeIds: Object.keys(listState.nodes),
+      status: "rejected",
+      failureReason: validation.message
+    };
+    yield context.record({
+      type: "linkedList.mutationFailed",
+      locationKey: "init",
+      payload: {
+        code: validation.code,
+        message: validation.message,
+        result: failResult,
+        detail: {
+          label: `Validation Failed (${validation.code})`,
+          detail: validation.message
+        }
+      }
+    });
+    return;
+  }
+  const N = parsed.requestedN;
+  const L = validation.length;
+  const ordered = validation.orderedIds;
+  if (strategy === "two-pass") {
+    yield* executeTwoPassRemoveNth(listState, N, L, ordered, context);
+    return;
+  }
+  let fast = listState.head;
+  let slow = listState.head;
+  let fastIndex = fast ? 0 : null;
+  let slowIndex = slow ? 0 : null;
+  yield context.record({
+    type: "linkedList.pointerInitialized",
+    locationKey: "init",
+    metricDeltas: { pointerAssignments: 2 },
+    payload: {
+      pointerName: "FAST",
+      role: "current",
+      targetNodeId: fast,
+      resetTrails: true,
+      detail: {
+        label: `Initialize FAST = SLOW = ${fast}`,
+        detail: `Start both FAST and SLOW at HEAD (${fast}); establish fixed gap N = ${N}.`
+      }
+    }
+  });
+  yield context.record({
+    type: "linkedList.pointerInitialized",
+    locationKey: "init",
+    payload: {
+      pointerName: "SLOW",
+      role: "auxiliary",
+      targetNodeId: slow,
+      detail: {
+        label: `Position SLOW at ${slow}`,
+        detail: `SLOW waits at index 0 while FAST establishes the N = ${N} step lead.`
+      }
+    }
+  });
+  for (let i = 0; i < N; i++) {
+    yield context.record({
+      type: "linkedList.nullChecked",
+      locationKey: "advanceGap",
+      metricDeltas: { nullChecks: 1 },
+      payload: {
+        pointerName: "FAST",
+        targetNodeId: fast,
+        isNull: fast === null,
+        detail: {
+          label: `Gap setup step ${i + 1}/${N}: FAST !== null`,
+          detail: `Advance FAST 1 of ${N} links ahead of SLOW.`
+        }
+      }
+    });
+    const curFast = fast;
+    const nextFast = listState.nodes[curFast].next;
+    fast = nextFast;
+    fastIndex = nextFast === null ? null : i + 1;
+    yield context.record({
+      type: "linkedList.referenceRead",
+      locationKey: "advanceGap",
+      metricDeltas: {
+        nextReferenceReads: 1,
+        referenceReads: 1,
+        pointerAssignments: 1,
+        fastPointerMoves: 1
+      },
+      payload: {
+        fromNodeId: curFast,
+        field: "next",
+        toNodeId: nextFast,
+        detail: {
+          label: `Read ${curFast}.next -> ${nextFast ?? "null"}`,
+          detail: `FAST moves from ${curFast} to ${nextFast ?? "null"} (gap step ${i + 1}/${N}).`
+        }
+      }
+    });
+    yield context.record({
+      type: "linkedList.pointerMoved",
+      locationKey: "advanceGap",
+      metricDeltas: { pointerMovements: 1 },
+      payload: {
+        pointerName: "FAST",
+        fromNodeId: curFast,
+        toNodeId: nextFast,
+        pointerRole: "auxiliary",
+        stepSize: 1,
+        detail: {
+          label: `FAST -> ${nextFast ?? "null"} (gap ${i + 1})`,
+          detail: `Pointer gap is now ${i + 1}.`
+        }
+      }
+    });
+    yield context.record({
+      type: "linkedList.gapUpdated",
+      locationKey: "advanceGap",
+      payload: {
+        requestedN: N,
+        slowIndex: 0,
+        fastIndex,
+        currentGap: i + 1,
+        targetIndex: null,
+        targetNodeId: null,
+        phase: `Establishing gap (${i + 1}/${N})`,
+        detail: {
+          label: `Gap = ${i + 1} / ${N}`,
+          detail: `SLOW @ index 0 (${slow}), FAST @ ${nextFast ?? "null"}.`
+        }
+      }
+    });
+  }
+  yield context.record({
+    type: "linkedList.nullChecked",
+    locationKey: "headCase",
+    metricDeltas: { nullChecks: 1 },
+    payload: {
+      pointerName: "FAST",
+      targetNodeId: fast,
+      isNull: fast === null,
+      detail: {
+        label: fast === null ? "FAST === null -> target is HEAD" : "FAST !== null -> lockstep walk",
+        detail: fast === null ? `N = ${N} equals L = ${L}; remove HEAD without accessing any predecessor.` : `FAST sits at ${fast} (gap = ${N}); advance FAST and SLOW together until FAST.next === null.`
+      }
+    }
+  });
+  if (fast === null) {
+    const removedId2 = listState.head;
+    const removedNode2 = { ...listState.nodes[removedId2] };
+    const successorId2 = removedNode2.next;
+    yield context.record({
+      type: "linkedList.referenceRead",
+      locationKey: "headCase",
+      metricDeltas: { nextReferenceReads: 1, referenceReads: 1 },
+      payload: {
+        fromNodeId: removedId2,
+        field: "next",
+        toNodeId: successorId2,
+        detail: {
+          label: `Read ${removedId2}.next -> ${successorId2 ?? "null"}`,
+          detail: `Cached successor ${successorId2 ?? "null"} before updating HEAD.`
+        }
+      }
+    });
+    yield context.record({
+      type: "linkedList.gapUpdated",
+      locationKey: "headCase",
+      payload: {
+        requestedN: N,
+        slowIndex: 0,
+        fastIndex: null,
+        currentGap: N,
+        targetIndex: 0,
+        targetNodeId: removedId2,
+        phase: `Head target ${removedId2} identified (N = L)`,
+        detail: {
+          label: `Target = HEAD (${removedId2}, index 0)`,
+          detail: `Removing index 0 cleanly updates HEAD to ${successorId2 ?? "null"}.`
+        }
+      }
+    });
+    const nextHead = successorId2;
+    const nextTail = nextHead === null ? null : listState.tail;
+    const survivingOrder2 = ordered.slice(1);
+    delete listState.nodes[removedId2];
+    listState.head = nextHead;
+    listState.tail = nextTail;
+    listState.size = survivingOrder2.length;
+    yield context.record({
+      type: "linkedList.headUpdated",
+      locationKey: "headCase",
+      metricDeltas: { headAssignments: 1 },
+      payload: {
+        previousHeadId: removedId2,
+        newHeadId: nextHead,
+        orderedNodeIds: survivingOrder2,
+        detail: {
+          label: `Update HEAD -> ${nextHead ?? "null"}`,
+          detail: `Reassigned HEAD from ${removedId2} to ${nextHead ?? "null"}.`
+        }
+      }
+    });
+    if (nextHead === null) {
+      yield context.record({
+        type: "linkedList.tailUpdated",
+        locationKey: "headCase",
+        metricDeltas: { tailAssignments: 1 },
+        payload: {
+          previousTailId: removedId2,
+          newTailId: null,
+          orderedNodeIds: survivingOrder2,
+          detail: {
+            label: "Update TAIL -> null",
+            detail: "Singleton removal clears TAIL cleanly to null."
+          }
+        }
+      });
+    }
+    yield* emitDetachReleaseAndFinish(
+      listState,
+      removedNode2,
+      0,
+      N,
+      strategy,
+      survivingOrder2,
+      context
+    );
+    return;
+  }
+  while (true) {
+    const curFast = fast;
+    const nextFast = listState.nodes[curFast].next;
+    yield context.record({
+      type: "linkedList.referenceRead",
+      locationKey: "syncStep",
+      metricDeltas: {
+        nextReferenceReads: 1,
+        referenceReads: 1,
+        nullChecks: 1
+      },
+      payload: {
+        fromNodeId: curFast,
+        field: "next",
+        toNodeId: nextFast,
+        detail: {
+          label: `Inspect ${curFast}.next -> ${nextFast ?? "null"}`,
+          detail: nextFast === null ? `${curFast}.next === null -> FAST sits at tail; SLOW.next is the N=${N}-th node from end.` : `Read nextFast = ${nextFast}; advance FAST and SLOW in lockstep.`
+        }
+      }
+    });
+    if (nextFast === null) {
+      break;
+    }
+    const curSlow = slow;
+    const nextSlow = listState.nodes[curSlow].next;
+    yield context.record({
+      type: "linkedList.referenceRead",
+      locationKey: "syncStep",
+      metricDeltas: { nextReferenceReads: 1, referenceReads: 1 },
+      payload: {
+        fromNodeId: curSlow,
+        field: "next",
+        toNodeId: nextSlow,
+        detail: {
+          label: `Read ${curSlow}.next -> ${nextSlow}`,
+          detail: `Advance SLOW one step alongside FAST.`
+        }
+      }
+    });
+    fast = nextFast;
+    slow = nextSlow;
+    fastIndex = (fastIndex ?? N) + 1;
+    slowIndex = (slowIndex ?? 0) + 1;
+    yield context.record({
+      type: "linkedList.pointerMoved",
+      locationKey: "syncStep",
+      metricDeltas: {
+        pointerAssignments: 2,
+        pointerMovements: 2,
+        fastPointerMoves: 1,
+        slowPointerMoves: 1
+      },
+      payload: {
+        pointerName: "FAST",
+        fromNodeId: curFast,
+        toNodeId: nextFast,
+        pointerRole: "auxiliary",
+        stepSize: 1,
+        detail: {
+          label: `Lockstep: SLOW -> ${nextSlow}, FAST -> ${nextFast}`,
+          detail: `Maintained fixed gap (${fastIndex} - ${slowIndex} = ${N}).`
+        }
+      }
+    });
+    yield context.record({
+      type: "linkedList.pointerMoved",
+      locationKey: "syncStep",
+      payload: {
+        pointerName: "SLOW",
+        fromNodeId: curSlow,
+        toNodeId: nextSlow,
+        pointerRole: "current",
+        stepSize: 1,
+        detail: {
+          label: `SLOW -> ${nextSlow} (index ${slowIndex})`,
+          detail: `SLOW sits at index ${slowIndex}, preserving distance ${N} behind FAST.`
+        }
+      }
+    });
+    yield context.record({
+      type: "linkedList.gapUpdated",
+      locationKey: "syncStep",
+      payload: {
+        requestedN: N,
+        slowIndex,
+        fastIndex,
+        currentGap: N,
+        targetIndex: null,
+        targetNodeId: null,
+        phase: `Maintained gap ${N}: SLOW=${nextSlow}, FAST=${nextFast}`,
+        detail: {
+          label: `Fixed gap = ${N}`,
+          detail: `SLOW index ${slowIndex}, FAST index ${fastIndex}.`
+        }
+      }
+    });
+  }
+  const predId = slow;
+  const removedId = listState.nodes[predId].next;
+  const targetIndex = (slowIndex ?? 0) + 1;
+  yield context.record({
+    type: "linkedList.referenceRead",
+    locationKey: "unlink",
+    metricDeltas: { nextReferenceReads: 1, referenceReads: 1 },
+    payload: {
+      fromNodeId: predId,
+      field: "next",
+      toNodeId: removedId,
+      detail: {
+        label: `Target identified: ${predId}.next = ${removedId} (index ${targetIndex})`,
+        detail: `SLOW (${predId}) immediately precedes ${removedId} at target index ${L} - ${N} = ${targetIndex}.`
+      }
+    }
+  });
+  const removedNode = { ...listState.nodes[removedId] };
+  const successorId = removedNode.next;
+  yield context.record({
+    type: "linkedList.referenceRead",
+    locationKey: "unlink",
+    metricDeltas: { nextReferenceReads: 1, referenceReads: 1 },
+    payload: {
+      fromNodeId: removedId,
+      field: "next",
+      toNodeId: successorId,
+      detail: {
+        label: `Save successor: ${removedId}.next -> ${successorId ?? "null"}`,
+        detail: `Cached ${removedId}'s successor ${successorId ?? "null"} prior to predecessor rewiring.`
+      }
+    }
+  });
+  yield context.record({
+    type: "linkedList.gapUpdated",
+    locationKey: "unlink",
+    payload: {
+      requestedN: N,
+      slowIndex,
+      fastIndex,
+      currentGap: N,
+      targetIndex,
+      targetNodeId: removedId,
+      phase: `Target ${removedId} (index ${targetIndex}) identified`,
+      detail: {
+        label: `Target ${removedId} @ index ${targetIndex}`,
+        detail: `Rewiring ${predId}.next = ${successorId ?? "null"}.`
+      }
+    }
+  });
+  const survivingOrder = ordered.filter((id2) => id2 !== removedId);
+  listState.nodes[predId].next = successorId;
+  delete listState.nodes[removedId];
+  listState.size = survivingOrder.length;
+  yield context.record({
+    type: "linkedList.referenceWritten",
+    locationKey: "unlink",
+    metricDeltas: { nextReferenceWrites: 1, referenceWrites: 1 },
+    payload: {
+      nodeId: predId,
+      field: "next",
+      previousTargetId: removedId,
+      newTargetId: successorId,
+      orderedNodeIds: survivingOrder,
+      detail: {
+        label: `Write ${predId}.next = ${successorId ?? "null"}`,
+        detail: `Bypassed ${removedId} by connecting ${predId}.next directly to ${successorId ?? "null"}.`
+      }
+    }
+  });
+  if (successorId === null) {
+    const prevTail = listState.tail;
+    listState.tail = predId;
+    yield context.record({
+      type: "linkedList.tailUpdated",
+      locationKey: "unlink",
+      metricDeltas: { tailAssignments: 1 },
+      payload: {
+        previousTailId: prevTail,
+        newTailId: predId,
+        orderedNodeIds: survivingOrder,
+        detail: {
+          label: `Update TAIL -> ${predId}`,
+          detail: `Removed previous tail ${removedId}; ${predId} becomes the new tail.`
+        }
+      }
+    });
+  }
+  yield* emitDetachReleaseAndFinish(
+    listState,
+    removedNode,
+    targetIndex,
+    N,
+    strategy,
+    survivingOrder,
+    context
+  );
+}
+function* executeTwoPassRemoveNth(listState, N, L, ordered, context) {
+  let cursor = listState.head;
+  let count = 0;
+  yield context.record({
+    type: "linkedList.pointerInitialized",
+    locationKey: "init",
+    metricDeltas: { pointerAssignments: 1 },
+    payload: {
+      pointerName: "CURRENT",
+      role: "current",
+      targetNodeId: cursor,
+      resetTrails: true,
+      detail: {
+        label: `Pass 1: Count length from HEAD (${cursor})`,
+        detail: `Walk all L nodes via next links before computing target index L - N.`
+      }
+    }
+  });
+  while (cursor !== null) {
+    const curNode = listState.nodes[cursor];
+    const nextNodeId = curNode.next;
+    count += 1;
+    yield context.record({
+      type: "linkedList.referenceRead",
+      locationKey: "advanceGap",
+      metricDeltas: {
+        nextReferenceReads: 1,
+        referenceReads: 1,
+        nodesVisited: 1,
+        countIncrements: 1,
+        pointerAssignments: 1,
+        pointerMovements: 1
+      },
+      payload: {
+        fromNodeId: cursor,
+        field: "next",
+        toNodeId: nextNodeId,
+        detail: {
+          label: `Pass 1 count=${count}: ${cursor}.next -> ${nextNodeId ?? "null"}`,
+          detail: `Counted node ${cursor}; next is ${nextNodeId ?? "null"}.`
+        }
+      }
+    });
+    cursor = nextNodeId;
+  }
+  const targetIndex = count - N;
+  if (targetIndex === 0) {
+    const removedId2 = listState.head;
+    const removedNode2 = { ...listState.nodes[removedId2] };
+    const successorId2 = removedNode2.next;
+    const survivingOrder2 = ordered.slice(1);
+    yield context.record({
+      type: "linkedList.referenceRead",
+      locationKey: "headCase",
+      metricDeltas: { nextReferenceReads: 1, referenceReads: 1 },
+      payload: {
+        fromNodeId: removedId2,
+        field: "next",
+        toNodeId: successorId2,
+        detail: {
+          label: `Pass 2 target=0: read ${removedId2}.next -> ${successorId2 ?? "null"}`,
+          detail: `Target index 0 removes HEAD ${removedId2}.`
+        }
+      }
+    });
+    delete listState.nodes[removedId2];
+    listState.head = successorId2;
+    if (successorId2 === null) listState.tail = null;
+    listState.size = survivingOrder2.length;
+    yield context.record({
+      type: "linkedList.headUpdated",
+      locationKey: "headCase",
+      metricDeltas: { headAssignments: 1 },
+      payload: {
+        previousHeadId: removedId2,
+        newHeadId: successorId2,
+        orderedNodeIds: survivingOrder2,
+        detail: {
+          label: `Update HEAD -> ${successorId2 ?? "null"}`,
+          detail: `Head replaced cleanly with ${successorId2 ?? "null"}.`
+        }
+      }
+    });
+    yield* emitDetachReleaseAndFinish(
+      listState,
+      removedNode2,
+      0,
+      N,
+      "two-pass",
+      survivingOrder2,
+      context
+    );
+    return;
+  }
+  let predId = listState.head;
+  for (let i = 0; i < targetIndex - 1; i++) {
+    const nextId = listState.nodes[predId].next;
+    yield context.record({
+      type: "linkedList.referenceRead",
+      locationKey: "syncStep",
+      metricDeltas: {
+        nextReferenceReads: 1,
+        referenceReads: 1,
+        pointerAssignments: 1,
+        pointerMovements: 1
+      },
+      payload: {
+        fromNodeId: predId,
+        field: "next",
+        toNodeId: nextId,
+        detail: {
+          label: `Pass 2 walk to predecessor (${i + 1}/${targetIndex - 1}): ${nextId}`,
+          detail: `Advancing toward predecessor at index ${targetIndex - 1}.`
+        }
+      }
+    });
+    predId = nextId;
+  }
+  const removedId = listState.nodes[predId].next;
+  yield context.record({
+    type: "linkedList.referenceRead",
+    locationKey: "unlink",
+    metricDeltas: { nextReferenceReads: 1, referenceReads: 1 },
+    payload: {
+      fromNodeId: predId,
+      field: "next",
+      toNodeId: removedId,
+      detail: {
+        label: `Target ${predId}.next = ${removedId} (index ${targetIndex})`,
+        detail: `Located target node ${removedId} at zero-based index ${targetIndex}.`
+      }
+    }
+  });
+  const removedNode = { ...listState.nodes[removedId] };
+  const successorId = removedNode.next;
+  yield context.record({
+    type: "linkedList.referenceRead",
+    locationKey: "unlink",
+    metricDeltas: { nextReferenceReads: 1, referenceReads: 1 },
+    payload: {
+      fromNodeId: removedId,
+      field: "next",
+      toNodeId: successorId,
+      detail: {
+        label: `Save successor: ${removedId}.next -> ${successorId ?? "null"}`,
+        detail: `Cached successor ${successorId ?? "null"} prior to unlinking.`
+      }
+    }
+  });
+  const survivingOrder = ordered.filter((id2) => id2 !== removedId);
+  listState.nodes[predId].next = successorId;
+  delete listState.nodes[removedId];
+  listState.size = survivingOrder.length;
+  yield context.record({
+    type: "linkedList.referenceWritten",
+    locationKey: "unlink",
+    metricDeltas: { nextReferenceWrites: 1, referenceWrites: 1 },
+    payload: {
+      nodeId: predId,
+      field: "next",
+      previousTargetId: removedId,
+      newTargetId: successorId,
+      orderedNodeIds: survivingOrder,
+      detail: {
+        label: `Write ${predId}.next = ${successorId ?? "null"}`,
+        detail: `Bypassed ${removedId} cleanly.`
+      }
+    }
+  });
+  if (successorId === null) {
+    const prevTail = listState.tail;
+    listState.tail = predId;
+    yield context.record({
+      type: "linkedList.tailUpdated",
+      locationKey: "unlink",
+      metricDeltas: { tailAssignments: 1 },
+      payload: {
+        previousTailId: prevTail,
+        newTailId: predId,
+        orderedNodeIds: survivingOrder,
+        detail: {
+          label: `Update TAIL -> ${predId}`,
+          detail: `Updated TAIL to surviving node ${predId}.`
+        }
+      }
+    });
+  }
+  yield* emitDetachReleaseAndFinish(
+    listState,
+    removedNode,
+    targetIndex,
+    N,
+    "two-pass",
+    survivingOrder,
+    context
+  );
+}
+function* emitDetachReleaseAndFinish(listState, removedNode, targetIndex, requestedN, strategy, survivingOrder, context) {
+  yield context.record({
+    type: "linkedList.nodeDetached",
+    locationKey: "unlink",
+    payload: {
+      node: removedNode,
+      orderedNodeIds: survivingOrder,
+      detail: {
+        label: `Detach ${removedNode.id} (${removedNode.value})`,
+        detail: `Removed node ${removedNode.id} from active chain; pending simulated release.`
+      }
+    }
+  });
+  yield context.record({
+    type: "linkedList.sizeUpdated",
+    locationKey: "unlink",
+    metricDeltas: { sizeUpdates: 1 },
+    payload: {
+      previousSize: survivingOrder.length + 1,
+      newSize: survivingOrder.length,
+      orderedNodeIds: survivingOrder,
+      detail: {
+        label: `Size -> ${survivingOrder.length}`,
+        detail: `List size decremented cleanly from ${survivingOrder.length + 1} to ${survivingOrder.length}.`
+      }
+    }
+  });
+  yield context.record({
+    type: "linkedList.nodeReleased",
+    locationKey: "unlink",
+    metricDeltas: { nodeReleases: 1 },
+    payload: {
+      nodeId: removedNode.id,
+      value: removedNode.value,
+      simulatedAddress: removedNode.simulatedAddress,
+      detail: {
+        label: `Simulated release: ${removedNode.id} (${removedNode.value})`,
+        detail: `Recorded simulated memory release of ${removedNode.id} at 0x${removedNode.simulatedAddress.toString(16).toUpperCase()}.`
+      }
+    }
+  });
+  const finalValues = survivingOrder.map((id2) => listState.nodes[id2].value);
+  const result = {
+    operationKind: "remove-nth-node-from-end",
+    strategy,
+    requestedN,
+    removedIndex: targetIndex,
+    removedNodeId: removedNode.id,
+    removedValue: removedNode.value,
+    removedSimulatedAddress: removedNode.simulatedAddress,
+    finalHead: listState.head,
+    finalTail: listState.tail,
+    finalSize: survivingOrder.length,
+    finalValues,
+    finalOrderedNodeIds: survivingOrder,
+    status: "removed"
+  };
+  yield context.record({
+    type: "linkedList.mutationCompleted",
+    locationKey: "unlink",
+    payload: {
+      list: listState,
+      orderedNodeIds: survivingOrder,
+      result,
+      detail: {
+        label: `Removed ${removedNode.id} (N=${requestedN}, index=${targetIndex})`,
+        detail: `Remaining values: [${finalValues.join(", ")}] with 0 allocations and 1 simulated release.`
+      }
+    }
+  });
+}
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/remove-nth-node-from-end/definition.ts
+var removeNthNodeFromEndAlgorithm = {
+  id: "remove-nth-node-from-end",
+  version: 1,
+  name: "Remove Nth Node from End",
+  category: "linked-lists",
+  difficulty: "intermediate",
+  rendererId: "linked-list",
+  supportedRenderers: ["linked-list", "memory"],
+  defaultVariant: "one-pass",
+  variants: REMOVE_NTH_STRATEGIES.map((s) => ({
+    id: s.id,
+    label: s.label,
+    description: s.description
+  })),
+  description: "Remove the N-th node from the end of a linear singly linked list via one-pass fixed-gap pointers or two-pass length counting while preserving survivor identities.",
+  complexity: REMOVE_NTH_COMPLEXITY,
+  inputSchema: removeNthNodeInputSchema,
+  defaultInput: {
+    values: [...REMOVE_NTH_CLASSIC_VALUES],
+    kind: "singly",
+    requestedN: REMOVE_NTH_LIMITS.defaultN,
+    strategy: "one-pass",
+    seed: REMOVE_NTH_LIMITS.defaultSeed
+  },
+  inputFields: [
+    {
+      kind: "array",
+      key: "values",
+      label: "Node values",
+      description: "Comma-separated signed integers in [-999999, 999999].",
+      minLength: REMOVE_NTH_LIMITS.minNodes,
+      maxLength: REMOVE_NTH_LIMITS.maxNodes,
+      minValue: REMOVE_NTH_LIMITS.minValue,
+      maxValue: REMOVE_NTH_LIMITS.maxValue
+    },
+    {
+      kind: "integer",
+      key: "requestedN",
+      label: "N from end (1..L)",
+      description: "1-based offset from tail (1 = tail, L = head).",
+      min: 1,
+      max: REMOVE_NTH_LIMITS.maxNodes
+    },
+    {
+      kind: "enum",
+      key: "kind",
+      label: "List type",
+      description: "Linear singly linked topology required.",
+      options: LINKED_LIST_KINDS.map((k) => ({ value: k.id, label: k.label }))
+    }
+  ],
+  supportedPresets: [
+    "linked-list-nth-classic",
+    "linked-list-nth-head",
+    "linked-list-nth-tail",
+    "linked-list-nth-singleton",
+    "linked-list-nth-duplicates",
+    "linked-list-nth-signed"
+  ],
+  limits: {
+    minArrayLength: REMOVE_NTH_LIMITS.minNodes,
+    maxArrayLength: REMOVE_NTH_LIMITS.maxNodes,
+    maxTraceEvents: 12e3,
+    generationTimeoutMs: 4e3
+  },
+  metricKeys: [
+    "nextReferenceReads",
+    "nextReferenceWrites",
+    "pointerAssignments",
+    "slowPointerMoves",
+    "fastPointerMoves",
+    "nullChecks",
+    "headAssignments",
+    "tailAssignments",
+    "sizeUpdates",
+    "nodeReleases"
+  ],
+  sourceCode: [...REMOVE_NTH_SOURCE_CODE],
+  learning: REMOVE_NTH_LEARNING_METADATA,
+  capabilities: {
+    supportsCustomInput: true,
+    supportsRandomInput: false,
+    supportsReversePlayback: true,
+    supportsComparison: true,
+    supportsCodeSynchronization: true,
+    supportsMemoryInspection: true,
+    supportsCallStack: false,
+    supportsGraphInteraction: true,
+    supportsExport: false
+  },
+  createInitialState: (rawInput, seed = REMOVE_NTH_LIMITS.defaultSeed, variant) => {
+    const parsed = removeNthNodeInputSchema.parse(rawInput);
+    const values = parsed.values ?? REMOVE_NTH_CLASSIC_VALUES;
+    const base = createInitialArrayState(values);
+    base.linkedListState = createInitialLinkedListMultiListState({
+      algorithmKind: "remove-nth-node-from-end",
+      operation: normalizeRemoveNthStrategy(variant ?? parsed.strategy),
+      valuesA: values,
+      requestedN: parsed.requestedN ?? REMOVE_NTH_LIMITS.defaultN,
+      seed: parsed.seed ?? seed
+    });
+    return base;
+  },
+  execute: (input, context, variant) => executeRemoveNthNodeFromEnd(input, context, variant),
+  reduce: applyUniversalEvent
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/intersection-of-linked-lists/schema.ts
+import { z as z38 } from "zod";
+var INTERSECTION_LIMITS = {
+  minNodes: LINKED_LIST_CONSTRAINTS.minNodes,
+  maxNodes: LINKED_LIST_CONSTRAINTS.maxNodes,
+  minValue: LINKED_LIST_CONSTRAINTS.minValue,
+  maxValue: LINKED_LIST_CONSTRAINTS.maxValue,
+  defaultSeed: 20260410
+};
+var INTERSECTION_STRATEGIES = [
+  {
+    id: "pointer-switching",
+    label: "Pointer Switching (\u0398(1) Space)",
+    description: "Each pointer walks A then switches to B (or B to A) on null, equalizing prefix differences without counting lengths."
+  },
+  {
+    id: "length-alignment",
+    label: "Length Alignment (\u0398(1) Space)",
+    description: "Counts actual chain lengths m and n, advances the longer cursor by |m - n|, then walks symmetrically."
+  },
+  {
+    id: "hash-set",
+    label: "Visited Identity Set (\u0398(m) Space)",
+    description: "Records all NodeId identities of List A inside a hash set, then scans List B for the first shared identity."
+  }
+];
+function normalizeIntersectionStrategy(raw) {
+  if (raw === "length-alignment" || raw === "hash-set") return raw;
+  return "pointer-switching";
+}
+var valSchema = z38.number().int().min(INTERSECTION_LIMITS.minValue).max(INTERSECTION_LIMITS.maxValue);
+var intersectionInputSchema = z38.object({
+  prefixA: z38.array(valSchema).max(INTERSECTION_LIMITS.maxNodes).default([4, 1]),
+  prefixB: z38.array(valSchema).max(INTERSECTION_LIMITS.maxNodes).default([5, 6, 1]),
+  sharedSuffix: z38.array(valSchema).max(INTERSECTION_LIMITS.maxNodes).default([8, 9]),
+  kind: z38.enum(["singly", "doubly", "circular-singly", "circular-doubly"]).default("singly"),
+  strategy: z38.enum(["pointer-switching", "length-alignment", "hash-set"]).optional(),
+  multiList: z38.custom().optional(),
+  seed: z38.number().int().optional()
+});
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/intersection-of-linked-lists/presets.ts
+var INTERSECTION_CLASSIC_PREFIX_A = [4, 1];
+var INTERSECTION_CLASSIC_PREFIX_B = [5, 6, 1];
+var INTERSECTION_CLASSIC_SHARED = [8, 9];
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/intersection-of-linked-lists/complexity.ts
+var INTERSECTION_COMPLEXITY = {
+  bestTime: "Theta(1) shared heads \xB7 O(m + n + 1)",
+  averageTime: "Theta(m + n + 1)",
+  worstTime: "Theta(m + n + 1)",
+  auxiliarySpace: "Theta(1) switching / alignment \xB7 Theta(m + 1) hash set",
+  stable: true,
+  inPlace: true,
+  adaptive: true,
+  online: false,
+  recursive: false,
+  strategy: "Two-pointer null-to-head distance equalization (a === b)",
+  comparisonModel: "non-comparison",
+  assumptions: [
+    "Compares NodeId object identity (a === b), never scalar payload equality.",
+    "Strictly read-only execution never mutates shared or prefix references.",
+    "Pointer switching equalizes p + s + q steps vs q + s + p steps without length counting."
+  ],
+  explanation: "Switching null pointers to the opposite list head aligns unequal prefix lengths in at most m + n + 1 iterations, discovering the first shared NodeId (or simultaneous null) in \u0398(1) extra space."
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/intersection-of-linked-lists/learning.ts
+var INTERSECTION_LEARNING_METADATA = {
+  docArticleKeys: [
+    "cs.algorithms.linked-lists.intersection-of-linked-lists",
+    "cs.algorithms.linked-lists.cycle-detection",
+    "cs.algorithms.linked-lists.index"
+  ],
+  learningObjectives: [
+    "Distinguish reference identity comparison (NodeId === NodeId) from scalar value equality",
+    "Prove distance equalization p + s + q = q + s + p under null-to-head pointer switching",
+    "Compare \u0398(1)-space alignment strategies against O(m) identity hash sets cleanly"
+  ],
+  relatedAlgorithmIds: [
+    "cycle-detection",
+    "merge-sorted-linked-lists",
+    "remove-nth-node-from-end"
+  ],
+  roadmapNodeIds: ["csf-intersection-of-linked-lists"],
+  practiceExerciseIds: [],
+  passiveReplayAwardsXp: false
+};
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/intersection-of-linked-lists/source-code.ts
+function buildIntersectionLocations() {
+  return {
+    init: { startLine: 2, endLine: 2 },
+    compare: { startLine: 3, endLine: 3 },
+    stepA: { startLine: 4, endLine: 4 },
+    stepB: { startLine: 5, endLine: 5 },
+    done: { startLine: 7, endLine: 7 }
+  };
+}
+var INTERSECTION_SOURCE_CODE = [
+  {
+    language: "pseudocode",
+    version: 1,
+    executionSupport: "canonical",
+    locations: buildIntersectionLocations(),
+    source: [
+      "procedure FIND_INTERSECTION(headA, headB)",
+      "  a <- headA; b <- headB",
+      "  while a != b do",
+      "    a <- (a == null) ? headB : a.next",
+      "    b <- (b == null) ? headA : b.next",
+      "  end while",
+      "  return a",
+      "end procedure"
+    ].join("\n")
+  },
+  {
+    language: "typescript",
+    version: 1,
+    executionSupport: "canonical",
+    locations: buildIntersectionLocations(),
+    source: [
+      "function getIntersectionNode(headA: Node | null, headB: Node | null): Node | null {",
+      "  let a = headA, b = headB;",
+      "  while (a !== b) {",
+      "    a = a === null ? headB : a.next;",
+      "    b = b === null ? headA : b.next;",
+      "  }",
+      "  return a;",
+      "}"
+    ].join("\n")
+  },
+  {
+    language: "javascript",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: buildIntersectionLocations(),
+    source: [
+      "function getIntersectionNode(headA, headB) {",
+      "  let a = headA, b = headB;",
+      "  while (a !== b) {",
+      "    a = a === null ? headB : a.next;",
+      "    b = b === null ? headA : b.next;",
+      "  }",
+      "  return a;",
+      "}"
+    ].join("\n")
+  },
+  {
+    language: "python",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: buildIntersectionLocations(),
+    source: [
+      "def get_intersection_node(head_a, head_b):",
+      "    a, b = head_a, head_b",
+      "    while a is not b:  # identity comparison, never value ==",
+      "        a = head_b if a is None else a.next",
+      "        b = head_a if b is None else b.next",
+      "    return a"
+    ].join("\n")
+  },
+  {
+    language: "c",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: buildIntersectionLocations(),
+    source: [
+      "Node* getIntersectionNode(Node* headA, Node* headB) {",
+      "    Node *a = headA, *b = headB;",
+      "    while (a != b) {",
+      "        a = (a == NULL) ? headB : a->next;",
+      "        b = (b == NULL) ? headA : b->next;",
+      "    }",
+      "    return a;",
+      "}"
+    ].join("\n")
+  },
+  {
+    language: "cpp",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: buildIntersectionLocations(),
+    source: [
+      "Node* getIntersectionNode(Node* headA, Node* headB) {",
+      "    Node *a = headA, *b = headB;",
+      "    while (a != b) {",
+      "        a = (a == nullptr) ? headB : a->next;",
+      "        b = (b == nullptr) ? headA : b->next;",
+      "    }",
+      "    return a;",
+      "}"
+    ].join("\n")
+  },
+  {
+    language: "java",
+    version: 1,
+    executionSupport: "synchronized-reference",
+    locations: buildIntersectionLocations(),
+    source: [
+      "static Node getIntersectionNode(Node headA, Node headB) {",
+      "    Node a = headA, b = headB;",
+      "    while (a != b) {",
+      "        a = (a == null) ? headB : a.next;",
+      "        b = (b == null) ? headA : b.next;",
+      "    }",
+      "    return a;",
+      "}"
+    ].join("\n")
+  }
+];
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/intersection-of-linked-lists/execute.ts
+function deriveProvenance(multiList) {
+  const orderA = new Set(getMultiListRootOrder(multiList, "A"));
+  const orderB = new Set(getMultiListRootOrder(multiList, "B"));
+  const provenance = {};
+  for (const id2 of Object.keys(multiList.nodes)) {
+    const inA = orderA.has(id2);
+    const inB = orderB.has(id2);
+    if (inA && inB) provenance[id2] = "SHARED";
+    else if (inB) provenance[id2] = "B";
+    else provenance[id2] = "A";
+  }
+  return provenance;
+}
+function measurePostDiscoverySegments(multiList, intersectionNodeId) {
+  if (!intersectionNodeId) {
+    return { prefixA: null, prefixB: null, sharedLength: null };
+  }
+  const orderA = getMultiListRootOrder(multiList, "A");
+  const orderB = getMultiListRootOrder(multiList, "B");
+  const idxA = orderA.indexOf(intersectionNodeId);
+  const idxB = orderB.indexOf(intersectionNodeId);
+  if (idxA < 0 || idxB < 0) {
+    return { prefixA: null, prefixB: null, sharedLength: null };
+  }
+  return {
+    prefixA: idxA,
+    prefixB: idxB,
+    sharedLength: orderA.length - idxA
+  };
+}
+function* executeIntersectionOfLinkedLists(rawInput, context, variant) {
+  const parsed = intersectionInputSchema.parse(rawInput);
+  const strategy = normalizeIntersectionStrategy(variant ?? parsed.strategy);
+  let multiList;
+  let provenanceByNodeId;
+  if (parsed.multiList) {
+    multiList = cloneMultiListState(parsed.multiList);
+    provenanceByNodeId = deriveProvenance(multiList);
+  } else {
+    const built = createSharedSuffixMultiListState({
+      prefixA: parsed.prefixA,
+      prefixB: parsed.prefixB,
+      sharedSuffix: parsed.sharedSuffix,
+      seed: parsed.seed ?? INTERSECTION_LIMITS.defaultSeed
+    });
+    multiList = built.multiList;
+    provenanceByNodeId = built.provenanceByNodeId;
+  }
+  const orderedA = getMultiListRootOrder(multiList, "A");
+  yield context.record({
+    type: "linkedList.multiListInitialized",
+    locationKey: "init",
+    payload: {
+      algorithmKind: "intersection-of-linked-lists",
+      operation: strategy,
+      multiList,
+      provenanceByNodeId,
+      primaryRootId: "A",
+      detail: {
+        label: `Initialize Intersection (${strategy})`,
+        detail: `Staged List A (${multiList.roots.A?.size ?? 0} nodes) and List B (${multiList.roots.B?.size ?? 0} nodes) for read-only identity comparison.`
+      }
+    }
+  });
+  if (parsed.kind !== "singly") {
+    const failResult = {
+      operationKind: "intersection-of-linked-lists",
+      strategy,
+      intersects: false,
+      status: "rejected",
+      failureReason: `Intersection initially supports linear singly linked lists; received "${parsed.kind}".`
+    };
+    yield context.record({
+      type: "linkedList.mutationFailed",
+      locationKey: "init",
+      payload: {
+        code: "UNSUPPORTED_TOPOLOGY",
+        message: failResult.failureReason,
+        result: failResult,
+        detail: {
+          label: "Rejected unsupported topology",
+          detail: failResult.failureReason
+        }
+      }
+    });
+    return;
+  }
+  const validation = validateMultiListIntegrity(multiList, { requireDisjoint: false });
+  if (!validation.ok) {
+    const failResult = {
+      operationKind: "intersection-of-linked-lists",
+      strategy,
+      intersects: false,
+      status: "rejected",
+      failureReason: validation.message
+    };
+    yield context.record({
+      type: "linkedList.mutationFailed",
+      locationKey: "init",
+      payload: {
+        code: validation.code,
+        message: validation.message,
+        result: failResult,
+        detail: {
+          label: `Validation Failed (${validation.code})`,
+          detail: validation.message
+        }
+      }
+    });
+    return;
+  }
+  let intersectionId = null;
+  if (strategy === "pointer-switching") {
+    intersectionId = yield* executePointerSwitching(multiList, context);
+  } else if (strategy === "length-alignment") {
+    intersectionId = yield* executeLengthAlignment(multiList, context);
+  } else {
+    intersectionId = yield* executeHashSet(multiList, context);
+  }
+  const intersectionNode = intersectionId ? multiList.nodes[intersectionId] ?? null : null;
+  const segments = measurePostDiscoverySegments(multiList, intersectionId);
+  yield context.record({
+    type: "linkedList.intersectionIdentified",
+    locationKey: "done",
+    payload: {
+      nodeId: intersectionId,
+      value: intersectionNode ? intersectionNode.value : null,
+      prefixA: segments.prefixA,
+      prefixB: segments.prefixB,
+      sharedLength: segments.sharedLength,
+      detail: intersectionNode ? {
+        label: `Intersection at ${intersectionNode.id} (${intersectionNode.value})`,
+        detail: `Both paths meet at shared node ${intersectionNode.id} (0x${intersectionNode.simulatedAddress.toString(16).toUpperCase()}).`,
+        formula: `${intersectionNode.id} === ${intersectionNode.id}`
+      } : {
+        label: "No Intersection (Disjoint -> null)",
+        detail: "Lists share zero node identities; terminated cleanly at null.",
+        formula: "a === b === null"
+      }
+    }
+  });
+  const finalResult = intersectionNode ? {
+    operationKind: "intersection-of-linked-lists",
+    strategy,
+    intersects: true,
+    nodeId: intersectionNode.id,
+    value: intersectionNode.value,
+    simulatedAddress: intersectionNode.simulatedAddress,
+    status: "intersecting"
+  } : {
+    operationKind: "intersection-of-linked-lists",
+    strategy,
+    intersects: false,
+    status: "disjoint"
+  };
+  yield context.record({
+    type: "linkedList.mutationCompleted",
+    locationKey: "done",
+    payload: {
+      list: projectRootToLinkedListState(multiList, "A"),
+      orderedNodeIds: orderedA,
+      result: finalResult,
+      detail: intersectionNode ? {
+        label: `Completed (${strategy}): ${intersectionNode.id}`,
+        detail: `Read-only check confirmed shared identity ${intersectionNode.id} (value ${intersectionNode.value}).`
+      } : {
+        label: `Completed (${strategy}): Disjoint`,
+        detail: "Read-only check confirmed zero shared node identities."
+      }
+    }
+  });
+}
+function* executePointerSwitching(multiList, context) {
+  const headA = multiList.roots.A?.head ?? null;
+  const headB = multiList.roots.B?.head ?? null;
+  let a2 = headA;
+  let b3 = headB;
+  yield context.record({
+    type: "linkedList.pointerInitialized",
+    locationKey: "init",
+    metricDeltas: { pointerAssignments: 2 },
+    payload: {
+      pointerName: "POINTER A",
+      role: "current",
+      targetNodeId: a2,
+      resetTrails: true,
+      detail: {
+        label: `Initialize POINTER A -> ${a2 ?? "null"}`,
+        detail: `Set a = headA (${a2 ?? "null"}) and b = headB (${b3 ?? "null"}).`
+      }
+    }
+  });
+  yield context.record({
+    type: "linkedList.pointerInitialized",
+    locationKey: "init",
+    payload: {
+      pointerName: "POINTER B",
+      role: "auxiliary",
+      targetNodeId: b3,
+      detail: {
+        label: `Initialize POINTER B -> ${b3 ?? "null"}`,
+        detail: `Position pointer B at headB (${b3 ?? "null"}).`
+      }
+    }
+  });
+  let iteration = 0;
+  const guardLimit = (Object.keys(multiList.nodes).length + 4) * 3;
+  while (iteration <= guardLimit) {
+    const equal = a2 === b3;
+    yield context.record({
+      type: "linkedList.pointerIdentityCompared",
+      locationKey: "compare",
+      metricDeltas: { identityComparisons: 1, pointerComparisons: 1 },
+      payload: {
+        leftPointer: "POINTER A",
+        rightPointer: "POINTER B",
+        leftNodeId: a2,
+        rightNodeId: b3,
+        equal,
+        phase: "pointer-switching",
+        iteration,
+        detail: {
+          label: equal ? `Identity Match: ${a2 ?? "null"} === ${b3 ?? "null"}` : `Compare Identities: ${a2 ?? "null"} !== ${b3 ?? "null"}`,
+          detail: equal ? `Pointers agree on ${a2 ?? "null"}; loop terminates.` : "Compare NodeId identity strictly (never value equality).",
+          formula: `${a2 ?? "null"} ${equal ? "===" : "!=="} ${b3 ?? "null"}`
+        }
+      }
+    });
+    if (equal) {
+      return a2;
+    }
+    const aIsNull = a2 === null;
+    yield context.record({
+      type: "linkedList.nullChecked",
+      locationKey: "stepA",
+      metricDeltas: { nullChecks: 1 },
+      payload: {
+        pointerName: "POINTER A",
+        targetNodeId: a2,
+        isNull: aIsNull,
+        detail: {
+          label: aIsNull ? "POINTER A reached null -> switch to headB" : `POINTER A (${a2}) !== null`,
+          detail: aIsNull ? `Switch pointer A from null terminator to headB (${headB ?? "null"}).` : `Read ${a2}.next for pointer A.`
+        }
+      }
+    });
+    if (aIsNull) {
+      a2 = headB;
+      yield context.record({
+        type: "linkedList.pointerSwitchedHead",
+        locationKey: "stepA",
+        metricDeltas: { headSwitches: 1, pointerAssignments: 1 },
+        payload: {
+          pointerName: "A",
+          fromNodeId: null,
+          toHeadId: headB,
+          toRootId: "B",
+          detail: {
+            label: `POINTER A switched -> headB (${headB ?? "null"})`,
+            detail: `Pointer A begins second pass on List B to equalize prefix lengths.`,
+            formula: `a <- ${headB ?? "null"}`
+          }
+        }
+      });
+    } else {
+      const fromA = a2;
+      const nextA = multiList.nodes[fromA].next;
+      yield context.record({
+        type: "linkedList.referenceRead",
+        locationKey: "stepA",
+        metricDeltas: { nextReferenceReads: 1, referenceReads: 1 },
+        payload: {
+          fromNodeId: fromA,
+          field: "next",
+          toNodeId: nextA,
+          detail: {
+            label: `Read ${fromA}.next -> ${nextA ?? "null"}`,
+            detail: `Follow outgoing reference from ${fromA}.`
+          }
+        }
+      });
+      a2 = nextA;
+      yield context.record({
+        type: "linkedList.pointerMoved",
+        locationKey: "stepA",
+        metricDeltas: { pointerAssignments: 1, pointerMovements: 1 },
+        payload: {
+          pointerName: "POINTER A",
+          pointerRole: "current",
+          fromNodeId: fromA,
+          toNodeId: a2,
+          detail: {
+            label: `POINTER A -> ${a2 ?? "null"}`,
+            detail: `Advanced pointer A from ${fromA} to ${a2 ?? "null"}.`
+          }
+        }
+      });
+    }
+    const bIsNull = b3 === null;
+    yield context.record({
+      type: "linkedList.nullChecked",
+      locationKey: "stepB",
+      metricDeltas: { nullChecks: 1 },
+      payload: {
+        pointerName: "POINTER B",
+        targetNodeId: b3,
+        isNull: bIsNull,
+        detail: {
+          label: bIsNull ? "POINTER B reached null -> switch to headA" : `POINTER B (${b3}) !== null`,
+          detail: bIsNull ? `Switch pointer B from null terminator to headA (${headA ?? "null"}).` : `Read ${b3}.next for pointer B.`
+        }
+      }
+    });
+    if (bIsNull) {
+      b3 = headA;
+      yield context.record({
+        type: "linkedList.pointerSwitchedHead",
+        locationKey: "stepB",
+        metricDeltas: { headSwitches: 1, pointerAssignments: 1, completedIterations: 1 },
+        payload: {
+          pointerName: "B",
+          fromNodeId: null,
+          toHeadId: headA,
+          toRootId: "A",
+          detail: {
+            label: `POINTER B switched -> headA (${headA ?? "null"})`,
+            detail: `Pointer B begins second pass on List A to equalize prefix lengths.`,
+            formula: `b <- ${headA ?? "null"}`
+          }
+        }
+      });
+    } else {
+      const fromB = b3;
+      const nextB = multiList.nodes[fromB].next;
+      yield context.record({
+        type: "linkedList.referenceRead",
+        locationKey: "stepB",
+        metricDeltas: { nextReferenceReads: 1, referenceReads: 1 },
+        payload: {
+          fromNodeId: fromB,
+          field: "next",
+          toNodeId: nextB,
+          detail: {
+            label: `Read ${fromB}.next -> ${nextB ?? "null"}`,
+            detail: `Follow outgoing reference from ${fromB}.`
+          }
+        }
+      });
+      b3 = nextB;
+      yield context.record({
+        type: "linkedList.pointerMoved",
+        locationKey: "stepB",
+        metricDeltas: {
+          pointerAssignments: 1,
+          pointerMovements: 1,
+          completedIterations: 1
+        },
+        payload: {
+          pointerName: "POINTER B",
+          pointerRole: "auxiliary",
+          fromNodeId: fromB,
+          toNodeId: b3,
+          detail: {
+            label: `POINTER B -> ${b3 ?? "null"}`,
+            detail: `Advanced pointer B from ${fromB} to ${b3 ?? "null"}.`
+          }
+        }
+      });
+    }
+    iteration += 1;
+  }
+  return null;
+}
+function* executeLengthAlignment(multiList, context) {
+  const headA = multiList.roots.A?.head ?? null;
+  const headB = multiList.roots.B?.head ?? null;
+  let m3 = 0;
+  let walkA = headA;
+  yield context.record({
+    type: "linkedList.pointerInitialized",
+    locationKey: "init",
+    metricDeltas: { pointerAssignments: 1 },
+    payload: {
+      pointerName: "POINTER A",
+      role: "current",
+      targetNodeId: walkA,
+      resetTrails: true,
+      detail: {
+        label: `Count List A from ${walkA ?? "null"}`,
+        detail: "Measure true chain length m explicitly (ignoring cached size metadata)."
+      }
+    }
+  });
+  while (walkA !== null) {
+    yield context.record({
+      type: "linkedList.nullChecked",
+      locationKey: "stepA",
+      metricDeltas: { nullChecks: 1 },
+      payload: {
+        pointerName: "POINTER A",
+        targetNodeId: walkA,
+        isNull: false,
+        detail: { label: `Count node ${walkA} (m = ${m3 + 1})`, detail: "Increment length counter m." }
+      }
+    });
+    const nextId = multiList.nodes[walkA].next;
+    yield context.record({
+      type: "linkedList.referenceRead",
+      locationKey: "stepA",
+      metricDeltas: { nextReferenceReads: 1, referenceReads: 1, countIncrements: 1 },
+      payload: {
+        fromNodeId: walkA,
+        field: "next",
+        toNodeId: nextId,
+        detail: { label: `Read ${walkA}.next -> ${nextId ?? "null"}`, detail: `Length count m -> ${m3 + 1}.` }
+      }
+    });
+    m3 += 1;
+    const prevA = walkA;
+    walkA = nextId;
+    yield context.record({
+      type: "linkedList.pointerMoved",
+      locationKey: "stepA",
+      metricDeltas: { pointerAssignments: 1, pointerMovements: 1, completedIterations: 1 },
+      payload: {
+        pointerName: "POINTER A",
+        pointerRole: "current",
+        fromNodeId: prevA,
+        toNodeId: walkA,
+        detail: { label: `POINTER A -> ${walkA ?? "null"}`, detail: `m = ${m3}.` }
+      }
+    });
+  }
+  let n3 = 0;
+  let walkB = headB;
+  yield context.record({
+    type: "linkedList.pointerInitialized",
+    locationKey: "init",
+    metricDeltas: { pointerAssignments: 1 },
+    payload: {
+      pointerName: "POINTER B",
+      role: "auxiliary",
+      targetNodeId: walkB,
+      detail: {
+        label: `Count List B from ${walkB ?? "null"}`,
+        detail: "Measure true chain length n explicitly."
+      }
+    }
+  });
+  while (walkB !== null) {
+    yield context.record({
+      type: "linkedList.nullChecked",
+      locationKey: "stepB",
+      metricDeltas: { nullChecks: 1 },
+      payload: {
+        pointerName: "POINTER B",
+        targetNodeId: walkB,
+        isNull: false,
+        detail: { label: `Count node ${walkB} (n = ${n3 + 1})`, detail: "Increment length counter n." }
+      }
+    });
+    const nextId = multiList.nodes[walkB].next;
+    yield context.record({
+      type: "linkedList.referenceRead",
+      locationKey: "stepB",
+      metricDeltas: { nextReferenceReads: 1, referenceReads: 1, countIncrements: 1 },
+      payload: {
+        fromNodeId: walkB,
+        field: "next",
+        toNodeId: nextId,
+        detail: { label: `Read ${walkB}.next -> ${nextId ?? "null"}`, detail: `Length count n -> ${n3 + 1}.` }
+      }
+    });
+    n3 += 1;
+    const prevB = walkB;
+    walkB = nextId;
+    yield context.record({
+      type: "linkedList.pointerMoved",
+      locationKey: "stepB",
+      metricDeltas: { pointerAssignments: 1, pointerMovements: 1, completedIterations: 1 },
+      payload: {
+        pointerName: "POINTER B",
+        pointerRole: "auxiliary",
+        fromNodeId: prevB,
+        toNodeId: walkB,
+        detail: { label: `POINTER B -> ${walkB ?? "null"}`, detail: `n = ${n3}.` }
+      }
+    });
+  }
+  let a2 = headA;
+  let b3 = headB;
+  yield context.record({
+    type: "linkedList.pointerInitialized",
+    locationKey: "init",
+    metricDeltas: { pointerAssignments: 2 },
+    payload: {
+      pointerName: "POINTER A",
+      role: "current",
+      targetNodeId: a2,
+      detail: {
+        label: `Align Phase: m = ${m3}, n = ${n3}, |m - n| = ${Math.abs(m3 - n3)}`,
+        detail: `Reset cursors and pre-advance the longer chain by ${Math.abs(m3 - n3)} node(s).`
+      }
+    }
+  });
+  yield context.record({
+    type: "linkedList.pointerInitialized",
+    locationKey: "init",
+    payload: {
+      pointerName: "POINTER B",
+      role: "auxiliary",
+      targetNodeId: b3,
+      detail: { label: `POINTER B -> ${b3 ?? "null"}`, detail: "Secondary cursor aligned." }
+    }
+  });
+  let diff = m3 - n3;
+  while (diff > 0 && a2 !== null) {
+    const nextA = multiList.nodes[a2].next;
+    yield context.record({
+      type: "linkedList.referenceRead",
+      locationKey: "stepA",
+      metricDeltas: { nextReferenceReads: 1, referenceReads: 1 },
+      payload: {
+        fromNodeId: a2,
+        field: "next",
+        toNodeId: nextA,
+        detail: { label: `Pre-advance POINTER A (remaining offset ${diff - 1})`, detail: `Step longer List A forward.` }
+      }
+    });
+    const prevA = a2;
+    a2 = nextA;
+    diff -= 1;
+    yield context.record({
+      type: "linkedList.pointerMoved",
+      locationKey: "stepA",
+      metricDeltas: { pointerAssignments: 1, pointerMovements: 1, completedIterations: 1 },
+      payload: {
+        pointerName: "POINTER A",
+        pointerRole: "current",
+        fromNodeId: prevA,
+        toNodeId: a2,
+        detail: { label: `POINTER A -> ${a2 ?? "null"}`, detail: `Equalizing remaining distance.` }
+      }
+    });
+  }
+  while (diff < 0 && b3 !== null) {
+    const nextB = multiList.nodes[b3].next;
+    yield context.record({
+      type: "linkedList.referenceRead",
+      locationKey: "stepB",
+      metricDeltas: { nextReferenceReads: 1, referenceReads: 1 },
+      payload: {
+        fromNodeId: b3,
+        field: "next",
+        toNodeId: nextB,
+        detail: { label: `Pre-advance POINTER B (remaining offset ${-diff - 1})`, detail: `Step longer List B forward.` }
+      }
+    });
+    const prevB = b3;
+    b3 = nextB;
+    diff += 1;
+    yield context.record({
+      type: "linkedList.pointerMoved",
+      locationKey: "stepB",
+      metricDeltas: { pointerAssignments: 1, pointerMovements: 1, completedIterations: 1 },
+      payload: {
+        pointerName: "POINTER B",
+        pointerRole: "auxiliary",
+        fromNodeId: prevB,
+        toNodeId: b3,
+        detail: { label: `POINTER B -> ${b3 ?? "null"}`, detail: `Equalizing remaining distance.` }
+      }
+    });
+  }
+  let iter = 0;
+  while (true) {
+    const equal = a2 === b3;
+    yield context.record({
+      type: "linkedList.pointerIdentityCompared",
+      locationKey: "compare",
+      metricDeltas: { identityComparisons: 1, pointerComparisons: 1 },
+      payload: {
+        leftPointer: "POINTER A",
+        rightPointer: "POINTER B",
+        leftNodeId: a2,
+        rightNodeId: b3,
+        equal,
+        phase: "length-alignment",
+        iteration: iter,
+        detail: {
+          label: equal ? `Aligned Match: ${a2 ?? "null"} === ${b3 ?? "null"}` : `Compare Aligned: ${a2 ?? "null"} !== ${b3 ?? "null"}`,
+          detail: equal ? "Equal identity reached after alignment." : "Advance both aligned pointers synchronously."
+        }
+      }
+    });
+    if (equal || a2 === null || b3 === null) {
+      return a2 === b3 ? a2 : null;
+    }
+    const nextA = multiList.nodes[a2].next;
+    const nextB = multiList.nodes[b3].next;
+    yield context.record({
+      type: "linkedList.referenceRead",
+      locationKey: "stepA",
+      metricDeltas: { nextReferenceReads: 2, referenceReads: 2 },
+      payload: {
+        fromNodeId: a2,
+        field: "next",
+        toNodeId: nextA,
+        detail: { label: `Advance aligned pair (${a2} -> ${nextA ?? "null"}, ${b3} -> ${nextB ?? "null"})`, detail: "Step synchronously." }
+      }
+    });
+    const prevA = a2;
+    const prevB = b3;
+    a2 = nextA;
+    b3 = nextB;
+    yield context.record({
+      type: "linkedList.pointerMoved",
+      locationKey: "stepA",
+      metricDeltas: { pointerAssignments: 1, pointerMovements: 1 },
+      payload: {
+        pointerName: "POINTER A",
+        pointerRole: "current",
+        fromNodeId: prevA,
+        toNodeId: a2,
+        detail: { label: `POINTER A -> ${a2 ?? "null"}`, detail: "Synchronized step." }
+      }
+    });
+    yield context.record({
+      type: "linkedList.pointerMoved",
+      locationKey: "stepB",
+      metricDeltas: { pointerAssignments: 1, pointerMovements: 1, completedIterations: 1 },
+      payload: {
+        pointerName: "POINTER B",
+        pointerRole: "auxiliary",
+        fromNodeId: prevB,
+        toNodeId: b3,
+        detail: { label: `POINTER B -> ${b3 ?? "null"}`, detail: "Synchronized step." }
+      }
+    });
+    iter += 1;
+  }
+}
+function* executeHashSet(multiList, context) {
+  const visited = /* @__PURE__ */ new Set();
+  let a2 = multiList.roots.A?.head ?? null;
+  yield context.record({
+    type: "linkedList.pointerInitialized",
+    locationKey: "init",
+    metricDeltas: { pointerAssignments: 1 },
+    payload: {
+      pointerName: "POINTER A",
+      role: "current",
+      targetNodeId: a2,
+      resetTrails: true,
+      detail: {
+        label: `Populate Visited NodeId Set from A (${a2 ?? "null"})`,
+        detail: "Record every node identity in List A inside an O(m) identity hash set."
+      }
+    }
+  });
+  while (a2 !== null) {
+    const node = multiList.nodes[a2];
+    visited.add(a2);
+    yield context.record({
+      type: "linkedList.visitedSetEntryAdded",
+      locationKey: "stepA",
+      metricDeltas: { setInsertions: 1, maxSetSize: visited.size },
+      payload: {
+        nodeId: a2,
+        value: node.value,
+        setSize: visited.size,
+        detail: {
+          label: `VisitedSet.add(${a2})`,
+          detail: `Inserted NodeId ${a2} (value ${node.value}) into visited identity set (size ${visited.size}).`
+        }
+      }
+    });
+    const nextA = node.next;
+    yield context.record({
+      type: "linkedList.referenceRead",
+      locationKey: "stepA",
+      metricDeltas: { nextReferenceReads: 1, referenceReads: 1 },
+      payload: {
+        fromNodeId: a2,
+        field: "next",
+        toNodeId: nextA,
+        detail: { label: `Read ${a2}.next -> ${nextA ?? "null"}`, detail: "Continue indexing List A." }
+      }
+    });
+    const prevA = a2;
+    a2 = nextA;
+    yield context.record({
+      type: "linkedList.pointerMoved",
+      locationKey: "stepA",
+      metricDeltas: { pointerAssignments: 1, pointerMovements: 1, completedIterations: 1 },
+      payload: {
+        pointerName: "POINTER A",
+        pointerRole: "current",
+        fromNodeId: prevA,
+        toNodeId: a2,
+        detail: { label: `POINTER A -> ${a2 ?? "null"}`, detail: "Proceed along List A." }
+      }
+    });
+  }
+  let b3 = multiList.roots.B?.head ?? null;
+  yield context.record({
+    type: "linkedList.pointerInitialized",
+    locationKey: "init",
+    metricDeltas: { pointerAssignments: 1 },
+    payload: {
+      pointerName: "POINTER B",
+      role: "auxiliary",
+      targetNodeId: b3,
+      detail: {
+        label: `Probe List B against VisitedSet (${b3 ?? "null"})`,
+        detail: "Scan List B checking strictly for existing NodeId keys."
+      }
+    }
+  });
+  let iter = 0;
+  while (b3 !== null) {
+    const hit = visited.has(b3);
+    yield context.record({
+      type: "linkedList.pointerIdentityCompared",
+      locationKey: "compare",
+      metricDeltas: { setLookups: 1, identityComparisons: 1, pointerComparisons: 1 },
+      payload: {
+        leftPointer: "POINTER B",
+        rightPointer: "VISITED SET",
+        leftNodeId: b3,
+        rightNodeId: hit ? b3 : null,
+        equal: hit,
+        phase: "hash-set",
+        iteration: iter,
+        detail: {
+          label: hit ? `VisitedSet.has(${b3}) -> true` : `VisitedSet.has(${b3}) -> false`,
+          detail: hit ? `First shared NodeId ${b3} found in visited set.` : `NodeId ${b3} not in List A set (ignoring scalar payload value).`
+        }
+      }
+    });
+    if (hit) {
+      return b3;
+    }
+    const nextB = multiList.nodes[b3].next;
+    yield context.record({
+      type: "linkedList.referenceRead",
+      locationKey: "stepB",
+      metricDeltas: { nextReferenceReads: 1, referenceReads: 1 },
+      payload: {
+        fromNodeId: b3,
+        field: "next",
+        toNodeId: nextB,
+        detail: { label: `Read ${b3}.next -> ${nextB ?? "null"}`, detail: "Continue probing List B." }
+      }
+    });
+    const prevB = b3;
+    b3 = nextB;
+    yield context.record({
+      type: "linkedList.pointerMoved",
+      locationKey: "stepB",
+      metricDeltas: { pointerAssignments: 1, pointerMovements: 1, completedIterations: 1 },
+      payload: {
+        pointerName: "POINTER B",
+        pointerRole: "auxiliary",
+        fromNodeId: prevB,
+        toNodeId: b3,
+        detail: { label: `POINTER B -> ${b3 ?? "null"}`, detail: "Advance pointer B." }
+      }
+    });
+    iter += 1;
+  }
+  return null;
+}
+
+// ../../packages/algorithm-engine/src/algorithms/linked-lists/intersection-of-linked-lists/definition.ts
+var intersectionOfLinkedListsAlgorithm = {
+  id: "intersection-of-linked-lists",
+  version: 1,
+  name: "Intersection of Linked Lists",
+  category: "linked-lists",
+  difficulty: "intermediate",
+  rendererId: "linked-list",
+  supportedRenderers: ["linked-list", "memory"],
+  defaultVariant: "pointer-switching",
+  variants: INTERSECTION_STRATEGIES.map((s) => ({
+    id: s.id,
+    label: s.label,
+    description: s.description
+  })),
+  description: "Detect the first shared NodeId across two linear singly linked lists using \u0398(1)-space null-to-head pointer switching, explicit length alignment, or an O(m) identity visited set in strictly read-only execution.",
+  complexity: INTERSECTION_COMPLEXITY,
+  inputSchema: intersectionInputSchema,
+  defaultInput: {
+    prefixA: [...INTERSECTION_CLASSIC_PREFIX_A],
+    prefixB: [...INTERSECTION_CLASSIC_PREFIX_B],
+    sharedSuffix: [...INTERSECTION_CLASSIC_SHARED],
+    kind: "singly",
+    strategy: "pointer-switching",
+    seed: INTERSECTION_LIMITS.defaultSeed
+  },
+  inputFields: [
+    {
+      kind: "array",
+      key: "prefixA",
+      label: "Exclusive Prefix A",
+      description: "Distinct prefix nodes owned strictly by List A.",
+      minLength: 0,
+      maxLength: INTERSECTION_LIMITS.maxNodes,
+      minValue: INTERSECTION_LIMITS.minValue,
+      maxValue: INTERSECTION_LIMITS.maxValue
+    },
+    {
+      kind: "array",
+      key: "prefixB",
+      label: "Exclusive Prefix B",
+      description: "Distinct prefix nodes owned strictly by List B.",
+      minLength: 0,
+      maxLength: INTERSECTION_LIMITS.maxNodes,
+      minValue: INTERSECTION_LIMITS.minValue,
+      maxValue: INTERSECTION_LIMITS.maxValue
+    },
+    {
+      kind: "array",
+      key: "sharedSuffix",
+      label: "Shared Suffix C",
+      description: "Common downstream nodes shared identically by A and B (empty = disjoint).",
+      minLength: 0,
+      maxLength: INTERSECTION_LIMITS.maxNodes,
+      minValue: INTERSECTION_LIMITS.minValue,
+      maxValue: INTERSECTION_LIMITS.maxValue
+    },
+    {
+      kind: "enum",
+      key: "kind",
+      label: "List type",
+      description: "Linear singly linked topology required.",
+      options: LINKED_LIST_KINDS.map((k) => ({ value: k.id, label: k.label }))
+    }
+  ],
+  supportedPresets: [
+    "linked-list-intersection-classic",
+    "linked-list-intersection-disjoint",
+    "linked-list-intersection-shared-head",
+    "linked-list-intersection-one-empty-prefix",
+    "linked-list-intersection-equal-values",
+    "linked-list-intersection-empty"
+  ],
+  limits: {
+    minArrayLength: INTERSECTION_LIMITS.minNodes,
+    maxArrayLength: INTERSECTION_LIMITS.maxNodes,
+    maxTraceEvents: 12e3,
+    generationTimeoutMs: 4e3
+  },
+  metricKeys: [
+    "identityComparisons",
+    "pointerComparisons",
+    "headSwitches",
+    "nextReferenceReads",
+    "pointerAssignments",
+    "pointerMovements",
+    "nullChecks",
+    "completedIterations",
+    "setInsertions",
+    "setLookups",
+    "maxSetSize",
+    "countIncrements"
+  ],
+  sourceCode: [...INTERSECTION_SOURCE_CODE],
+  learning: INTERSECTION_LEARNING_METADATA,
+  capabilities: {
+    supportsCustomInput: true,
+    supportsRandomInput: false,
+    supportsReversePlayback: true,
+    supportsComparison: true,
+    supportsCodeSynchronization: true,
+    supportsMemoryInspection: true,
+    supportsCallStack: false,
+    supportsGraphInteraction: true,
+    supportsExport: false
+  },
+  createInitialState: (rawInput, seed = INTERSECTION_LIMITS.defaultSeed, variant) => {
+    const parsed = intersectionInputSchema.parse(rawInput);
+    const prefixA = parsed.prefixA ?? INTERSECTION_CLASSIC_PREFIX_A;
+    const prefixB = parsed.prefixB ?? INTERSECTION_CLASSIC_PREFIX_B;
+    const sharedSuffix = parsed.sharedSuffix ?? INTERSECTION_CLASSIC_SHARED;
+    const base = createInitialArrayState([...prefixA, ...sharedSuffix]);
+    base.linkedListState = createInitialLinkedListMultiListState({
+      algorithmKind: "intersection-of-linked-lists",
+      operation: normalizeIntersectionStrategy(variant ?? parsed.strategy),
+      prefixA,
+      prefixB,
+      sharedSuffix,
+      seed: parsed.seed ?? seed
+    });
+    return base;
+  },
+  execute: (input, context, variant) => executeIntersectionOfLinkedLists(input, context, variant),
+  reduce: applyUniversalEvent
+};
+
 // ../../packages/algorithm-engine/src/core/events.ts
 var EXECUTION_EVENT_TYPES = [
   "execution.started",
@@ -62576,6 +77230,53 @@ var EXECUTION_EVENT_TYPES = [
   "dnf.initialized",
   "dnf.step",
   "dnf.result",
+  "linkedList.initialized",
+  "linkedList.traversalStarted",
+  "linkedList.nodeVisited",
+  "linkedList.nodeValueRead",
+  "linkedList.nodeCompared",
+  "linkedList.nodeMatched",
+  "linkedList.aggregateUpdated",
+  "linkedList.referenceRead",
+  "linkedList.pointerMoved",
+  "linkedList.traversalNullReached",
+  "linkedList.traversalStartReached",
+  "linkedList.traversalLimitReached",
+  "linkedList.traversalCompleted",
+  "linkedList.mutationInitialized",
+  "linkedList.nodeAllocated",
+  "linkedList.nodeInitialized",
+  "linkedList.nodeDetached",
+  "linkedList.nodeReleased",
+  "linkedList.referenceWritten",
+  "linkedList.temporaryReferenceSaved",
+  "linkedList.reciprocalReferenceUpdated",
+  "linkedList.headUpdated",
+  "linkedList.tailUpdated",
+  "linkedList.sizeUpdated",
+  "linkedList.phaseChanged",
+  "linkedList.mutationCompleted",
+  "linkedList.mutationFailed",
+  "linkedList.pointerInitialized",
+  "linkedList.nullChecked",
+  "linkedList.pointerIdentityCompared",
+  "linkedList.middleIdentified",
+  "linkedList.cycleDetected",
+  "linkedList.cycleEntryIdentified",
+  "linkedList.cycleLengthUpdated",
+  "linkedList.cyclePredecessorIdentified",
+  "linkedList.cycleEdgeRemoved",
+  "linkedList.visitedMapEntryAdded",
+  "linkedList.topologyValidated",
+  "linkedList.multiListInitialized",
+  "linkedList.rootUpdated",
+  "linkedList.nodeSelected",
+  "linkedList.mergePrefixExtended",
+  "linkedList.mergeSuffixAttached",
+  "linkedList.gapUpdated",
+  "linkedList.pointerSwitchedHead",
+  "linkedList.intersectionIdentified",
+  "linkedList.visitedSetEntryAdded",
   "checkpoint.created"
 ];
 function buildDeterministicExplanation(draft) {
@@ -64289,6 +78990,58 @@ function buildDeterministicExplanation(draft) {
         key: draft.type,
         summary: draft.payload.detail?.detail ?? `Executed ${draft.type}`
       };
+    case "linkedList.initialized":
+    case "linkedList.traversalStarted":
+    case "linkedList.nodeVisited":
+    case "linkedList.nodeValueRead":
+    case "linkedList.nodeCompared":
+    case "linkedList.nodeMatched":
+    case "linkedList.aggregateUpdated":
+    case "linkedList.referenceRead":
+    case "linkedList.pointerMoved":
+    case "linkedList.traversalNullReached":
+    case "linkedList.traversalStartReached":
+    case "linkedList.traversalLimitReached":
+    case "linkedList.traversalCompleted":
+    case "linkedList.mutationInitialized":
+    case "linkedList.nodeAllocated":
+    case "linkedList.nodeInitialized":
+    case "linkedList.nodeDetached":
+    case "linkedList.nodeReleased":
+    case "linkedList.referenceWritten":
+    case "linkedList.temporaryReferenceSaved":
+    case "linkedList.reciprocalReferenceUpdated":
+    case "linkedList.headUpdated":
+    case "linkedList.tailUpdated":
+    case "linkedList.sizeUpdated":
+    case "linkedList.phaseChanged":
+    case "linkedList.mutationCompleted":
+    case "linkedList.mutationFailed":
+    case "linkedList.pointerInitialized":
+    case "linkedList.nullChecked":
+    case "linkedList.pointerIdentityCompared":
+    case "linkedList.middleIdentified":
+    case "linkedList.cycleDetected":
+    case "linkedList.cycleEntryIdentified":
+    case "linkedList.cycleLengthUpdated":
+    case "linkedList.cyclePredecessorIdentified":
+    case "linkedList.cycleEdgeRemoved":
+    case "linkedList.visitedMapEntryAdded":
+    case "linkedList.topologyValidated":
+    case "linkedList.multiListInitialized":
+    case "linkedList.rootUpdated":
+    case "linkedList.nodeSelected":
+    case "linkedList.mergePrefixExtended":
+    case "linkedList.mergeSuffixAttached":
+    case "linkedList.gapUpdated":
+    case "linkedList.pointerSwitchedHead":
+    case "linkedList.intersectionIdentified":
+    case "linkedList.visitedSetEntryAdded":
+      return {
+        key: draft.type,
+        summary: draft.payload.detail.detail,
+        detail: draft.payload.detail.formula
+      };
     case "checkpoint.created":
       return {
         key: "checkpoint.created",
@@ -64579,8 +79332,8 @@ var RENDERER_REGISTRY = {
   "linked-list": {
     id: "linked-list",
     label: "Linked list",
-    description: "Node chain and next/prev pointer links.",
-    implemented: false,
+    description: "Node chain, directional next/prev pointer lanes, circular return links, and simulated memory layout.",
+    implemented: true,
     supportsPanZoom: true
   },
   stack: {
@@ -65005,26 +79758,26 @@ function getAlgorithmPaths(algorithmId, category = "sorting", options) {
 }
 
 // ../../packages/algorithm-engine/src/workers/protocol.ts
-import { z as z29 } from "zod";
-var workerRequestSchema = z29.discriminatedUnion("type", [
-  z29.object({
-    type: z29.literal("execute"),
-    requestId: z29.string().min(1),
-    algorithmId: z29.string().min(1),
-    allowFixtures: z29.boolean().optional(),
-    variant: z29.string().optional(),
-    input: z29.unknown(),
-    seed: z29.number().int().optional(),
-    checkpointInterval: z29.number().int().optional(),
-    limits: z29.object({
-      maxTraceEvents: z29.number().int().positive().optional(),
-      maxTraceMemoryBytes: z29.number().int().positive().optional(),
-      generationTimeoutMs: z29.number().int().positive().optional()
+import { z as z39 } from "zod";
+var workerRequestSchema = z39.discriminatedUnion("type", [
+  z39.object({
+    type: z39.literal("execute"),
+    requestId: z39.string().min(1),
+    algorithmId: z39.string().min(1),
+    allowFixtures: z39.boolean().optional(),
+    variant: z39.string().optional(),
+    input: z39.unknown(),
+    seed: z39.number().int().optional(),
+    checkpointInterval: z39.number().int().optional(),
+    limits: z39.object({
+      maxTraceEvents: z39.number().int().positive().optional(),
+      maxTraceMemoryBytes: z39.number().int().positive().optional(),
+      generationTimeoutMs: z39.number().int().positive().optional()
     }).optional()
   }),
-  z29.object({
-    type: z29.literal("cancel"),
-    requestId: z29.string().min(1)
+  z39.object({
+    type: z39.literal("cancel"),
+    requestId: z39.string().min(1)
   })
 ]);
 
@@ -65574,6 +80327,16 @@ function createDefaultAlgorithmRegistry(options = {}) {
   registry.registerProduction(slidingWindowAlgorithm);
   registry.registerProduction(kadaneAlgorithm);
   registry.registerProduction(dutchNationalFlagAlgorithm);
+  registry.registerProduction(linkedListTraversalAlgorithm);
+  registry.registerProduction(linkedListInsertionAlgorithm);
+  registry.registerProduction(linkedListDeletionAlgorithm);
+  registry.registerProduction(linkedListReversalAlgorithm);
+  registry.registerProduction(findMiddleNodeAlgorithm);
+  registry.registerProduction(cycleDetectionAlgorithm);
+  registry.registerProduction(cycleRemovalAlgorithm);
+  registry.registerProduction(mergeSortedLinkedListsAlgorithm);
+  registry.registerProduction(removeNthNodeFromEndAlgorithm);
+  registry.registerProduction(intersectionOfLinkedListsAlgorithm);
   if (options.includeDevFixtures) {
     registry.registerFixture(arrayEngineProbeFixture);
     registry.registerFixture(largeTraceStressFixture);
@@ -65582,15 +80345,15 @@ function createDefaultAlgorithmRegistry(options = {}) {
 }
 
 // ../../packages/mcp-core/src/capabilities/algorithms.ts
-import { z as z32 } from "zod";
+import { z as z42 } from "zod";
 
 // ../../packages/foundation/src/contracts.ts
-import { z as z30 } from "zod";
-var operationId = z30.string().regex(/^[a-z][a-z0-9.-]{0,63}$/);
-var pagination = z30.object({
-  page: z30.coerce.number().int().min(1).max(1e5).default(1),
-  limit: z30.coerce.number().int().min(1).max(100).default(12),
-  search: z30.string().trim().max(120).default("")
+import { z as z40 } from "zod";
+var operationId = z40.string().regex(/^[a-z][a-z0-9.-]{0,63}$/);
+var pagination = z40.object({
+  page: z40.coerce.number().int().min(1).max(1e5).default(1),
+  limit: z40.coerce.number().int().min(1).max(100).default(12),
+  search: z40.string().trim().max(120).default("")
 });
 var errorMessages = {
   VALIDATION_ERROR: "Check the information and try again.",
@@ -65611,17 +80374,17 @@ var errorMessages = {
 function appError(code, details = {}) {
   return { ...details, code, message: errorMessages[code] };
 }
-var fieldErrors = z30.record(
-  z30.string().max(120).regex(/^[a-z\d_-]+(?:\.[a-z\d_-]+)*$/i).refine(
+var fieldErrors = z40.record(
+  z40.string().max(120).regex(/^[a-z\d_-]+(?:\.[a-z\d_-]+)*$/i).refine(
     (path3) => !path3.split(".").some(
       (part) => ["__proto__", "constructor", "prototype"].includes(part)
     )
   ),
-  z30.array(z30.string().max(240)).max(4)
+  z40.array(z40.string().max(240)).max(4)
 );
 
 // ../../packages/mcp-core/src/contracts.ts
-import { z as z31 } from "zod";
+import { z as z41 } from "zod";
 var MCP_PRODUCT_NAME = "Rabit MCP";
 var MCP_SERVER_NAME = "rabit";
 var MCP_SERVER_VERSION = "1.0.0";
@@ -66157,7 +80920,7 @@ function normalizeMcpError(error, requestId) {
       status: error.status
     };
   }
-  if (error instanceof z31.ZodError) {
+  if (error instanceof z41.ZodError) {
     return {
       code: "VALIDATION_ERROR",
       message: `${error.issues[0]?.message ?? "Validation failed."} (request: ${requestId})`,
@@ -66211,20 +80974,20 @@ function registerAlgorithmCapabilities(capabilityRegistry, algorithmRegistry = c
     policy: algorithmReadPolicy,
     annotations: { readOnlyHint: true },
     available: hasProductionAlgorithms,
-    inputSchema: z32.strictObject({
-      category: z32.string().optional()
+    inputSchema: z42.strictObject({
+      category: z42.string().optional()
     }),
-    outputSchema: z32.strictObject({
-      algorithms: z32.array(
-        z32.object({
-          id: z32.string(),
-          version: z32.number(),
-          name: z32.string(),
-          category: z32.string(),
-          difficulty: z32.string(),
-          rendererId: z32.string(),
-          documentationPath: z32.string(),
-          visualizationPath: z32.string()
+    outputSchema: z42.strictObject({
+      algorithms: z42.array(
+        z42.object({
+          id: z42.string(),
+          version: z42.number(),
+          name: z42.string(),
+          category: z42.string(),
+          difficulty: z42.string(),
+          rendererId: z42.string(),
+          documentationPath: z42.string(),
+          visualizationPath: z42.string()
         })
       )
     }),
@@ -66255,20 +81018,20 @@ function registerAlgorithmCapabilities(capabilityRegistry, algorithmRegistry = c
     policy: algorithmReadPolicy,
     annotations: { readOnlyHint: true },
     available: hasProductionAlgorithms,
-    inputSchema: z32.strictObject({
-      algorithmId: z32.string().min(1)
+    inputSchema: z42.strictObject({
+      algorithmId: z42.string().min(1)
     }),
-    outputSchema: z32.strictObject({
-      id: z32.string(),
-      version: z32.number(),
-      name: z32.string(),
-      category: z32.string(),
-      description: z32.string(),
-      difficulty: z32.string(),
-      rendererId: z32.string(),
-      documentationPath: z32.string(),
-      visualizationPath: z32.string(),
-      capabilities: z32.record(z32.string(), z32.boolean())
+    outputSchema: z42.strictObject({
+      id: z42.string(),
+      version: z42.number(),
+      name: z42.string(),
+      category: z42.string(),
+      description: z42.string(),
+      difficulty: z42.string(),
+      rendererId: z42.string(),
+      documentationPath: z42.string(),
+      visualizationPath: z42.string(),
+      capabilities: z42.record(z42.string(), z42.boolean())
     }),
     handler: async (input) => {
       const algo = algorithmRegistry.getProduction(input.algorithmId);
@@ -66302,12 +81065,12 @@ function registerAlgorithmCapabilities(capabilityRegistry, algorithmRegistry = c
     policy: algorithmReadPolicy,
     annotations: { readOnlyHint: true },
     available: hasProductionAlgorithms,
-    inputSchema: z32.strictObject({
-      algorithmId: z32.string().min(1)
+    inputSchema: z42.strictObject({
+      algorithmId: z42.string().min(1)
     }),
-    outputSchema: z32.strictObject({
-      algorithmId: z32.string(),
-      complexity: z32.record(z32.string(), z32.unknown())
+    outputSchema: z42.strictObject({
+      algorithmId: z42.string(),
+      complexity: z42.record(z42.string(), z42.unknown())
     }),
     handler: async (input) => {
       const algo = algorithmRegistry.getProduction(input.algorithmId);
@@ -66332,18 +81095,18 @@ function registerAlgorithmCapabilities(capabilityRegistry, algorithmRegistry = c
     policy: algorithmReadPolicy,
     annotations: { readOnlyHint: true },
     available: hasProductionAlgorithms,
-    inputSchema: z32.strictObject({
-      algorithmId: z32.string().min(1),
-      language: z32.string().optional()
+    inputSchema: z42.strictObject({
+      algorithmId: z42.string().min(1),
+      language: z42.string().optional()
     }),
-    outputSchema: z32.strictObject({
-      algorithmId: z32.string(),
-      sources: z32.array(
-        z32.object({
-          language: z32.string(),
-          version: z32.number(),
-          executionSupport: z32.string(),
-          source: z32.string()
+    outputSchema: z42.strictObject({
+      algorithmId: z42.string(),
+      sources: z42.array(
+        z42.object({
+          language: z42.string(),
+          version: z42.number(),
+          executionSupport: z42.string(),
+          source: z42.string()
         })
       )
     }),
@@ -66376,21 +81139,21 @@ function registerAlgorithmCapabilities(capabilityRegistry, algorithmRegistry = c
     policy: algorithmReadPolicy,
     annotations: { readOnlyHint: true },
     available: hasProductionAlgorithms,
-    inputSchema: z32.strictObject({
-      algorithmId: z32.string().min(1),
-      variant: z32.string().optional(),
-      seed: z32.number().int().optional(),
-      options: z32.object({
-        partition_scheme: z32.string().optional(),
-        pivot_strategy: z32.string().optional(),
-        heap_mode: z32.string().optional(),
-        gap_strategy: z32.string().optional(),
-        gaps: z32.array(z32.number().int()).optional(),
-        shrink_factor: z32.number().optional(),
-        jump_strategy: z32.enum(["automatic", "custom"]).optional(),
-        jump_size: z32.number().int().optional(),
-        target: z32.number().optional(),
-        mode: z32.enum([
+    inputSchema: z42.strictObject({
+      algorithmId: z42.string().min(1),
+      variant: z42.string().optional(),
+      seed: z42.number().int().optional(),
+      options: z42.object({
+        partition_scheme: z42.string().optional(),
+        pivot_strategy: z42.string().optional(),
+        heap_mode: z42.string().optional(),
+        gap_strategy: z42.string().optional(),
+        gaps: z42.array(z42.number().int()).optional(),
+        shrink_factor: z42.number().optional(),
+        jump_strategy: z42.enum(["automatic", "custom"]).optional(),
+        jump_size: z42.number().int().optional(),
+        target: z42.number().optional(),
+        mode: z42.enum([
           "standard",
           "first",
           "last",
@@ -66460,12 +81223,29 @@ function registerAlgorithmCapabilities(capabilityRegistry, algorithmRegistry = c
           "minimum-subarray",
           "maximum-circular-subarray",
           "sort-three-values",
-          "partition-around-pivot"
+          "partition-around-pivot",
+          "head",
+          "tail",
+          "index",
+          "before-node",
+          "after-node",
+          "before-value",
+          "after-value",
+          "sorted",
+          "selected-node",
+          "first-value",
+          "all-values",
+          "iterative-singly",
+          "recursive-singly",
+          "iterative-doubly",
+          "circular-singly",
+          "circular-doubly",
+          "sublist"
         ]).optional(),
-        dnf_variant: z32.enum(["canonical", "counting-overwrite", "stable-buckets"]).optional(),
-        pivot: z32.number().int().optional(),
-        subarray_policy: z32.enum(["nonempty", "allow-empty"]).optional(),
-        kadane_variant: z32.enum([
+        dnf_variant: z42.enum(["canonical", "counting-overwrite", "stable-buckets"]).optional(),
+        pivot: z42.number().int().optional(),
+        subarray_policy: z42.enum(["nonempty", "allow-empty"]).optional(),
+        kadane_variant: z42.enum([
           "space-optimized",
           "dp-table",
           "prefix-minimum",
@@ -66473,76 +81253,76 @@ function registerAlgorithmCapabilities(capabilityRegistry, algorithmRegistry = c
           "quadratic-brute-force",
           "cubic-brute-force"
         ]).optional(),
-        array_b: z32.array(z32.number().int()).max(128).optional(),
-        text_input: z32.string().max(256).optional(),
-        pattern_input: z32.string().max(256).optional(),
-        window_size: z32.number().int().min(1).max(128).optional(),
-        target_sum: z32.number().int().min(1).max(1e9).optional(),
-        distinct_limit: z32.number().int().min(0).max(256).optional(),
-        budget_k: z32.number().int().min(0).max(256).optional(),
-        normalize_case: z32.boolean().optional(),
-        null_display_as_zero: z32.boolean().optional(),
-        palindrome_normalize: z32.boolean().optional(),
-        sort_and_search: z32.boolean().optional(),
-        find_all_matches: z32.boolean().optional(),
-        unique_triplets: z32.boolean().optional(),
-        remove_target_value: z32.number().int().optional(),
-        merge_direction: z32.enum(["forward", "backward"]).optional(),
-        intersection_mode: z32.enum(["unique", "multiset"]).optional(),
-        next_indices: z32.array(z32.number().int()).max(64).optional(),
-        cycle_start_index: z32.number().int().min(0).optional(),
-        representation: z32.enum(["inclusive", "exclusive", "padded-inclusive", "standard", "padded"]).optional(),
-        endpoint_convention: z32.enum(["inclusive", "half-open"]).optional(),
-        updates: z32.array(
-          z32.object({
-            id: z32.string().optional(),
-            left: z32.number().int(),
-            right: z32.number().int(),
-            delta: z32.number().int(),
-            enabled: z32.boolean().optional()
+        array_b: z42.array(z42.number().int()).max(128).optional(),
+        text_input: z42.string().max(256).optional(),
+        pattern_input: z42.string().max(256).optional(),
+        window_size: z42.number().int().min(1).max(128).optional(),
+        target_sum: z42.number().int().min(1).max(1e9).optional(),
+        distinct_limit: z42.number().int().min(0).max(256).optional(),
+        budget_k: z42.number().int().min(0).max(256).optional(),
+        normalize_case: z42.boolean().optional(),
+        null_display_as_zero: z42.boolean().optional(),
+        palindrome_normalize: z42.boolean().optional(),
+        sort_and_search: z42.boolean().optional(),
+        find_all_matches: z42.boolean().optional(),
+        unique_triplets: z42.boolean().optional(),
+        remove_target_value: z42.number().int().optional(),
+        merge_direction: z42.enum(["forward", "backward"]).optional(),
+        intersection_mode: z42.enum(["unique", "multiset"]).optional(),
+        next_indices: z42.array(z42.number().int()).max(64).optional(),
+        cycle_start_index: z42.number().int().min(0).optional(),
+        representation: z42.enum(["inclusive", "exclusive", "padded-inclusive", "standard", "padded"]).optional(),
+        endpoint_convention: z42.enum(["inclusive", "half-open"]).optional(),
+        updates: z42.array(
+          z42.object({
+            id: z42.string().optional(),
+            left: z42.number().int(),
+            right: z42.number().int(),
+            delta: z42.number().int(),
+            enabled: z42.boolean().optional()
           })
         ).max(128).optional(),
-        rectangles: z32.array(
-          z32.object({
-            id: z32.string().optional(),
-            r1: z32.number().int(),
-            c1: z32.number().int(),
-            r2: z32.number().int(),
-            c2: z32.number().int(),
-            delta: z32.number().int(),
-            enabled: z32.boolean().optional()
+        rectangles: z42.array(
+          z42.object({
+            id: z42.string().optional(),
+            r1: z42.number().int(),
+            c1: z42.number().int(),
+            r2: z42.number().int(),
+            c2: z42.number().int(),
+            delta: z42.number().int(),
+            enabled: z42.boolean().optional()
           })
         ).max(128).optional(),
-        deferred_reconstruction: z32.boolean().optional(),
-        reconstruct_at_end: z32.boolean().optional(),
-        equilibrium_strategy: z32.enum(["optimized", "precomputed"]).optional(),
-        equilibrium_target: z32.enum(["all", "first"]).optional(),
-        product_strategy: z32.enum(["optimized", "two-buffer"]).optional(),
-        split_boundary: z32.number().int().min(0).optional(),
-        query: z32.object({
-          id: z32.string().optional(),
-          left: z32.number().int().min(0),
-          right: z32.number().int().min(0)
+        deferred_reconstruction: z42.boolean().optional(),
+        reconstruct_at_end: z42.boolean().optional(),
+        equilibrium_strategy: z42.enum(["optimized", "precomputed"]).optional(),
+        equilibrium_target: z42.enum(["all", "first"]).optional(),
+        product_strategy: z42.enum(["optimized", "two-buffer"]).optional(),
+        split_boundary: z42.number().int().min(0).optional(),
+        query: z42.object({
+          id: z42.string().optional(),
+          left: z42.number().int().min(0),
+          right: z42.number().int().min(0)
         }).optional(),
-        queries: z32.array(
-          z32.object({
-            id: z32.string().optional(),
-            left: z32.number().int().min(0),
-            right: z32.number().int().min(0)
+        queries: z42.array(
+          z42.object({
+            id: z42.string().optional(),
+            left: z42.number().int().min(0),
+            right: z42.number().int().min(0)
           })
         ).max(128).optional(),
-        frequency_target: z32.number().int().optional(),
-        target_k: z32.number().int().optional(),
-        subarray_strategy: z32.enum(["optimized-map", "quadratic-prefix"]).optional(),
-        matrix: z32.array(z32.array(z32.number().int())).optional(),
-        rectangle: z32.object({
-          id: z32.string().optional(),
-          top: z32.number().int().min(0),
-          left: z32.number().int().min(0),
-          bottom: z32.number().int().min(0),
-          right: z32.number().int().min(0)
+        frequency_target: z42.number().int().optional(),
+        target_k: z42.number().int().optional(),
+        subarray_strategy: z42.enum(["optimized-map", "quadratic-prefix"]).optional(),
+        matrix: z42.array(z42.array(z42.number().int())).optional(),
+        rectangle: z42.object({
+          id: z42.string().optional(),
+          top: z42.number().int().min(0),
+          left: z42.number().int().min(0),
+          bottom: z42.number().int().min(0),
+          right: z42.number().int().min(0)
         }).optional(),
-        strategy: z32.enum([
+        strategy: z42.enum([
           "separate-chaining",
           "linear-probing",
           "iterative",
@@ -66551,52 +81331,84 @@ function registerAlgorithmCapabilities(capabilityRegistry, algorithmRegistry = c
           "repeated-shift",
           "auxiliary-buffer",
           "reversal",
-          "juggling"
+          "juggling",
+          "fast-slow",
+          "two-pass",
+          "floyd",
+          "visited-map",
+          "copy",
+          "one-pass",
+          "pointer-switching",
+          "length-alignment",
+          "hash-set"
         ]).optional(),
-        capacity: z32.number().int().min(0).max(256).optional(),
-        insertion_index: z32.number().int().min(0).max(128).optional(),
-        insertion_value: z32.number().int().min(-999999).max(999999).optional(),
-        deletion_index: z32.number().int().min(0).max(127).optional(),
-        occurrence: z32.enum(["first", "all"]).optional(),
-        shrink_policy: z32.enum(["disabled", "quarter-full"]).optional(),
-        storage_mode: z32.enum(["fixed", "dynamic"]).optional(),
-        range_start: z32.number().int().min(0).max(127).optional(),
-        range_end: z32.number().int().min(0).max(127).optional(),
-        distance: z32.number().int().min(-1e9).max(1e9).optional(),
-        implementation: z32.enum(["iterative", "recursive"]).optional(),
-        direction: z32.enum(["forward", "reverse", "left", "right"]).optional(),
-        stride: z32.number().int().min(1).max(128).optional(),
-        operation: z32.enum([
+        capacity: z42.number().int().min(0).max(256).optional(),
+        insertion_index: z42.number().int().min(0).max(128).optional(),
+        insertion_value: z42.number().int().min(-999999).max(999999).optional(),
+        deletion_index: z42.number().int().min(0).max(127).optional(),
+        occurrence: z42.enum(["first", "all"]).optional(),
+        shrink_policy: z42.enum(["disabled", "quarter-full"]).optional(),
+        storage_mode: z42.enum(["fixed", "dynamic"]).optional(),
+        range_start: z42.number().int().min(0).max(127).optional(),
+        range_end: z42.number().int().min(0).max(127).optional(),
+        distance: z42.number().int().min(-1e9).max(1e9).optional(),
+        implementation: z42.enum(["iterative", "recursive"]).optional(),
+        direction: z42.enum(["forward", "backward", "reverse", "left", "right"]).optional(),
+        stride: z42.number().int().min(1).max(128).optional(),
+        kind: z42.enum(["singly", "doubly", "circular-singly", "circular-doubly"]).optional(),
+        visit_limit: z42.number().int().min(1).max(128).optional(),
+        insert_value: z42.number().int().min(-999999).max(999999).optional(),
+        insert_index: z42.number().int().min(0).max(128).optional(),
+        delete_index: z42.number().int().min(0).max(127).optional(),
+        selected_node_id: z42.string().nullable().optional(),
+        use_closest_endpoint: z42.boolean().optional(),
+        sublist_start: z42.number().int().min(0).max(127).optional(),
+        sublist_end: z42.number().int().min(0).max(128).optional(),
+        policy: z42.enum(["first", "second"]).optional(),
+        analysis_mode: z42.enum(["detect-only", "detect-and-entry", "complete"]).optional(),
+        cycle_enabled: z42.boolean().optional(),
+        cycle_entry_index: z42.number().int().min(0).max(127).nullable().optional(),
+        confirm_linearize_circular: z42.boolean().optional(),
+        requested_n: z42.number().int().min(0).max(128).optional(),
+        values_a: z42.array(z42.number().int()).max(128).optional(),
+        values_b: z42.array(z42.number().int()).max(128).optional(),
+        prefix_a: z42.array(z42.number().int()).max(128).optional(),
+        prefix_b: z42.array(z42.number().int()).max(128).optional(),
+        shared_suffix: z42.array(z42.number().int()).max(128).optional(),
+        operation: z42.enum([
           "visit",
+          "bounded",
           "sum",
           "count",
           "min",
           "max",
           "average",
+          "frequency",
+          "first-occurrence",
           "count-matching"
         ]).optional(),
-        base: z32.union([z32.number().int(), z32.string()]).optional(),
-        bucket_count: z32.number().int().optional(),
-        local_sorter: z32.string().optional(),
-        construction: z32.string().optional(),
-        sift_down: z32.string().optional(),
-        variant: z32.string().optional(),
-        order: z32.string().optional(),
-        seed: z32.number().int().optional()
+        base: z42.union([z42.number().int(), z42.string()]).optional(),
+        bucket_count: z42.number().int().optional(),
+        local_sorter: z42.string().optional(),
+        construction: z42.string().optional(),
+        sift_down: z42.string().optional(),
+        variant: z42.string().optional(),
+        order: z42.string().optional(),
+        seed: z42.number().int().optional()
       }).optional(),
-      input: z32.unknown(),
-      maxReturnedEvents: z32.number().int().min(1).max(500).default(150)
+      input: z42.unknown(),
+      maxReturnedEvents: z42.number().int().min(1).max(500).default(150)
     }),
-    outputSchema: z32.strictObject({
-      algorithmId: z32.string(),
-      totalEvents: z32.number(),
-      truncated: z32.boolean(),
-      finalMetrics: z32.record(z32.string(), z32.number()),
-      events: z32.array(
-        z32.object({
-          stepIndex: z32.number(),
-          type: z32.string(),
-          summary: z32.string()
+    outputSchema: z42.strictObject({
+      algorithmId: z42.string(),
+      totalEvents: z42.number(),
+      truncated: z42.boolean(),
+      finalMetrics: z42.record(z42.string(), z42.number()),
+      events: z42.array(
+        z42.object({
+          stepIndex: z42.number(),
+          type: z42.string(),
+          summary: z42.string()
         })
       )
     }),
@@ -66759,6 +81571,64 @@ function registerAlgorithmCapabilities(capabilityRegistry, algorithmRegistry = c
           ...input.options?.mode !== void 0 ? { mode: input.options.mode } : {},
           ...input.options?.kadane_variant !== void 0 ? { variant: input.options.kadane_variant } : {},
           ...input.options?.subarray_policy !== void 0 ? { subarrayPolicy: input.options.subarray_policy } : {}
+        } : algo.id === "linked-list-traversal" ? {
+          ...input.options?.kind !== void 0 ? { kind: input.options.kind } : {},
+          ...input.options?.direction !== void 0 ? { direction: input.options.direction } : {},
+          ...input.options?.operation !== void 0 ? { operation: input.options.operation } : {},
+          ...input.options?.visit_limit !== void 0 ? { visitLimit: input.options.visit_limit } : {},
+          ...input.options?.target !== void 0 ? { target: input.options.target } : {}
+        } : algo.id === "linked-list-insertion" ? {
+          ...input.options?.kind !== void 0 ? { kind: input.options.kind } : {},
+          ...input.options?.mode !== void 0 ? { mode: input.options.mode } : {},
+          ...input.options?.insert_value !== void 0 ? { insertValue: input.options.insert_value } : {},
+          ...input.options?.insert_index !== void 0 ? { insertIndex: input.options.insert_index } : {},
+          ...input.options?.selected_node_id !== void 0 ? { selectedNodeId: input.options.selected_node_id } : {},
+          ...input.options?.target !== void 0 ? { target: input.options.target } : {},
+          ...input.options?.use_closest_endpoint !== void 0 ? { useClosestEndpoint: input.options.use_closest_endpoint } : {}
+        } : algo.id === "linked-list-deletion" ? {
+          ...input.options?.kind !== void 0 ? { kind: input.options.kind } : {},
+          ...input.options?.mode !== void 0 ? { mode: input.options.mode } : {},
+          ...input.options?.delete_index !== void 0 ? { deleteIndex: input.options.delete_index } : {},
+          ...input.options?.selected_node_id !== void 0 ? { selectedNodeId: input.options.selected_node_id } : {},
+          ...input.options?.target !== void 0 ? { target: input.options.target } : {}
+        } : algo.id === "linked-list-reversal" ? {
+          ...input.options?.kind !== void 0 ? { kind: input.options.kind } : {},
+          ...input.options?.mode !== void 0 ? { mode: input.options.mode } : {},
+          ...input.options?.sublist_start !== void 0 ? { sublistStart: input.options.sublist_start } : {},
+          ...input.options?.sublist_end !== void 0 ? { sublistEnd: input.options.sublist_end } : {}
+        } : algo.id === "find-middle-node" ? {
+          ...input.options?.kind !== void 0 ? { kind: input.options.kind } : {},
+          ...input.options?.strategy !== void 0 ? { strategy: input.options.strategy } : {},
+          ...input.options?.policy !== void 0 ? { policy: input.options.policy } : {},
+          ...input.options?.cycle_enabled !== void 0 ? { cycleEnabled: input.options.cycle_enabled } : {}
+        } : algo.id === "cycle-detection" ? {
+          ...input.options?.kind !== void 0 ? { kind: input.options.kind } : {},
+          ...input.options?.strategy !== void 0 ? { strategy: input.options.strategy } : {},
+          ...input.options?.analysis_mode !== void 0 ? { analysisMode: input.options.analysis_mode } : {},
+          ...input.options?.cycle_enabled !== void 0 ? { cycleEnabled: input.options.cycle_enabled } : {},
+          ...input.options?.cycle_entry_index !== void 0 ? { cycleEntryIndex: input.options.cycle_entry_index } : {}
+        } : algo.id === "cycle-removal" ? {
+          ...input.options?.kind !== void 0 ? { kind: input.options.kind } : {},
+          ...input.options?.cycle_enabled !== void 0 ? { cycleEnabled: input.options.cycle_enabled } : {},
+          ...input.options?.cycle_entry_index !== void 0 ? { cycleEntryIndex: input.options.cycle_entry_index } : {},
+          ...input.options?.confirm_linearize_circular !== void 0 ? {
+            confirmLinearizeCircular: input.options.confirm_linearize_circular
+          } : {}
+        } : algo.id === "merge-sorted-linked-lists" ? {
+          ...input.options?.kind !== void 0 ? { kind: input.options.kind } : {},
+          ...input.options?.strategy !== void 0 ? { strategy: input.options.strategy } : {},
+          ...input.options?.values_a !== void 0 ? { valuesA: input.options.values_a } : {},
+          ...input.options?.values_b !== void 0 ? { valuesB: input.options.values_b } : {}
+        } : algo.id === "remove-nth-node-from-end" ? {
+          ...input.options?.kind !== void 0 ? { kind: input.options.kind } : {},
+          ...input.options?.strategy !== void 0 ? { strategy: input.options.strategy } : {},
+          ...input.options?.requested_n !== void 0 ? { requestedN: input.options.requested_n } : {}
+        } : algo.id === "intersection-of-linked-lists" ? {
+          ...input.options?.kind !== void 0 ? { kind: input.options.kind } : {},
+          ...input.options?.strategy !== void 0 ? { strategy: input.options.strategy } : {},
+          ...input.options?.prefix_a !== void 0 ? { prefixA: input.options.prefix_a } : {},
+          ...input.options?.prefix_b !== void 0 ? { prefixB: input.options.prefix_b } : {},
+          ...input.options?.shared_suffix !== void 0 ? { sharedSuffix: input.options.shared_suffix } : {}
         } : {}
       } : input.input;
       const outcome = generateExecutionTrace(algo, normalizedInput, {
@@ -66791,18 +81661,18 @@ function registerAlgorithmCapabilities(capabilityRegistry, algorithmRegistry = c
     policy: algorithmReadPolicy,
     annotations: { readOnlyHint: true },
     available: () => algorithmRegistry.listProduction().length >= 2,
-    inputSchema: z32.strictObject({
-      leftAlgorithmId: z32.string().min(1),
-      rightAlgorithmId: z32.string().min(1),
-      input: z32.unknown()
+    inputSchema: z42.strictObject({
+      leftAlgorithmId: z42.string().min(1),
+      rightAlgorithmId: z42.string().min(1),
+      input: z42.unknown()
     }),
-    outputSchema: z32.strictObject({
-      comparisons: z32.array(
-        z32.object({
-          algorithmId: z32.string(),
-          totalEvents: z32.number(),
-          metrics: z32.record(z32.string(), z32.number()),
-          finalItems: z32.array(z32.number())
+    outputSchema: z42.strictObject({
+      comparisons: z42.array(
+        z42.object({
+          algorithmId: z42.string(),
+          totalEvents: z42.number(),
+          metrics: z42.record(z42.string(), z42.number()),
+          finalItems: z42.array(z42.number())
         })
       )
     }),
@@ -67713,16 +82583,16 @@ function findAptitudeLesson(lessonIdOrSlug) {
 }
 
 // ../../packages/aptitude-engine/src/topics/time-speed-distance/schema.ts
-import { z as z33 } from "zod";
-var distanceUnitSchema = z33.enum(["mm", "cm", "m", "km", "mi"]);
-var timeUnitSchema = z33.enum(["s", "min", "h", "day"]);
-var speedUnitSchema = z33.enum(["mps", "kmph", "mph"]);
-var finiteQuantityInputSchema = z33.union([
-  z33.number().finite(),
-  z33.string().trim().min(1).max(64)
+import { z as z43 } from "zod";
+var distanceUnitSchema = z43.enum(["mm", "cm", "m", "km", "mi"]);
+var timeUnitSchema = z43.enum(["s", "min", "h", "day"]);
+var speedUnitSchema = z43.enum(["mps", "kmph", "mph"]);
+var finiteQuantityInputSchema = z43.union([
+  z43.number().finite(),
+  z43.string().trim().min(1).max(64)
 ]);
-var solveForUnknownSchema = z33.object({
-  solveFor: z33.enum(["distance", "speed", "time"]),
+var solveForUnknownSchema = z43.object({
+  solveFor: z43.enum(["distance", "speed", "time"]),
   distance: finiteQuantityInputSchema.optional(),
   distanceUnit: distanceUnitSchema.default("km"),
   speed: finiteQuantityInputSchema.optional(),
@@ -67730,9 +82600,9 @@ var solveForUnknownSchema = z33.object({
   time: finiteQuantityInputSchema.optional(),
   timeUnit: timeUnitSchema.default("h")
 });
-var journeySegmentSchema = z33.object({
-  id: z33.string().min(1),
-  kind: z33.enum(["travel", "rest"]).default("travel"),
+var journeySegmentSchema = z43.object({
+  id: z43.string().min(1),
+  kind: z43.enum(["travel", "rest"]).default("travel"),
   distance: finiteQuantityInputSchema.optional(),
   distanceUnit: distanceUnitSchema.default("km"),
   speed: finiteQuantityInputSchema.optional(),
@@ -67740,8 +82610,8 @@ var journeySegmentSchema = z33.object({
   restDuration: finiteQuantityInputSchema.optional(),
   restDurationUnit: timeUnitSchema.default("min")
 });
-var relativeMotionInputSchema = z33.object({
-  scenario: z33.enum([
+var relativeMotionInputSchema = z43.object({
+  scenario: z43.enum([
     "toward",
     "away",
     "pursuit",
@@ -67755,8 +82625,8 @@ var relativeMotionInputSchema = z33.object({
   distanceUnit: distanceUnitSchema.default("km"),
   delayBHours: finiteQuantityInputSchema.default(0)
 });
-var trainCrossingInputSchema = z33.object({
-  scenario: z33.enum([
+var trainCrossingInputSchema = z43.object({
+  scenario: z43.enum([
     "pole",
     "platform",
     "two-trains-opposite",
@@ -67770,15 +82640,15 @@ var trainCrossingInputSchema = z33.object({
   speedUnit: speedUnitSchema.default("kmph"),
   initialGapMeters: finiteQuantityInputSchema.default(0)
 });
-var boatStreamInputSchema = z33.object({
+var boatStreamInputSchema = z43.object({
   boatSpeed: finiteQuantityInputSchema,
   streamSpeed: finiteQuantityInputSchema,
   speedUnit: speedUnitSchema.default("kmph"),
   distance: finiteQuantityInputSchema,
   distanceUnit: distanceUnitSchema.default("km"),
-  direction: z33.enum(["downstream", "upstream", "both"]).default("both")
+  direction: z43.enum(["downstream", "upstream", "both"]).default("both")
 });
-var linearRaceInputSchema = z33.object({
+var linearRaceInputSchema = z43.object({
   raceLength: finiteQuantityInputSchema,
   distanceUnit: distanceUnitSchema.default("m"),
   speedA: finiteQuantityInputSchema,
@@ -67787,13 +82657,13 @@ var linearRaceInputSchema = z33.object({
   headStartA: finiteQuantityInputSchema.default(0),
   headStartB: finiteQuantityInputSchema.default(0)
 });
-var circularTrackInputSchema = z33.object({
+var circularTrackInputSchema = z43.object({
   circumference: finiteQuantityInputSchema,
   distanceUnit: distanceUnitSchema.default("m"),
   speedA: finiteQuantityInputSchema,
   speedB: finiteQuantityInputSchema,
   speedUnit: speedUnitSchema.default("mps"),
-  direction: z33.enum(["same", "opposite"]),
+  direction: z43.enum(["same", "opposite"]),
   startA: finiteQuantityInputSchema.default(0),
   startB: finiteQuantityInputSchema.default(0)
 });
@@ -71468,7 +86338,7 @@ function filterTsdQuestions(options) {
 }
 
 // ../../packages/mcp-core/src/capabilities/aptitude.ts
-import { z as z34 } from "zod";
+import { z as z44 } from "zod";
 
 // ../../packages/mcp-core/src/capabilities/learning/adapter.ts
 function requireLearningActor(adapter, ctx) {
@@ -71511,14 +86381,14 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
     domain: "learning",
     policy: aptitudePublicReadPolicy,
     annotations: { readOnlyHint: true },
-    inputSchema: z34.strictObject({}),
-    outputSchema: z34.strictObject({
-      categories: z34.array(
-        z34.object({
-          id: z34.string(),
-          title: z34.string(),
-          description: z34.string(),
-          publishedTopicCount: z34.number()
+    inputSchema: z44.strictObject({}),
+    outputSchema: z44.strictObject({
+      categories: z44.array(
+        z44.object({
+          id: z44.string(),
+          title: z44.string(),
+          description: z44.string(),
+          publishedTopicCount: z44.number()
         })
       )
     }),
@@ -71538,19 +86408,19 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
     domain: "learning",
     policy: aptitudePublicReadPolicy,
     annotations: { readOnlyHint: true },
-    inputSchema: z34.strictObject({
-      category: z34.enum(["verbal", "non-verbal", "reasoning"]).optional()
+    inputSchema: z44.strictObject({
+      category: z44.enum(["verbal", "non-verbal", "reasoning"]).optional()
     }),
-    outputSchema: z34.strictObject({
-      topics: z34.array(
-        z34.object({
-          id: z34.string(),
-          title: z34.string(),
-          description: z34.string(),
-          category: z34.string(),
-          subcategory: z34.string().nullable(),
-          href: z34.string(),
-          lessonCount: z34.number()
+    outputSchema: z44.strictObject({
+      topics: z44.array(
+        z44.object({
+          id: z44.string(),
+          title: z44.string(),
+          description: z44.string(),
+          category: z44.string(),
+          subcategory: z44.string().nullable(),
+          href: z44.string(),
+          lessonCount: z44.number()
         })
       )
     }),
@@ -71573,22 +86443,22 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
     domain: "learning",
     policy: aptitudePublicReadPolicy,
     annotations: { readOnlyHint: true },
-    inputSchema: z34.strictObject({
-      topicId: z34.string().trim().min(1).max(64)
+    inputSchema: z44.strictObject({
+      topicId: z44.string().trim().min(1).max(64)
     }),
-    outputSchema: z34.strictObject({
-      id: z34.string(),
-      title: z34.string(),
-      description: z34.string(),
-      href: z34.string(),
-      lessons: z34.array(
-        z34.object({
-          id: z34.string(),
-          title: z34.string(),
-          order: z34.number(),
-          difficulty: z34.string(),
-          estimatedMinutes: z34.number(),
-          href: z34.string()
+    outputSchema: z44.strictObject({
+      id: z44.string(),
+      title: z44.string(),
+      description: z44.string(),
+      href: z44.string(),
+      lessons: z44.array(
+        z44.object({
+          id: z44.string(),
+          title: z44.string(),
+          order: z44.number(),
+          difficulty: z44.string(),
+          estimatedMinutes: z44.number(),
+          href: z44.string()
         })
       )
     }),
@@ -71623,19 +86493,19 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
     domain: "learning",
     policy: aptitudePublicReadPolicy,
     annotations: { readOnlyHint: true },
-    inputSchema: z34.strictObject({
-      lessonId: z34.string().trim().min(1).max(80)
+    inputSchema: z44.strictObject({
+      lessonId: z44.string().trim().min(1).max(80)
     }),
-    outputSchema: z34.strictObject({
-      id: z34.string(),
-      topicId: z34.string(),
-      articleKey: z34.string(),
-      title: z34.string(),
-      order: z34.number(),
-      difficulty: z34.string(),
-      estimatedMinutes: z34.number(),
-      href: z34.string(),
-      objectives: z34.array(z34.string())
+    outputSchema: z44.strictObject({
+      id: z44.string(),
+      topicId: z44.string(),
+      articleKey: z44.string(),
+      title: z44.string(),
+      order: z44.number(),
+      difficulty: z44.string(),
+      estimatedMinutes: z44.number(),
+      href: z44.string(),
+      objectives: z44.array(z44.string())
     }),
     handler: async (input) => {
       const lesson = findAptitudeLesson(input.lessonId);
@@ -71665,19 +86535,19 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
     domain: "learning",
     policy: aptitudePublicReadPolicy,
     annotations: { readOnlyHint: true },
-    inputSchema: z34.strictObject({
-      topicId: z34.string().trim().optional(),
-      query: z34.string().trim().max(80).optional()
+    inputSchema: z44.strictObject({
+      topicId: z44.string().trim().optional(),
+      query: z44.string().trim().max(80).optional()
     }),
-    outputSchema: z34.strictObject({
-      formulas: z34.array(
-        z34.object({
-          id: z34.string(),
-          topicId: z34.string(),
-          title: z34.string(),
-          latex: z34.string(),
-          conditionSummary: z34.string(),
-          difficulty: z34.string()
+    outputSchema: z44.strictObject({
+      formulas: z44.array(
+        z44.object({
+          id: z44.string(),
+          topicId: z44.string(),
+          title: z44.string(),
+          latex: z44.string(),
+          conditionSummary: z44.string(),
+          difficulty: z44.string()
         })
       )
     }),
@@ -71705,20 +86575,20 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
     domain: "learning",
     policy: aptitudePublicReadPolicy,
     annotations: { readOnlyHint: true },
-    inputSchema: z34.strictObject({
-      formulaId: z34.string().trim().min(1).max(64)
+    inputSchema: z44.strictObject({
+      formulaId: z44.string().trim().min(1).max(64)
     }),
-    outputSchema: z34.strictObject({
-      id: z34.string(),
-      title: z34.string(),
-      latex: z34.string(),
-      conditionSummary: z34.string(),
-      assumptions: z34.array(z34.string()),
-      derivationSteps: z34.array(
-        z34.object({
-          title: z34.string(),
-          explanation: z34.string(),
-          latex: z34.string().nullable()
+    outputSchema: z44.strictObject({
+      id: z44.string(),
+      title: z44.string(),
+      latex: z44.string(),
+      conditionSummary: z44.string(),
+      assumptions: z44.array(z44.string()),
+      derivationSteps: z44.array(
+        z44.object({
+          title: z44.string(),
+          explanation: z44.string(),
+          latex: z44.string().nullable()
         })
       )
     }),
@@ -71748,8 +86618,8 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
     domain: "learning",
     policy: aptitudePublicReadPolicy,
     annotations: { readOnlyHint: true },
-    inputSchema: z34.strictObject({
-      problemType: z34.enum([
+    inputSchema: z44.strictObject({
+      problemType: z44.enum([
         "basic-distance",
         "basic-speed",
         "basic-time",
@@ -71762,20 +86632,20 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
         "circular-opposite",
         "early-late"
       ]),
-      a: z34.number().finite(),
-      b: z34.number().finite(),
-      c: z34.number().finite().optional(),
-      d: z34.number().finite().optional()
+      a: z44.number().finite(),
+      b: z44.number().finite(),
+      c: z44.number().finite().optional(),
+      d: z44.number().finite().optional()
     }),
-    outputSchema: z34.strictObject({
-      status: z34.string(),
-      message: z34.string(),
-      formattedAnswer: z34.string().nullable(),
-      exactAnswer: z34.string().nullable(),
-      steps: z34.array(
-        z34.object({
-          title: z34.string(),
-          explanation: z34.string()
+    outputSchema: z44.strictObject({
+      status: z44.string(),
+      message: z44.string(),
+      formattedAnswer: z44.string().nullable(),
+      exactAnswer: z44.string().nullable(),
+      steps: z44.array(
+        z44.object({
+          title: z44.string(),
+          explanation: z44.string()
         })
       )
     }),
@@ -71859,21 +86729,21 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
     domain: "learning",
     policy: aptitudePublicReadPolicy,
     annotations: { readOnlyHint: true },
-    inputSchema: z34.strictObject({
-      lessonId: z34.string().trim().optional(),
-      difficulty: z34.enum(["beginner", "intermediate", "advanced"]).optional(),
-      count: z34.number().int().min(1).max(20).default(5),
-      seed: z34.number().int().min(1).max(2147483647).default(2026)
+    inputSchema: z44.strictObject({
+      lessonId: z44.string().trim().optional(),
+      difficulty: z44.enum(["beginner", "intermediate", "advanced"]).optional(),
+      count: z44.number().int().min(1).max(20).default(5),
+      seed: z44.number().int().min(1).max(2147483647).default(2026)
     }),
-    outputSchema: z34.strictObject({
-      questions: z34.array(
-        z34.object({
-          id: z34.string(),
-          lessonId: z34.string(),
-          difficulty: z34.string(),
-          type: z34.string(),
-          statement: z34.string(),
-          options: z34.array(z34.object({ id: z34.string(), label: z34.string() })).optional()
+    outputSchema: z44.strictObject({
+      questions: z44.array(
+        z44.object({
+          id: z44.string(),
+          lessonId: z44.string(),
+          difficulty: z44.string(),
+          type: z44.string(),
+          statement: z44.string(),
+          options: z44.array(z44.object({ id: z44.string(), label: z44.string() })).optional()
         })
       )
     }),
@@ -71905,13 +86775,13 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
       policy: aptitudeAuthReadPolicy,
       annotations: { readOnlyHint: true },
       available: () => learningAdapter.isConfigured(),
-      inputSchema: z34.strictObject({}),
-      outputSchema: z34.strictObject({
-        totalLevel: z34.number(),
-        totalXp: z34.number(),
-        aptitudeRoadmapsCount: z34.number(),
-        completedLessonsCount: z34.number(),
-        publishedLessonsCount: z34.number()
+      inputSchema: z44.strictObject({}),
+      outputSchema: z44.strictObject({
+        totalLevel: z44.number(),
+        totalXp: z44.number(),
+        aptitudeRoadmapsCount: z44.number(),
+        completedLessonsCount: z44.number(),
+        publishedLessonsCount: z44.number()
       }),
       handler: async (_input, ctx) => {
         const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
@@ -71935,7 +86805,7 @@ function registerAptitudeCapabilities(registry, learningAdapter) {
 }
 
 // ../../packages/mcp-core/src/capabilities/account.ts
-import { z as z35 } from "zod";
+import { z as z45 } from "zod";
 function registerAccountCapabilities(registry, accountAdapter) {
   const isAvailable = () => Boolean(accountAdapter?.isConfigured());
   registry.registerTool({
@@ -71955,14 +86825,14 @@ function registerAccountCapabilities(registry, accountAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z35.object({}),
-    outputSchema: z35.object({
-      username: z35.string().nullable(),
-      displayName: z35.string(),
-      bio: z35.string().nullable(),
-      experience: z35.string().nullable(),
-      avatarPublicId: z35.string(),
-      avatarVersion: z35.number().int().nullable()
+    inputSchema: z45.object({}),
+    outputSchema: z45.object({
+      username: z45.string().nullable(),
+      displayName: z45.string(),
+      bio: z45.string().nullable(),
+      experience: z45.string().nullable(),
+      avatarPublicId: z45.string(),
+      avatarVersion: z45.number().int().nullable()
     }),
     handler: async (_input, ctx) => {
       if (!accountAdapter || !ctx.request.principal.userId) {
@@ -72092,10 +86962,10 @@ function dot3(a2, b3) {
 function multiply_v3_m3x3(input, matrix, out = [0, 0, 0]) {
   const x = dot3(input, matrix[0]);
   const y = dot3(input, matrix[1]);
-  const z53 = dot3(input, matrix[2]);
+  const z63 = dot3(input, matrix[2]);
   out[0] = x;
   out[1] = y;
-  out[2] = z53;
+  out[2] = z63;
   return out;
 }
 
@@ -78524,8 +93394,8 @@ var fontRoles = {
 };
 
 // ../../packages/theme/src/schema.ts
-import { z as z36 } from "zod";
-var appearanceSchema = z36.enum(["light", "dark"]);
+import { z as z46 } from "zod";
+var appearanceSchema = z46.enum(["light", "dark"]);
 var keys = (object) => Object.keys(object);
 var colorInput = /^(?:#[0-9a-f]{3,8}|(?:rgba?|hsla?|oklch)\([\d\w.%+\-/\s,]+\))$/i;
 function normalizeColor(value) {
@@ -78543,48 +93413,48 @@ function normalizeColor(value) {
     return void 0;
   }
 }
-var bounded = (min, max2) => z36.number().min(min).max(max2);
-var id = z36.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/);
-var name = z36.string().trim().min(1).max(64).refine(
+var bounded = (min, max2) => z46.number().min(min).max(max2);
+var id = z46.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/);
+var name = z46.string().trim().min(1).max(64).refine(
   (value) => Array.from(value).every(
     (character) => character.charCodeAt(0) >= 32 && character !== "<" && character !== ">"
   ),
   "Enter a theme name without markup or control characters."
 );
-var color = z36.string().max(96).transform((value, context) => {
+var color = z46.string().max(96).transform((value, context) => {
   const normalized = normalizeColor(value);
   if (normalized) return normalized;
   context.addIssue({
     code: "custom",
     message: "Enter a valid HEX, RGB, HSL, or OKLCH color."
   });
-  return z36.NEVER;
+  return z46.NEVER;
 });
-var colors = (values) => z36.partialRecord(z36.enum(values), color);
+var colors = (values) => z46.partialRecord(z46.enum(values), color);
 function fontSlot(role) {
   const [, min, max2] = fontRoles[role];
-  return z36.strictObject({
+  return z46.strictObject({
     family: id.optional(),
     size: bounded(min, max2).optional(),
     weight: bounded(100, 900).optional(),
     lineHeight: bounded(1.2, 2.2).optional(),
     letterSpacing: bounded(-1.2, 2).optional(),
-    ligatures: z36.boolean().optional()
+    ligatures: z46.boolean().optional()
   }).optional();
 }
 var fontSlots = Object.fromEntries(
   keys(fontRoles).map((role) => [role, fontSlot(role)])
 );
-var themeSchema = z36.strictObject({
-  $schema: z36.literal("rabit-theme-v1"),
-  version: z36.literal(1),
+var themeSchema = z46.strictObject({
+  $schema: z46.literal("rabit-theme-v1"),
+  version: z46.literal(1),
   id,
   name,
   appearance: appearanceSchema,
   baseTheme: id,
   colors: colors(keys(colorTokens)).optional(),
-  fonts: z36.strictObject(fontSlots).optional(),
-  syntaxPreset: z36.enum([
+  fonts: z46.strictObject(fontSlots).optional(),
+  syntaxPreset: z46.enum([
     "rabit",
     "nord",
     "dracula",
@@ -78594,50 +93464,50 @@ var themeSchema = z36.strictObject({
   ]).optional(),
   syntax: colors(keys(syntaxScopes)).optional(),
   diagrams: colors(keys(diagramTokens)).optional(),
-  surfaces: z36.strictObject({
+  surfaces: z46.strictObject({
     radius: bounded(0, 24).optional(),
     borderWidth: bounded(0, 3).optional(),
     bevelIntensity: bounded(0, 1).optional(),
     depth: bounded(0, 1).optional()
   }).optional(),
-  backgrounds: z36.strictObject({
-    grid: z36.strictObject({
-      enabled: z36.boolean().optional(),
+  backgrounds: z46.strictObject({
+    grid: z46.strictObject({
+      enabled: z46.boolean().optional(),
       size: bounded(12, 72).optional(),
       opacity: bounded(0, 1).optional(),
       color: color.optional(),
       fade: bounded(0, 1).optional()
     }).optional(),
-    dots: z36.strictObject({
-      enabled: z36.boolean().optional(),
+    dots: z46.strictObject({
+      enabled: z46.boolean().optional(),
       spacing: bounded(8, 48).optional(),
       radius: bounded(0.5, 3).optional(),
       opacity: bounded(0, 1).optional(),
       color: color.optional()
     }).optional(),
-    mesh: z36.strictObject({
-      enabled: z36.boolean().optional(),
+    mesh: z46.strictObject({
+      enabled: z46.boolean().optional(),
       opacity: bounded(0, 1).optional(),
       color: color.optional(),
-      animated: z36.boolean().optional()
+      animated: z46.boolean().optional()
     }).optional(),
-    glow: z36.strictObject({
-      enabled: z36.boolean().optional(),
+    glow: z46.strictObject({
+      enabled: z46.boolean().optional(),
       intensity: bounded(0, 0.7).optional(),
       color: color.optional(),
       position: bounded(0, 100).optional()
     }).optional()
   }).optional(),
-  mascot: z36.strictObject({
+  mascot: z46.strictObject({
     fill: color.optional(),
     outline: color.optional(),
     ear: color.optional(),
     accessory: color.optional(),
     environment: color.optional(),
     shadow: color.optional(),
-    idle: z36.boolean().optional()
+    idle: z46.boolean().optional()
   }).optional(),
-  particles: z36.strictObject({
+  particles: z46.strictObject({
     background: color.optional(),
     primary: color.optional(),
     secondary: color.optional(),
@@ -78647,7 +93517,7 @@ var themeSchema = z36.strictObject({
     pointer: bounded(0, 1).optional(),
     glow: bounded(0, 1).optional()
   }).optional(),
-  scrollbar: z36.strictObject({
+  scrollbar: z46.strictObject({
     width: bounded(3, 14).optional(),
     radius: bounded(0, 14).optional(),
     track: color.optional(),
@@ -78655,22 +93525,22 @@ var themeSchema = z36.strictObject({
     hover: color.optional(),
     active: color.optional(),
     border: color.optional(),
-    mascot: z36.boolean().optional(),
-    showTrack: z36.boolean().optional()
+    mascot: z46.boolean().optional(),
+    showTrack: z46.boolean().optional()
   }).optional(),
-  cursor: z36.strictObject({
-    enabled: z36.boolean().optional(),
+  cursor: z46.strictObject({
+    enabled: z46.boolean().optional(),
     color: color.optional(),
     size: bounded(12, 44).optional(),
     opacity: bounded(0.1, 1).optional(),
     spotlight: color.optional(),
     spotlightRadius: bounded(40, 320).optional(),
     spotlightIntensity: bounded(0, 1).optional(),
-    magnet: z36.boolean().optional(),
+    magnet: z46.boolean().optional(),
     magnetIntensity: bounded(0, 1).optional()
   }).optional(),
-  motion: z36.strictObject({
-    preset: z36.enum([
+  motion: z46.strictObject({
+    preset: z46.enum([
       "system",
       "reduced",
       "subtle",
@@ -78681,12 +93551,12 @@ var themeSchema = z36.strictObject({
     duration: bounded(80, 380).optional(),
     reveal: bounded(100, 900).optional(),
     spring: bounded(0.4, 1.6).optional(),
-    background: z36.boolean().optional(),
-    carousel: z36.boolean().optional(),
-    particles: z36.boolean().optional()
+    background: z46.boolean().optional(),
+    carousel: z46.boolean().optional(),
+    particles: z46.boolean().optional()
   }).optional(),
-  layout: z36.strictObject({
-    density: z36.enum(["compact", "comfortable", "spacious"]).optional(),
+  layout: z46.strictObject({
+    density: z46.enum(["compact", "comfortable", "spacious"]).optional(),
     readingWidth: bounded(560, 1120).optional(),
     sidebarWidth: bounded(200, 360).optional(),
     tocWidth: bounded(155, 290).optional(),
@@ -78707,7 +93577,7 @@ function validateTheme(value) {
 function themeJson(theme) {
   return JSON.stringify(theme, null, 2);
 }
-var editorSchema = z36.toJSONSchema(themeSchema, {
+var editorSchema = z46.toJSONSchema(themeSchema, {
   io: "input",
   unrepresentable: "any"
 });
@@ -81344,7 +96214,7 @@ function generateThemePaletteByIntention(input) {
 }
 
 // ../../packages/theme/src/proposals.ts
-import { z as z37 } from "zod";
+import { z as z47 } from "zod";
 var blockedInputFragments = [
   "url(",
   "expression(",
@@ -81374,9 +96244,9 @@ function assertSafeAppearanceInput(raw) {
     }
   }
 }
-var themeTokenPatchSchema = z37.record(
-  z37.string().min(1).max(96),
-  z37.union([z37.string().max(120), z37.number(), z37.boolean(), z37.null()])
+var themeTokenPatchSchema = z47.record(
+  z47.string().min(1).max(96),
+  z47.union([z47.string().max(120), z47.number(), z47.boolean(), z47.null()])
 ).refine(
   (obj) => Object.keys(obj).length <= 120,
   "Too many token overrides in one patch."
@@ -81619,7 +96489,7 @@ function validateThemeStrict(candidate) {
 }
 
 // ../../packages/mcp-core/src/capabilities/themes/management-tools.ts
-import { z as z38 } from "zod";
+import { z as z48 } from "zod";
 
 // ../../packages/mcp-core/src/capabilities/themes/adapter.ts
 function requireActor(adapter, ctx) {
@@ -81837,30 +96707,30 @@ async function submitPolicyControlledChange(params) {
 }
 
 // ../../packages/mcp-core/src/capabilities/themes/management-tools.ts
-var themeChangeOutputSchema = z38.object({
-  path: z38.string(),
-  group: z38.string(),
-  label: z38.string(),
-  operation: z38.enum(["added", "updated", "removed"]),
-  previousValue: z38.unknown(),
-  proposedValue: z38.unknown(),
-  valueType: z38.enum(["color", "number", "boolean", "string", "font"])
+var themeChangeOutputSchema = z48.object({
+  path: z48.string(),
+  group: z48.string(),
+  label: z48.string(),
+  operation: z48.enum(["added", "updated", "removed"]),
+  previousValue: z48.unknown(),
+  proposedValue: z48.unknown(),
+  valueType: z48.enum(["color", "number", "boolean", "string", "font"])
 });
-var changeSummaryOutput = z38.object({
-  status: z38.enum(["pending_approval", "applied"]),
-  proposalId: z38.string().nullable(),
-  themeId: z38.string().nullable(),
-  revision: z38.number().int(),
-  operation: z38.string(),
-  changeCount: z38.number().int(),
-  requiresApproval: z38.boolean(),
-  expiresAt: z38.string().optional(),
-  accessibility: z38.object({
-    passingCount: z38.number().int(),
-    failingCount: z38.number().int(),
-    hasCriticalFailures: z38.boolean()
+var changeSummaryOutput = z48.object({
+  status: z48.enum(["pending_approval", "applied"]),
+  proposalId: z48.string().nullable(),
+  themeId: z48.string().nullable(),
+  revision: z48.number().int(),
+  operation: z48.string(),
+  changeCount: z48.number().int(),
+  requiresApproval: z48.boolean(),
+  expiresAt: z48.string().optional(),
+  accessibility: z48.object({
+    passingCount: z48.number().int(),
+    failingCount: z48.number().int(),
+    hasCriticalFailures: z48.boolean()
   }),
-  changes: z38.array(themeChangeOutputSchema)
+  changes: z48.array(themeChangeOutputSchema)
 });
 function registerThemeManagementTools(registry, themeAdapter) {
   const isAvailable = () => Boolean(themeAdapter?.isConfigured());
@@ -81881,33 +96751,33 @@ function registerThemeManagementTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z38.object({
-      source: z38.enum(["all", "builtin", "custom"]).default("all"),
-      appearance: z38.enum(["all", "dark", "light"]).default("all"),
-      collection: z38.string().max(64).optional(),
-      favoritesOnly: z38.boolean().default(false),
-      accessibilityOnly: z38.boolean().default(false),
-      query: z38.string().max(80).optional(),
-      limit: z38.number().int().min(1).max(100).default(25),
-      offset: z38.number().int().min(0).default(0)
+    inputSchema: z48.object({
+      source: z48.enum(["all", "builtin", "custom"]).default("all"),
+      appearance: z48.enum(["all", "dark", "light"]).default("all"),
+      collection: z48.string().max(64).optional(),
+      favoritesOnly: z48.boolean().default(false),
+      accessibilityOnly: z48.boolean().default(false),
+      query: z48.string().max(80).optional(),
+      limit: z48.number().int().min(1).max(100).default(25),
+      offset: z48.number().int().min(0).default(0)
     }),
-    outputSchema: z38.object({
-      total: z38.number().int(),
-      limit: z38.number().int(),
-      offset: z38.number().int(),
-      themes: z38.array(
-        z38.object({
-          id: z38.string(),
-          name: z38.string(),
-          source: z38.enum(["builtin", "custom"]),
-          appearance: z38.enum(["dark", "light"]),
-          baseTheme: z38.string(),
-          schemaVersion: z38.number().int(),
-          revision: z38.number().int(),
-          active: z38.boolean(),
-          editable: z38.boolean(),
-          favorite: z38.boolean(),
-          updatedAt: z38.string().nullable()
+    outputSchema: z48.object({
+      total: z48.number().int(),
+      limit: z48.number().int(),
+      offset: z48.number().int(),
+      themes: z48.array(
+        z48.object({
+          id: z48.string(),
+          name: z48.string(),
+          source: z48.enum(["builtin", "custom"]),
+          appearance: z48.enum(["dark", "light"]),
+          baseTheme: z48.string(),
+          schemaVersion: z48.number().int(),
+          revision: z48.number().int(),
+          active: z48.boolean(),
+          editable: z48.boolean(),
+          favorite: z48.boolean(),
+          updatedAt: z48.string().nullable()
         })
       )
     }),
@@ -82006,20 +96876,20 @@ function registerThemeManagementTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z38.object({
-      themeId: z38.string().min(1).max(80),
-      includeAccessibility: z38.boolean().default(true)
+    inputSchema: z48.object({
+      themeId: z48.string().min(1).max(80),
+      includeAccessibility: z48.boolean().default(true)
     }),
-    outputSchema: z38.object({
-      id: z38.string(),
-      name: z38.string(),
-      source: z38.enum(["builtin", "custom"]),
-      schemaVersion: z38.number().int(),
-      revision: z38.number().int(),
-      editable: z38.boolean(),
-      configuration: z38.record(z38.string(), z38.unknown()),
-      tokenGroups: z38.array(z38.string()),
-      accessibility: z38.record(z38.string(), z38.unknown()).nullable()
+    outputSchema: z48.object({
+      id: z48.string(),
+      name: z48.string(),
+      source: z48.enum(["builtin", "custom"]),
+      schemaVersion: z48.number().int(),
+      revision: z48.number().int(),
+      editable: z48.boolean(),
+      configuration: z48.record(z48.string(), z48.unknown()),
+      tokenGroups: z48.array(z48.string()),
+      accessibility: z48.record(z48.string(), z48.unknown()).nullable()
     }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
@@ -82087,21 +96957,21 @@ function registerThemeManagementTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z38.object({}),
-    outputSchema: z38.object({
-      appearanceMode: z38.string(),
-      activeCustomThemeId: z38.string().nullable(),
-      builtinThemeKey: z38.string().nullable(),
-      systemLightThemeKey: z38.string(),
-      systemDarkThemeKey: z38.string(),
-      interfaceFontKey: z38.string().nullable(),
-      readingFontKey: z38.string().nullable(),
-      codeFontKey: z38.string().nullable(),
-      density: z38.string(),
-      surfaceDepth: z38.number().nullable(),
-      revision: z38.number().int(),
-      resolvedTheme: z38.record(z38.string(), z38.unknown()),
-      draftNotice: z38.string()
+    inputSchema: z48.object({}),
+    outputSchema: z48.object({
+      appearanceMode: z48.string(),
+      activeCustomThemeId: z48.string().nullable(),
+      builtinThemeKey: z48.string().nullable(),
+      systemLightThemeKey: z48.string(),
+      systemDarkThemeKey: z48.string(),
+      interfaceFontKey: z48.string().nullable(),
+      readingFontKey: z48.string().nullable(),
+      codeFontKey: z48.string().nullable(),
+      density: z48.string(),
+      surfaceDepth: z48.number().nullable(),
+      revision: z48.number().int(),
+      resolvedTheme: z48.record(z48.string(), z48.unknown()),
+      draftNotice: z48.string()
     }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
@@ -82143,12 +97013,12 @@ function registerThemeManagementTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z38.object({
-      name: z38.string().trim().min(1).max(64),
-      baseTheme: z38.string().min(1).max(64).default("rabit-black"),
-      appearance: z38.enum(["dark", "light"]).optional(),
+    inputSchema: z48.object({
+      name: z48.string().trim().min(1).max(64),
+      baseTheme: z48.string().min(1).max(64).default("rabit-black"),
+      appearance: z48.enum(["dark", "light"]).optional(),
       overrides: themeTokenPatchSchema.optional(),
-      idempotencyKey: z38.string().max(128).optional()
+      idempotencyKey: z48.string().max(128).optional()
     }),
     outputSchema: changeSummaryOutput,
     handler: async (input, ctx) => {
@@ -82204,12 +97074,12 @@ function registerThemeManagementTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z38.object({
-      themeId: z38.string().min(1).max(80),
-      expectedRevision: z38.number().int().min(1),
-      name: z38.string().trim().min(1).max(64).optional(),
+    inputSchema: z48.object({
+      themeId: z48.string().min(1).max(80),
+      expectedRevision: z48.number().int().min(1),
+      name: z48.string().trim().min(1).max(64).optional(),
       overrides: themeTokenPatchSchema,
-      idempotencyKey: z38.string().max(128).optional()
+      idempotencyKey: z48.string().max(128).optional()
     }),
     outputSchema: changeSummaryOutput,
     handler: async (input, ctx) => {
@@ -82262,10 +97132,10 @@ function registerThemeManagementTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z38.object({
-      sourceThemeId: z38.string().min(1).max(80),
-      newName: z38.string().trim().min(1).max(64),
-      idempotencyKey: z38.string().max(128).optional()
+    inputSchema: z48.object({
+      sourceThemeId: z48.string().min(1).max(80),
+      newName: z48.string().trim().min(1).max(64),
+      idempotencyKey: z48.string().max(128).optional()
     }),
     outputSchema: changeSummaryOutput,
     handler: async (input, ctx) => {
@@ -82311,10 +97181,10 @@ function registerThemeManagementTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z38.object({
-      themeId: z38.string().min(1).max(80),
-      expectedRevision: z38.number().int().min(1),
-      replacementThemeId: z38.string().min(1).max(80).optional()
+    inputSchema: z48.object({
+      themeId: z48.string().min(1).max(80),
+      expectedRevision: z48.number().int().min(1),
+      replacementThemeId: z48.string().min(1).max(80).optional()
     }),
     outputSchema: changeSummaryOutput,
     handler: async (input, ctx) => {
@@ -82378,12 +97248,12 @@ function registerThemeManagementTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z38.object({
-      themeId: z38.string().min(1).max(80).optional(),
-      appearanceMode: z38.enum(["dark", "light", "system"]).optional(),
-      systemLightThemeKey: z38.string().min(1).max(64).optional(),
-      systemDarkThemeKey: z38.string().min(1).max(64).optional(),
-      expectedRevision: z38.number().int().min(1).optional()
+    inputSchema: z48.object({
+      themeId: z48.string().min(1).max(80).optional(),
+      appearanceMode: z48.enum(["dark", "light", "system"]).optional(),
+      systemLightThemeKey: z48.string().min(1).max(64).optional(),
+      systemDarkThemeKey: z48.string().min(1).max(64).optional(),
+      expectedRevision: z48.number().int().min(1).optional()
     }),
     outputSchema: changeSummaryOutput,
     handler: async (input, ctx) => {
@@ -82442,15 +97312,15 @@ function registerThemeManagementTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z38.object({
-      themeId: z38.string().min(1).max(80).optional(),
-      format: z38.enum(["rabit_json", "vscode_subset", "css_variables"]).default("rabit_json")
+    inputSchema: z48.object({
+      themeId: z48.string().min(1).max(80).optional(),
+      format: z48.enum(["rabit_json", "vscode_subset", "css_variables"]).default("rabit_json")
     }),
-    outputSchema: z38.object({
-      themeId: z38.string(),
-      format: z38.string(),
-      content: z38.string(),
-      warnings: z38.array(z38.string())
+    outputSchema: z48.object({
+      themeId: z48.string(),
+      format: z48.string(),
+      content: z48.string(),
+      warnings: z48.array(z48.string())
     }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
@@ -82467,7 +97337,7 @@ function registerThemeManagementTools(registry, themeAdapter) {
 }
 
 // ../../packages/mcp-core/src/capabilities/themes/color-typography-tools.ts
-import { z as z39 } from "zod";
+import { z as z49 } from "zod";
 function registerColorAndTypographyTools(registry, themeAdapter) {
   const isAvailable = () => Boolean(themeAdapter?.isConfigured());
   registry.registerTool({
@@ -82487,23 +97357,23 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z39.object({
-      themeId: z39.string().min(1).max(80).optional(),
-      group: z39.string().max(48).optional()
+    inputSchema: z49.object({
+      themeId: z49.string().min(1).max(80).optional(),
+      group: z49.string().max(48).optional()
     }),
-    outputSchema: z39.object({
-      themeId: z39.string(),
-      groups: z39.record(
-        z39.string(),
-        z39.object({
-          description: z39.string(),
-          valueType: z39.string(),
-          tokens: z39.array(
-            z39.object({
-              path: z39.string(),
-              label: z39.string(),
-              cssVar: z39.string().nullable(),
-              value: z39.unknown()
+    outputSchema: z49.object({
+      themeId: z49.string(),
+      groups: z49.record(
+        z49.string(),
+        z49.object({
+          description: z49.string(),
+          valueType: z49.string(),
+          tokens: z49.array(
+            z49.object({
+              path: z49.string(),
+              label: z49.string(),
+              cssVar: z49.string().nullable(),
+              value: z49.unknown()
             })
           )
         })
@@ -82560,13 +97430,13 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z39.object({
-      themeId: z39.string().min(1).max(80).optional(),
-      expectedRevision: z39.number().int().min(1),
-      tokens: z39.record(z39.string().min(1).max(96), z39.string().max(120)),
-      idempotencyKey: z39.string().max(128).optional()
+    inputSchema: z49.object({
+      themeId: z49.string().min(1).max(80).optional(),
+      expectedRevision: z49.number().int().min(1),
+      tokens: z49.record(z49.string().min(1).max(96), z49.string().max(120)),
+      idempotencyKey: z49.string().max(128).optional()
     }),
-    outputSchema: z39.looseObject({}),
+    outputSchema: z49.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -82609,13 +97479,13 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z39.object({
-      intention: z39.enum(paletteIntentions),
-      appearance: z39.enum(["dark", "light"]).optional(),
-      seedColor: z39.string().max(96).optional(),
-      format: z39.enum(colorFormats).default("hex")
+    inputSchema: z49.object({
+      intention: z49.enum(paletteIntentions),
+      appearance: z49.enum(["dark", "light"]).optional(),
+      seedColor: z49.string().max(96).optional(),
+      format: z49.enum(colorFormats).default("hex")
     }),
-    outputSchema: z39.looseObject({}),
+    outputSchema: z49.looseObject({}),
     handler: async (input) => {
       return generateThemePaletteByIntention(input);
     }
@@ -82637,11 +97507,11 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z39.object({
-      tokenPath: z39.string().max(96).optional()
+    inputSchema: z49.object({
+      tokenPath: z49.string().max(96).optional()
     }),
-    outputSchema: z39.object({
-      dependencies: z39.array(z39.record(z39.string(), z39.unknown()))
+    outputSchema: z49.object({
+      dependencies: z49.array(z49.record(z49.string(), z49.unknown()))
     }),
     handler: async (input) => ({
       dependencies: getTokenDependencies(input.tokenPath)
@@ -82665,12 +97535,12 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z39.object({
-      themeId: z39.string().min(1).max(80),
-      expectedRevision: z39.number().int().min(1),
-      tokenPaths: z39.array(z39.string().max(96)).max(80).optional()
+    inputSchema: z49.object({
+      themeId: z49.string().min(1).max(80),
+      expectedRevision: z49.number().int().min(1),
+      tokenPaths: z49.array(z49.string().max(96)).max(80).optional()
     }),
-    outputSchema: z39.looseObject({}),
+    outputSchema: z49.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const existing = await adapter.getUserTheme(userId, input.themeId);
@@ -82723,20 +97593,20 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z39.object({
-      category: z39.enum(["all", "sans", "mono", "serif"]).default("all"),
-      role: z39.string().max(32).optional(),
-      variableOnly: z39.boolean().default(false),
-      ligaturesOnly: z39.boolean().default(false)
+    inputSchema: z49.object({
+      category: z49.enum(["all", "sans", "mono", "serif"]).default("all"),
+      role: z49.string().max(32).optional(),
+      variableOnly: z49.boolean().default(false),
+      ligaturesOnly: z49.boolean().default(false)
     }),
-    outputSchema: z39.object({
-      fonts: z39.array(z39.record(z39.string(), z39.unknown())),
-      pairings: z39.array(
-        z39.object({
-          name: z39.string(),
-          interface: z39.string(),
-          reading: z39.string(),
-          code: z39.string()
+    outputSchema: z49.object({
+      fonts: z49.array(z49.record(z49.string(), z49.unknown())),
+      pairings: z49.array(
+        z49.object({
+          name: z49.string(),
+          interface: z49.string(),
+          reading: z49.string(),
+          code: z49.string()
         })
       )
     }),
@@ -82778,8 +97648,8 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z39.object({}),
-    outputSchema: z39.looseObject({}),
+    inputSchema: z49.object({}),
+    outputSchema: z49.looseObject({}),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId);
@@ -82818,18 +97688,18 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z39.object({
-      expectedRevision: z39.number().int().min(1),
-      themeId: z39.string().min(1).max(80).optional(),
-      interfaceFontKey: z39.string().min(1).max(64).optional(),
-      readingFontKey: z39.string().min(1).max(64).optional(),
-      headingFontKey: z39.string().min(1).max(64).optional(),
-      codeFontKey: z39.string().min(1).max(64).optional(),
-      inlineFontKey: z39.string().min(1).max(64).optional(),
-      terminalFontKey: z39.string().min(1).max(64).optional(),
-      ligatures: z39.boolean().optional()
+    inputSchema: z49.object({
+      expectedRevision: z49.number().int().min(1),
+      themeId: z49.string().min(1).max(80).optional(),
+      interfaceFontKey: z49.string().min(1).max(64).optional(),
+      readingFontKey: z49.string().min(1).max(64).optional(),
+      headingFontKey: z49.string().min(1).max(64).optional(),
+      codeFontKey: z49.string().min(1).max(64).optional(),
+      inlineFontKey: z49.string().min(1).max(64).optional(),
+      terminalFontKey: z49.string().min(1).max(64).optional(),
+      ligatures: z49.boolean().optional()
     }),
-    outputSchema: z39.looseObject({}),
+    outputSchema: z49.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -82915,10 +97785,10 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z39.object({
-      expectedRevision: z39.number().int().min(1),
-      themeId: z39.string().min(1).max(80).optional(),
-      role: z39.enum([
+    inputSchema: z49.object({
+      expectedRevision: z49.number().int().min(1),
+      themeId: z49.string().min(1).max(80).optional(),
+      role: z49.enum([
         "interface",
         "reading",
         "heading",
@@ -82928,13 +97798,13 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
         "terminal",
         "metadata"
       ]),
-      size: z39.number().optional(),
-      weight: z39.number().min(100).max(900).optional(),
-      lineHeight: z39.number().min(1.2).max(2.2).optional(),
-      letterSpacing: z39.number().min(-1.2).max(2).optional(),
-      ligatures: z39.boolean().optional()
+      size: z49.number().optional(),
+      weight: z49.number().min(100).max(900).optional(),
+      lineHeight: z49.number().min(1.2).max(2.2).optional(),
+      letterSpacing: z49.number().min(-1.2).max(2).optional(),
+      ligatures: z49.boolean().optional()
     }),
-    outputSchema: z39.looseObject({}),
+    outputSchema: z49.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -82983,11 +97853,11 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z39.object({
-      expectedRevision: z39.number().int().min(1),
-      themeId: z39.string().min(1).max(80).optional()
+    inputSchema: z49.object({
+      expectedRevision: z49.number().int().min(1),
+      themeId: z49.string().min(1).max(80).optional()
     }),
-    outputSchema: z39.looseObject({}),
+    outputSchema: z49.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -83017,7 +97887,7 @@ function registerColorAndTypographyTools(registry, themeAdapter) {
 }
 
 // ../../packages/mcp-core/src/capabilities/themes/workspace-a11y-tools.ts
-import { z as z40 } from "zod";
+import { z as z50 } from "zod";
 function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
   const isAvailable = () => Boolean(themeAdapter?.isConfigured());
   registry.registerTool({
@@ -83037,8 +97907,8 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z40.object({}),
-    outputSchema: z40.looseObject({}),
+    inputSchema: z50.object({}),
+    outputSchema: z50.looseObject({}),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId);
@@ -83080,18 +97950,18 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z40.object({
-      expectedRevision: z40.number().int().min(1),
-      themeId: z40.string().min(1).max(80).optional(),
-      density: z40.enum(["compact", "comfortable", "spacious"]).optional(),
-      sidebarWidth: z40.number().min(200).max(360).optional(),
-      readingWidth: z40.number().min(560).max(1120).optional(),
-      tocWidth: z40.number().min(155).max(290).optional(),
-      paragraphSpacing: z40.number().min(0.5).max(2).optional(),
-      codePadding: z40.number().min(8).max(28).optional(),
-      cardPadding: z40.number().min(10).max(30).optional()
+    inputSchema: z50.object({
+      expectedRevision: z50.number().int().min(1),
+      themeId: z50.string().min(1).max(80).optional(),
+      density: z50.enum(["compact", "comfortable", "spacious"]).optional(),
+      sidebarWidth: z50.number().min(200).max(360).optional(),
+      readingWidth: z50.number().min(560).max(1120).optional(),
+      tocWidth: z50.number().min(155).max(290).optional(),
+      paragraphSpacing: z50.number().min(0.5).max(2).optional(),
+      codePadding: z50.number().min(8).max(28).optional(),
+      cardPadding: z50.number().min(10).max(30).optional()
     }),
-    outputSchema: z40.looseObject({}),
+    outputSchema: z50.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -83145,15 +98015,15 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z40.object({
-      expectedRevision: z40.number().int().min(1),
-      themeId: z40.string().min(1).max(80).optional(),
-      radius: z40.number().min(0).max(24).optional(),
-      borderWidth: z40.number().min(0).max(3).optional(),
-      bevelIntensity: z40.number().min(0).max(1).optional(),
-      depth: z40.number().min(0).max(1).optional()
+    inputSchema: z50.object({
+      expectedRevision: z50.number().int().min(1),
+      themeId: z50.string().min(1).max(80).optional(),
+      radius: z50.number().min(0).max(24).optional(),
+      borderWidth: z50.number().min(0).max(3).optional(),
+      bevelIntensity: z50.number().min(0).max(1).optional(),
+      depth: z50.number().min(0).max(1).optional()
     }),
-    outputSchema: z40.looseObject({}),
+    outputSchema: z50.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -83198,10 +98068,10 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z40.object({
-      expectedRevision: z40.number().int().min(1),
-      themeId: z40.string().min(1).max(80).optional(),
-      preset: z40.enum([
+    inputSchema: z50.object({
+      expectedRevision: z50.number().int().min(1),
+      themeId: z50.string().min(1).max(80).optional(),
+      preset: z50.enum([
         "system",
         "reduced",
         "subtle",
@@ -83209,12 +98079,12 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
         "expressive",
         "disabled"
       ]).optional(),
-      duration: z40.number().min(80).max(380).optional(),
-      reveal: z40.number().min(100).max(900).optional(),
-      background: z40.boolean().optional(),
-      particles: z40.boolean().optional()
+      duration: z50.number().min(80).max(380).optional(),
+      reveal: z50.number().min(100).max(900).optional(),
+      background: z50.boolean().optional(),
+      particles: z50.boolean().optional()
     }),
-    outputSchema: z40.looseObject({}),
+    outputSchema: z50.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -83261,11 +98131,11 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z40.object({
-      expectedRevision: z40.number().int().min(1),
-      themeId: z40.string().min(1).max(80).optional()
+    inputSchema: z50.object({
+      expectedRevision: z50.number().int().min(1),
+      themeId: z50.string().min(1).max(80).optional()
     }),
-    outputSchema: z40.looseObject({}),
+    outputSchema: z50.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -83308,11 +98178,11 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z40.object({
-      themeId: z40.string().min(1).max(80).optional(),
-      configuration: z40.record(z40.string(), z40.unknown()).optional()
+    inputSchema: z50.object({
+      themeId: z50.string().min(1).max(80).optional(),
+      configuration: z50.record(z50.string(), z50.unknown()).optional()
     }),
-    outputSchema: z40.looseObject({}),
+    outputSchema: z50.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const candidate = input.configuration ? validateThemeStrict(input.configuration) : (await resolveTargetTheme(adapter, userId, input.themeId)).theme;
@@ -83346,11 +98216,11 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z40.object({
-      themeId: z40.string().min(1).max(80).optional(),
-      enhanced: z40.boolean().default(false)
+    inputSchema: z50.object({
+      themeId: z50.string().min(1).max(80).optional(),
+      enhanced: z50.boolean().default(false)
     }),
-    outputSchema: z40.looseObject({}),
+    outputSchema: z50.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -83376,11 +98246,11 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z40.object({
-      themeId: z40.string().min(1).max(80).optional(),
-      enhanced: z40.boolean().default(false)
+    inputSchema: z50.object({
+      themeId: z50.string().min(1).max(80).optional(),
+      enhanced: z50.boolean().default(false)
     }),
-    outputSchema: z40.looseObject({}),
+    outputSchema: z50.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -83406,10 +98276,10 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z40.object({
-      themeId: z40.string().min(1).max(80).optional()
+    inputSchema: z50.object({
+      themeId: z50.string().min(1).max(80).optional()
     }),
-    outputSchema: z40.looseObject({}),
+    outputSchema: z50.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const target = await resolveTargetTheme(adapter, userId, input.themeId);
@@ -83419,7 +98289,7 @@ function registerWorkspaceAndAccessibilityTools(registry, themeAdapter) {
 }
 
 // ../../packages/mcp-core/src/capabilities/themes/proposal-revision-tools.ts
-import { z as z41 } from "zod";
+import { z as z51 } from "zod";
 function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
   const isAvailable = () => Boolean(themeAdapter?.isConfigured());
   registry.registerTool({
@@ -83440,14 +98310,14 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z41.object({
-      themeId: z41.string().min(1).max(80).optional(),
-      overrides: z41.record(
-        z41.string().min(1).max(96),
-        z41.union([z41.string().max(120), z41.number(), z41.boolean(), z41.null()])
+    inputSchema: z51.object({
+      themeId: z51.string().min(1).max(80).optional(),
+      overrides: z51.record(
+        z51.string().min(1).max(96),
+        z51.union([z51.string().max(120), z51.number(), z51.boolean(), z51.null()])
       )
     }),
-    outputSchema: z41.looseObject({}),
+    outputSchema: z51.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId, clientId, grantId } = requireActor(
         themeAdapter,
@@ -83516,10 +98386,10 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z41.object({
-      previewId: z41.uuid()
+    inputSchema: z51.object({
+      previewId: z51.uuid()
     }),
-    outputSchema: z41.looseObject({}),
+    outputSchema: z51.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const preview = await adapter.getProposal(userId, input.previewId);
@@ -83547,18 +98417,18 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z41.object({
-      previewId: z41.uuid().optional(),
-      themeId: z41.string().min(1).max(80).optional(),
-      expectedRevision: z41.number().int().min(1).optional(),
-      overrides: z41.record(
-        z41.string().min(1).max(96),
-        z41.union([z41.string().max(120), z41.number(), z41.boolean(), z41.null()])
+    inputSchema: z51.object({
+      previewId: z51.uuid().optional(),
+      themeId: z51.string().min(1).max(80).optional(),
+      expectedRevision: z51.number().int().min(1).optional(),
+      overrides: z51.record(
+        z51.string().min(1).max(96),
+        z51.union([z51.string().max(120), z51.number(), z51.boolean(), z51.null()])
       ).optional(),
-      summary: z41.string().trim().max(180).optional(),
-      idempotencyKey: z41.string().max(128).optional()
+      summary: z51.string().trim().max(180).optional(),
+      idempotencyKey: z51.string().max(128).optional()
     }),
-    outputSchema: z41.looseObject({}),
+    outputSchema: z51.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       if (input.previewId) {
@@ -83631,10 +98501,10 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z41.object({
-      proposalId: z41.uuid()
+    inputSchema: z51.object({
+      proposalId: z51.uuid()
     }),
-    outputSchema: z41.looseObject({}),
+    outputSchema: z51.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const proposal = await adapter.getProposal(userId, input.proposalId);
@@ -83674,12 +98544,12 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z41.object({
-      themeId: z41.uuid().optional(),
-      limit: z41.number().int().min(1).max(50).default(20),
-      offset: z41.number().int().min(0).default(0)
+    inputSchema: z51.object({
+      themeId: z51.uuid().optional(),
+      limit: z51.number().int().min(1).max(50).default(20),
+      offset: z51.number().int().min(0).default(0)
     }),
-    outputSchema: z41.looseObject({}),
+    outputSchema: z51.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       return adapter.listRevisions(userId, input);
@@ -83702,10 +98572,10 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z41.object({
-      revisionId: z41.string().min(1).max(64)
+    inputSchema: z51.object({
+      revisionId: z51.string().min(1).max(64)
     }),
-    outputSchema: z41.looseObject({}),
+    outputSchema: z51.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const revNum = /^\d+$/.test(input.revisionId) ? Number(input.revisionId) : input.revisionId;
@@ -83733,11 +98603,11 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z41.object({
-      fromRevisionId: z41.string().min(1).max(64),
-      toRevisionId: z41.string().min(1).max(64).optional()
+    inputSchema: z51.object({
+      fromRevisionId: z51.string().min(1).max(64),
+      toRevisionId: z51.string().min(1).max(64).optional()
     }),
-    outputSchema: z41.looseObject({}),
+    outputSchema: z51.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const fromKey = /^\d+$/.test(input.fromRevisionId) ? Number(input.fromRevisionId) : input.fromRevisionId;
@@ -83780,11 +98650,11 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z41.object({
-      revisionId: z41.string().min(1).max(64),
-      expectedRevision: z41.number().int().min(1).optional()
+    inputSchema: z51.object({
+      revisionId: z51.string().min(1).max(64),
+      expectedRevision: z51.number().int().min(1).optional()
     }),
-    outputSchema: z41.looseObject({}),
+    outputSchema: z51.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireActor(themeAdapter, ctx);
       const revKey = /^\d+$/.test(input.revisionId) ? Number(input.revisionId) : input.revisionId;
@@ -83839,7 +98709,7 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
     policy: { visibility: "public", scopes: [], operation: "read" },
     read: async () => ({
       text: JSON.stringify(
-        z41.toJSONSchema(themeSchema, { unrepresentable: "any" }),
+        z51.toJSONSchema(themeSchema, { unrepresentable: "any" }),
         null,
         2
       )
@@ -84071,16 +98941,16 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       "customize_theme",
       "Customize Rabit Workspace Theme",
       "Guide inspecting the active theme, generating bounded overrides, checking WCAG contrast, and submitting a proposal for user approval.",
-      z41.object({ goal: z41.string().max(300) }),
+      z51.object({ goal: z51.string().max(300) }),
       (args) => `Goal: "${args.goal}". First call get_active_theme and get_theme_tokens to inspect committed appearance state (without assuming unsaved browser drafts). Then generate candidate tokens via generate_theme_palette or prepare valid patch keys, validate contrast with check_theme_contrast, and call create_theme_preview or submit_theme_proposal so the user can review and approve changes in Rabit.`
     ],
     [
       "create_monochrome_theme",
       "Create Monochrome Theme",
       "Create a monochrome theme inspired by clean developer workspaces using Rabit's semantic tokens.",
-      z41.object({
-        name: z41.string().max(64).default("Monochrome Studio"),
-        appearance: z41.enum(["dark", "light"]).default("dark")
+      z51.object({
+        name: z51.string().max(64).default("Monochrome Studio"),
+        appearance: z51.enum(["dark", "light"]).default("dark")
       }),
       (args) => `Call generate_theme_palette with intention="graphite" or "monochrome" and appearance="${args.appearance}". Verify all contrast pairs pass, then call create_theme with name="${args.name}" to propose creating the theme for user approval.`
     ],
@@ -84088,44 +98958,44 @@ function registerProposalRevisionResourcesAndPrompts(registry, themeAdapter) {
       "create_reading_theme",
       "Create Documentation Reading Theme",
       "Optimize documentation typography, paper/low-glare colors, and reading line length.",
-      z41.object({ appearance: z41.enum(["light", "dark"]).default("light") }),
+      z51.object({ appearance: z51.enum(["light", "dark"]).default("light") }),
       (args) => `Inspect available serif & humanist sans fonts with list_fonts, generate a "${args.appearance === "light" ? "paper" : "low_glare"}" palette with generate_theme_palette, verify readability with check_theme_contrast, and propose typography updates via update_fonts / update_typography.`
     ],
     [
       "create_oled_theme",
       "Create OLED Black Theme",
       "Build a true-black OLED workspace theme paired with a supported monospace font.",
-      z41.object({ codeFont: z41.string().max(64).default("jetbrains-mono") }),
+      z51.object({ codeFont: z51.string().max(64).default("jetbrains-mono") }),
       (args) => `Verify "${args.codeFont}" exists via list_fonts, generate an "oled" palette via generate_theme_palette, check contrast with check_theme_contrast, and submit a proposal using create_theme / update_fonts.`
     ],
     [
       "improve_theme_accessibility",
       "Improve Theme Accessibility",
       "Audit the current theme contrast ratios and propose minimal identity-preserving fixes.",
-      z41.object({ themeId: z41.string().max(80).optional() }),
+      z51.object({ themeId: z51.string().max(80).optional() }),
       (args) => `Call get_accessibility_report${args.themeId ? ` for themeId="${args.themeId}"` : ""} and suggest_accessibility_fixes. Present exact failing contrast pairs and propose ONLY the minimal fixes via update_theme_tokens.`
     ],
     [
       "customize_workspace",
       "Customize Workspace Depth & Layout",
       "Tune Solid Bevel surface depth, corner radius, sidebar width, and density safely.",
-      z41.object({ target: z41.string().max(240) }),
+      z51.object({ target: z51.string().max(240) }),
       (args) => `Inspect current values using get_workspace_appearance. Propose bounded edits matching "${args.target}" via update_surface_depth, update_workspace_appearance, or update_motion_preferences.`
     ],
     [
       "optimize_typography",
       "Optimize Reading & Code Typography",
       "Select verified Rabit font pairings and comfortable reading rhythm.",
-      z41.object({ preference: z41.string().max(240).optional() }),
+      z51.object({ preference: z51.string().max(240).optional() }),
       (args) => `Inspect list_fonts and get_typography_settings, then propose font family and sizing updates using update_fonts and update_typography${args.preference ? ` focused on "${args.preference}"` : ""}.`
     ],
     [
       "compare_themes",
       "Compare Themes or Revisions",
       "Compare committed revisions or built-in/custom themes semantically.",
-      z41.object({
-        fromRevisionId: z41.string().max(64),
-        toRevisionId: z41.string().max(64).optional()
+      z51.object({
+        fromRevisionId: z51.string().max(64),
+        toRevisionId: z51.string().max(64).optional()
       }),
       (args) => `Call compare_theme_revisions with fromRevisionId="${args.fromRevisionId}"${args.toRevisionId ? ` and toRevisionId="${args.toRevisionId}"` : ""} and summarize the exact semantic token diffs.`
     ]
@@ -84253,7 +99123,7 @@ function registerThemeCapabilities(registry, themeAdapter) {
 }
 
 // ../../packages/mcp-core/src/capabilities/docs.ts
-import { z as z42 } from "zod";
+import { z as z52 } from "zod";
 function registerDocumentationCapabilities(registry, docs) {
   const isAvailable = () => docs.isAvailable();
   registry.registerTool({
@@ -84273,26 +99143,26 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z42.object({
-      query: z42.string().trim().min(1).max(160),
-      subject: z42.string().trim().max(64).optional(),
-      tags: z42.array(z42.string().trim().max(40)).max(8).optional(),
-      limit: z42.number().int().min(1).max(20).optional(),
-      cursor: z42.string().max(120).optional()
+    inputSchema: z52.object({
+      query: z52.string().trim().min(1).max(160),
+      subject: z52.string().trim().max(64).optional(),
+      tags: z52.array(z52.string().trim().max(40)).max(8).optional(),
+      limit: z52.number().int().min(1).max(20).optional(),
+      cursor: z52.string().max(120).optional()
     }),
-    outputSchema: z42.object({
-      query: z42.string(),
-      totalMatched: z42.number().int(),
-      nextCursor: z42.string().nullable(),
-      results: z42.array(
-        z42.object({
-          articleId: z42.string(),
-          title: z42.string(),
-          excerpt: z42.string(),
-          subject: z42.string(),
-          matchingHeading: z42.string().nullable(),
-          canonicalUrl: z42.string(),
-          tags: z42.array(z42.string())
+    outputSchema: z52.object({
+      query: z52.string(),
+      totalMatched: z52.number().int(),
+      nextCursor: z52.string().nullable(),
+      results: z52.array(
+        z52.object({
+          articleId: z52.string(),
+          title: z52.string(),
+          excerpt: z52.string(),
+          subject: z52.string(),
+          matchingHeading: z52.string().nullable(),
+          canonicalUrl: z52.string(),
+          tags: z52.array(z52.string())
         })
       )
     }),
@@ -84315,32 +99185,32 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z42.object({
-      articleId: z42.string().trim().min(1).max(160),
-      section: z42.string().trim().max(120).optional(),
-      format: z42.enum(["markdown", "structured"]).optional()
+    inputSchema: z52.object({
+      articleId: z52.string().trim().min(1).max(160),
+      section: z52.string().trim().max(120).optional(),
+      format: z52.enum(["markdown", "structured"]).optional()
     }),
-    outputSchema: z42.object({
-      articleId: z42.string(),
-      title: z42.string(),
-      subject: z42.string(),
-      content: z42.string(),
-      truncated: z42.boolean(),
-      canonicalUrl: z42.string(),
-      headings: z42.array(
-        z42.object({
-          level: z42.number().int(),
-          title: z42.string(),
-          anchor: z42.string()
+    outputSchema: z52.object({
+      articleId: z52.string(),
+      title: z52.string(),
+      subject: z52.string(),
+      content: z52.string(),
+      truncated: z52.boolean(),
+      canonicalUrl: z52.string(),
+      headings: z52.array(
+        z52.object({
+          level: z52.number().int(),
+          title: z52.string(),
+          anchor: z52.string()
         })
       ).optional(),
-      metadata: z42.object({
-        sourceVersion: z42.string(),
-        difficulty: z42.string().nullable(),
-        tags: z42.array(z42.string()),
-        lastUpdated: z42.string().nullable()
+      metadata: z52.object({
+        sourceVersion: z52.string(),
+        difficulty: z52.string().nullable(),
+        tags: z52.array(z52.string()),
+        lastUpdated: z52.string().nullable()
       }),
-      contentTrustNotice: z42.string()
+      contentTrustNotice: z52.string()
     }),
     handler: async (input) => {
       const article = docs.getArticle(input);
@@ -84371,16 +99241,16 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z42.object({}),
-    outputSchema: z42.object({
-      sourceVersion: z42.string(),
-      subjects: z42.array(
-        z42.object({
-          id: z42.string(),
-          title: z42.string(),
-          description: z42.string(),
-          href: z42.string(),
-          articleCount: z42.number().int()
+    inputSchema: z52.object({}),
+    outputSchema: z52.object({
+      sourceVersion: z52.string(),
+      subjects: z52.array(
+        z52.object({
+          id: z52.string(),
+          title: z52.string(),
+          description: z52.string(),
+          href: z52.string(),
+          articleCount: z52.number().int()
         })
       )
     }),
@@ -84403,18 +99273,18 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z42.object({
-      subject: z42.string().trim().min(1).max(64)
+    inputSchema: z52.object({
+      subject: z52.string().trim().min(1).max(64)
     }),
-    outputSchema: z42.object({
-      subject: z42.string(),
-      title: z42.string(),
-      chapters: z42.array(
-        z42.object({
-          title: z42.string(),
-          href: z42.string(),
-          articleId: z42.string(),
-          description: z42.string()
+    outputSchema: z52.object({
+      subject: z52.string(),
+      title: z52.string(),
+      chapters: z52.array(
+        z52.object({
+          title: z52.string(),
+          href: z52.string(),
+          articleId: z52.string(),
+          description: z52.string()
         })
       )
     }),
@@ -84443,20 +99313,20 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z42.object({
-      articleId: z42.string().trim().min(1).max(160),
-      language: z42.string().trim().max(40).optional()
+    inputSchema: z52.object({
+      articleId: z52.string().trim().min(1).max(160),
+      language: z52.string().trim().max(40).optional()
     }),
-    outputSchema: z42.object({
-      articleId: z42.string(),
-      title: z42.string(),
-      examples: z42.array(
-        z42.object({
-          id: z42.string(),
-          language: z42.string(),
-          filename: z42.string().nullable(),
-          code: z42.string(),
-          section: z42.string().nullable()
+    outputSchema: z52.object({
+      articleId: z52.string(),
+      title: z52.string(),
+      examples: z52.array(
+        z52.object({
+          id: z52.string(),
+          language: z52.string(),
+          filename: z52.string().nullable(),
+          code: z52.string(),
+          section: z52.string().nullable()
         })
       )
     }),
@@ -84485,17 +99355,17 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z42.object({
-      articleId: z42.string().trim().min(1).max(160)
+    inputSchema: z52.object({
+      articleId: z52.string().trim().min(1).max(160)
     }),
-    outputSchema: z42.object({
-      articleId: z42.string(),
-      related: z42.array(
-        z42.object({
-          articleId: z42.string(),
-          title: z42.string(),
-          subject: z42.string(),
-          canonicalUrl: z42.string()
+    outputSchema: z52.object({
+      articleId: z52.string(),
+      related: z52.array(
+        z52.object({
+          articleId: z52.string(),
+          title: z52.string(),
+          subject: z52.string(),
+          canonicalUrl: z52.string()
         })
       )
     }),
@@ -84524,20 +99394,20 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z42.object({
-      articleId: z42.string().trim().min(1).max(160),
-      diagramId: z42.string().trim().max(180).optional()
+    inputSchema: z52.object({
+      articleId: z52.string().trim().min(1).max(160),
+      diagramId: z52.string().trim().max(180).optional()
     }),
-    outputSchema: z42.object({
-      articleId: z42.string(),
-      title: z42.string(),
-      diagrams: z42.array(
-        z42.object({
-          id: z42.string(),
-          title: z42.string().nullable(),
-          diagramType: z42.literal("mermaid"),
-          source: z42.string(),
-          section: z42.string().nullable()
+    outputSchema: z52.object({
+      articleId: z52.string(),
+      title: z52.string(),
+      diagrams: z52.array(
+        z52.object({
+          id: z52.string(),
+          title: z52.string().nullable(),
+          diagramType: z52.literal("mermaid"),
+          source: z52.string(),
+          section: z52.string().nullable()
         })
       )
     }),
@@ -84566,29 +99436,29 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z42.object({
-      articleId: z42.string().trim().min(1).max(160)
+    inputSchema: z52.object({
+      articleId: z52.string().trim().min(1).max(160)
     }),
-    outputSchema: z42.object({
-      articleId: z42.string(),
-      title: z42.string(),
-      description: z42.string(),
-      subject: z42.string(),
-      canonicalUrl: z42.string(),
-      tags: z42.array(z42.string()),
-      difficulty: z42.string().nullable(),
-      author: z42.string().nullable(),
-      updated: z42.string().nullable(),
-      headings: z42.array(
-        z42.object({
-          level: z42.number().int(),
-          title: z42.string(),
-          anchor: z42.string()
+    outputSchema: z52.object({
+      articleId: z52.string(),
+      title: z52.string(),
+      description: z52.string(),
+      subject: z52.string(),
+      canonicalUrl: z52.string(),
+      tags: z52.array(z52.string()),
+      difficulty: z52.string().nullable(),
+      author: z52.string().nullable(),
+      updated: z52.string().nullable(),
+      headings: z52.array(
+        z52.object({
+          level: z52.number().int(),
+          title: z52.string(),
+          anchor: z52.string()
         })
       ),
-      codeExampleCount: z42.number().int(),
-      diagramCount: z42.number().int(),
-      sourceVersion: z42.string()
+      codeExampleCount: z52.number().int(),
+      diagramCount: z52.number().int(),
+      sourceVersion: z52.string()
     }),
     handler: async (input) => {
       const meta = docs.getArticleMetadata(input.articleId);
@@ -84615,19 +99485,19 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z42.object({
-      articleId: z42.string().trim().min(1).max(160)
+    inputSchema: z52.object({
+      articleId: z52.string().trim().min(1).max(160)
     }),
-    outputSchema: z42.object({
-      articleId: z42.string(),
-      id: z42.string(),
-      prerequisites: z42.array(
-        z42.object({
-          id: z42.string(),
-          articleId: z42.string(),
-          title: z42.string(),
-          subject: z42.string(),
-          canonicalUrl: z42.string()
+    outputSchema: z52.object({
+      articleId: z52.string(),
+      id: z52.string(),
+      prerequisites: z52.array(
+        z52.object({
+          id: z52.string(),
+          articleId: z52.string(),
+          title: z52.string(),
+          subject: z52.string(),
+          canonicalUrl: z52.string()
         })
       )
     }),
@@ -84656,19 +99526,19 @@ function registerDocumentationCapabilities(registry, docs) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z42.object({
-      articleId: z42.string().trim().min(1).max(160)
+    inputSchema: z52.object({
+      articleId: z52.string().trim().min(1).max(160)
     }),
-    outputSchema: z42.object({
-      articleId: z42.string(),
-      id: z42.string(),
-      title: z42.string(),
-      complexity: z42.object({
-        best: z42.string(),
-        average: z42.string(),
-        worst: z42.string(),
-        space: z42.string(),
-        notes: z42.string().optional()
+    outputSchema: z52.object({
+      articleId: z52.string(),
+      id: z52.string(),
+      title: z52.string(),
+      complexity: z52.object({
+        best: z52.string(),
+        average: z52.string(),
+        worst: z52.string(),
+        space: z52.string(),
+        notes: z52.string().optional()
       }).nullable()
     }),
     handler: async (input) => {
@@ -84795,9 +99665,9 @@ ${found.content}`,
     domain: "docs",
     policy: { visibility: "public", scopes: ["docs:read"], operation: "read" },
     available: isAvailable,
-    argsSchema: z42.object({
-      topic: z42.string().trim().min(1).max(120),
-      level: z42.enum(["beginner", "intermediate", "advanced"]).optional()
+    argsSchema: z52.object({
+      topic: z52.string().trim().min(1).max(120),
+      level: z52.enum(["beginner", "intermediate", "advanced"]).optional()
     }),
     build: async (args) => {
       const level = args.level ?? "intermediate";
@@ -84829,8 +99699,8 @@ ${references || "No direct article match found yet; call `search_docs` on Rabit 
     domain: "docs",
     policy: { visibility: "public", scopes: ["docs:read"], operation: "read" },
     available: isAvailable,
-    argsSchema: z42.object({
-      algorithm: z42.string().trim().min(1).max(120)
+    argsSchema: z52.object({
+      algorithm: z52.string().trim().min(1).max(120)
     }),
     build: async (args) => ({
       description: `Teaching guide for ${args.algorithm}`,
@@ -84857,9 +99727,9 @@ Cite every Rabit article or tool output returned by the MCP connection.`
     domain: "docs",
     policy: { visibility: "public", scopes: ["docs:read"], operation: "read" },
     available: isAvailable,
-    argsSchema: z42.object({
-      first: z42.string().trim().min(1).max(80),
-      second: z42.string().trim().min(1).max(80)
+    argsSchema: z52.object({
+      first: z52.string().trim().min(1).max(80),
+      second: z52.string().trim().min(1).max(80)
     }),
     build: async (args) => ({
       description: `Comparison between ${args.first} and ${args.second}`,
@@ -84881,8 +99751,8 @@ Cite every Rabit article or tool output returned by the MCP connection.`
     domain: "docs",
     policy: { visibility: "public", scopes: ["docs:read"], operation: "read" },
     available: isAvailable,
-    argsSchema: z42.object({
-      subject: z42.string().trim().min(1).max(80)
+    argsSchema: z52.object({
+      subject: z52.string().trim().min(1).max(80)
     }),
     build: async (args) => ({
       description: `Interview practice plan for ${args.subject}`,
@@ -84904,8 +99774,8 @@ Cite every Rabit article or tool output returned by the MCP connection.`
     domain: "docs",
     policy: { visibility: "public", scopes: ["docs:read"], operation: "read" },
     available: isAvailable,
-    argsSchema: z42.object({
-      system: z42.string().trim().min(1).max(120)
+    argsSchema: z52.object({
+      system: z52.string().trim().min(1).max(120)
     }),
     build: async (args) => ({
       description: `System design walkthrough for ${args.system}`,
@@ -84992,169 +99862,169 @@ var noteRevisionSources = [
 ];
 
 // ../../packages/workspace/src/schemas.ts
-import { z as z43 } from "zod";
-var safeInternalHrefSchema = z43.string().trim().min(1).max(512).refine(
+import { z as z53 } from "zod";
+var safeInternalHrefSchema = z53.string().trim().min(1).max(512).refine(
   (v) => v.startsWith("/") && !v.startsWith("//"),
   "Internal route paths must start with a single slash."
 );
-var workspaceTagSchema = z43.string().trim().min(1).max(40).regex(/^[\w-]+$/i, "Tags may contain letters, numbers, underscores, and hyphens.");
-var notebookCreateSchema = z43.object({
-  name: z43.string().trim().min(1).max(100),
-  description: z43.string().trim().max(400).optional().default(""),
-  iconKey: z43.enum(workspaceIconKeys).optional().default("notebook"),
-  colorKey: z43.enum(workspaceColorKeys).optional().default("graphite")
+var workspaceTagSchema = z53.string().trim().min(1).max(40).regex(/^[\w-]+$/i, "Tags may contain letters, numbers, underscores, and hyphens.");
+var notebookCreateSchema = z53.object({
+  name: z53.string().trim().min(1).max(100),
+  description: z53.string().trim().max(400).optional().default(""),
+  iconKey: z53.enum(workspaceIconKeys).optional().default("notebook"),
+  colorKey: z53.enum(workspaceColorKeys).optional().default("graphite")
 });
-var notebookUpdateSchema = z43.object({
-  name: z43.string().trim().min(1).max(100).optional(),
-  description: z43.string().trim().max(400).optional(),
-  iconKey: z43.enum(workspaceIconKeys).optional(),
-  colorKey: z43.enum(workspaceColorKeys).optional(),
-  isFavorite: z43.boolean().optional(),
-  archived: z43.boolean().optional(),
-  sortOrder: z43.number().int().min(0).max(1e4).optional()
+var notebookUpdateSchema = z53.object({
+  name: z53.string().trim().min(1).max(100).optional(),
+  description: z53.string().trim().max(400).optional(),
+  iconKey: z53.enum(workspaceIconKeys).optional(),
+  colorKey: z53.enum(workspaceColorKeys).optional(),
+  isFavorite: z53.boolean().optional(),
+  archived: z53.boolean().optional(),
+  sortOrder: z53.number().int().min(0).max(1e4).optional()
 }).refine((val) => Object.keys(val).length > 0, "At least one field required.");
-var folderCreateSchema = z43.object({
-  notebookId: z43.string().uuid(),
-  parentFolderId: z43.string().uuid().nullable().optional().default(null),
-  name: z43.string().trim().min(1).max(100),
-  sortOrder: z43.number().int().min(0).max(1e4).optional().default(0)
+var folderCreateSchema = z53.object({
+  notebookId: z53.string().uuid(),
+  parentFolderId: z53.string().uuid().nullable().optional().default(null),
+  name: z53.string().trim().min(1).max(100),
+  sortOrder: z53.number().int().min(0).max(1e4).optional().default(0)
 });
-var folderUpdateSchema = z43.object({
-  name: z43.string().trim().min(1).max(100).optional(),
-  parentFolderId: z43.string().uuid().nullable().optional(),
-  sortOrder: z43.number().int().min(0).max(1e4).optional()
+var folderUpdateSchema = z53.object({
+  name: z53.string().trim().min(1).max(100).optional(),
+  parentFolderId: z53.string().uuid().nullable().optional(),
+  sortOrder: z53.number().int().min(0).max(1e4).optional()
 });
-var noteCreateSchema = z43.object({
-  notebookId: z43.string().uuid().nullable().optional().default(null),
-  folderId: z43.string().uuid().nullable().optional().default(null),
-  title: z43.string().trim().min(1).max(160),
-  bodyMarkdown: z43.string().max(WORKSPACE_MAX_NOTE_MARKDOWN_LENGTH).optional().default(""),
-  tags: z43.array(workspaceTagSchema).max(16).optional().default([]),
-  templateId: z43.string().trim().max(64).optional(),
-  linkedArticleKey: z43.string().trim().max(160).optional()
+var noteCreateSchema = z53.object({
+  notebookId: z53.string().uuid().nullable().optional().default(null),
+  folderId: z53.string().uuid().nullable().optional().default(null),
+  title: z53.string().trim().min(1).max(160),
+  bodyMarkdown: z53.string().max(WORKSPACE_MAX_NOTE_MARKDOWN_LENGTH).optional().default(""),
+  tags: z53.array(workspaceTagSchema).max(16).optional().default([]),
+  templateId: z53.string().trim().max(64).optional(),
+  linkedArticleKey: z53.string().trim().max(160).optional()
 });
-var noteSaveSchema = z43.object({
-  expectedRevision: z43.number().int().min(1),
-  title: z43.string().trim().min(1).max(160),
-  bodyMarkdown: z43.string().max(WORKSPACE_MAX_NOTE_MARKDOWN_LENGTH),
-  tags: z43.array(workspaceTagSchema).max(16).optional(),
-  source: z43.enum(noteRevisionSources).optional().default("manual_save"),
-  changeSummary: z43.string().trim().max(240).optional().default("")
+var noteSaveSchema = z53.object({
+  expectedRevision: z53.number().int().min(1),
+  title: z53.string().trim().min(1).max(160),
+  bodyMarkdown: z53.string().max(WORKSPACE_MAX_NOTE_MARKDOWN_LENGTH),
+  tags: z53.array(workspaceTagSchema).max(16).optional(),
+  source: z53.enum(noteRevisionSources).optional().default("manual_save"),
+  changeSummary: z53.string().trim().max(240).optional().default("")
 });
-var noteMetaUpdateSchema = z43.object({
-  notebookId: z43.string().uuid().nullable().optional(),
-  folderId: z43.string().uuid().nullable().optional(),
-  isFavorite: z43.boolean().optional(),
-  archived: z43.boolean().optional()
+var noteMetaUpdateSchema = z53.object({
+  notebookId: z53.string().uuid().nullable().optional(),
+  folderId: z53.string().uuid().nullable().optional(),
+  isFavorite: z53.boolean().optional(),
+  archived: z53.boolean().optional()
 });
-var bookmarkCreateSchema = z43.object({
-  targetType: z43.enum(bookmarkTargetTypes),
-  targetKey: z43.string().trim().min(1).max(240),
-  title: z43.string().trim().min(1).max(180),
-  subtitle: z43.string().trim().max(280).optional().default(""),
-  subjectKey: z43.string().trim().max(80).nullable().optional().default(null),
+var bookmarkCreateSchema = z53.object({
+  targetType: z53.enum(bookmarkTargetTypes),
+  targetKey: z53.string().trim().min(1).max(240),
+  title: z53.string().trim().min(1).max(180),
+  subtitle: z53.string().trim().max(280).optional().default(""),
+  subjectKey: z53.string().trim().max(80).nullable().optional().default(null),
   href: safeInternalHrefSchema,
-  tags: z43.array(workspaceTagSchema).max(12).optional().default([])
+  tags: z53.array(workspaceTagSchema).max(12).optional().default([])
 });
-var collectionCreateSchema = z43.object({
-  name: z43.string().trim().min(1).max(100),
-  description: z43.string().trim().max(400).optional().default(""),
-  iconKey: z43.enum(workspaceIconKeys).optional().default("collections"),
-  colorKey: z43.enum(workspaceColorKeys).optional().default("graphite"),
-  isPinned: z43.boolean().optional().default(false)
+var collectionCreateSchema = z53.object({
+  name: z53.string().trim().min(1).max(100),
+  description: z53.string().trim().max(400).optional().default(""),
+  iconKey: z53.enum(workspaceIconKeys).optional().default("collections"),
+  colorKey: z53.enum(workspaceColorKeys).optional().default("graphite"),
+  isPinned: z53.boolean().optional().default(false)
 });
-var collectionUpdateSchema = z43.object({
-  name: z43.string().trim().min(1).max(100).optional(),
-  description: z43.string().trim().max(400).optional(),
-  iconKey: z43.enum(workspaceIconKeys).optional(),
-  colorKey: z43.enum(workspaceColorKeys).optional(),
-  isPinned: z43.boolean().optional(),
-  isFavorite: z43.boolean().optional(),
-  archived: z43.boolean().optional()
+var collectionUpdateSchema = z53.object({
+  name: z53.string().trim().min(1).max(100).optional(),
+  description: z53.string().trim().max(400).optional(),
+  iconKey: z53.enum(workspaceIconKeys).optional(),
+  colorKey: z53.enum(workspaceColorKeys).optional(),
+  isPinned: z53.boolean().optional(),
+  isFavorite: z53.boolean().optional(),
+  archived: z53.boolean().optional()
 });
-var collectionItemAddSchema = z43.object({
-  itemType: z43.enum(collectionItemTypes),
-  itemKey: z43.string().trim().min(1).max(240),
-  title: z43.string().trim().min(1).max(180),
-  subtitle: z43.string().trim().max(280).optional().default(""),
+var collectionItemAddSchema = z53.object({
+  itemType: z53.enum(collectionItemTypes),
+  itemKey: z53.string().trim().min(1).max(240),
+  title: z53.string().trim().min(1).max(180),
+  subtitle: z53.string().trim().max(280).optional().default(""),
   href: safeInternalHrefSchema
 });
-var highlightAnchorSchema = z43.object({
-  version: z43.literal(1),
-  articleKey: z43.string().trim().min(1).max(200),
-  headingKey: z43.string().trim().max(160).nullable(),
-  exact: z43.string().min(1).max(2e3),
-  prefix: z43.string().max(160),
-  suffix: z43.string().max(160),
-  startOffset: z43.number().int().min(0),
-  endOffset: z43.number().int().min(1)
+var highlightAnchorSchema = z53.object({
+  version: z53.literal(1),
+  articleKey: z53.string().trim().min(1).max(200),
+  headingKey: z53.string().trim().max(160).nullable(),
+  exact: z53.string().min(1).max(2e3),
+  prefix: z53.string().max(160),
+  suffix: z53.string().max(160),
+  startOffset: z53.number().int().min(0),
+  endOffset: z53.number().int().min(1)
 });
-var highlightCreateSchema = z43.object({
-  articleKey: z43.string().trim().min(1).max(200),
-  headingKey: z43.string().trim().max(160).nullable().optional().default(null),
-  selectedText: z43.string().trim().min(1).max(2e3),
+var highlightCreateSchema = z53.object({
+  articleKey: z53.string().trim().min(1).max(200),
+  headingKey: z53.string().trim().max(160).nullable().optional().default(null),
+  selectedText: z53.string().trim().min(1).max(2e3),
   anchor: highlightAnchorSchema,
-  articleRevision: z43.string().trim().max(64).nullable().optional().default(null),
-  categoryKey: z43.enum(highlightCategoryKeys).optional().default("neutral"),
-  annotation: z43.string().trim().max(2e3).optional().default(""),
-  linkedNoteId: z43.string().uuid().nullable().optional().default(null)
+  articleRevision: z53.string().trim().max(64).nullable().optional().default(null),
+  categoryKey: z53.enum(highlightCategoryKeys).optional().default("neutral"),
+  annotation: z53.string().trim().max(2e3).optional().default(""),
+  linkedNoteId: z53.string().uuid().nullable().optional().default(null)
 });
-var highlightUpdateSchema = z43.object({
-  categoryKey: z43.enum(highlightCategoryKeys).optional(),
-  annotation: z43.string().trim().max(2e3).optional(),
-  linkedNoteId: z43.string().uuid().nullable().optional(),
+var highlightUpdateSchema = z53.object({
+  categoryKey: z53.enum(highlightCategoryKeys).optional(),
+  annotation: z53.string().trim().max(2e3).optional(),
+  linkedNoteId: z53.string().uuid().nullable().optional(),
   anchor: highlightAnchorSchema.optional()
 });
-var readingHistoryRecordSchema = z43.object({
-  articleKey: z43.string().trim().min(1).max(200),
-  headingKey: z43.string().trim().max(160).nullable().optional().default(null),
-  scrollRatio: z43.number().min(0).max(1).optional().default(0)
+var readingHistoryRecordSchema = z53.object({
+  articleKey: z53.string().trim().min(1).max(200),
+  headingKey: z53.string().trim().max(160).nullable().optional().default(null),
+  scrollRatio: z53.number().min(0).max(1).optional().default(0)
 });
-var learningProgressUpdateSchema = z43.object({
-  articleKey: z43.string().trim().min(1).max(200),
-  subjectKey: z43.string().trim().max(80).nullable().optional().default(null),
-  status: z43.enum(learningProgressStates)
+var learningProgressUpdateSchema = z53.object({
+  articleKey: z53.string().trim().min(1).max(200),
+  subjectKey: z53.string().trim().max(80).nullable().optional().default(null),
+  status: z53.enum(learningProgressStates)
 });
-var studySessionStartSchema = z43.object({
-  sessionType: z43.enum(studySessionTypes).optional().default("countdown"),
-  presetMinutes: z43.number().int().min(1).max(180).nullable().optional().default(25),
-  breakMinutes: z43.number().int().min(1).max(60).nullable().optional().default(5),
-  subjectKey: z43.string().trim().max(80).nullable().optional().default(null),
-  articleKey: z43.string().trim().max(200).nullable().optional().default(null),
-  noteId: z43.string().uuid().nullable().optional().default(null)
+var studySessionStartSchema = z53.object({
+  sessionType: z53.enum(studySessionTypes).optional().default("countdown"),
+  presetMinutes: z53.number().int().min(1).max(180).nullable().optional().default(25),
+  breakMinutes: z53.number().int().min(1).max(60).nullable().optional().default(5),
+  subjectKey: z53.string().trim().max(80).nullable().optional().default(null),
+  articleKey: z53.string().trim().max(200).nullable().optional().default(null),
+  noteId: z53.string().uuid().nullable().optional().default(null)
 });
-var studySessionTransitionSchema = z43.object({
-  action: z43.enum(["pause", "resume", "complete", "cancel", "update_meta"]),
-  reflection: z43.string().trim().max(2e3).optional(),
-  overrideDurationSeconds: z43.number().int().min(0).max(86400).optional(),
-  subjectKey: z43.string().trim().max(80).nullable().optional()
+var studySessionTransitionSchema = z53.object({
+  action: z53.enum(["pause", "resume", "complete", "cancel", "update_meta"]),
+  reflection: z53.string().trim().max(2e3).optional(),
+  overrideDurationSeconds: z53.number().int().min(0).max(86400).optional(),
+  subjectKey: z53.string().trim().max(80).nullable().optional()
 });
-var studyTaskCreateSchema = z43.object({
-  title: z43.string().trim().min(1).max(180),
-  description: z43.string().trim().max(800).optional().default(""),
-  subjectKey: z43.string().trim().max(80).nullable().optional().default(null),
-  articleKey: z43.string().trim().max(200).nullable().optional().default(null),
-  noteId: z43.string().uuid().nullable().optional().default(null),
-  plannedDate: z43.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  scheduledAt: z43.string().datetime().nullable().optional().default(null),
-  estimatedMinutes: z43.number().int().min(5).max(480).nullable().optional().default(30),
-  priority: z43.enum(studyTaskPriorities).optional().default("medium")
+var studyTaskCreateSchema = z53.object({
+  title: z53.string().trim().min(1).max(180),
+  description: z53.string().trim().max(800).optional().default(""),
+  subjectKey: z53.string().trim().max(80).nullable().optional().default(null),
+  articleKey: z53.string().trim().max(200).nullable().optional().default(null),
+  noteId: z53.string().uuid().nullable().optional().default(null),
+  plannedDate: z53.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  scheduledAt: z53.string().datetime().nullable().optional().default(null),
+  estimatedMinutes: z53.number().int().min(5).max(480).nullable().optional().default(30),
+  priority: z53.enum(studyTaskPriorities).optional().default("medium")
 });
-var studyTaskUpdateSchema = z43.object({
-  title: z43.string().trim().min(1).max(180).optional(),
-  description: z43.string().trim().max(800).optional(),
-  subjectKey: z43.string().trim().max(80).nullable().optional(),
-  plannedDate: z43.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  scheduledAt: z43.string().datetime().nullable().optional(),
-  estimatedMinutes: z43.number().int().min(5).max(480).nullable().optional(),
-  priority: z43.enum(studyTaskPriorities).optional(),
-  status: z43.enum(studyTaskStatuses).optional()
+var studyTaskUpdateSchema = z53.object({
+  title: z53.string().trim().min(1).max(180).optional(),
+  description: z53.string().trim().max(800).optional(),
+  subjectKey: z53.string().trim().max(80).nullable().optional(),
+  plannedDate: z53.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  scheduledAt: z53.string().datetime().nullable().optional(),
+  estimatedMinutes: z53.number().int().min(5).max(480).nullable().optional(),
+  priority: z53.enum(studyTaskPriorities).optional(),
+  status: z53.enum(studyTaskStatuses).optional()
 });
-var workspacePreferencesUpdateSchema = z43.object({
-  pauseReadingHistory: z43.boolean().optional(),
-  editorMode: z43.enum(noteEditorModes).optional(),
-  localDraftsEnabled: z43.boolean().optional(),
-  weeklyStudyTargetMinutes: z43.number().int().min(0).max(4200).nullable().optional()
+var workspacePreferencesUpdateSchema = z53.object({
+  pauseReadingHistory: z53.boolean().optional(),
+  editorMode: z53.enum(noteEditorModes).optional(),
+  localDraftsEnabled: z53.boolean().optional(),
+  weeklyStudyTargetMinutes: z53.number().int().min(0).max(4200).nullable().optional()
 });
 
 // ../../packages/workspace/src/links.ts
@@ -85497,7 +100367,7 @@ function buildPersonalKnowledgeGraph(options) {
 }
 
 // ../../packages/mcp-core/src/capabilities/workspace/bookmarks-collections-highlights-tools.ts
-import { z as z44 } from "zod";
+import { z as z54 } from "zod";
 
 // ../../packages/mcp-core/src/capabilities/workspace/adapter.ts
 function requireWorkspaceActor(adapter, ctx) {
@@ -85544,11 +100414,11 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z44.object({
-      targetType: z44.enum(bookmarkTargetTypes).optional(),
-      subjectKey: z44.string().max(80).optional()
+    inputSchema: z54.object({
+      targetType: z54.enum(bookmarkTargetTypes).optional(),
+      subjectKey: z54.string().max(80).optional()
     }),
-    outputSchema: z44.object({ bookmarks: z44.array(z44.unknown()) }),
+    outputSchema: z54.object({ bookmarks: z54.array(z54.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const bookmarks = await adapter.listBookmarks(userId, input);
@@ -85572,16 +100442,16 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z44.object({
-      targetType: z44.enum(bookmarkTargetTypes),
-      targetKey: z44.string().trim().min(1).max(240),
-      title: z44.string().trim().min(1).max(180),
-      subtitle: z44.string().trim().max(280).optional(),
-      subjectKey: z44.string().trim().max(80).nullable().optional(),
-      href: z44.string().trim().min(1).max(512).refine((v) => v.startsWith("/") && !v.startsWith("//")),
-      tags: z44.array(workspaceTagSchema).max(12).optional()
+    inputSchema: z54.object({
+      targetType: z54.enum(bookmarkTargetTypes),
+      targetKey: z54.string().trim().min(1).max(240),
+      title: z54.string().trim().min(1).max(180),
+      subtitle: z54.string().trim().max(280).optional(),
+      subjectKey: z54.string().trim().max(80).nullable().optional(),
+      href: z54.string().trim().min(1).max(512).refine((v) => v.startsWith("/") && !v.startsWith("//")),
+      tags: z54.array(workspaceTagSchema).max(12).optional()
     }),
-    outputSchema: z44.object({ bookmark: z44.unknown() }),
+    outputSchema: z54.object({ bookmark: z54.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const bookmark = await adapter.addBookmark(userId, input);
@@ -85606,8 +100476,8 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z44.object({ bookmarkId: z44.string().uuid() }),
-    outputSchema: z44.object({ removed: z44.boolean() }),
+    inputSchema: z54.object({ bookmarkId: z54.string().uuid() }),
+    outputSchema: z54.object({ removed: z54.boolean() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const removed = await adapter.removeBookmark(userId, input.bookmarkId);
@@ -85634,8 +100504,8 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z44.object({}),
-    outputSchema: z44.object({ collections: z44.array(z44.unknown()) }),
+    inputSchema: z54.object({}),
+    outputSchema: z54.object({ collections: z54.array(z54.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const collections = await adapter.listCollections(userId);
@@ -85659,8 +100529,8 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z44.object({ collectionId: z44.string().uuid() }),
-    outputSchema: z44.looseObject({}),
+    inputSchema: z54.object({ collectionId: z54.string().uuid() }),
+    outputSchema: z54.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const detail = await adapter.getCollection(userId, input.collectionId);
@@ -85687,14 +100557,14 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z44.object({
-      name: z44.string().trim().min(1).max(100),
-      description: z44.string().trim().max(400).optional(),
-      iconKey: z44.enum(workspaceIconKeys).optional(),
-      colorKey: z44.enum(workspaceColorKeys).optional(),
-      isPinned: z44.boolean().optional()
+    inputSchema: z54.object({
+      name: z54.string().trim().min(1).max(100),
+      description: z54.string().trim().max(400).optional(),
+      iconKey: z54.enum(workspaceIconKeys).optional(),
+      colorKey: z54.enum(workspaceColorKeys).optional(),
+      isPinned: z54.boolean().optional()
     }),
-    outputSchema: z44.object({ collection: z44.unknown() }),
+    outputSchema: z54.object({ collection: z54.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const collection = await adapter.createCollection(userId, input);
@@ -85718,15 +100588,15 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z44.object({
-      collectionId: z44.string().uuid(),
-      itemType: z44.enum(collectionItemTypes),
-      itemKey: z44.string().trim().min(1).max(240),
-      title: z44.string().trim().min(1).max(180),
-      subtitle: z44.string().trim().max(280).optional(),
-      href: z44.string().trim().min(1).max(512).refine((v) => v.startsWith("/") && !v.startsWith("//"))
+    inputSchema: z54.object({
+      collectionId: z54.string().uuid(),
+      itemType: z54.enum(collectionItemTypes),
+      itemKey: z54.string().trim().min(1).max(240),
+      title: z54.string().trim().min(1).max(180),
+      subtitle: z54.string().trim().max(280).optional(),
+      href: z54.string().trim().min(1).max(512).refine((v) => v.startsWith("/") && !v.startsWith("//"))
     }),
-    outputSchema: z44.object({ item: z44.unknown() }),
+    outputSchema: z54.object({ item: z54.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const item = await adapter.addToCollection(userId, input);
@@ -85750,11 +100620,11 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z44.object({
-      collectionId: z44.string().uuid(),
-      itemId: z44.string().uuid()
+    inputSchema: z54.object({
+      collectionId: z54.string().uuid(),
+      itemId: z54.string().uuid()
     }),
-    outputSchema: z44.object({ removed: z44.boolean() }),
+    outputSchema: z54.object({ removed: z54.boolean() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const removed = await adapter.removeFromCollection(
@@ -85785,11 +100655,11 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z44.object({
-      articleKey: z44.string().max(200).optional(),
-      categoryKey: z44.enum(highlightCategoryKeys).optional()
+    inputSchema: z54.object({
+      articleKey: z54.string().max(200).optional(),
+      categoryKey: z54.enum(highlightCategoryKeys).optional()
     }),
-    outputSchema: z44.object({ highlights: z44.array(z44.unknown()) }),
+    outputSchema: z54.object({ highlights: z54.array(z54.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const highlights = await adapter.listHighlights(userId, input);
@@ -85813,16 +100683,16 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z44.object({
-      articleKey: z44.string().trim().min(1).max(200),
-      headingKey: z44.string().trim().max(160).nullable().optional(),
-      selectedText: z44.string().trim().min(1).max(2e3),
+    inputSchema: z54.object({
+      articleKey: z54.string().trim().min(1).max(200),
+      headingKey: z54.string().trim().max(160).nullable().optional(),
+      selectedText: z54.string().trim().min(1).max(2e3),
       anchor: highlightAnchorSchema,
-      categoryKey: z44.enum(highlightCategoryKeys).optional(),
-      annotation: z44.string().trim().max(2e3).optional(),
-      linkedNoteId: z44.string().uuid().nullable().optional()
+      categoryKey: z54.enum(highlightCategoryKeys).optional(),
+      annotation: z54.string().trim().max(2e3).optional(),
+      linkedNoteId: z54.string().uuid().nullable().optional()
     }),
-    outputSchema: z44.object({ highlight: z44.unknown() }),
+    outputSchema: z54.object({ highlight: z54.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const highlight = await adapter.createHighlight(userId, input);
@@ -85846,13 +100716,13 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z44.object({
-      highlightId: z44.string().uuid(),
-      categoryKey: z44.enum(highlightCategoryKeys).optional(),
-      annotation: z44.string().trim().max(2e3).optional(),
-      linkedNoteId: z44.string().uuid().nullable().optional()
+    inputSchema: z54.object({
+      highlightId: z54.string().uuid(),
+      categoryKey: z54.enum(highlightCategoryKeys).optional(),
+      annotation: z54.string().trim().max(2e3).optional(),
+      linkedNoteId: z54.string().uuid().nullable().optional()
     }),
-    outputSchema: z44.object({ highlight: z44.unknown() }),
+    outputSchema: z54.object({ highlight: z54.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const { highlightId, ...patch } = input;
@@ -85870,7 +100740,7 @@ function registerBookmarksCollectionsAndHighlightsTools(registry, workspaceAdapt
 }
 
 // ../../packages/mcp-core/src/capabilities/workspace/learning-management-tools.ts
-import { z as z45 } from "zod";
+import { z as z55 } from "zod";
 function resolveEligibleCatalog(docsService) {
   if (!docsService) return [];
   const matches = docsService.searchDetailed({ query: "", limit: 100 });
@@ -85902,8 +100772,8 @@ function registerLearningManagementTools(registry, workspaceAdapter, docsService
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z45.object({}),
-    outputSchema: z45.looseObject({}),
+    inputSchema: z55.object({}),
+    outputSchema: z55.looseObject({}),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const progressRecords = await adapter.listLearningProgress(userId);
@@ -85932,11 +100802,11 @@ function registerLearningManagementTools(registry, workspaceAdapter, docsService
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z45.object({
-      articleKey: z45.string().trim().min(1).max(200),
-      subjectKey: z45.string().trim().max(80).nullable().optional()
+    inputSchema: z55.object({
+      articleKey: z55.string().trim().min(1).max(200),
+      subjectKey: z55.string().trim().max(80).nullable().optional()
     }),
-    outputSchema: z45.object({ progress: z45.unknown() }),
+    outputSchema: z55.object({ progress: z55.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const progress = await adapter.upsertLearningProgress(userId, {
@@ -85964,11 +100834,11 @@ function registerLearningManagementTools(registry, workspaceAdapter, docsService
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z45.object({
-      articleKey: z45.string().trim().min(1).max(200),
-      subjectKey: z45.string().trim().max(80).nullable().optional()
+    inputSchema: z55.object({
+      articleKey: z55.string().trim().min(1).max(200),
+      subjectKey: z55.string().trim().max(80).nullable().optional()
     }),
-    outputSchema: z45.object({ progress: z45.unknown() }),
+    outputSchema: z55.object({ progress: z55.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const progress = await adapter.upsertLearningProgress(userId, {
@@ -85996,10 +100866,10 @@ function registerLearningManagementTools(registry, workspaceAdapter, docsService
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z45.object({
-      limit: z45.number().int().min(1).max(100).default(20)
+    inputSchema: z55.object({
+      limit: z55.number().int().min(1).max(100).default(20)
     }),
-    outputSchema: z45.object({ history: z45.array(z45.unknown()) }),
+    outputSchema: z55.object({ history: z55.array(z55.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const history = await adapter.listReadingHistory(userId, input.limit);
@@ -86023,10 +100893,10 @@ function registerLearningManagementTools(registry, workspaceAdapter, docsService
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z45.object({
-      limit: z45.number().int().min(1).max(20).default(6)
+    inputSchema: z55.object({
+      limit: z55.number().int().min(1).max(20).default(6)
     }),
-    outputSchema: z45.object({ items: z45.array(z45.unknown()) }),
+    outputSchema: z55.object({ items: z55.array(z55.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const [progressRecords, readingHistory, tasks, preferredSubjects] = await Promise.all([
@@ -86063,10 +100933,10 @@ function registerLearningManagementTools(registry, workspaceAdapter, docsService
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z45.object({
-      range: z45.enum(["12w", "6m", "12m"]).default("12w")
+    inputSchema: z55.object({
+      range: z55.enum(["12w", "6m", "12m"]).default("12w")
     }),
-    outputSchema: z45.looseObject({}),
+    outputSchema: z55.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       return adapter.getLearningActivity(userId, input.range);
@@ -86089,11 +100959,11 @@ function registerLearningManagementTools(registry, workspaceAdapter, docsService
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z45.object({
-      subjectKey: z45.string().max(80).optional(),
-      limit: z45.number().int().min(1).max(20).default(8)
+    inputSchema: z55.object({
+      subjectKey: z55.string().max(80).optional(),
+      limit: z55.number().int().min(1).max(20).default(8)
     }),
-    outputSchema: z45.object({ recommendations: z45.array(z45.unknown()) }),
+    outputSchema: z55.object({ recommendations: z55.array(z55.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const [progress, preferredSubjects] = await Promise.all([
@@ -86115,7 +100985,7 @@ function registerLearningManagementTools(registry, workspaceAdapter, docsService
 }
 
 // ../../packages/mcp-core/src/capabilities/workspace/notes-notebooks-tools.ts
-import { z as z46 } from "zod";
+import { z as z56 } from "zod";
 function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
   const isAvailable = () => Boolean(workspaceAdapter?.isConfigured());
   registry.registerTool({
@@ -86135,8 +101005,8 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z46.object({}),
-    outputSchema: z46.object({ notebooks: z46.array(z46.unknown()) }),
+    inputSchema: z56.object({}),
+    outputSchema: z56.object({ notebooks: z56.array(z56.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const notebooks = await adapter.listNotebooks(userId);
@@ -86160,8 +101030,8 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z46.object({ notebookId: z46.string().uuid() }),
-    outputSchema: z46.looseObject({}),
+    inputSchema: z56.object({ notebookId: z56.string().uuid() }),
+    outputSchema: z56.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const tree = await adapter.getNotebookTree(userId, input.notebookId);
@@ -86189,13 +101059,13 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z46.object({
-      name: z46.string().trim().min(1).max(100),
-      description: z46.string().trim().max(400).optional(),
-      iconKey: z46.enum(workspaceIconKeys).optional(),
-      colorKey: z46.enum(workspaceColorKeys).optional()
+    inputSchema: z56.object({
+      name: z56.string().trim().min(1).max(100),
+      description: z56.string().trim().max(400).optional(),
+      iconKey: z56.enum(workspaceIconKeys).optional(),
+      colorKey: z56.enum(workspaceColorKeys).optional()
     }),
-    outputSchema: z46.object({ notebook: z46.unknown() }),
+    outputSchema: z56.object({ notebook: z56.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const notebook = await adapter.createNotebook(userId, input);
@@ -86219,15 +101089,15 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z46.object({
-      notebookId: z46.string().uuid(),
-      name: z46.string().trim().min(1).max(100).optional(),
-      description: z46.string().trim().max(400).optional(),
-      iconKey: z46.enum(workspaceIconKeys).optional(),
-      colorKey: z46.enum(workspaceColorKeys).optional(),
-      isFavorite: z46.boolean().optional()
+    inputSchema: z56.object({
+      notebookId: z56.string().uuid(),
+      name: z56.string().trim().min(1).max(100).optional(),
+      description: z56.string().trim().max(400).optional(),
+      iconKey: z56.enum(workspaceIconKeys).optional(),
+      colorKey: z56.enum(workspaceColorKeys).optional(),
+      isFavorite: z56.boolean().optional()
     }),
-    outputSchema: z46.object({ notebook: z46.unknown() }),
+    outputSchema: z56.object({ notebook: z56.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const { notebookId, ...patch } = input;
@@ -86255,12 +101125,12 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z46.object({
-      notebookId: z46.string().uuid(),
-      parentFolderId: z46.string().uuid().nullable().optional(),
-      name: z46.string().trim().min(1).max(100)
+    inputSchema: z56.object({
+      notebookId: z56.string().uuid(),
+      parentFolderId: z56.string().uuid().nullable().optional(),
+      name: z56.string().trim().min(1).max(100)
     }),
-    outputSchema: z46.object({ folder: z46.unknown() }),
+    outputSchema: z56.object({ folder: z56.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const folder = await adapter.createFolder(userId, input);
@@ -86284,11 +101154,11 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z46.object({
-      folderId: z46.string().uuid(),
-      parentFolderId: z46.string().uuid().nullable()
+    inputSchema: z56.object({
+      folderId: z56.string().uuid(),
+      parentFolderId: z56.string().uuid().nullable()
     }),
-    outputSchema: z46.object({ folder: z46.unknown() }),
+    outputSchema: z56.object({ folder: z56.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const folder = await adapter.moveFolder(
@@ -86319,12 +101189,12 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z46.object({
-      notebookId: z46.string().uuid().optional(),
-      favoritesOnly: z46.boolean().optional(),
-      limit: z46.number().int().min(1).max(100).default(25)
+    inputSchema: z56.object({
+      notebookId: z56.string().uuid().optional(),
+      favoritesOnly: z56.boolean().optional(),
+      limit: z56.number().int().min(1).max(100).default(25)
     }),
-    outputSchema: z46.object({ notes: z46.array(z46.unknown()) }),
+    outputSchema: z56.object({ notes: z56.array(z56.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const notes = await adapter.listNotes(userId, input);
@@ -86348,8 +101218,8 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z46.object({ noteId: z46.string().uuid() }),
-    outputSchema: z46.object({ note: z46.unknown() }),
+    inputSchema: z56.object({ noteId: z56.string().uuid() }),
+    outputSchema: z56.object({ note: z56.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const note = await adapter.getNote(userId, input.noteId);
@@ -86376,11 +101246,11 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z46.object({
-      query: z46.string().trim().min(1).max(160),
-      limit: z46.number().int().min(1).max(50).default(20)
+    inputSchema: z56.object({
+      query: z56.string().trim().min(1).max(160),
+      limit: z56.number().int().min(1).max(50).default(20)
     }),
-    outputSchema: z46.object({ hits: z46.array(z46.unknown()) }),
+    outputSchema: z56.object({ hits: z56.array(z56.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const hits = await adapter.searchPrivateNotes(
@@ -86409,14 +101279,14 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z46.object({
-      notebookId: z46.string().uuid().nullable().optional(),
-      folderId: z46.string().uuid().nullable().optional(),
-      title: z46.string().trim().min(1).max(160),
-      bodyMarkdown: z46.string().max(WORKSPACE_MAX_NOTE_MARKDOWN_LENGTH).default(""),
-      tags: z46.array(workspaceTagSchema).max(16).optional()
+    inputSchema: z56.object({
+      notebookId: z56.string().uuid().nullable().optional(),
+      folderId: z56.string().uuid().nullable().optional(),
+      title: z56.string().trim().min(1).max(160),
+      bodyMarkdown: z56.string().max(WORKSPACE_MAX_NOTE_MARKDOWN_LENGTH).default(""),
+      tags: z56.array(workspaceTagSchema).max(16).optional()
     }),
-    outputSchema: z46.object({ note: z46.unknown() }),
+    outputSchema: z56.object({ note: z56.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const note = await adapter.createNote(userId, input);
@@ -86441,16 +101311,16 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z46.object({
-      noteId: z46.string().uuid(),
-      expectedRevision: z46.number().int().min(1),
-      title: z46.string().trim().min(1).max(160),
-      bodyMarkdown: z46.string().max(WORKSPACE_MAX_NOTE_MARKDOWN_LENGTH),
-      tags: z46.array(workspaceTagSchema).max(16).optional(),
-      changeSummary: z46.string().trim().max(240).optional(),
-      proposeApproval: z46.boolean().optional()
+    inputSchema: z56.object({
+      noteId: z56.string().uuid(),
+      expectedRevision: z56.number().int().min(1),
+      title: z56.string().trim().min(1).max(160),
+      bodyMarkdown: z56.string().max(WORKSPACE_MAX_NOTE_MARKDOWN_LENGTH),
+      tags: z56.array(workspaceTagSchema).max(16).optional(),
+      changeSummary: z56.string().trim().max(240).optional(),
+      proposeApproval: z56.boolean().optional()
     }),
-    outputSchema: z46.looseObject({}),
+    outputSchema: z56.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId, grantId, clientId } = requireWorkspaceActor(
         workspaceAdapter,
@@ -86509,12 +101379,12 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z46.object({
-      noteId: z46.string().uuid(),
-      notebookId: z46.string().uuid().nullable(),
-      folderId: z46.string().uuid().nullable()
+    inputSchema: z56.object({
+      noteId: z56.string().uuid(),
+      notebookId: z56.string().uuid().nullable(),
+      folderId: z56.string().uuid().nullable()
     }),
-    outputSchema: z46.object({ note: z46.unknown() }),
+    outputSchema: z56.object({ note: z56.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const note = await adapter.moveNote(
@@ -86546,8 +101416,8 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z46.object({ noteId: z46.string().uuid() }),
-    outputSchema: z46.object({ revisions: z46.array(z46.unknown()) }),
+    inputSchema: z56.object({ noteId: z56.string().uuid() }),
+    outputSchema: z56.object({ revisions: z56.array(z56.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const revisions = await adapter.listNoteRevisions(userId, input.noteId);
@@ -86573,12 +101443,12 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z46.object({
-      noteId: z46.string().uuid(),
-      revisionId: z46.string().uuid(),
-      reason: z46.string().trim().max(240).optional()
+    inputSchema: z56.object({
+      noteId: z56.string().uuid(),
+      revisionId: z56.string().uuid(),
+      reason: z56.string().trim().max(240).optional()
     }),
-    outputSchema: z46.object({ proposal: z46.unknown() }),
+    outputSchema: z56.object({ proposal: z56.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId, grantId, clientId } = requireWorkspaceActor(
         workspaceAdapter,
@@ -86620,8 +101490,8 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z46.object({ noteId: z46.string().uuid() }),
-    outputSchema: z46.looseObject({}),
+    inputSchema: z56.object({ noteId: z56.string().uuid() }),
+    outputSchema: z56.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       return adapter.getNoteBacklinks(userId, input.noteId);
@@ -86630,7 +101500,7 @@ function registerNotesAndNotebooksTools(registry, workspaceAdapter) {
 }
 
 // ../../packages/mcp-core/src/capabilities/workspace/resources-prompts.ts
-import { z as z47 } from "zod";
+import { z as z57 } from "zod";
 function registerWorkspaceResourcesAndPrompts(registry, workspaceAdapter) {
   const isAvailable = () => Boolean(workspaceAdapter?.isConfigured());
   const registerJsonResource = (params) => {
@@ -86867,8 +101737,8 @@ ${note.bodyMarkdown}`,
       title: p3.title,
       description: p3.description,
       domain: p3.domain,
-      argsSchema: z47.object({
-        topic: z47.string().max(160).optional()
+      argsSchema: z57.object({
+        topic: z57.string().max(160).optional()
       }),
       policy: {
         visibility: "authenticated",
@@ -86896,7 +101766,7 @@ ${note.bodyMarkdown}`,
 }
 
 // ../../packages/mcp-core/src/capabilities/workspace/study-management-tools.ts
-import { z as z48 } from "zod";
+import { z as z58 } from "zod";
 function registerStudyManagementTools(registry, workspaceAdapter) {
   const isAvailable = () => Boolean(workspaceAdapter?.isConfigured());
   registry.registerTool({
@@ -86916,10 +101786,10 @@ function registerStudyManagementTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z48.object({
-      limit: z48.number().int().min(1).max(100).default(25)
+    inputSchema: z58.object({
+      limit: z58.number().int().min(1).max(100).default(25)
     }),
-    outputSchema: z48.object({ sessions: z48.array(z48.unknown()) }),
+    outputSchema: z58.object({ sessions: z58.array(z58.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const sessions = await adapter.listStudySessions(userId, input.limit);
@@ -86943,15 +101813,15 @@ function registerStudyManagementTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z48.object({
-      sessionType: z48.enum(studySessionTypes).default("countdown"),
-      presetMinutes: z48.number().int().min(1).max(180).nullable().optional(),
-      breakMinutes: z48.number().int().min(1).max(60).nullable().optional(),
-      subjectKey: z48.string().trim().max(80).nullable().optional(),
-      articleKey: z48.string().trim().max(200).nullable().optional(),
-      noteId: z48.string().uuid().nullable().optional()
+    inputSchema: z58.object({
+      sessionType: z58.enum(studySessionTypes).default("countdown"),
+      presetMinutes: z58.number().int().min(1).max(180).nullable().optional(),
+      breakMinutes: z58.number().int().min(1).max(60).nullable().optional(),
+      subjectKey: z58.string().trim().max(80).nullable().optional(),
+      articleKey: z58.string().trim().max(200).nullable().optional(),
+      noteId: z58.string().uuid().nullable().optional()
     }),
-    outputSchema: z48.object({ session: z48.unknown() }),
+    outputSchema: z58.object({ session: z58.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const session = await adapter.startStudySession(userId, input);
@@ -86975,8 +101845,8 @@ function registerStudyManagementTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z48.object({ sessionId: z48.string().uuid() }),
-    outputSchema: z48.object({ session: z48.unknown() }),
+    inputSchema: z58.object({ sessionId: z58.string().uuid() }),
+    outputSchema: z58.object({ session: z58.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const session = await adapter.transitionStudySession(userId, {
@@ -87006,8 +101876,8 @@ function registerStudyManagementTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z48.object({ sessionId: z48.string().uuid() }),
-    outputSchema: z48.object({ session: z48.unknown() }),
+    inputSchema: z58.object({ sessionId: z58.string().uuid() }),
+    outputSchema: z58.object({ session: z58.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const session = await adapter.transitionStudySession(userId, {
@@ -87037,11 +101907,11 @@ function registerStudyManagementTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z48.object({
-      sessionId: z48.string().uuid(),
-      reflection: z48.string().trim().max(2e3).optional()
+    inputSchema: z58.object({
+      sessionId: z58.string().uuid(),
+      reflection: z58.string().trim().max(2e3).optional()
     }),
-    outputSchema: z48.object({ session: z48.unknown() }),
+    outputSchema: z58.object({ session: z58.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const session = await adapter.transitionStudySession(userId, {
@@ -87072,10 +101942,10 @@ function registerStudyManagementTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z48.object({
-      status: z48.enum(studyTaskStatuses).optional()
+    inputSchema: z58.object({
+      status: z58.enum(studyTaskStatuses).optional()
     }),
-    outputSchema: z48.object({ tasks: z48.array(z48.unknown()) }),
+    outputSchema: z58.object({ tasks: z58.array(z58.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const tasks = await adapter.listStudyTasks(userId, input.status);
@@ -87099,17 +101969,17 @@ function registerStudyManagementTools(registry, workspaceAdapter) {
       openWorldHint: false
     },
     available: isAvailable,
-    inputSchema: z48.object({
-      title: z48.string().trim().min(1).max(180),
-      description: z48.string().trim().max(800).optional(),
-      subjectKey: z48.string().trim().max(80).nullable().optional(),
-      articleKey: z48.string().trim().max(200).nullable().optional(),
-      noteId: z48.string().uuid().nullable().optional(),
-      plannedDate: z48.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-      estimatedMinutes: z48.number().int().min(5).max(480).default(30),
-      priority: z48.enum(studyTaskPriorities).default("medium")
+    inputSchema: z58.object({
+      title: z58.string().trim().min(1).max(180),
+      description: z58.string().trim().max(800).optional(),
+      subjectKey: z58.string().trim().max(80).nullable().optional(),
+      articleKey: z58.string().trim().max(200).nullable().optional(),
+      noteId: z58.string().uuid().nullable().optional(),
+      plannedDate: z58.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      estimatedMinutes: z58.number().int().min(5).max(480).default(30),
+      priority: z58.enum(studyTaskPriorities).default("medium")
     }),
-    outputSchema: z48.object({ task: z48.unknown() }),
+    outputSchema: z58.object({ task: z58.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireWorkspaceActor(workspaceAdapter, ctx);
       const task = await adapter.createStudyTask(userId, input);
@@ -87817,6 +102687,156 @@ var curatedRoadmaps = [
         optional: true,
         x: 1055,
         y: 290
+      },
+      {
+        id: "csf-linked-list-traversal",
+        phaseId: "phase-algorithms",
+        articleKey: "cs.algorithms.linked-lists.linked-list-traversal",
+        articleHref: "/docs/algorithms/linked-lists/linked-list-traversal",
+        subjectKey: "algorithms",
+        skillKey: "algorithms",
+        title: "Linked List Traversal",
+        description: "Pointer-driven forward, backward, and bounded traversal across singly, doubly, and circular linked lists.",
+        difficulty: "Beginner",
+        estimatedMinutes: 30,
+        optional: true,
+        x: 1125,
+        y: 290
+      },
+      {
+        id: "csf-linked-list-insertion",
+        phaseId: "phase-algorithms",
+        articleKey: "cs.algorithms.linked-lists.linked-list-insertion",
+        articleHref: "/docs/algorithms/linked-lists/linked-list-insertion",
+        subjectKey: "algorithms",
+        skillKey: "algorithms",
+        title: "Linked List Insertion",
+        description: "Allocate nodes and rewire next, prev, head, tail, and circular boundary references in head, tail, index, relative, and sorted modes.",
+        difficulty: "Beginner",
+        estimatedMinutes: 35,
+        optional: true,
+        x: 1195,
+        y: 290
+      },
+      {
+        id: "csf-linked-list-deletion",
+        phaseId: "phase-algorithms",
+        articleKey: "cs.algorithms.linked-lists.linked-list-deletion",
+        articleHref: "/docs/algorithms/linked-lists/linked-list-deletion",
+        subjectKey: "algorithms",
+        skillKey: "algorithms",
+        title: "Linked List Deletion",
+        description: "Bypass head, tail, index, NodeId-selected, first-value, and all matching nodes cleanly while tracking detached and released memory.",
+        difficulty: "Beginner",
+        estimatedMinutes: 35,
+        optional: true,
+        x: 1265,
+        y: 290
+      },
+      {
+        id: "csf-linked-list-reversal",
+        phaseId: "phase-algorithms",
+        articleKey: "cs.algorithms.linked-lists.linked-list-reversal",
+        articleHref: "/docs/algorithms/linked-lists/linked-list-reversal",
+        subjectKey: "algorithms",
+        skillKey: "algorithms",
+        title: "Linked List Reversal",
+        description: "Reverse singly, doubly, circular, recursive stack-unwinding, and sublist [start, end) pointer topologies in place.",
+        difficulty: "Intermediate",
+        estimatedMinutes: 40,
+        optional: true,
+        x: 1335,
+        y: 290
+      },
+      {
+        id: "csf-find-middle-node",
+        phaseId: "phase-algorithms",
+        articleKey: "cs.algorithms.linked-lists.find-middle-node",
+        articleHref: "/docs/algorithms/linked-lists/find-middle-node",
+        subjectKey: "algorithms",
+        skillKey: "algorithms",
+        title: "Find Middle Node",
+        description: "Apply synchronized Fast (2\xD7) and Slow (1\xD7) pointer traversal with first vs. second even-length policy.",
+        difficulty: "Beginner",
+        estimatedMinutes: 25,
+        optional: true,
+        x: 1405,
+        y: 290
+      },
+      {
+        id: "csf-cycle-detection",
+        phaseId: "phase-algorithms",
+        articleKey: "cs.algorithms.linked-lists.cycle-detection",
+        articleHref: "/docs/algorithms/linked-lists/cycle-detection",
+        subjectKey: "algorithms",
+        skillKey: "algorithms",
+        title: "Floyd's Cycle Detection",
+        description: "Detect cycles by NodeId identity in \u0398(1) extra space, uncover cycle entry and length \u03BB, and compare with Visited Map.",
+        difficulty: "Intermediate",
+        estimatedMinutes: 35,
+        optional: true,
+        x: 1475,
+        y: 290
+      },
+      {
+        id: "csf-cycle-removal",
+        phaseId: "phase-algorithms",
+        articleKey: "cs.algorithms.linked-lists.cycle-removal",
+        articleHref: "/docs/algorithms/linked-lists/cycle-removal",
+        subjectKey: "algorithms",
+        skillKey: "algorithms",
+        title: "Cycle Removal",
+        description: "Locate the closing cycle predecessor and sever predecessor.next = null cleanly with zero node allocations.",
+        difficulty: "Intermediate",
+        estimatedMinutes: 30,
+        optional: true,
+        x: 1545,
+        y: 290
+      },
+      {
+        id: "csf-merge-sorted-linked-lists",
+        phaseId: "phase-algorithms",
+        articleKey: "cs.algorithms.linked-lists.merge-sorted-linked-lists",
+        articleHref: "/docs/algorithms/linked-lists/merge-sorted-linked-lists",
+        subjectKey: "algorithms",
+        skillKey: "algorithms",
+        title: "Merge Sorted Linked Lists",
+        description: "Stabilize and splice two sorted linear singly chains via iterative reference rewiring, recursive unwinding, or copy allocation.",
+        difficulty: "Intermediate",
+        estimatedMinutes: 35,
+        optional: true,
+        x: 1615,
+        y: 290
+      },
+      {
+        id: "csf-remove-nth-node-from-end",
+        phaseId: "phase-algorithms",
+        articleKey: "cs.algorithms.linked-lists.remove-nth-node-from-end",
+        articleHref: "/docs/algorithms/linked-lists/remove-nth-node-from-end",
+        subjectKey: "algorithms",
+        skillKey: "algorithms",
+        title: "Remove Nth Node from End",
+        description: "Maintain an exact N-step fast/slow offset to detach the target node in one pass cleanly without premature target reveal.",
+        difficulty: "Intermediate",
+        estimatedMinutes: 30,
+        optional: true,
+        x: 1685,
+        y: 290
+      },
+      {
+        id: "csf-intersection-of-linked-lists",
+        phaseId: "phase-algorithms",
+        articleKey: "cs.algorithms.linked-lists.intersection-of-linked-lists",
+        articleHref: "/docs/algorithms/linked-lists/intersection-of-linked-lists",
+        subjectKey: "algorithms",
+        skillKey: "algorithms",
+        title: "Intersection of Linked Lists",
+        description: "Detect shared NodeId identities across converging Y-chains using pointer switching, length alignment, or an identity hash set.",
+        difficulty: "Intermediate",
+        estimatedMinutes: 35,
+        optional: true,
+        x: 1755,
+        y: 290
       }
     ],
     edges: [
@@ -87838,7 +102858,17 @@ var curatedRoadmaps = [
       { id: "e-csf-16", fromNodeId: "csf-difference-array", toNodeId: "csf-two-pointers", required: false },
       { id: "e-csf-17", fromNodeId: "csf-two-pointers", toNodeId: "csf-sliding-window", required: false },
       { id: "e-csf-18", fromNodeId: "csf-sliding-window", toNodeId: "csf-kadane", required: false },
-      { id: "e-csf-19", fromNodeId: "csf-kadane", toNodeId: "csf-dutch-national-flag", required: false }
+      { id: "e-csf-19", fromNodeId: "csf-kadane", toNodeId: "csf-dutch-national-flag", required: false },
+      { id: "e-csf-20", fromNodeId: "csf-dutch-national-flag", toNodeId: "csf-linked-list-traversal", required: false },
+      { id: "e-csf-21", fromNodeId: "csf-linked-list-traversal", toNodeId: "csf-linked-list-insertion", required: false },
+      { id: "e-csf-22", fromNodeId: "csf-linked-list-insertion", toNodeId: "csf-linked-list-deletion", required: false },
+      { id: "e-csf-23", fromNodeId: "csf-linked-list-deletion", toNodeId: "csf-linked-list-reversal", required: false },
+      { id: "e-csf-24", fromNodeId: "csf-linked-list-reversal", toNodeId: "csf-find-middle-node", required: false },
+      { id: "e-csf-25", fromNodeId: "csf-find-middle-node", toNodeId: "csf-cycle-detection", required: false },
+      { id: "e-csf-26", fromNodeId: "csf-cycle-detection", toNodeId: "csf-cycle-removal", required: false },
+      { id: "e-csf-27", fromNodeId: "csf-cycle-removal", toNodeId: "csf-merge-sorted-linked-lists", required: false },
+      { id: "e-csf-28", fromNodeId: "csf-merge-sorted-linked-lists", toNodeId: "csf-remove-nth-node-from-end", required: false },
+      { id: "e-csf-29", fromNodeId: "csf-remove-nth-node-from-end", toNodeId: "csf-intersection-of-linked-lists", required: false }
     ],
     milestones: [
       {
@@ -88694,6 +103724,21 @@ var skillDefinitions = [
       "cs.algorithms.arrays.choosing",
       "cs.algorithms.arrays.interview-preparation",
       "cs.algorithms.arrays.practice",
+      "cs.algorithms.linked-lists.index",
+      "cs.algorithms.linked-lists.nodes-and-references",
+      "cs.algorithms.linked-lists.singly-linked-list",
+      "cs.algorithms.linked-lists.doubly-linked-list",
+      "cs.algorithms.linked-lists.circular-linked-list",
+      "cs.algorithms.linked-lists.linked-list-traversal",
+      "cs.algorithms.linked-lists.linked-list-insertion",
+      "cs.algorithms.linked-lists.linked-list-deletion",
+      "cs.algorithms.linked-lists.linked-list-reversal",
+      "cs.algorithms.linked-lists.find-middle-node",
+      "cs.algorithms.linked-lists.cycle-detection",
+      "cs.algorithms.linked-lists.cycle-removal",
+      "cs.algorithms.linked-lists.merge-sorted-linked-lists",
+      "cs.algorithms.linked-lists.remove-nth-node-from-end",
+      "cs.algorithms.linked-lists.intersection-of-linked-lists",
       "cs.algorithms.searching.comparison-guide",
       "cs.algorithms.searching.choosing-an-algorithm",
       "cs.algorithms.searching.interview-questions",
@@ -89006,42 +104051,42 @@ function computeNextRevisionSchedule(options) {
 }
 
 // ../../packages/progression/src/schemas.ts
-import { z as z49 } from "zod";
-var roadmapActionSchema = z49.object({
-  roadmapId: z49.string().trim().min(1).max(80),
-  action: z49.enum(["enroll", "pause", "resume", "archive", "restart", "set_target"]),
-  targetDate: z49.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional()
+import { z as z59 } from "zod";
+var roadmapActionSchema = z59.object({
+  roadmapId: z59.string().trim().min(1).max(80),
+  action: z59.enum(["enroll", "pause", "resume", "archive", "restart", "set_target"]),
+  targetDate: z59.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional()
 });
-var revisionCreateSchema = z49.object({
-  articleKey: z49.string().trim().min(1).max(200),
-  subjectKey: z49.string().trim().max(80).nullable().optional().default(null)
+var revisionCreateSchema = z59.object({
+  articleKey: z59.string().trim().min(1).max(200),
+  subjectKey: z59.string().trim().max(80).nullable().optional().default(null)
 });
-var revisionSubmitSchema = z49.object({
-  revisionItemId: z49.string().uuid(),
-  rating: z49.enum(recallRatings),
-  notes: z49.string().trim().max(800).optional().default("")
+var revisionSubmitSchema = z59.object({
+  revisionItemId: z59.string().uuid(),
+  rating: z59.enum(recallRatings),
+  notes: z59.string().trim().max(800).optional().default("")
 });
-var objectiveActionSchema = z49.object({
-  objectiveId: z49.string().uuid(),
-  action: z49.enum(["dismiss"])
+var objectiveActionSchema = z59.object({
+  objectiveId: z59.string().uuid(),
+  action: z59.enum(["dismiss"])
 });
-var streakPreferencesSchema = z49.object({
-  restDays: z49.array(z49.number().int().min(0).max(6)).max(2).describe("Up to 2 planned weekly rest days (0=Sun..6=Sat)")
+var streakPreferencesSchema = z59.object({
+  restDays: z59.array(z59.number().int().min(0).max(6)).max(2).describe("Up to 2 planned weekly rest days (0=Sun..6=Sat)")
 });
-var achievementShowcaseSchema = z49.object({
-  showcasedKeys: z49.array(z49.string().trim().min(1).max(80)).max(6)
+var achievementShowcaseSchema = z59.object({
+  showcasedKeys: z59.array(z59.string().trim().min(1).max(80)).max(6)
 });
-var progressionPreferencesSchema = z49.object({
-  motionPreference: z49.enum(motionPreferences).optional(),
-  publicProfileEnabled: z49.boolean().optional(),
-  publicShowLevel: z49.boolean().optional(),
-  publicShowRank: z49.boolean().optional(),
-  publicShowStreaks: z49.boolean().optional(),
-  publicShowRoadmaps: z49.boolean().optional()
+var progressionPreferencesSchema = z59.object({
+  motionPreference: z59.enum(motionPreferences).optional(),
+  publicProfileEnabled: z59.boolean().optional(),
+  publicShowLevel: z59.boolean().optional(),
+  publicShowRank: z59.boolean().optional(),
+  publicShowStreaks: z59.boolean().optional(),
+  publicShowRoadmaps: z59.boolean().optional()
 });
 
 // ../../packages/mcp-core/src/capabilities/learning/resources-prompts.ts
-import { z as z50 } from "zod";
+import { z as z60 } from "zod";
 function registerLearningResourcesAndPrompts(registry, learningAdapter) {
   const isAvailable = () => Boolean(learningAdapter?.isConfigured());
   const registerJsonResource = (params) => {
@@ -89231,9 +104276,9 @@ function registerLearningResourcesAndPrompts(registry, learningAdapter) {
       name: "explain_roadmap_prerequisites",
       title: "Explain Roadmap Prerequisites",
       description: "Explain why a roadmap node is locked or what it unlocks next.",
-      argsSchema: z50.object({
-        roadmapId: z50.string().trim().min(1).optional(),
-        nodeId: z50.string().trim().min(1).optional()
+      argsSchema: z60.object({
+        roadmapId: z60.string().trim().min(1).optional(),
+        nodeId: z60.string().trim().min(1).optional()
       }),
       promptText: "Use get_roadmap_prerequisites for the requested roadmapId and nodeId and explain the prerequisite dependencies clearly."
     },
@@ -89261,7 +104306,7 @@ function registerLearningResourcesAndPrompts(registry, learningAdapter) {
         scopes: ["learning:read"],
         operation: "read"
       },
-      argsSchema: p3.argsSchema ?? z50.object({}),
+      argsSchema: p3.argsSchema ?? z60.object({}),
       available: isAvailable,
       build: async (args, ctx) => {
         requireLearningActor(learningAdapter, ctx);
@@ -89286,7 +104331,7 @@ Context arguments: ${JSON.stringify(args)}` : "";
 }
 
 // ../../packages/mcp-core/src/capabilities/learning/tools.ts
-import { z as z51 } from "zod";
+import { z as z61 } from "zod";
 function toProgressMap(record) {
   return new Map(Object.entries(record));
 }
@@ -89300,8 +104345,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({}),
-    outputSchema: z51.object({ roadmaps: z51.array(z51.unknown()) }),
+    inputSchema: z61.object({}),
+    outputSchema: z61.object({ roadmaps: z61.array(z61.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -89336,8 +104381,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({ roadmapId: z51.string().trim().min(1) }),
-    outputSchema: z51.looseObject({}),
+    inputSchema: z61.object({ roadmapId: z61.string().trim().min(1) }),
+    outputSchema: z61.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const rm = findRoadmapById(input.roadmapId);
@@ -89359,8 +104404,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({ roadmapId: z51.string().trim().min(1) }),
-    outputSchema: z51.looseObject({}),
+    inputSchema: z61.object({ roadmapId: z61.string().trim().min(1) }),
+    outputSchema: z61.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const rm = findRoadmapById(input.roadmapId);
@@ -89389,8 +104434,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({ roadmapId: z51.string().trim().min(1), nodeId: z51.string().trim().min(1) }),
-    outputSchema: z51.looseObject({}),
+    inputSchema: z61.object({ roadmapId: z61.string().trim().min(1), nodeId: z61.string().trim().min(1) }),
+    outputSchema: z61.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const rm = findRoadmapById(input.roadmapId);
@@ -89410,8 +104455,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({ roadmapId: z51.string().trim().min(1), nodeId: z51.string().trim().min(1) }),
-    outputSchema: z51.looseObject({}),
+    inputSchema: z61.object({ roadmapId: z61.string().trim().min(1), nodeId: z61.string().trim().min(1) }),
+    outputSchema: z61.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const rm = findRoadmapById(input.roadmapId);
@@ -89442,8 +104487,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({ roadmapId: z51.string().trim().min(1) }),
-    outputSchema: z51.object({ milestones: z51.array(z51.unknown()) }),
+    inputSchema: z61.object({ roadmapId: z61.string().trim().min(1) }),
+    outputSchema: z61.object({ milestones: z61.array(z61.unknown()) }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const rm = findRoadmapById(input.roadmapId);
@@ -89471,11 +104516,11 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
       policy: { visibility: "authenticated", scopes: ["learning:write"], operation: "write" },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       available: isAvailable,
-      inputSchema: z51.object({
+      inputSchema: z61.object({
         roadmapId: roadmapActionSchema.shape.roadmapId,
         targetDate: roadmapActionSchema.shape.targetDate
       }),
-      outputSchema: z51.object({ enrollment: z51.unknown() }),
+      outputSchema: z61.object({ enrollment: z61.unknown() }),
       handler: async (input, ctx) => {
         const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
         if (!findRoadmapById(input.roadmapId)) {
@@ -89498,8 +104543,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({ roadmapId: z51.string().trim().optional() }),
-    outputSchema: z51.looseObject({}),
+    inputSchema: z61.object({ roadmapId: z61.string().trim().optional() }),
+    outputSchema: z61.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -89521,8 +104566,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({}),
-    outputSchema: z51.looseObject({}),
+    inputSchema: z61.object({}),
+    outputSchema: z61.looseObject({}),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -89545,12 +104590,12 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({
-      limit: z51.number().int().min(1).max(100).default(25),
-      offset: z51.number().int().min(0).default(0),
-      ruleKey: z51.string().trim().optional()
+    inputSchema: z61.object({
+      limit: z61.number().int().min(1).max(100).default(25),
+      offset: z61.number().int().min(0).default(0),
+      ruleKey: z61.string().trim().optional()
     }),
-    outputSchema: z51.looseObject({}),
+    outputSchema: z61.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       return adapter.listXpTransactions(userId, input);
@@ -89564,8 +104609,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({}),
-    outputSchema: z51.looseObject({}),
+    inputSchema: z61.object({}),
+    outputSchema: z61.looseObject({}),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -89582,8 +104627,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({}),
-    outputSchema: z51.object({ achievements: z51.array(z51.unknown()) }),
+    inputSchema: z61.object({}),
+    outputSchema: z61.object({ achievements: z61.array(z61.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -89616,8 +104661,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({}),
-    outputSchema: z51.object({ progress: z51.array(z51.unknown()) }),
+    inputSchema: z61.object({}),
+    outputSchema: z61.object({ progress: z61.array(z61.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -89645,8 +104690,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({}),
-    outputSchema: z51.looseObject({}),
+    inputSchema: z61.object({}),
+    outputSchema: z61.looseObject({}),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -89667,8 +104712,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({}),
-    outputSchema: z51.looseObject({}),
+    inputSchema: z61.object({}),
+    outputSchema: z61.looseObject({}),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -89694,8 +104739,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({}),
-    outputSchema: z51.object({ skills: z51.array(z51.unknown()) }),
+    inputSchema: z61.object({}),
+    outputSchema: z61.object({ skills: z61.array(z61.unknown()) }),
     handler: async (_input, ctx) => {
       requireLearningActor(learningAdapter, ctx);
       return { skills: [...skillDefinitions] };
@@ -89709,8 +104754,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({}),
-    outputSchema: z51.object({ skills: z51.array(z51.unknown()), disclaimer: z51.string() }),
+    inputSchema: z61.object({}),
+    outputSchema: z61.object({ skills: z61.array(z61.unknown()), disclaimer: z61.string() }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -89731,8 +104776,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({}),
-    outputSchema: z51.looseObject({}),
+    inputSchema: z61.object({}),
+    outputSchema: z61.looseObject({}),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -89754,8 +104799,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({}),
-    outputSchema: z51.object({ recommendations: z51.array(z51.unknown()) }),
+    inputSchema: z61.object({}),
+    outputSchema: z61.object({ recommendations: z61.array(z61.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -89776,8 +104821,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({}),
-    outputSchema: z51.looseObject({}),
+    inputSchema: z61.object({}),
+    outputSchema: z61.looseObject({}),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -89800,8 +104845,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({}),
-    outputSchema: z51.object({ objectives: z51.array(z51.unknown()) }),
+    inputSchema: z61.object({}),
+    outputSchema: z61.object({ objectives: z61.array(z61.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -89820,8 +104865,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({}),
-    outputSchema: z51.object({ objectives: z51.array(z51.unknown()) }),
+    inputSchema: z61.object({}),
+    outputSchema: z61.object({ objectives: z61.array(z61.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -89840,8 +104885,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({}),
-    outputSchema: z51.object({ objectives: z51.array(z51.unknown()) }),
+    inputSchema: z61.object({}),
+    outputSchema: z61.object({ objectives: z61.array(z61.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -89856,8 +104901,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:write"], operation: "write" },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({ objectiveId: z51.string().uuid() }),
-    outputSchema: z51.object({ dismissed: z51.boolean() }),
+    inputSchema: z61.object({ objectiveId: z61.string().uuid() }),
+    outputSchema: z61.object({ dismissed: z61.boolean() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const dismissed = await adapter.dismissObjective(userId, input.objectiveId);
@@ -89872,11 +104917,11 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:write"], operation: "write" },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({
-      dailyStudyMinutes: z51.union([z51.literal(0), z51.literal(15), z51.literal(30), z51.literal(60)]).optional(),
-      restDays: z51.array(z51.number().int().min(0).max(6)).max(2).optional()
+    inputSchema: z61.object({
+      dailyStudyMinutes: z61.union([z61.literal(0), z61.literal(15), z61.literal(30), z61.literal(60)]).optional(),
+      restDays: z61.array(z61.number().int().min(0).max(6)).max(2).optional()
     }),
-    outputSchema: z51.looseObject({}),
+    outputSchema: z61.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       return adapter.updateLearningTargets(userId, input);
@@ -89890,8 +104935,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({}),
-    outputSchema: z51.object({ dueItems: z51.array(z51.unknown()) }),
+    inputSchema: z61.object({}),
+    outputSchema: z61.object({ dueItems: z61.array(z61.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -89909,8 +104954,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({}),
-    outputSchema: z51.object({ items: z51.array(z51.unknown()) }),
+    inputSchema: z61.object({}),
+    outputSchema: z61.object({ items: z61.array(z61.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -89925,8 +104970,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({}),
-    outputSchema: z51.object({ reviews: z51.array(z51.unknown()) }),
+    inputSchema: z61.object({}),
+    outputSchema: z61.object({ reviews: z61.array(z61.unknown()) }),
     handler: async (_input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -89941,8 +104986,8 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:read"], operation: "read" },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({ revisionItemId: z51.string().uuid() }),
-    outputSchema: z51.object({ item: z51.unknown() }),
+    inputSchema: z61.object({ revisionItemId: z61.string().uuid() }),
+    outputSchema: z61.object({ item: z61.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const summary = await adapter.getSummary(userId);
@@ -89959,11 +105004,11 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     policy: { visibility: "authenticated", scopes: ["learning:write"], operation: "write" },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({
-      articleKey: z51.string().trim().min(1).max(200),
-      subjectKey: z51.string().trim().max(80).nullable().optional()
+    inputSchema: z61.object({
+      articleKey: z61.string().trim().min(1).max(200),
+      subjectKey: z61.string().trim().max(80).nullable().optional()
     }),
-    outputSchema: z51.object({ item: z51.unknown() }),
+    outputSchema: z61.object({ item: z61.unknown() }),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       const item = await adapter.createRevisionItem(userId, input);
@@ -89982,13 +105027,13 @@ function registerLearningCapabilitiesTools(registry, learningAdapter) {
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     available: isAvailable,
-    inputSchema: z51.object({
-      revisionItemId: z51.string().uuid(),
-      rating: z51.enum(recallRatings),
-      notes: z51.string().trim().max(800).optional(),
-      userConfirmedRecall: z51.literal(true)
+    inputSchema: z61.object({
+      revisionItemId: z61.string().uuid(),
+      rating: z61.enum(recallRatings),
+      notes: z61.string().trim().max(800).optional(),
+      userConfirmedRecall: z61.literal(true)
     }),
-    outputSchema: z51.looseObject({}),
+    outputSchema: z61.looseObject({}),
     handler: async (input, ctx) => {
       const { adapter, userId } = requireLearningActor(learningAdapter, ctx);
       return adapter.submitRevisionFeedback(userId, input);
@@ -90057,7 +105102,23 @@ var SEARCH_SYNONYM_MAP = {
   kadane: ["kadane", "maximum subarray", "contiguous sum", "dynamic programming"],
   dutchnationalflag: ["dutch national flag", "sort colors", "three-way partition", "dnf"],
   dnf: ["dutch national flag", "sort colors", "three-way partition"],
-  sortcolors: ["dutch national flag", "three-way partition", "sort 0s 1s 2s"]
+  sortcolors: ["dutch national flag", "three-way partition", "sort 0s 1s 2s"],
+  linkedlist: ["linked list", "linked lists", "linked list traversal", "singly linked list", "doubly linked list", "circular linked list"],
+  linkedlists: ["linked list", "linked lists", "nodes and references", "linked list traversal"],
+  singlylinked: ["singly linked list", "linked list traversal", "next pointer"],
+  doublylinked: ["doubly linked list", "linked list traversal", "prev pointer", "bidirectional traversal"],
+  circularlinked: ["circular linked list", "linked list traversal", "ring buffer", "tail next head"],
+  linkedlistinsertion: ["linked list insertion", "insert at head", "insert at tail", "insert at index", "sorted linked list insertion", "node allocation", "pointer rewiring"],
+  linkedlistdeletion: ["linked list deletion", "delete head", "delete tail", "delete node", "delete all occurrences", "node release", "pointer rewiring"],
+  linkedlistreversal: ["linked list reversal", "reverse linked list", "iterative reversal", "recursive reversal", "reverse doubly linked list", "reverse circular linked list", "reverse sublist"],
+  pointerrewiring: ["pointer rewiring", "linked list insertion", "linked list deletion", "linked list reversal"],
+  findmiddlenode: ["find middle node", "middle of linked list", "fast and slow pointers", "tortoise and hare"],
+  cycledetection: ["cycle detection", "floyd cycle detection", "detect loop in linked list", "tortoise and hare", "cycle entry"],
+  cycleremoval: ["cycle removal", "remove cycle", "break cycle", "remove loop in linked list"],
+  floyd: ["floyd cycle detection", "tortoise and hare", "cycle removal"],
+  mergesortedlists: ["merge sorted linked lists", "merge two sorted lists", "stable linked list merge"],
+  removenthnode: ["remove nth node from end", "nth from end", "fixed gap two pointer"],
+  linkedlistintersection: ["intersection of linked lists", "y intersection", "shared node identity", "pointer switching"]
 };
 function tokenizeTechnicalSearch(value) {
   const lowered = value.trim().toLowerCase();
@@ -91066,9 +106127,9 @@ var McpMetricsCollector = class {
 // src/config.ts
 import { existsSync as existsSync2 } from "fs";
 import path2 from "path";
-import { z as z52 } from "zod";
+import { z as z62 } from "zod";
 var blankToUndefined = (value) => typeof value === "string" ? value.trim() || void 0 : value;
-var boolFlag = z52.preprocess((value) => {
+var boolFlag = z62.preprocess((value) => {
   if (typeof value === "boolean") return value;
   if (typeof value === "string") {
     const clean = value.trim().toLowerCase();
@@ -91076,53 +106137,53 @@ var boolFlag = z52.preprocess((value) => {
     if (clean === "false" || clean === "0") return false;
   }
   return value;
-}, z52.boolean());
-var configSchema = z52.object({
-  NODE_ENV: z52.preprocess(
+}, z62.boolean());
+var configSchema = z62.object({
+  NODE_ENV: z62.preprocess(
     blankToUndefined,
-    z52.enum(["development", "test", "production"]).default("development")
+    z62.enum(["development", "test", "production"]).default("development")
   ),
-  MCP_PORT: z52.coerce.number().int().min(1).max(65535).default(3100),
-  MCP_HOST: z52.preprocess(blankToUndefined, z52.string().default("127.0.0.1")),
-  MCP_PUBLIC_URL: z52.preprocess(
+  MCP_PORT: z62.coerce.number().int().min(1).max(65535).default(3100),
+  MCP_HOST: z62.preprocess(blankToUndefined, z62.string().default("127.0.0.1")),
+  MCP_PUBLIC_URL: z62.preprocess(
     blankToUndefined,
-    z52.url({ protocol: /^https?$/ }).optional()
+    z62.url({ protocol: /^https?$/ }).optional()
   ),
-  MCP_ALLOWED_ORIGINS: z52.preprocess(blankToUndefined, z52.string().default("")),
-  MCP_ALLOWED_HOSTS: z52.preprocess(blankToUndefined, z52.string().default("")),
+  MCP_ALLOWED_ORIGINS: z62.preprocess(blankToUndefined, z62.string().default("")),
+  MCP_ALLOWED_HOSTS: z62.preprocess(blankToUndefined, z62.string().default("")),
   MCP_TRUST_PROXY: boolFlag.default(false),
   MCP_REQUIRE_AUTH: boolFlag.default(false),
-  MCP_REQUEST_TIMEOUT_MS: z52.coerce.number().int().min(1e3).max(6e4).default(15e3),
-  MCP_MAX_REQUEST_BYTES: z52.coerce.number().int().min(4096).max(10485760).default(1048576),
-  MCP_OAUTH_ISSUER: z52.preprocess(
+  MCP_REQUEST_TIMEOUT_MS: z62.coerce.number().int().min(1e3).max(6e4).default(15e3),
+  MCP_MAX_REQUEST_BYTES: z62.coerce.number().int().min(4096).max(10485760).default(1048576),
+  MCP_OAUTH_ISSUER: z62.preprocess(
     blankToUndefined,
-    z52.url({ protocol: /^https?$/ }).optional()
+    z62.url({ protocol: /^https?$/ }).optional()
   ),
-  MCP_OAUTH_AUDIENCE: z52.preprocess(blankToUndefined, z52.string().optional()),
-  MCP_OAUTH_RESOURCE: z52.preprocess(
+  MCP_OAUTH_AUDIENCE: z62.preprocess(blankToUndefined, z62.string().optional()),
+  MCP_OAUTH_RESOURCE: z62.preprocess(
     blankToUndefined,
-    z52.url({ protocol: /^https?$/ }).optional()
+    z62.url({ protocol: /^https?$/ }).optional()
   ),
-  MCP_OPENAI_APPS_CHALLENGE_TOKEN: z52.preprocess(
+  MCP_OPENAI_APPS_CHALLENGE_TOKEN: z62.preprocess(
     blankToUndefined,
-    z52.string().optional()
+    z62.string().optional()
   ),
-  MCP_LOG_LEVEL: z52.preprocess(
+  MCP_LOG_LEVEL: z62.preprocess(
     blankToUndefined,
-    z52.enum(["debug", "info", "warn", "error"]).default("info")
+    z62.enum(["debug", "info", "warn", "error"]).default("info")
   ),
   MCP_ENABLE_STDIO: boolFlag.default(true),
-  MCP_DOCS_DIR: z52.preprocess(blankToUndefined, z52.string().optional()),
-  MCP_DOCS_MANIFEST: z52.preprocess(blankToUndefined, z52.string().optional()),
-  NEXT_PUBLIC_APP_URL: z52.preprocess(
+  MCP_DOCS_DIR: z62.preprocess(blankToUndefined, z62.string().optional()),
+  MCP_DOCS_MANIFEST: z62.preprocess(blankToUndefined, z62.string().optional()),
+  NEXT_PUBLIC_APP_URL: z62.preprocess(
     blankToUndefined,
-    z52.url({ protocol: /^https?$/ }).default("http://localhost:3000")
+    z62.url({ protocol: /^https?$/ }).default("http://localhost:3000")
   ),
-  NEXT_PUBLIC_SUPABASE_URL: z52.preprocess(
+  NEXT_PUBLIC_SUPABASE_URL: z62.preprocess(
     blankToUndefined,
-    z52.url({ protocol: /^https?$/ }).optional()
+    z62.url({ protocol: /^https?$/ }).optional()
   ),
-  SUPABASE_SECRET_KEY: z52.preprocess(blankToUndefined, z52.string().optional())
+  SUPABASE_SECRET_KEY: z62.preprocess(blankToUndefined, z62.string().optional())
 });
 function resolveDefaultDocsDir() {
   const candidates = [

@@ -1,0 +1,103 @@
+---
+id: "cs.algorithms.linked-lists.cycle-removal"
+title: "Cycle Removal"
+description: "Locate a cycle's entry node with Floyd's algorithm, walk to the closing predecessor node, sever the cycle-closing reference in a single write (predecessor.next = null), and restore a valid linear linked list."
+algorithmId: cycle-removal
+category: linked-lists
+subject: algorithms
+chapter: linked-lists
+order: 11
+difficulty: "intermediate"
+status: "published"
+tags: ["Algorithms", "Linked Lists", "Cycle Removal", "Reference Repair", "Floyd", "Transactions"]
+prerequisites:
+  - "cs.algorithms.linked-lists.cycle-detection"
+objectives:
+  - "Find the cycle-closing predecessor satisfying predecessor.next === entry without auxiliary visited structures"
+  - "Handle single-node self-loops (predecessor === entry) and full-ring head cycles (predecessor === tail)"
+  - "Repair singly linked cycles with exactly 1 reference write (predecessor.next = null) and 0 node allocations/releases"
+  - "Respect transactional isolation and intentional-circular confirmation before converting a circular list to linear"
+related:
+  - "cs.algorithms.linked-lists.cycle-detection"
+  - "cs.algorithms.linked-lists.linked-list-deletion"
+complexity:
+  best: "O(n) linear check (0 writes)"
+  average: "Θ(μ + λ)"
+  worst: "Θ(μ + λ)"
+  space: "Θ(1)"
+  notes: "Executes at most 1 reference write (predecessor.next = null), 0 allocations, and 0 releases while preserving every NodeId and simulated address."
+references:
+  - title: "CLRS / Interview Foundations — Detect and Remove Loop in a Linked List"
+    author: "Rabit Curriculum Authors"
+    organization: "Rabit Engineering"
+---
+
+<AlgorithmHero algorithmId="cycle-removal" readingTimeMinutes={16} />
+
+<LearningObjectives
+  items={[
+    "Walk Phase 3 safely from entry until current.next === entry rather than stopping at meetingNode",
+    "Understand why meetingNode !== closing predecessor in general lasso graphs",
+    "Verify that clearing predecessor.next = null preserves size, node order, NodeIds, and simulated addresses",
+    "Guard intentional circular singly linearization and reject doubly bidirectional mismatches cleanly",
+  ]}
+/>
+
+## Intuition & 3-phase repair pipeline
+
+Detecting a cycle answers **whether** a loop exists; repairing it cleanly requires clearing **one** specific edge: the `next` field of the **cycle-closing predecessor** pointing back into the **entry node**.
+
+```mermaid
+flowchart LR
+  P1["Phase 1: Floyd Rendezvous (slow === fast)"] --> P2["Phase 2: Seeker + Slow locate ENTRY"]
+  P2 --> P3["Phase 3: Walk ENTRY -> ... -> PREDECESSOR (pred.next === ENTRY)"]
+  P3 --> W["Single Write: PREDECESSOR.next = null"]
+  W --> V["Linear Tail & Acyclic Validation Restored"]
+```
+
+Notice a subtle bug in many naive solutions: setting `slow.next = null` directly after Phase 2 or setting the **meeting** node's `next` to `null` does **not** remove the cycle at the closing back-edge (and can accidentally detach valid list elements!). Walking around the cycle starting from `entry` until `cursor.next === entry` handles **all three cycle shapes** uniformly:
+- **Lasso cycle ($\mu > 0, \lambda \ge 2$)**: `cursor` loops around until reaching the closing node before `entry`.
+- **Head circular cycle ($\mu = 0, \lambda = n$)**: `cursor` walks $n - 1$ steps from `head` back to `tail` (`tail.next === head`).
+- **Self-loop ($\lambda = 1$, including $n = 1$)**: checking `entry.next === entry` immediately identifies `predecessor = entry` on the first check and writes `entry.next = null`!
+
+## Interactive Cycle Removal labs
+
+### Lasso cycle repair (`[10, 20, 30, 40, 50]`, closing `N5.next -> N3`)
+
+<AlgorithmEmbed algorithmId="cycle-removal" preset="linked-list-cycle-lasso" mode="guided" />
+
+<AlgorithmStepper
+  algorithmId="cycle-removal"
+  walkthroughId="linked-list-cycle-lasso"
+  preset="linked-list-cycle-lasso"
+/>
+
+### Head ring, Self-loop, Already-linear & Intentional circular scenarios
+
+<AlgorithmEmbed algorithmId="cycle-removal" preset="linked-list-cycle-head" mode="compact" />
+<AlgorithmEmbed algorithmId="cycle-removal" preset="linked-list-cycle-self-loop" mode="compact" />
+<AlgorithmEmbed algorithmId="cycle-removal" preset="linked-list-cycle-duplicates" mode="compact" />
+<AlgorithmEmbed algorithmId="cycle-removal" preset="linked-list-cycle-linear" mode="compact" />
+<AlgorithmEmbed algorithmId="cycle-removal" preset="linked-list-circular" mode="compact" />
+
+## Execution trace & linear validation
+
+<ExecutionTraceTable algorithmId="cycle-removal" preset="linked-list-cycle-lasso" />
+
+- **Exact Resource Contract**: Cycle removal never allocates nodes (`nodeAllocations = 0`), never destroys nodes (`nodeReleases = 0`), rewrites `next` at most once (`1` write if cyclic, `0` writes if already linear), and keeps every `NodeId` and `simulatedAddress` untouched.
+- **Transactional Apply & Linearization Safety**: Executing a repair inside the playground leaves committed user input untouched until **Apply result**. Intentional `circular-singly` inputs display an explicit warning (*"This operation converts the circular list into a linear list"*) requiring confirmation before committing `tail.next = null`. Doubly and circular-doubly lists reject cleanly because clearing `next` without reciprocal `prev` repair would violate structural symmetry.
+
+<ComplexityCard algorithmId="cycle-removal" />
+<OperationCounter algorithmId="cycle-removal" preset="linked-list-cycle-lasso" />
+
+## Source code across languages
+
+<SourceCodeTabs algorithmId="cycle-removal" />
+
+<AlgorithmLimitations algorithmId="cycle-removal" />
+
+## Knowledge checks
+
+<LinkedListPointerAnalysisKnowledgeChecks algorithmKind="cycle-removal" />
+
+<AlgorithmPlaygroundLink algorithmId="cycle-removal" label="Open Cycle Removal playground" />

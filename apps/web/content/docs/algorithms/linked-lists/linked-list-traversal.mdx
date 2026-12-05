@@ -1,0 +1,127 @@
+---
+id: "cs.algorithms.linked-lists.linked-list-traversal"
+title: "Linked List Traversal"
+description: "Complete guide to pointer-driven Linked List Traversal across singly, doubly, and circular topologies with forward, backward, bounded, aggregation, frequency, and first-occurrence modes."
+algorithmId: linked-list-traversal
+category: linked-lists
+subject: algorithms
+chapter: linked-lists
+order: 5
+difficulty: "beginner"
+status: "published"
+tags: ["Algorithms", "Linked Lists", "Traversal", "Pointers", "Complexity"]
+prerequisites:
+  - "cs.algorithms.linked-lists.index"
+  - "cs.algorithms.linked-lists.nodes-and-references"
+  - "cs.algorithms.linked-lists.singly-linked-list"
+objectives:
+  - "Execute null-terminated linear traversal and entry-guarded circular traversal safely"
+  - "Explain read-only pointer walking (0 reference writes, O(1) auxiliary space)"
+  - "Distinguish visit counts, value reads, next/prev reference reads, and pointer assignments"
+  - "Trace visit, bounded(k), sum, count, min, max, average, frequency, and first-occurrence modes"
+related:
+  - "cs.algorithms.linked-lists.circular-linked-list"
+  - "cs.algorithms.arrays.array-traversal"
+  - "cs.algorithms.searching.linear-search"
+complexity:
+  best: "Θ(1) / Θ(n)"
+  average: "Θ(n)"
+  worst: "Θ(n)"
+  space: "Θ(1)"
+  notes: "Always performs 0 node structure writes. Best case is Θ(1) when bounded by k = 1 or first-occurrence hits at head."
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Linked Lists & Loop Invariants"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+  - title: "Algorithms (4th ed.) — Bags, Queues, and Linked Lists"
+    author: "Robert Sedgewick & Kevin Wayne"
+    organization: "Addison-Wesley"
+---
+
+<AlgorithmHero algorithmId="linked-list-traversal" readingTimeMinutes={14} />
+
+<LearningObjectives
+  items={[
+    "Walk singly, doubly, circular-singly, and circular-doubly lists using explicit next and prev dereferences",
+    "Avoid infinite loops on circular topologies and null dereference bugs on empty or singleton lists",
+    "Track exact execution accounting: node lookups, value reads, next/prev reference reads, and pointer writes (= 0)",
+    "Compare sequential pointer chasing Θ(n) with contiguous array traversal B + i·w",
+  ]}
+/>
+
+## Guided interactive traversal workspace
+
+Step through linked list traversal live below. Click any node card to inspect its **stable ID**, **simulated address**, and **next/prev links**, or switch the stage view between **Linear**, **Ring / Arc**, and **Simulated Memory** layouts.
+
+<AlgorithmEmbed algorithmId="linked-list-traversal" preset="linked-list-basic" mode="guided" />
+
+<AlgorithmStepper
+  algorithmId="linked-list-traversal"
+  walkthroughId="linked-list-basic"
+  preset="linked-list-basic"
+/>
+
+## Intuition and core invariant
+
+Array traversal walks integer positions `i = 0, 1, ..., n - 1` because element locations obey $B + i \cdot w$. Linked list traversal has **no random-access index**: a cursor reference `current` moves one link at a time:
+
+1. Bind `current` to the entry node (`head` forward, `tail` backward on doubly/circular-doubly).
+2. Read the current node payload **before** advancing `current` so values match the active node.
+3. Dereference the link field (`next` or `prev`) and assign `current = nextNode`.
+4. Terminate when `current === null` (linear), `current === entry` after finishing the ring (circular), `visited === k` (bounded), or `current.value === target` (`first-occurrence`).
+
+## Supported topologies & traversal modes
+
+| Axis | Supported options | Key constraint |
+| --- | --- | --- |
+| Topologies | `singly`, `doubly`, `circular-singly`, `circular-doubly` | Circular topologies require entry-stop guard |
+| Directions | `forward` (all kinds), `backward` (`doubly` & `circular-doubly` only) | Singly lists reject backward mode upfront |
+| Operations | `visit`, `bounded`, `sum`, `count`, `min`, `max`, `average`, `frequency`, `first-occurrence` | Empty `min`/`max`/`average` yield `null` cleanly |
+
+### Aggregations & target lookups
+
+- **`min` and `max`**: Seed `best` from the first visited node rather than `0`, so negative-only lists such as `[-12, -4, -19]` report `-4` and `-19` accurately.
+- **`first-occurrence`**: Short-circuits on the first `current.value === target` match without unnecessary trailing link reads; returns the matched `NodeId`, 1-based ordinal position, and `null` when absent.
+- **`frequency`**: Scans every reachable node (never short-circuits) to count every occurrence of `target`, keeping duplicate-value nodes distinct (`N1`, `N2`, ...).
+- **`bounded`**: Halts cleanly once `visited === k` (or earlier if the list ends cleanly before $k$).
+
+## Step-by-step execution trace table
+
+<ExecutionTraceTable algorithmId="linked-list-traversal" preset="linked-list-basic" />
+
+## Correctness & termination proof
+
+### Linear invariant ($n \ge 0$)
+
+- **Initialization**: `current = head`, `visited = 0`, `seenIds = ∅`. No cycle exists by topological invariant ($n$ distinct reachable nodes terminating at `null`).
+- **Maintenance**: Each iteration picks an unvisited node in the acyclic chain, increments `visited` by 1, and follows `next` toward `tail.next === null` (or `.prev` toward `head.prev === null`).
+- **Termination**: After at most $\min(n, k)$ visits, `current` reaches `null` (or `first-occurrence` hits), guaranteeing strict finite termination with zero structural writes (`referenceWrites === 0`).
+
+### Circular invariant ($n \ge 1$)
+
+- Because `tail.next === head` (and `head.prev === tail` when doubly linked), no `null` link exists. Tracking `entry` (`head` forward / `tail` backward) with a post-step `current === entry` guard guarantees visiting each of the $n$ ring nodes **exactly once**.
+
+## Complexity analysis & operation counts
+
+<ComplexityCard algorithmId="linked-list-traversal" />
+
+<OperationCounter algorithmId="linked-list-traversal" preset="linked-list-basic" />
+
+## Source code across languages
+
+<SourceCodeTabs algorithmId="linked-list-traversal" />
+
+## Edge cases, pitfalls & limitations
+
+- **Empty list (`head = null`)**: Immediate termination with `0` visits, `0` value reads, `0` reference reads, and `null` for `min`/`max`/`average`/`first-occurrence`.
+- **Singleton linear (`n = 1`)**: Visits `N1`, reads `N1.next = null`, and halts cleanly.
+- **Singleton circular (`n = 1`)**: Visits `N1`, follows self-loop `N1.next = N1` back to `entry = N1`, and stops after exactly **1** visit rather than looping infinitely.
+- **Unreachable / cyclic corruption**: Rabit validates canonical list structure up front and surfaces explicit validation errors (`UNREACHABLE_NODE`, `UNEXPECTED_CYCLE`, `BROKEN_RECIPROCAL_LINK`, `INVALID_DIRECTION`) rather than silently hanging.
+
+<AlgorithmLimitations algorithmId="linked-list-traversal" />
+
+## Knowledge checks
+
+<LinkedListKnowledgeChecks />
+
+<AlgorithmPlaygroundLink algorithmId="linked-list-traversal" label="Launch full Linked List Traversal playground" />

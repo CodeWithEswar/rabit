@@ -63,6 +63,17 @@ import {
   DNF_MODE_OPTIONS,
   type DNFMode,
   type DNFVariant,
+  LINKED_LIST_KINDS,
+  LINKED_LIST_TRAVERSAL_LIMITS,
+  FIND_MIDDLE_NODE_POLICIES,
+  CYCLE_DETECTION_ANALYSIS_MODES,
+  MERGE_SORTED_LIMITS,
+  REMOVE_NTH_LIMITS,
+  INTERSECTION_LIMITS,
+  linkedListSupportsPrev,
+  type LinkedListKind,
+  type FindMiddleNodePolicy,
+  type CycleDetectionAnalysisMode,
 } from "@rabit/algorithm-engine"
 import { Badge, Button, DropdownMenu, IconButton, InlineMessage, Input, SelectField } from "@rabit/ui"
 import { Icon } from "@rabit/ui/icons"
@@ -465,6 +476,14 @@ export function InputConfigPanel({
   onChangeKadaneConfig,
   dnfConfig,
   onChangeDnfConfig,
+  linkedListConfig,
+  onChangeLinkedListConfig,
+  linkedListMutationConfig,
+  onChangeLinkedListMutationConfig,
+  linkedListPointerConfig,
+  onChangeLinkedListPointerConfig,
+  linkedListMultiConfig,
+  onChangeLinkedListMultiConfig,
   onChangeJumpSize,
   onDraftChange,
   onTargetDraftChange,
@@ -637,6 +656,72 @@ export function InputConfigPanel({
     mode: DNFMode
     variant: DNFVariant
     pivot: number
+  }) => void
+  linkedListConfig?: {
+    kind: LinkedListKind
+    direction: "forward" | "backward"
+    visitLimit: number
+    operation: string
+  }
+  onChangeLinkedListConfig?: (config: {
+    kind: LinkedListKind
+    direction: "forward" | "backward"
+    visitLimit: number
+  }) => void
+  linkedListMutationConfig?: {
+    algorithmKind: "insertion" | "deletion" | "reversal"
+    kind: LinkedListKind
+    operation: string
+    insertValue?: number
+    insertIndex?: number
+    deleteIndex?: number
+    target?: number
+    selectedNodeId?: string | null
+    sublistStart?: number
+    sublistEnd?: number
+  }
+  onChangeLinkedListMutationConfig?: (config: {
+    kind: LinkedListKind
+    insertValue?: number
+    insertIndex?: number
+    deleteIndex?: number
+    target?: number
+    selectedNodeId?: string | null
+    sublistStart?: number
+    sublistEnd?: number
+  }) => void
+  linkedListPointerConfig?: {
+    algorithmKind: "find-middle-node" | "cycle-detection" | "cycle-removal"
+    kind: LinkedListKind
+    policy: FindMiddleNodePolicy
+    analysisMode: CycleDetectionAnalysisMode
+    cycleEnabled: boolean
+    cycleEntryIndex: number | null
+  }
+  onChangeLinkedListPointerConfig?: (config: {
+    kind: LinkedListKind
+    policy: FindMiddleNodePolicy
+    analysisMode: CycleDetectionAnalysisMode
+    cycleEnabled: boolean
+    cycleEntryIndex: number | null
+  }) => void
+  linkedListMultiConfig?: {
+    algorithmKind:
+      | "merge-sorted-linked-lists"
+      | "remove-nth-node-from-end"
+      | "intersection-of-linked-lists"
+    kind: LinkedListKind
+    valuesA: number[]
+    valuesB: number[]
+    sharedSuffix: number[]
+    requestedN: number
+  }
+  onChangeLinkedListMultiConfig?: (config: {
+    kind: LinkedListKind
+    valuesA: number[]
+    valuesB: number[]
+    sharedSuffix: number[]
+    requestedN: number
   }) => void
   jumpStrategy?: JumpStrategy
   jumpSizeValue?: number
@@ -963,6 +1048,46 @@ export function InputConfigPanel({
   const [seedInput, setSeedInput] = useState(String(seed))
   const [validationError, setValidationError] = useState<string | null>(null)
   const [showCellsEditor, setShowCellsEditor] = useState(false)
+  const [llVisitLimitText, setLlVisitLimitText] = useState(
+    String(linkedListConfig?.visitLimit ?? LINKED_LIST_TRAVERSAL_LIMITS.defaultVisitLimit),
+  )
+  const [prevLlVisitLimit, setPrevLlVisitLimit] = useState(
+    linkedListConfig?.visitLimit,
+  )
+  if (
+    linkedListConfig &&
+    linkedListConfig.visitLimit !== prevLlVisitLimit
+  ) {
+    setPrevLlVisitLimit(linkedListConfig.visitLimit)
+    setLlVisitLimitText(String(linkedListConfig.visitLimit))
+  }
+  const [llMultiAText, setLlMultiAText] = useState(
+    linkedListMultiConfig ? linkedListMultiConfig.valuesA.join(", ") : "",
+  )
+  const [llMultiBText, setLlMultiBText] = useState(
+    linkedListMultiConfig ? linkedListMultiConfig.valuesB.join(", ") : "",
+  )
+  const [llMultiSharedText, setLlMultiSharedText] = useState(
+    linkedListMultiConfig ? linkedListMultiConfig.sharedSuffix.join(", ") : "",
+  )
+  const [llMultiNthText, setLlMultiNthText] = useState(
+    linkedListMultiConfig ? String(linkedListMultiConfig.requestedN) : "2",
+  )
+  const [prevLlMultiKey, setPrevLlMultiKey] = useState(() =>
+    linkedListMultiConfig
+      ? `${linkedListMultiConfig.valuesA.join(",")}|${linkedListMultiConfig.valuesB.join(",")}|${linkedListMultiConfig.sharedSuffix.join(",")}|${linkedListMultiConfig.requestedN}`
+      : "",
+  )
+  if (linkedListMultiConfig) {
+    const nextMultiKey = `${linkedListMultiConfig.valuesA.join(",")}|${linkedListMultiConfig.valuesB.join(",")}|${linkedListMultiConfig.sharedSuffix.join(",")}|${linkedListMultiConfig.requestedN}`
+    if (nextMultiKey !== prevLlMultiKey) {
+      setPrevLlMultiKey(nextMultiKey)
+      setLlMultiAText(linkedListMultiConfig.valuesA.join(", "))
+      setLlMultiBText(linkedListMultiConfig.valuesB.join(", "))
+      setLlMultiSharedText(linkedListMultiConfig.sharedSuffix.join(", "))
+      setLlMultiNthText(String(linkedListMultiConfig.requestedN))
+    }
+  }
 
   const parseTargetInput = (raw: string): { ok: true; value: number } | { ok: false; error: string } => {
     const trimmed = raw.trim()
@@ -1054,10 +1179,53 @@ export function InputConfigPanel({
       setTargetText(String(defaultTargetValue))
       onTargetDraftChange?.(defaultTargetValue)
     }
+    if (linkedListMultiConfig && onChangeLinkedListMultiConfig) {
+      if (linkedListMultiConfig.algorithmKind === "merge-sorted-linked-lists") {
+        setLlMultiAText("1, 3, 5")
+        setLlMultiBText("2, 4, 6")
+        onChangeLinkedListMultiConfig({
+          kind: "singly",
+          valuesA: [1, 3, 5],
+          valuesB: [2, 4, 6],
+          sharedSuffix: [],
+          requestedN: 1,
+        })
+      } else if (linkedListMultiConfig.algorithmKind === "remove-nth-node-from-end") {
+        setLlMultiNthText("2")
+        onChangeLinkedListMultiConfig({
+          ...linkedListMultiConfig,
+          kind: "singly",
+          requestedN: 2,
+        })
+      } else {
+        setLlMultiAText("4, 1")
+        setLlMultiBText("5, 6, 1")
+        setLlMultiSharedText("8, 9")
+        onChangeLinkedListMultiConfig({
+          kind: "singly",
+          valuesA: [4, 1],
+          valuesB: [5, 6, 1],
+          sharedSuffix: [8, 9],
+          requestedN: 1,
+        })
+      }
+    }
   }
 
   const handleClear = () => {
     setRawText("")
+    if (linkedListMultiConfig && onChangeLinkedListMultiConfig) {
+      setValidationError(null)
+      setLlMultiAText("")
+      setLlMultiBText("")
+      setLlMultiSharedText("")
+      onChangeLinkedListMultiConfig({
+        ...linkedListMultiConfig,
+        valuesA: [],
+        valuesB: [],
+        sharedSuffix: [],
+      })
+    }
     if (minLength === 0) {
       setValidationError(null)
       onDraftChange([], Number(seedInput) || seed)
@@ -1083,6 +1251,18 @@ export function InputConfigPanel({
       return
     }
     const next = values.filter((_, i) => i !== idx)
+    setValidationError(null)
+    setRawText(next.join(", "))
+    onDraftChange(next, Number(seedInput) || seed)
+  }
+
+  const handleMoveElement = (idx: number, delta: -1 | 1) => {
+    const targetIdx = idx + delta
+    if (targetIdx < 0 || targetIdx >= values.length) return
+    const next = [...values]
+    const tmp = next[idx]!
+    next[idx] = next[targetIdx]!
+    next[targetIdx] = tmp
     setValidationError(null)
     setRawText(next.join(", "))
     onDraftChange(next, Number(seedInput) || seed)
@@ -1576,17 +1756,25 @@ export function InputConfigPanel({
       </div>
 
       <div className="rabit-algo-input-top">
-        <div className="rabit-algo-input-field rabit-algo-input-field--grow">
-          <span className="rabit-algo-input-field-label" aria-hidden="true">
-            Array values
-          </span>
-          <Input
-            aria-label="Array values input"
-            value={rawText}
-            onChange={(e) => handleTextChange(e.target.value)}
-            placeholder="5, 1, 4, 2, 8"
-          />
-        </div>
+        {!(
+          linkedListMultiConfig &&
+          (linkedListMultiConfig.algorithmKind === "merge-sorted-linked-lists" ||
+            linkedListMultiConfig.algorithmKind === "intersection-of-linked-lists")
+        ) && (
+          <div className="rabit-algo-input-field rabit-algo-input-field--grow">
+            <span className="rabit-algo-input-field-label" aria-hidden="true">
+              {linkedListMultiConfig?.algorithmKind === "remove-nth-node-from-end"
+                ? "Node values"
+                : "Array values"}
+            </span>
+            <Input
+              aria-label="Array values input"
+              value={rawText}
+              onChange={(e) => handleTextChange(e.target.value)}
+              placeholder="5, 1, 4, 2, 8"
+            />
+          </div>
+        )}
 
         {variants && variants.length > 0 && selectedVariant && onChangeVariant && (
           <div className="rabit-algo-input-field">
@@ -1681,6 +1869,815 @@ export function InputConfigPanel({
               placeholder="1"
             />
           </label>
+        )}
+
+        {linkedListConfig && onChangeLinkedListConfig && (
+          <>
+            <div className="rabit-algo-input-field">
+              <span className="rabit-algo-input-field-label" aria-hidden="true">
+                List type
+              </span>
+              <SelectField
+                label="Linked list type"
+                value={linkedListConfig.kind}
+                valueLabel={
+                  LINKED_LIST_KINDS.find((k) => k.id === linkedListConfig.kind)
+                    ?.label ?? linkedListConfig.kind
+                }
+                onValueChange={(nextKindRaw) => {
+                  const nextKind = nextKindRaw as LinkedListKind
+                  const nextDir = linkedListSupportsPrev(nextKind)
+                    ? linkedListConfig.direction
+                    : "forward"
+                  setValidationError(null)
+                  onChangeLinkedListConfig({
+                    kind: nextKind,
+                    direction: nextDir,
+                    visitLimit: linkedListConfig.visitLimit,
+                  })
+                }}
+                options={LINKED_LIST_KINDS.map((k) => ({
+                  value: k.id,
+                  label: k.label,
+                }))}
+              />
+            </div>
+
+            <div className="rabit-algo-input-field">
+              <span className="rabit-algo-input-field-label" aria-hidden="true">
+                Direction
+              </span>
+              <SelectField
+                label="Linked list traversal direction"
+                value={linkedListConfig.direction}
+                valueLabel={
+                  linkedListConfig.direction === "backward"
+                    ? "Backward (tail → prev)"
+                    : "Forward (head → next)"
+                }
+                onValueChange={(nextDirRaw) => {
+                  const nextDir = nextDirRaw === "backward" ? "backward" : "forward"
+                  if (
+                    nextDir === "backward" &&
+                    !linkedListSupportsPrev(linkedListConfig.kind)
+                  ) {
+                    setValidationError(
+                      `Backward traversal requires prev pointers and is unsupported on "${linkedListConfig.kind}" lists.`,
+                    )
+                    return
+                  }
+                  setValidationError(null)
+                  onChangeLinkedListConfig({
+                    kind: linkedListConfig.kind,
+                    direction: nextDir,
+                    visitLimit: linkedListConfig.visitLimit,
+                  })
+                }}
+                options={[
+                  { value: "forward", label: "Forward (head → next)" },
+                  {
+                    value: "backward",
+                    label: linkedListSupportsPrev(linkedListConfig.kind)
+                      ? "Backward (tail → prev)"
+                      : "Backward (requires doubly)",
+                  },
+                ]}
+              />
+            </div>
+
+            {linkedListConfig.operation === "bounded" && (
+              <label className="rabit-algo-input-field rabit-algo-input-field--target">
+                <span className="rabit-algo-input-field-label">
+                  Visit limit (k)
+                </span>
+                <Input
+                  type="number"
+                  aria-label="Bounded visit limit k"
+                  min={LINKED_LIST_TRAVERSAL_LIMITS.minVisitLimit}
+                  max={LINKED_LIST_TRAVERSAL_LIMITS.maxVisitLimit}
+                  step={1}
+                  value={llVisitLimitText}
+                  onChange={(e) => {
+                    const raw = e.target.value
+                    setLlVisitLimitText(raw)
+                    const parsed = Number(raw.trim())
+                    if (
+                      !raw.trim() ||
+                      !Number.isFinite(parsed) ||
+                      !Number.isInteger(parsed) ||
+                      parsed < LINKED_LIST_TRAVERSAL_LIMITS.minVisitLimit ||
+                      parsed > LINKED_LIST_TRAVERSAL_LIMITS.maxVisitLimit
+                    ) {
+                      setValidationError(
+                        `Visit limit k must be an integer between ${LINKED_LIST_TRAVERSAL_LIMITS.minVisitLimit} and ${LINKED_LIST_TRAVERSAL_LIMITS.maxVisitLimit}.`,
+                      )
+                    } else {
+                      setValidationError(null)
+                      onChangeLinkedListConfig({
+                        kind: linkedListConfig.kind,
+                        direction: linkedListConfig.direction,
+                        visitLimit: parsed,
+                      })
+                    }
+                  }}
+                />
+              </label>
+            )}
+          </>
+        )}
+
+        {linkedListMutationConfig && onChangeLinkedListMutationConfig && (
+          <>
+            <div className="rabit-algo-input-field">
+              <span className="rabit-algo-input-field-label" aria-hidden="true">
+                List type
+              </span>
+              <SelectField
+                label="Linked list type"
+                value={linkedListMutationConfig.kind}
+                valueLabel={
+                  LINKED_LIST_KINDS.find((k) => k.id === linkedListMutationConfig.kind)
+                    ?.label ?? linkedListMutationConfig.kind
+                }
+                onValueChange={(nextKindRaw) => {
+                  const nextKind = nextKindRaw as LinkedListKind
+                  setValidationError(null)
+                  onChangeLinkedListMutationConfig({
+                    kind: nextKind,
+                    insertValue: linkedListMutationConfig.insertValue,
+                    insertIndex: linkedListMutationConfig.insertIndex,
+                    deleteIndex: linkedListMutationConfig.deleteIndex,
+                    target: linkedListMutationConfig.target,
+                    selectedNodeId: linkedListMutationConfig.selectedNodeId,
+                    sublistStart: linkedListMutationConfig.sublistStart,
+                    sublistEnd: linkedListMutationConfig.sublistEnd,
+                  })
+                }}
+                options={LINKED_LIST_KINDS.map((k) => ({
+                  value: k.id,
+                  label: k.label,
+                }))}
+              />
+            </div>
+
+            {linkedListMutationConfig.algorithmKind === "insertion" && (
+              <label className="rabit-algo-input-field rabit-algo-input-field--target">
+                <span className="rabit-algo-input-field-label">
+                  New node value
+                </span>
+                <Input
+                  type="number"
+                  aria-label="New node value"
+                  min={LINKED_LIST_TRAVERSAL_LIMITS.minValue}
+                  max={LINKED_LIST_TRAVERSAL_LIMITS.maxValue}
+                  step={1}
+                  value={String(linkedListMutationConfig.insertValue ?? 25)}
+                  onChange={(e) => {
+                    const parsed = Number(e.target.value.trim())
+                    if (
+                      e.target.value.trim() &&
+                      Number.isFinite(parsed) &&
+                      Number.isInteger(parsed)
+                    ) {
+                      setValidationError(null)
+                      onChangeLinkedListMutationConfig({
+                        kind: linkedListMutationConfig.kind,
+                        insertValue: parsed,
+                        insertIndex: linkedListMutationConfig.insertIndex,
+                        selectedNodeId: linkedListMutationConfig.selectedNodeId,
+                        target: linkedListMutationConfig.target,
+                      })
+                    }
+                  }}
+                />
+              </label>
+            )}
+
+            {((linkedListMutationConfig.algorithmKind === "insertion" &&
+              linkedListMutationConfig.operation === "index") ||
+              (linkedListMutationConfig.algorithmKind === "deletion" &&
+                linkedListMutationConfig.operation === "index")) && (
+              <label className="rabit-algo-input-field rabit-algo-input-field--target">
+                <span className="rabit-algo-input-field-label">
+                  {linkedListMutationConfig.algorithmKind === "insertion"
+                    ? "Insertion index (0..n)"
+                    : "Deletion index (0..n-1)"}
+                </span>
+                <Input
+                  type="number"
+                  aria-label="Operation index"
+                  min={0}
+                  max={
+                    linkedListMutationConfig.algorithmKind === "insertion"
+                      ? values.length
+                      : Math.max(0, values.length - 1)
+                  }
+                  step={1}
+                  value={String(
+                    linkedListMutationConfig.algorithmKind === "insertion"
+                      ? (linkedListMutationConfig.insertIndex ?? 0)
+                      : (linkedListMutationConfig.deleteIndex ?? 0),
+                  )}
+                  onChange={(e) => {
+                    const parsed = Number(e.target.value.trim())
+                    if (e.target.value.trim() && Number.isInteger(parsed)) {
+                      setValidationError(null)
+                      onChangeLinkedListMutationConfig({
+                        kind: linkedListMutationConfig.kind,
+                        insertValue: linkedListMutationConfig.insertValue,
+                        insertIndex:
+                          linkedListMutationConfig.algorithmKind === "insertion"
+                            ? parsed
+                            : linkedListMutationConfig.insertIndex,
+                        deleteIndex:
+                          linkedListMutationConfig.algorithmKind === "deletion"
+                            ? parsed
+                            : linkedListMutationConfig.deleteIndex,
+                        selectedNodeId: linkedListMutationConfig.selectedNodeId,
+                        target: linkedListMutationConfig.target,
+                      })
+                    }
+                  }}
+                />
+              </label>
+            )}
+
+            {((linkedListMutationConfig.algorithmKind === "insertion" &&
+              (linkedListMutationConfig.operation === "before-node" ||
+                linkedListMutationConfig.operation === "after-node")) ||
+              (linkedListMutationConfig.algorithmKind === "deletion" &&
+                linkedListMutationConfig.operation === "selected-node")) && (
+              <div className="rabit-algo-input-field">
+                <span className="rabit-algo-input-field-label" aria-hidden="true">
+                  Target node
+                </span>
+                <SelectField
+                  label="Target node identity"
+                  value={linkedListMutationConfig.selectedNodeId ?? (values.length > 0 ? "N1" : "")}
+                  valueLabel={
+                    linkedListMutationConfig.selectedNodeId ?? (values.length > 0 ? "N1" : "None")
+                  }
+                  onValueChange={(nextNodeId) => {
+                    onChangeLinkedListMutationConfig({
+                      kind: linkedListMutationConfig.kind,
+                      insertValue: linkedListMutationConfig.insertValue,
+                      insertIndex: linkedListMutationConfig.insertIndex,
+                      deleteIndex: linkedListMutationConfig.deleteIndex,
+                      selectedNodeId: nextNodeId,
+                      target: linkedListMutationConfig.target,
+                    })
+                  }}
+                  options={values.map((v, idx) => ({
+                    value: `N${idx + 1}`,
+                    label: `N${idx + 1} (${v})`,
+                  }))}
+                />
+              </div>
+            )}
+
+            {linkedListMutationConfig.algorithmKind === "reversal" &&
+              linkedListMutationConfig.operation === "sublist" && (
+                <>
+                  <label className="rabit-algo-input-field rabit-algo-input-field--target">
+                    <span className="rabit-algo-input-field-label">
+                      Sublist start [start, end)
+                    </span>
+                    <Input
+                      type="number"
+                      aria-label="Sublist start"
+                      min={0}
+                      max={values.length}
+                      step={1}
+                      value={String(linkedListMutationConfig.sublistStart ?? 0)}
+                      onChange={(e) => {
+                        const parsed = Number(e.target.value.trim())
+                        if (e.target.value.trim() && Number.isInteger(parsed)) {
+                          onChangeLinkedListMutationConfig({
+                            kind: linkedListMutationConfig.kind,
+                            sublistStart: parsed,
+                            sublistEnd: linkedListMutationConfig.sublistEnd ?? values.length,
+                          })
+                        }
+                      }}
+                    />
+                  </label>
+                  <label className="rabit-algo-input-field rabit-algo-input-field--target">
+                    <span className="rabit-algo-input-field-label">
+                      Sublist end [start, end)
+                    </span>
+                    <Input
+                      type="number"
+                      aria-label="Sublist end"
+                      min={0}
+                      max={values.length}
+                      step={1}
+                      value={String(linkedListMutationConfig.sublistEnd ?? values.length)}
+                      onChange={(e) => {
+                        const parsed = Number(e.target.value.trim())
+                        if (e.target.value.trim() && Number.isInteger(parsed)) {
+                          onChangeLinkedListMutationConfig({
+                            kind: linkedListMutationConfig.kind,
+                            sublistStart: linkedListMutationConfig.sublistStart ?? 0,
+                            sublistEnd: parsed,
+                          })
+                        }
+                      }}
+                    />
+                  </label>
+                </>
+              )}
+          </>
+        )}
+
+        {linkedListPointerConfig && onChangeLinkedListPointerConfig && (
+          <>
+            <div className="rabit-algo-input-field">
+              <span className="rabit-algo-input-field-label" aria-hidden="true">
+                List type
+              </span>
+              <SelectField
+                label="Linked list topology"
+                value={linkedListPointerConfig.kind}
+                valueLabel={
+                  LINKED_LIST_KINDS.find((k) => k.id === linkedListPointerConfig.kind)
+                    ?.label ?? linkedListPointerConfig.kind
+                }
+                onValueChange={(nextKindRaw) => {
+                  const nextKind = nextKindRaw as LinkedListKind
+                  const isCirc =
+                    nextKind === "circular-singly" ||
+                    nextKind === "circular-doubly"
+                  setValidationError(null)
+                  onChangeLinkedListPointerConfig({
+                    kind: nextKind,
+                    policy: linkedListPointerConfig.policy,
+                    analysisMode: linkedListPointerConfig.analysisMode,
+                    cycleEnabled:
+                      isCirc
+                        ? true
+                        : linkedListPointerConfig.algorithmKind === "find-middle-node"
+                          ? false
+                          : linkedListPointerConfig.cycleEnabled,
+                    cycleEntryIndex: isCirc
+                      ? 0
+                      : linkedListPointerConfig.cycleEntryIndex,
+                  })
+                }}
+                options={LINKED_LIST_KINDS.map((k) => ({
+                  value: k.id,
+                  label: k.label,
+                }))}
+              />
+            </div>
+
+            {linkedListPointerConfig.algorithmKind === "find-middle-node" && (
+              <div className="rabit-algo-input-field">
+                <span className="rabit-algo-input-field-label" aria-hidden="true">
+                  Even-length policy
+                </span>
+                <SelectField
+                  label="Even-length middle policy"
+                  value={linkedListPointerConfig.policy}
+                  valueLabel={
+                    FIND_MIDDLE_NODE_POLICIES.find(
+                      (p) => p.id === linkedListPointerConfig.policy,
+                    )?.label ?? linkedListPointerConfig.policy
+                  }
+                  onValueChange={(nextPolRaw) => {
+                    setValidationError(null)
+                    onChangeLinkedListPointerConfig({
+                      ...linkedListPointerConfig,
+                      policy: nextPolRaw as FindMiddleNodePolicy,
+                    })
+                  }}
+                  options={FIND_MIDDLE_NODE_POLICIES.map((p) => ({
+                    value: p.id,
+                    label: p.label,
+                  }))}
+                />
+              </div>
+            )}
+
+            {linkedListPointerConfig.algorithmKind === "cycle-detection" && (
+              <div className="rabit-algo-input-field">
+                <span className="rabit-algo-input-field-label" aria-hidden="true">
+                  Analysis mode
+                </span>
+                <SelectField
+                  label="Cycle analysis depth"
+                  value={linkedListPointerConfig.analysisMode}
+                  valueLabel={
+                    CYCLE_DETECTION_ANALYSIS_MODES.find(
+                      (m) => m.id === linkedListPointerConfig.analysisMode,
+                    )?.label ?? linkedListPointerConfig.analysisMode
+                  }
+                  onValueChange={(nextModeRaw) => {
+                    setValidationError(null)
+                    onChangeLinkedListPointerConfig({
+                      ...linkedListPointerConfig,
+                      analysisMode: nextModeRaw as CycleDetectionAnalysisMode,
+                    })
+                  }}
+                  options={CYCLE_DETECTION_ANALYSIS_MODES.map((m) => ({
+                    value: m.id,
+                    label: m.label,
+                  }))}
+                />
+              </div>
+            )}
+
+            <div className="rabit-algo-input-field">
+              <span className="rabit-algo-input-field-label" aria-hidden="true">
+                Cycle closing edge
+              </span>
+              <div className="rabit-algo-row">
+                <Button
+                  size="xs"
+                  variant={linkedListPointerConfig.cycleEnabled ? "primary" : "outline"}
+                  disabled={values.length === 0}
+                  data-testid="ll-cycle-toggle-btn"
+                  onClick={() => {
+                    if (values.length === 0) return
+                    const nextEnabled = !linkedListPointerConfig.cycleEnabled
+                    const nextKind =
+                      !nextEnabled &&
+                      (linkedListPointerConfig.kind === "circular-singly" ||
+                        linkedListPointerConfig.kind === "circular-doubly")
+                        ? linkedListPointerConfig.kind === "circular-doubly"
+                          ? "doubly"
+                          : "singly"
+                        : linkedListPointerConfig.kind
+                    setValidationError(null)
+                    onChangeLinkedListPointerConfig({
+                      ...linkedListPointerConfig,
+                      kind: nextKind,
+                      cycleEnabled: nextEnabled,
+                      cycleEntryIndex: nextEnabled
+                        ? Math.min(
+                            values.length - 1,
+                            Math.max(0, linkedListPointerConfig.cycleEntryIndex ?? 0),
+                          )
+                        : null,
+                    })
+                  }}
+                >
+                  {values.length === 0
+                    ? "Unavailable (n = 0)"
+                    : linkedListPointerConfig.cycleEnabled
+                      ? "Clear cycle"
+                      : "Enable cycle"}
+                </Button>
+              </div>
+            </div>
+
+            {linkedListPointerConfig.cycleEnabled && values.length > 0 && (
+              <div className="rabit-algo-input-field">
+                <span className="rabit-algo-input-field-label" aria-hidden="true">
+                  Cycle entry node
+                </span>
+                <SelectField
+                  label="Cycle entry index"
+                  value={String(
+                    Math.min(
+                      values.length - 1,
+                      Math.max(0, linkedListPointerConfig.cycleEntryIndex ?? 0),
+                    ),
+                  )}
+                  valueLabel={`N${Math.min(values.length - 1, Math.max(0, linkedListPointerConfig.cycleEntryIndex ?? 0)) + 1} (index ${Math.min(values.length - 1, Math.max(0, linkedListPointerConfig.cycleEntryIndex ?? 0))})`}
+                  onValueChange={(nextIdxRaw) => {
+                    const idx = Math.min(
+                      values.length - 1,
+                      Math.max(0, Math.trunc(Number(nextIdxRaw) || 0)),
+                    )
+                    setValidationError(null)
+                    onChangeLinkedListPointerConfig({
+                      ...linkedListPointerConfig,
+                      cycleEnabled: true,
+                      cycleEntryIndex: idx,
+                    })
+                  }}
+                  options={values.map((val, idx) => ({
+                    value: String(idx),
+                    label:
+                      idx === values.length - 1
+                        ? `N${idx + 1} (${val}) — self-loop`
+                        : idx === 0
+                          ? `N1 (${val}) — head cycle`
+                          : `N${idx + 1} (${val}) — lasso μ=${idx}`,
+                  }))}
+                />
+              </div>
+            )}
+          </>
+        )}
+
+        {linkedListMultiConfig && onChangeLinkedListMultiConfig && (
+          <>
+            <div className="rabit-algo-input-field">
+              <span className="rabit-algo-input-field-label" aria-hidden="true">
+                List type
+              </span>
+              <SelectField
+                label="Linked list type"
+                value={linkedListMultiConfig.kind}
+                valueLabel={
+                  LINKED_LIST_KINDS.find((k) => k.id === linkedListMultiConfig.kind)
+                    ?.label ?? linkedListMultiConfig.kind
+                }
+                onValueChange={(nextKindRaw) => {
+                  const nextKind = nextKindRaw as LinkedListKind
+                  setValidationError(null)
+                  onChangeLinkedListMultiConfig({
+                    ...linkedListMultiConfig,
+                    kind: nextKind,
+                  })
+                }}
+                options={LINKED_LIST_KINDS.map((k) => ({
+                  value: k.id,
+                  label:
+                    k.id === "singly"
+                      ? `${k.label} (supported)`
+                      : `${k.label} (rejected clearly)`,
+                }))}
+              />
+            </div>
+
+            {linkedListMultiConfig.algorithmKind === "merge-sorted-linked-lists" && (
+              <div className="rabit-ll-multi-grid">
+                <div className="rabit-algo-input-field rabit-algo-input-field--grow">
+                  <span className="rabit-algo-input-field-label" aria-hidden="true">
+                    List A (sorted, 0..128)
+                  </span>
+                  <Input
+                    aria-label="Sorted List A values"
+                    data-testid="ll-merge-values-a-input"
+                    value={llMultiAText}
+                    onChange={(e) => {
+                      const nextRaw = e.target.value
+                      setLlMultiAText(nextRaw)
+                      const parsed = parseNumericArrayText(nextRaw, {
+                        minLength: 0,
+                        maxLength: MERGE_SORTED_LIMITS.maxNodes,
+                        minValue: MERGE_SORTED_LIMITS.minValue,
+                        maxValue: MERGE_SORTED_LIMITS.maxValue,
+                      })
+                      if (!parsed.ok) {
+                        setValidationError(parsed.error)
+                        return
+                      }
+                      if (
+                        parsed.values.length + linkedListMultiConfig.valuesB.length >
+                        MERGE_SORTED_LIMITS.maxNodes
+                      ) {
+                        setValidationError(
+                          `Combined nodes (${parsed.values.length + linkedListMultiConfig.valuesB.length}) exceed ${MERGE_SORTED_LIMITS.maxNodes}.`,
+                        )
+                        return
+                      }
+                      setValidationError(null)
+                      onChangeLinkedListMultiConfig({
+                        ...linkedListMultiConfig,
+                        valuesA: parsed.values,
+                      })
+                    }}
+                    placeholder="1, 3, 5"
+                  />
+                </div>
+                <div className="rabit-algo-input-field rabit-algo-input-field--grow">
+                  <span className="rabit-algo-input-field-label" aria-hidden="true">
+                    List B (sorted, 0..128)
+                  </span>
+                  <Input
+                    aria-label="Sorted List B values"
+                    data-testid="ll-merge-values-b-input"
+                    value={llMultiBText}
+                    onChange={(e) => {
+                      const nextRaw = e.target.value
+                      setLlMultiBText(nextRaw)
+                      const parsed = parseNumericArrayText(nextRaw, {
+                        minLength: 0,
+                        maxLength: MERGE_SORTED_LIMITS.maxNodes,
+                        minValue: MERGE_SORTED_LIMITS.minValue,
+                        maxValue: MERGE_SORTED_LIMITS.maxValue,
+                      })
+                      if (!parsed.ok) {
+                        setValidationError(parsed.error)
+                        return
+                      }
+                      if (
+                        linkedListMultiConfig.valuesA.length + parsed.values.length >
+                        MERGE_SORTED_LIMITS.maxNodes
+                      ) {
+                        setValidationError(
+                          `Combined nodes (${linkedListMultiConfig.valuesA.length + parsed.values.length}) exceed ${MERGE_SORTED_LIMITS.maxNodes}.`,
+                        )
+                        return
+                      }
+                      setValidationError(null)
+                      onChangeLinkedListMultiConfig({
+                        ...linkedListMultiConfig,
+                        valuesB: parsed.values,
+                      })
+                    }}
+                    placeholder="2, 4, 6"
+                  />
+                </div>
+              </div>
+            )}
+
+            {linkedListMultiConfig.algorithmKind === "remove-nth-node-from-end" && (
+              <>
+                <div className="rabit-algo-input-field rabit-algo-input-field--num">
+                  <span className="rabit-algo-input-field-label" aria-hidden="true">
+                    N from end
+                  </span>
+                  <Input
+                    type="number"
+                    aria-label="Requested N from end"
+                    data-testid="ll-remove-nth-n-input"
+                    min={0}
+                    max={REMOVE_NTH_LIMITS.maxNodes}
+                    value={llMultiNthText}
+                    onChange={(e) => {
+                      const nextRaw = e.target.value
+                      setLlMultiNthText(nextRaw)
+                      const n = Number(nextRaw.trim())
+                      if (!nextRaw.trim() || !Number.isInteger(n)) {
+                        setValidationError("N must be an integer.")
+                        return
+                      }
+                      setValidationError(null)
+                      onChangeLinkedListMultiConfig({
+                        ...linkedListMultiConfig,
+                        requestedN: n,
+                      })
+                    }}
+                  />
+                </div>
+                {values.length > 0 && (
+                  <div className="rabit-algo-row">
+                    <Button
+                      size="xs"
+                      variant={linkedListMultiConfig.requestedN === 1 ? "primary" : "outline"}
+                      onClick={() => {
+                        setValidationError(null)
+                        setLlMultiNthText("1")
+                        onChangeLinkedListMultiConfig({
+                          ...linkedListMultiConfig,
+                          requestedN: 1,
+                        })
+                      }}
+                    >
+                      N = 1 (Tail)
+                    </Button>
+                    <Button
+                      size="xs"
+                      variant={
+                        linkedListMultiConfig.requestedN === values.length
+                          ? "primary"
+                          : "outline"
+                      }
+                      onClick={() => {
+                        setValidationError(null)
+                        setLlMultiNthText(String(values.length))
+                        onChangeLinkedListMultiConfig({
+                          ...linkedListMultiConfig,
+                          requestedN: values.length,
+                        })
+                      }}
+                    >
+                      N = {values.length} (Head)
+                    </Button>
+                  </div>
+                )}
+              </>
+            )}
+
+            {linkedListMultiConfig.algorithmKind === "intersection-of-linked-lists" && (
+              <div className="rabit-ll-multi-grid">
+                <div className="rabit-algo-input-field rabit-algo-input-field--grow">
+                  <span className="rabit-algo-input-field-label" aria-hidden="true">
+                    Exclusive Prefix A
+                  </span>
+                  <Input
+                    aria-label="Exclusive Prefix A values"
+                    data-testid="ll-intersection-prefix-a-input"
+                    value={llMultiAText}
+                    onChange={(e) => {
+                      const nextRaw = e.target.value
+                      setLlMultiAText(nextRaw)
+                      const parsed = parseNumericArrayText(nextRaw, {
+                        minLength: 0,
+                        maxLength: INTERSECTION_LIMITS.maxNodes,
+                        minValue: INTERSECTION_LIMITS.minValue,
+                        maxValue: INTERSECTION_LIMITS.maxValue,
+                      })
+                      if (!parsed.ok) {
+                        setValidationError(parsed.error)
+                        return
+                      }
+                      const total =
+                        parsed.values.length +
+                        linkedListMultiConfig.valuesB.length +
+                        linkedListMultiConfig.sharedSuffix.length
+                      if (total > INTERSECTION_LIMITS.maxNodes) {
+                        setValidationError(
+                          `Distinct node budget (${total}) exceeds ${INTERSECTION_LIMITS.maxNodes}.`,
+                        )
+                        return
+                      }
+                      setValidationError(null)
+                      onChangeLinkedListMultiConfig({
+                        ...linkedListMultiConfig,
+                        valuesA: parsed.values,
+                      })
+                    }}
+                    placeholder="4, 1"
+                  />
+                </div>
+                <div className="rabit-algo-input-field rabit-algo-input-field--grow">
+                  <span className="rabit-algo-input-field-label" aria-hidden="true">
+                    Exclusive Prefix B
+                  </span>
+                  <Input
+                    aria-label="Exclusive Prefix B values"
+                    data-testid="ll-intersection-prefix-b-input"
+                    value={llMultiBText}
+                    onChange={(e) => {
+                      const nextRaw = e.target.value
+                      setLlMultiBText(nextRaw)
+                      const parsed = parseNumericArrayText(nextRaw, {
+                        minLength: 0,
+                        maxLength: INTERSECTION_LIMITS.maxNodes,
+                        minValue: INTERSECTION_LIMITS.minValue,
+                        maxValue: INTERSECTION_LIMITS.maxValue,
+                      })
+                      if (!parsed.ok) {
+                        setValidationError(parsed.error)
+                        return
+                      }
+                      const total =
+                        linkedListMultiConfig.valuesA.length +
+                        parsed.values.length +
+                        linkedListMultiConfig.sharedSuffix.length
+                      if (total > INTERSECTION_LIMITS.maxNodes) {
+                        setValidationError(
+                          `Distinct node budget (${total}) exceeds ${INTERSECTION_LIMITS.maxNodes}.`,
+                        )
+                        return
+                      }
+                      setValidationError(null)
+                      onChangeLinkedListMultiConfig({
+                        ...linkedListMultiConfig,
+                        valuesB: parsed.values,
+                      })
+                    }}
+                    placeholder="5, 6, 1"
+                  />
+                </div>
+                <div className="rabit-algo-input-field rabit-algo-input-field--grow">
+                  <span className="rabit-algo-input-field-label" aria-hidden="true">
+                    Shared Suffix C ({linkedListMultiConfig.valuesA.length + linkedListMultiConfig.valuesB.length + linkedListMultiConfig.sharedSuffix.length}/128 nodes)
+                  </span>
+                  <Input
+                    aria-label="Shared Suffix values"
+                    data-testid="ll-intersection-shared-input"
+                    value={llMultiSharedText}
+                    onChange={(e) => {
+                      const nextRaw = e.target.value
+                      setLlMultiSharedText(nextRaw)
+                      const parsed = parseNumericArrayText(nextRaw, {
+                        minLength: 0,
+                        maxLength: INTERSECTION_LIMITS.maxNodes,
+                        minValue: INTERSECTION_LIMITS.minValue,
+                        maxValue: INTERSECTION_LIMITS.maxValue,
+                      })
+                      if (!parsed.ok) {
+                        setValidationError(parsed.error)
+                        return
+                      }
+                      const total =
+                        linkedListMultiConfig.valuesA.length +
+                        linkedListMultiConfig.valuesB.length +
+                        parsed.values.length
+                      if (total > INTERSECTION_LIMITS.maxNodes) {
+                        setValidationError(
+                          `Distinct node budget (${total}) exceeds ${INTERSECTION_LIMITS.maxNodes}.`,
+                        )
+                        return
+                      }
+                      setValidationError(null)
+                      onChangeLinkedListMultiConfig({
+                        ...linkedListMultiConfig,
+                        sharedSuffix: parsed.values,
+                      })
+                    }}
+                    placeholder="8, 9 (empty = disjoint)"
+                  />
+                </div>
+              </div>
+            )}
+          </>
         )}
 
         {insertionConfig && onChangeInsertionConfig && (
@@ -4412,6 +5409,28 @@ export function InputConfigPanel({
                 value={String(val)}
                 onChange={(e) => handleEditCell(idx, e.target.value)}
               />
+              {(linkedListConfig || linkedListMutationConfig) && (
+                <>
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    aria-label={`Move node ${idx + 1} left`}
+                    disabled={idx === 0}
+                    onClick={() => handleMoveElement(idx, -1)}
+                  >
+                    ←
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    aria-label={`Move node ${idx + 1} right`}
+                    disabled={idx === values.length - 1}
+                    onClick={() => handleMoveElement(idx, 1)}
+                  >
+                    →
+                  </Button>
+                </>
+              )}
               <Button
                 size="sm"
                 variant="ghost"

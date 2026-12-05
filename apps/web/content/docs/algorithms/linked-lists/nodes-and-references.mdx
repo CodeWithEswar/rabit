@@ -1,0 +1,58 @@
+---
+id: "cs.algorithms.linked-lists.nodes-and-references"
+title: "Nodes and References"
+description: "Understand stable node identity, payload vs. pointer fields, noncontiguous simulated memory allocation, and why linked lists cannot index in O(1) time."
+category: "linked-lists"
+subject: "algorithms"
+chapter: "linked-lists"
+order: 1
+difficulty: "beginner"
+status: "published"
+tags: ["Linked Lists", "Nodes", "References", "Memory Model"]
+prerequisites:
+  - "cs.algorithms.linked-lists.index"
+objectives:
+  - "Distinguish stable NodeId identity from mutable values, logical positions, and addresses"
+  - "Contrast arithmetic base+offset array lookup against sequential pointer chasing"
+  - "Compute illustrative struct sizes for 32-bit and 64-bit node layouts"
+related:
+  - "cs.algorithms.linked-lists.singly-linked-list"
+  - "cs.algorithms.linked-lists.linked-list-traversal"
+references:
+  - title: "Computer Systems: A Programmer's Perspective — Data Alignment & Pointer Representation"
+    author: "Randal E. Bryant & David R. O'Hallaron"
+    organization: "Pearson"
+---
+
+## Node identity vs. value vs. position
+
+Every node in Rabit carries three distinct properties:
+
+| Property | Stable during traversal? | Shared across duplicate values? | Meaning |
+| --- | --- | --- | --- |
+| `id` (`N1`, `N2`, ...) | Yes | Never (unique per node) | Stable logical identity independent of value or rank |
+| `value` | Yes (during traversal) | Allowed (`[10, 10]` keeps distinct `N1`, `N2`) | Integer payload stored inside the node |
+| `simulatedAddress` | Yes | Never (unique aligned address) | Noncontiguous simulated location illustrating heap placement |
+
+Never equate two nodes simply because `a.value === b.value`! Two nodes holding `10` still occupy separate identities (`N1` and `N2`) with distinct outgoing links.
+
+## Why linked lists lack O(1) random access
+
+In an array starting at base address $B$ with fixed element width $w$, the address of element $i$ is pure arithmetic:
+
+$$\text{Address}(A[i]) = B + i \cdot w$$
+
+Because linked nodes can sit anywhere in memory, knowing `head` at `0x1040` tells you **nothing** about where node 3 lives without following `head.next`, then that node's `.next`, and so on.
+
+<LinkedListIndexedAccessExplorer />
+
+## Illustrative memory layout
+
+Consider a minimal C-style aligned layout with a 4-byte signed integer payload and an $r$-byte pointer reference ($r = 4$ on 32-bit, $r = 8$ on 64-bit) with alignment $a = r$:
+
+- **Singly node ($r = 8$)**: $4\text{ B (value)} + 4\text{ B (padding)} + 8\text{ B (next)} = 16\text{ B per node}$.
+- **Doubly node ($r = 8$)**: $4\text{ B (value)} + 4\text{ B (padding)} + 8\text{ B (prev)} + 8\text{ B (next)} = 24\text{ B per node}$.
+
+<LinkedListMemoryCalculator />
+
+> **Model note:** These sizes illustrate aligned struct packing only. Managed runtimes such as V8/JavaScript, JVM, and CPython add object headers, GC mark bits, and allocator metadata beyond raw fields.

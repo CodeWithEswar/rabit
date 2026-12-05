@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-04T14:47:06.811Z",
-  "sourceVersion": "docs-66",
+  "generatedAt": "2026-12-04T21:00:30.562Z",
+  "sourceVersion": "docs-81",
   "subjects": [
     {
       "id": "getting-started",
@@ -88,7 +88,7 @@
       "title": "Algorithms",
       "description": "Solve computational problems through complexity analysis, searching, sorting, and recurrence.",
       "href": "/docs/algorithms",
-      "articleCount": 57,
+      "articleCount": 72,
       "chapters": [
         {
           "title": "Array Deletion",
@@ -221,6 +221,96 @@
           "href": "/docs/algorithms",
           "articleId": "algorithms",
           "description": "Design correct procedures, reason about asymptotic bounds, and trace searching, sorting, and recurrence relationships."
+        },
+        {
+          "title": "Circular Linked Lists",
+          "href": "/docs/algorithms/linked-lists/circular-linked-list",
+          "articleId": "algorithms/linked-lists/circular-linked-list",
+          "description": "Closed-ring invariants (tail.next = head), singleton self-loops, intentional rings vs. accidental cycles, and safe do-while termination."
+        },
+        {
+          "title": "Floyd's Cycle Detection",
+          "href": "/docs/algorithms/linked-lists/cycle-detection",
+          "articleId": "algorithms/linked-lists/cycle-detection",
+          "description": "Detect cycles in Θ(1) extra space with Floyd's Tortoise and Hare algorithm, discover the exact entry node and cycle length λ, and compare against the Θ(n) Visited NodeId Map strategy."
+        },
+        {
+          "title": "Cycle Removal",
+          "href": "/docs/algorithms/linked-lists/cycle-removal",
+          "articleId": "algorithms/linked-lists/cycle-removal",
+          "description": "Locate a cycle's entry node with Floyd's algorithm, walk to the closing predecessor node, sever the cycle-closing reference in a single write (predecessor.next = null), and restore a valid linear linked list."
+        },
+        {
+          "title": "Doubly Linked Lists",
+          "href": "/docs/algorithms/linked-lists/doubly-linked-list",
+          "articleId": "algorithms/linked-lists/doubly-linked-list",
+          "description": "Reciprocal next/prev pointer invariants, O(1) backward step semantics from tail, and bidirectional visualization."
+        },
+        {
+          "title": "Find Middle Node",
+          "href": "/docs/algorithms/linked-lists/find-middle-node",
+          "articleId": "algorithms/linked-lists/find-middle-node",
+          "description": "Locate the middle node of an acyclic linked list in a single pass using synchronized Fast (2×) and Slow (1×) pointers with explicit first vs. second even-length policy."
+        },
+        {
+          "title": "Linked Lists",
+          "href": "/docs/algorithms/linked-lists",
+          "articleId": "algorithms/linked-lists",
+          "description": "Explore pointer-linked node structures, stable identities, simulated noncontiguous memory, and traversal across singly, doubly, and circular linked lists."
+        },
+        {
+          "title": "Intersection of Linked Lists",
+          "href": "/docs/algorithms/linked-lists/intersection-of-linked-lists",
+          "articleId": "algorithms/linked-lists/intersection-of-linked-lists",
+          "description": "Detect the first shared NodeId identity across two linear singly linked lists in Θ(m + n) time and Θ(1) extra space using null-to-head pointer switching, compare length alignment and visited hash sets, and enforce strictly read-only execution."
+        },
+        {
+          "title": "Linked List Deletion",
+          "href": "/docs/algorithms/linked-lists/linked-list-deletion",
+          "articleId": "algorithms/linked-lists/linked-list-deletion",
+          "description": "Detach boundary, indexed, identity-selected, first-matching, and all-matching nodes with simulated memory release tracking across singly, doubly, and circular linked lists."
+        },
+        {
+          "title": "Linked List Insertion",
+          "href": "/docs/algorithms/linked-lists/linked-list-insertion",
+          "articleId": "algorithms/linked-lists/linked-list-insertion",
+          "description": "Allocate detached nodes cleanly and splice head, tail, indexed, node-relative, value-relative, and stable sorted insertions across singly, doubly, and circular linked lists."
+        },
+        {
+          "title": "Linked List Reversal",
+          "href": "/docs/algorithms/linked-lists/linked-list-reversal",
+          "articleId": "algorithms/linked-lists/linked-list-reversal",
+          "description": "Reverse node reference links in place across iterative, recursive call-stack, doubly, circular-singly, circular-doubly, and half-open sublist [start, end) ranges with zero node allocations."
+        },
+        {
+          "title": "Linked List Traversal",
+          "href": "/docs/algorithms/linked-lists/linked-list-traversal",
+          "articleId": "algorithms/linked-lists/linked-list-traversal",
+          "description": "Complete guide to pointer-driven Linked List Traversal across singly, doubly, and circular topologies with forward, backward, bounded, aggregation, frequency, and first-occurrence modes."
+        },
+        {
+          "title": "Merge Sorted Linked Lists",
+          "href": "/docs/algorithms/linked-lists/merge-sorted-linked-lists",
+          "articleId": "algorithms/linked-lists/merge-sorted-linked-lists",
+          "description": "Splice two disjoint nondecreasing singly linked lists in Θ(m + n) time and Θ(1) extra space via sentinel-free iterative rewiring, contrast recursive unwinding, and compare against educational copy-based merging."
+        },
+        {
+          "title": "Nodes and References",
+          "href": "/docs/algorithms/linked-lists/nodes-and-references",
+          "articleId": "algorithms/linked-lists/nodes-and-references",
+          "description": "Understand stable node identity, payload vs. pointer fields, noncontiguous simulated memory allocation, and why linked lists cannot index in O(1) time."
+        },
+        {
+          "title": "Remove Nth Node from End",
+          "href": "/docs/algorithms/linked-lists/remove-nth-node-from-end",
+          "articleId": "algorithms/linked-lists/remove-nth-node-from-end",
+          "description": "Remove the N-th node from the tail of a linear singly linked list in Θ(L + 1) time and Θ(1) extra space using a fixed-gap two-pointer strategy, compare against two-pass counting, and handle the N = L head boundary safely."
+        },
+        {
+          "title": "Singly Linked Lists",
+          "href": "/docs/algorithms/linked-lists/singly-linked-list",
+          "articleId": "algorithms/linked-lists/singly-linked-list",
+          "description": "Formal invariants, null termination, edge cases (empty and singleton), and live forward visualization for singly linked lists."
         },
         {
           "title": "Binary Search",
@@ -2750,6 +2840,1263 @@
           "section": "Correctness before micro-optimization"
         }
       ]
+    },
+    {
+      "id": "cs.algorithms.linked-lists.circular-linked-list",
+      "articleId": "algorithms/linked-lists/circular-linked-list",
+      "slug": "algorithms/linked-lists/circular-linked-list",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Circular Linked Lists",
+      "description": "Closed-ring invariants (tail.next = head), singleton self-loops, intentional rings vs. accidental cycles, and safe do-while termination.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/linked-lists/circular-linked-list",
+      "tags": [
+        "Linked Lists",
+        "Circular Linked List",
+        "Ring Buffer",
+        "Termination"
+      ],
+      "difficulty": "Beginner",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.linked-lists.doubly-linked-list"
+      ],
+      "related": [
+        "cs.algorithms.linked-lists.linked-list-traversal"
+      ],
+      "objectives": [
+        "Distinguish intentional circular topology (tail.next = head) from accidental linear cycles",
+        "Write safe entry-guarded circular traversal that never hangs in an infinite loop",
+        "Handle empty and singleton circular lists (node.next = node) cleanly"
+      ],
+      "complexity": null,
+      "readingTimeMinutes": 1,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Ring invariants",
+          "anchor": "ring-invariants"
+        },
+        {
+          "level": 2,
+          "title": "Why naive `while (current !== null)` fails",
+          "anchor": "why-naive-while-current-null-fails"
+        },
+        {
+          "level": 2,
+          "title": "Live circular linked list visualization",
+          "anchor": "live-circular-linked-list-visualization"
+        }
+      ],
+      "bodyMarkdown": "## Ring invariants\n\nIn a **circular linked list**, there is no `null` terminator inside a nonempty ring:\n\n- **Circular singly invariant**: `tail.next === head`. Walking `next` from `head` visits exact `size` distinct nodes and wraps directly back to `head` without ever encountering `null` or entering a smaller disconnected cycle.\n- **Circular doubly invariant**: Both `tail.next === head` **and** `head.prev === tail`, with full reciprocal adjacency around the entire ring.\n- **Singleton ring ($n = 1$)**: `head === tail`, `head.next === head`, and in circular doubly lists `head.prev === head` (a true **self-loop**).\n\n## Why naive `while (current !== null)` fails\n\nExecuting linear null-terminated traversal on any nonempty circular list loops forever because `current` **never becomes `null`**. Circular traversal instead advances with a `do ... while (current !== entry)` guard (or visited bound $k$):\n\n1. Check `if (head === null) return`.\n2. Start `current = entry` (`head` forward, `tail` backward).\n3. Process `current`, read `next` / `prev`, advance `current`.\n4. Stop as soon as `current === entry` after wrapping back cleanly (recording the wrap-around reference read cleanly without re-visiting `entry` a second time).\n\n## Live circular linked list visualization\n\n<AlgorithmEmbed algorithmId=\"linked-list-traversal\" preset=\"linked-list-circular\" mode=\"compact\" />",
+      "codeExamples": [],
+      "diagrams": []
+    },
+    {
+      "id": "cs.algorithms.linked-lists.cycle-detection",
+      "articleId": "algorithms/linked-lists/cycle-detection",
+      "slug": "algorithms/linked-lists/cycle-detection",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Floyd's Cycle Detection",
+      "description": "Detect cycles in Θ(1) extra space with Floyd's Tortoise and Hare algorithm, discover the exact entry node and cycle length λ, and compare against the Θ(n) Visited NodeId Map strategy.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/linked-lists/cycle-detection",
+      "tags": [
+        "Algorithms",
+        "Linked Lists",
+        "Floyd",
+        "Cycle Detection",
+        "Tortoise and Hare",
+        "Modular Arithmetic"
+      ],
+      "difficulty": "Intermediate",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.linked-lists.find-middle-node"
+      ],
+      "related": [
+        "cs.algorithms.linked-lists.cycle-removal",
+        "cs.algorithms.linked-lists.find-middle-node"
+      ],
+      "objectives": [
+        "Detect a cycle strictly via NodeId identity comparison rather than payload values",
+        "Prove why Floyd Phase-1 meets at step t ≡ 0 (mod λ) and why Phase-2 converges at the entry node after μ steps",
+        "Measure cycle length λ and prefix length μ without allocating an auxiliary visited hash set",
+        "Contrast Θ(1)-space Floyd detection with Θ(n)-space Visited Map detection on linear, lasso, circular, and duplicate-value graphs"
+      ],
+      "complexity": {
+        "best": "Θ(1) empty/self-loop · O(n) linear",
+        "average": "Θ(μ + λ)",
+        "worst": "Θ(μ + λ)",
+        "space": "Θ(1) Floyd · Θ(n) Visited Map",
+        "notes": "Zero reference writes and zero node allocations. Identity comparisons check NodeId equality strictly after moving pointers."
+      },
+      "readingTimeMinutes": 3,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Intuition & mathematical proof",
+          "anchor": "intuition-mathematical-proof"
+        },
+        {
+          "level": 3,
+          "title": "Phase 1: Rendezvous ($d_{\\text{fast}} = 2 \\cdot d_{\\text{slow}}$)",
+          "anchor": "phase-1-rendezvous-dtextfast-2-cdot-dtextslow"
+        },
+        {
+          "level": 3,
+          "title": "Phase 2: Discovering the Cycle Entry Node",
+          "anchor": "phase-2-discovering-the-cycle-entry-node"
+        },
+        {
+          "level": 3,
+          "title": "Phase 3: Measuring Cycle Length $\\lambda$",
+          "anchor": "phase-3-measuring-cycle-length-lambda"
+        },
+        {
+          "level": 2,
+          "title": "Interactive Cycle Detection labs",
+          "anchor": "interactive-cycle-detection-labs"
+        },
+        {
+          "level": 3,
+          "title": "Lasso cycle (`[10, 20, 30, 40, 50]`, entry `N3`: $\\mu = 2, \\lambda = 3$)",
+          "anchor": "lasso-cycle-10-20-30-40-50-entry-n3-mu-2-lambda-3"
+        },
+        {
+          "level": 3,
+          "title": "Visited Map comparison, Head cycle, Self-loop, Duplicates & Linear list",
+          "anchor": "visited-map-comparison-head-cycle-self-loop-duplicates-linear-list"
+        },
+        {
+          "level": 2,
+          "title": "Execution trace & strategy comparison",
+          "anchor": "execution-trace-strategy-comparison"
+        },
+        {
+          "level": 2,
+          "title": "Source code across languages",
+          "anchor": "source-code-across-languages"
+        },
+        {
+          "level": 2,
+          "title": "Knowledge checks",
+          "anchor": "knowledge-checks"
+        }
+      ],
+      "bodyMarkdown": "<AlgorithmHero algorithmId=\"cycle-detection\" readingTimeMinutes={18} />\n\n<LearningObjectives\n  items={[\n    \"Compare pointer identities (NodeId === NodeId) safely on duplicate-value chains\",\n    \"Understand why comparing slow === fast BEFORE moving on iteration 0 produces false positives\",\n    \"Derive the Phase-2 entry discovery proof μ + (t - μ) ≡ 0 (mod λ)\",\n    \"Compare Floyd's Θ(1) extra space against Visited Map's Θ(n) hash/map storage\",\n  ]}\n/>\n\n## Intuition & mathematical proof\n\nConsider a lasso-shaped linked list with a non-cyclic **prefix** of length $\\mu \\ge 0$ edges from `head` to the **cycle entry node**, followed by a closed directed **cycle** of length $\\lambda \\ge 1$ edges.\n\n```mermaid\nflowchart LR\n  H[\"HEAD (N1)\"] --> N2[\"N2\"]\n  N2 --> E[\"ENTRY (N3 · μ = 2)\"]\n  E --> N4[\"N4\"]\n  N4 --> N5[\"N5 (closing)\"]\n  N5 -. \"N5.next -> N3 (λ = 3)\" .-> E\n```\n\n### Phase 1: Rendezvous ($d_{\\text{fast}} = 2 \\cdot d_{\\text{slow}}$)\n\n1. Both `slow` and `fast` start at `head`. In each iteration, `slow` moves 1 step (`slow = slow.next`) and `fast` moves 2 steps (`via = fast.next`, `fast = via.next`). Only **after** moving do we test `slow === fast`.\n2. After $t \\ge \\mu$ steps, both cursors sit inside the cycle at offsets:\n   $$d_{\\text{slow}} \\text{ inside cycle} = (t - \\mu) \\bmod \\lambda, \\qquad d_{\\text{fast}} \\text{ inside cycle} = (2t - \\mu) \\bmod \\lambda.$$\n3. They meet precisely when $(2t - \\mu) \\equiv (t - \\mu) \\pmod{\\lambda} \\iff t \\equiv 0 \\pmod{\\lambda}$. Since $t \\ge \\mu$, the very first rendezvous occurs at $t = \\lambda \\cdot \\max(1, \\lceil \\mu / \\lambda \\rceil) \\le \\mu + \\lambda$.\n\n### Phase 2: Discovering the Cycle Entry Node\n\nBecause the meeting step $t$ is a multiple of $\\lambda$, resetting a `seeker` pointer to `head` while keeping `slow` at the meeting point and advancing both by **1 step per iteration**:\n- `seeker` travels $\\mu$ steps from `head` to reach **entry**.\n- `slow` starts at offset $(t - \\mu) \\bmod \\lambda$ inside the cycle and advances $\\mu$ more steps, reaching offset $((t - \\mu) + \\mu) \\bmod \\lambda = t \\bmod \\lambda = 0$ — the **exact same entry node** simultaneously!\n\n### Phase 3: Measuring Cycle Length $\\lambda$\n\nAdvancing one cursor starting from `entry` until it returns to `entry` counts the exact cycle length $\\lambda$ in $\\lambda$ pointer reads.\n\n<LinkedListModularArithmeticExplorer />\n\n## Interactive Cycle Detection labs\n\n### Lasso cycle (`[10, 20, 30, 40, 50]`, entry `N3`: $\\mu = 2, \\lambda = 3$)\n\n<AlgorithmEmbed algorithmId=\"cycle-detection\" preset=\"linked-list-cycle-lasso\" mode=\"guided\" />\n\n<AlgorithmStepper\n  algorithmId=\"cycle-detection\"\n  walkthroughId=\"linked-list-cycle-lasso\"\n  preset=\"linked-list-cycle-lasso\"\n/>\n\n### Visited Map comparison, Head cycle, Self-loop, Duplicates & Linear list\n\n<AlgorithmEmbed algorithmId=\"cycle-detection\" preset=\"linked-list-cycle-lasso\" variant=\"visited-map\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"cycle-detection\" preset=\"linked-list-cycle-head\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"cycle-detection\" preset=\"linked-list-cycle-self-loop\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"cycle-detection\" preset=\"linked-list-cycle-duplicates\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"cycle-detection\" preset=\"linked-list-cycle-linear\" mode=\"compact\" />\n\n## Execution trace & strategy comparison\n\n<ExecutionTraceTable algorithmId=\"cycle-detection\" preset=\"linked-list-cycle-lasso\" />\n\n- **Identity vs. Value Trap**: On `[7, 7, 7]` without a cycle, every payload equals `7`, yet `N1`, `N2`, and `N3` are distinct identities (`tail.next === null`). Both Floyd and Visited Map compare `NodeId` identity cleanly and never confuse repeated values with cycles.\n- **Floyd ($\\Theta(1)$ space) vs. Visited Map ($\\Theta(n)$ space)**: Visited Map finishes faster on long tail-heavy cycles if entry discovery only scans once ($\\mu + \\lambda + 1$ steps total), whereas Floyd uses constant auxiliary memory and never stores past nodes.\n\n<ComplexityCard algorithmId=\"cycle-detection\" />\n<OperationCounter algorithmId=\"cycle-detection\" preset=\"linked-list-cycle-lasso\" />\n\n## Source code across languages\n\n<SourceCodeTabs algorithmId=\"cycle-detection\" />\n\n<AlgorithmLimitations algorithmId=\"cycle-detection\" />\n\n## Knowledge checks\n\n<LinkedListPointerAnalysisKnowledgeChecks algorithmKind=\"cycle-detection\" />\n\n<AlgorithmPlaygroundLink algorithmId=\"cycle-detection\" label=\"Open Floyd's Cycle Detection playground\" />",
+      "codeExamples": [],
+      "diagrams": [
+        {
+          "id": "algorithms/linked-lists/cycle-detection#diagram-1",
+          "title": null,
+          "diagramType": "mermaid",
+          "source": "flowchart LR\n  H[\"HEAD (N1)\"] --> N2[\"N2\"]\n  N2 --> E[\"ENTRY (N3 · μ = 2)\"]\n  E --> N4[\"N4\"]\n  N4 --> N5[\"N5 (closing)\"]\n  N5 -. \"N5.next -> N3 (λ = 3)\" .-> E",
+          "section": "Intuition & mathematical proof"
+        }
+      ]
+    },
+    {
+      "id": "cs.algorithms.linked-lists.cycle-removal",
+      "articleId": "algorithms/linked-lists/cycle-removal",
+      "slug": "algorithms/linked-lists/cycle-removal",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Cycle Removal",
+      "description": "Locate a cycle's entry node with Floyd's algorithm, walk to the closing predecessor node, sever the cycle-closing reference in a single write (predecessor.next = null), and restore a valid linear linked list.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/linked-lists/cycle-removal",
+      "tags": [
+        "Algorithms",
+        "Linked Lists",
+        "Cycle Removal",
+        "Reference Repair",
+        "Floyd",
+        "Transactions"
+      ],
+      "difficulty": "Intermediate",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.linked-lists.cycle-detection"
+      ],
+      "related": [
+        "cs.algorithms.linked-lists.cycle-detection",
+        "cs.algorithms.linked-lists.linked-list-deletion"
+      ],
+      "objectives": [
+        "Find the cycle-closing predecessor satisfying predecessor.next === entry without auxiliary visited structures",
+        "Handle single-node self-loops (predecessor === entry) and full-ring head cycles (predecessor === tail)",
+        "Repair singly linked cycles with exactly 1 reference write (predecessor.next = null) and 0 node allocations/releases",
+        "Respect transactional isolation and intentional-circular confirmation before converting a circular list to linear"
+      ],
+      "complexity": {
+        "best": "O(n) linear check (0 writes)",
+        "average": "Θ(μ + λ)",
+        "worst": "Θ(μ + λ)",
+        "space": "Θ(1)",
+        "notes": "Executes at most 1 reference write (predecessor.next = null), 0 allocations, and 0 releases while preserving every NodeId and simulated address."
+      },
+      "readingTimeMinutes": 3,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Intuition & 3-phase repair pipeline",
+          "anchor": "intuition-3-phase-repair-pipeline"
+        },
+        {
+          "level": 2,
+          "title": "Interactive Cycle Removal labs",
+          "anchor": "interactive-cycle-removal-labs"
+        },
+        {
+          "level": 3,
+          "title": "Lasso cycle repair (`[10, 20, 30, 40, 50]`, closing `N5.next -> N3`)",
+          "anchor": "lasso-cycle-repair-10-20-30-40-50-closing-n5next---n3"
+        },
+        {
+          "level": 3,
+          "title": "Head ring, Self-loop, Already-linear & Intentional circular scenarios",
+          "anchor": "head-ring-self-loop-already-linear-intentional-circular-scenarios"
+        },
+        {
+          "level": 2,
+          "title": "Execution trace & linear validation",
+          "anchor": "execution-trace-linear-validation"
+        },
+        {
+          "level": 2,
+          "title": "Source code across languages",
+          "anchor": "source-code-across-languages"
+        },
+        {
+          "level": 2,
+          "title": "Knowledge checks",
+          "anchor": "knowledge-checks"
+        }
+      ],
+      "bodyMarkdown": "<AlgorithmHero algorithmId=\"cycle-removal\" readingTimeMinutes={16} />\n\n<LearningObjectives\n  items={[\n    \"Walk Phase 3 safely from entry until current.next === entry rather than stopping at meetingNode\",\n    \"Understand why meetingNode !== closing predecessor in general lasso graphs\",\n    \"Verify that clearing predecessor.next = null preserves size, node order, NodeIds, and simulated addresses\",\n    \"Guard intentional circular singly linearization and reject doubly bidirectional mismatches cleanly\",\n  ]}\n/>\n\n## Intuition & 3-phase repair pipeline\n\nDetecting a cycle answers **whether** a loop exists; repairing it cleanly requires clearing **one** specific edge: the `next` field of the **cycle-closing predecessor** pointing back into the **entry node**.\n\n```mermaid\nflowchart LR\n  P1[\"Phase 1: Floyd Rendezvous (slow === fast)\"] --> P2[\"Phase 2: Seeker + Slow locate ENTRY\"]\n  P2 --> P3[\"Phase 3: Walk ENTRY -> ... -> PREDECESSOR (pred.next === ENTRY)\"]\n  P3 --> W[\"Single Write: PREDECESSOR.next = null\"]\n  W --> V[\"Linear Tail & Acyclic Validation Restored\"]\n```\n\nNotice a subtle bug in many naive solutions: setting `slow.next = null` directly after Phase 2 or setting the **meeting** node's `next` to `null` does **not** remove the cycle at the closing back-edge (and can accidentally detach valid list elements!). Walking around the cycle starting from `entry` until `cursor.next === entry` handles **all three cycle shapes** uniformly:\n- **Lasso cycle ($\\mu > 0, \\lambda \\ge 2$)**: `cursor` loops around until reaching the closing node before `entry`.\n- **Head circular cycle ($\\mu = 0, \\lambda = n$)**: `cursor` walks $n - 1$ steps from `head` back to `tail` (`tail.next === head`).\n- **Self-loop ($\\lambda = 1$, including $n = 1$)**: checking `entry.next === entry` immediately identifies `predecessor = entry` on the first check and writes `entry.next = null`!\n\n## Interactive Cycle Removal labs\n\n### Lasso cycle repair (`[10, 20, 30, 40, 50]`, closing `N5.next -> N3`)\n\n<AlgorithmEmbed algorithmId=\"cycle-removal\" preset=\"linked-list-cycle-lasso\" mode=\"guided\" />\n\n<AlgorithmStepper\n  algorithmId=\"cycle-removal\"\n  walkthroughId=\"linked-list-cycle-lasso\"\n  preset=\"linked-list-cycle-lasso\"\n/>\n\n### Head ring, Self-loop, Already-linear & Intentional circular scenarios\n\n<AlgorithmEmbed algorithmId=\"cycle-removal\" preset=\"linked-list-cycle-head\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"cycle-removal\" preset=\"linked-list-cycle-self-loop\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"cycle-removal\" preset=\"linked-list-cycle-duplicates\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"cycle-removal\" preset=\"linked-list-cycle-linear\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"cycle-removal\" preset=\"linked-list-circular\" mode=\"compact\" />\n\n## Execution trace & linear validation\n\n<ExecutionTraceTable algorithmId=\"cycle-removal\" preset=\"linked-list-cycle-lasso\" />\n\n- **Exact Resource Contract**: Cycle removal never allocates nodes (`nodeAllocations = 0`), never destroys nodes (`nodeReleases = 0`), rewrites `next` at most once (`1` write if cyclic, `0` writes if already linear), and keeps every `NodeId` and `simulatedAddress` untouched.\n- **Transactional Apply & Linearization Safety**: Executing a repair inside the playground leaves committed user input untouched until **Apply result**. Intentional `circular-singly` inputs display an explicit warning (*\"This operation converts the circular list into a linear list\"*) requiring confirmation before committing `tail.next = null`. Doubly and circular-doubly lists reject cleanly because clearing `next` without reciprocal `prev` repair would violate structural symmetry.\n\n<ComplexityCard algorithmId=\"cycle-removal\" />\n<OperationCounter algorithmId=\"cycle-removal\" preset=\"linked-list-cycle-lasso\" />\n\n## Source code across languages\n\n<SourceCodeTabs algorithmId=\"cycle-removal\" />\n\n<AlgorithmLimitations algorithmId=\"cycle-removal\" />\n\n## Knowledge checks\n\n<LinkedListPointerAnalysisKnowledgeChecks algorithmKind=\"cycle-removal\" />\n\n<AlgorithmPlaygroundLink algorithmId=\"cycle-removal\" label=\"Open Cycle Removal playground\" />",
+      "codeExamples": [],
+      "diagrams": [
+        {
+          "id": "algorithms/linked-lists/cycle-removal#diagram-1",
+          "title": null,
+          "diagramType": "mermaid",
+          "source": "flowchart LR\n  P1[\"Phase 1: Floyd Rendezvous (slow === fast)\"] --> P2[\"Phase 2: Seeker + Slow locate ENTRY\"]\n  P2 --> P3[\"Phase 3: Walk ENTRY -> ... -> PREDECESSOR (pred.next === ENTRY)\"]\n  P3 --> W[\"Single Write: PREDECESSOR.next = null\"]\n  W --> V[\"Linear Tail & Acyclic Validation Restored\"]",
+          "section": "Intuition & 3-phase repair pipeline"
+        }
+      ]
+    },
+    {
+      "id": "cs.algorithms.linked-lists.doubly-linked-list",
+      "articleId": "algorithms/linked-lists/doubly-linked-list",
+      "slug": "algorithms/linked-lists/doubly-linked-list",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Doubly Linked Lists",
+      "description": "Reciprocal next/prev pointer invariants, O(1) backward step semantics from tail, and bidirectional visualization.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/linked-lists/doubly-linked-list",
+      "tags": [
+        "Linked Lists",
+        "Doubly Linked List",
+        "Prev Pointer",
+        "Bidirectional Traversal"
+      ],
+      "difficulty": "Beginner",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.linked-lists.singly-linked-list"
+      ],
+      "related": [
+        "cs.algorithms.linked-lists.circular-linked-list",
+        "cs.algorithms.linked-lists.linked-list-traversal"
+      ],
+      "objectives": [
+        "Prove the reciprocal link invariant A.next = B <=> B.prev = A",
+        "Trace backward traversal from tail using current = current.prev",
+        "Quantify the per-node memory trade-off (24B vs 16B under 64-bit illustrative layout)"
+      ],
+      "complexity": null,
+      "readingTimeMinutes": 1,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Reciprocal pointer invariants",
+          "anchor": "reciprocal-pointer-invariants"
+        },
+        {
+          "level": 2,
+          "title": "Live doubly linked visualization",
+          "anchor": "live-doubly-linked-visualization"
+        }
+      ],
+      "bodyMarkdown": "## Reciprocal pointer invariants\n\nA **doubly linked list** stores both `prev` and `next` references inside every node:\n\n- **Boundary invariants**: When nonempty, `head.prev === null` and `tail.next === null`.\n- **Reciprocity invariant**: For every pair of adjacent nodes $A, B$:\n  $$A.\\text{next} = B \\iff B.\\text{prev} = A$$\n- **Symmetry check**: Forward traversal (`head` via `.next`) reaches `tail`, backward traversal (`tail` via `.prev`) reaches `head`, and both paths visit the exact same set of node identities in reverse order.\n\n## Live doubly linked visualization\n\n<AlgorithmEmbed algorithmId=\"linked-list-traversal\" preset=\"linked-list-doubly\" mode=\"compact\" />\n\nIn the full workspace playground, switch **Direction** to **Backward (tail ← prev)** to walk from `tail` back to `head.prev === null` using `prev` reference reads instead of `next`.\n\n> **Tail metadata note:** Starting backward traversal in $O(1)$ relies on maintaining a `tail` pointer. If an implementation stores `head` only, reaching the last node takes $\\Theta(n)$ forward steps first.",
+      "codeExamples": [],
+      "diagrams": []
+    },
+    {
+      "id": "cs.algorithms.linked-lists.find-middle-node",
+      "articleId": "algorithms/linked-lists/find-middle-node",
+      "slug": "algorithms/linked-lists/find-middle-node",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Find Middle Node",
+      "description": "Locate the middle node of an acyclic linked list in a single pass using synchronized Fast (2×) and Slow (1×) pointers with explicit first vs. second even-length policy.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/linked-lists/find-middle-node",
+      "tags": [
+        "Algorithms",
+        "Linked Lists",
+        "Two Pointers",
+        "Fast and Slow",
+        "Middle Node"
+      ],
+      "difficulty": "Beginner",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.linked-lists.linked-list-traversal"
+      ],
+      "related": [
+        "cs.algorithms.linked-lists.cycle-detection",
+        "cs.algorithms.linked-lists.linked-list-traversal",
+        "cs.algorithms.arrays.two-pointers"
+      ],
+      "objectives": [
+        "Explain why linked lists require Θ(n) traversal rather than O(1) indexed middle lookup",
+        "Trace Fast (2× via cached fast.next) and Slow (1×) pointer motion across odd, even, singleton, and empty lists",
+        "Distinguish explicit even-length middle policies between upper-middle (second, index floor(n/2)) and lower-middle (first, index floor((n-1)/2))",
+        "Compare one-pass Fast/Slow traversal against Two-Pass counting and verify acyclic guard rejection"
+      ],
+      "complexity": {
+        "best": "Θ(1) empty/singleton · Θ(n) general",
+        "average": "Θ(n)",
+        "worst": "Θ(n)",
+        "space": "Θ(1)",
+        "notes": "Zero heap node allocations, zero reference mutations, and Θ(1) pointer workspace. Fast/Slow executes ~1.5n next-reads in one pass."
+      },
+      "readingTimeMinutes": 3,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Intuition & invariant",
+          "anchor": "intuition-invariant"
+        },
+        {
+          "level": 2,
+          "title": "Interactive Middle Node labs",
+          "anchor": "interactive-middle-node-labs"
+        },
+        {
+          "level": 3,
+          "title": "Odd length (`[10, 20, 30, 40, 50]` -> `N3`)",
+          "anchor": "odd-length-10-20-30-40-50---n3"
+        },
+        {
+          "level": 3,
+          "title": "Even length, Two-Pass, Doubly & boundary scenarios",
+          "anchor": "even-length-two-pass-doubly-boundary-scenarios"
+        },
+        {
+          "level": 2,
+          "title": "Dry run (`[10, 20, 30, 40, 50]` vs `[10, 20, 30, 40]`)",
+          "anchor": "dry-run-10-20-30-40-50-vs-10-20-30-40"
+        },
+        {
+          "level": 2,
+          "title": "Execution trace & Fast/Slow vs Two-Pass comparison",
+          "anchor": "execution-trace-fastslow-vs-two-pass-comparison"
+        },
+        {
+          "level": 2,
+          "title": "Source code across languages",
+          "anchor": "source-code-across-languages"
+        },
+        {
+          "level": 2,
+          "title": "Knowledge checks",
+          "anchor": "knowledge-checks"
+        }
+      ],
+      "bodyMarkdown": "<AlgorithmHero algorithmId=\"find-middle-node\" readingTimeMinutes={14} />\n\n<LearningObjectives\n  items={[\n    \"Understand why lacking direct index arithmetic makes midpoint lookup Θ(n)\",\n    \"Cache intermediate fast.next before reading fast.next.next so null boundaries are safe\",\n    \"Select between 'second' (upper-middle, ⌊n/2⌋) and 'first' (lower-middle, ⌊(n - 1)/2⌋) on even lengths\",\n    \"Verify acyclic topology validation before dispatching Fast/Slow or Two-Pass execution\",\n  ]}\n/>\n\n## Intuition & invariant\n\nIn a contiguous array, reading the midpoint takes $O(1)$ arithmetic: $\\text{index} = \\lfloor n / 2 \\rfloor$. Because a linked list scatters nodes across arbitrary noncontiguous heap addresses, computing `length` or reaching node `k` always walks $\\Theta(n)$ pointers from `head`.\n\nRather than counting `n` in pass 1 and walking $\\lfloor n / 2 \\rfloor$ nodes in pass 2, **Fast and Slow pointers** race across the chain simultaneously:\n\n```mermaid\nflowchart LR\n  H[\"HEAD\"] --> S[\"SLOW (+1 per step)\"]\n  H --> F[\"FAST (+2 via cached fast.next)\"]\n  S -. \"reaches middle when\" .-> M[\"FAST reaches tail / null\"]\n```\n\nWhenever `slow` advances **1 step** and `fast` advances **2 steps**, the distance invariant satisfies $d_{\\text{fast}} = 2 \\cdot d_{\\text{slow}}$ after every completed iteration. When `fast` reaches the end of the list, `slow` sits halfway.\n\n## Interactive Middle Node labs\n\n### Odd length (`[10, 20, 30, 40, 50]` -> `N3`)\n\n<AlgorithmEmbed algorithmId=\"find-middle-node\" preset=\"linked-list-middle-odd\" mode=\"guided\" />\n\n<AlgorithmStepper\n  algorithmId=\"find-middle-node\"\n  walkthroughId=\"linked-list-middle-odd\"\n  preset=\"linked-list-middle-odd\"\n/>\n\n### Even length, Two-Pass, Doubly & boundary scenarios\n\n<AlgorithmEmbed algorithmId=\"find-middle-node\" preset=\"linked-list-middle-even\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"find-middle-node\" preset=\"linked-list-middle-odd\" variant=\"two-pass\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"find-middle-node\" preset=\"linked-list-middle-duplicates\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"find-middle-node\" preset=\"linked-list-doubly\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"find-middle-node\" preset=\"linked-list-middle-singleton\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"find-middle-node\" preset=\"linked-list-middle-empty\" mode=\"compact\" />\n\n## Dry run (`[10, 20, 30, 40, 50]` vs `[10, 20, 30, 40]`)\n\n1. **Odd (`n = 5`, `[10, 20, 30, 40, 50]`)**:\n   - Start: `SLOW = N1`, `FAST = N1`.\n   - Step 1: `FAST !== null && FAST.next !== null` (`N2 !== null`) $\\Rightarrow$ `SLOW = N2`, `FAST = N3`.\n   - Step 2: `FAST !== null && FAST.next !== null` (`N4 !== null`) $\\Rightarrow$ `SLOW = N3`, `FAST = N5`.\n   - Termination check: `FAST.next === null` stops loop. Result: `N3` (index `2`, unique middle).\n2. **Even (`n = 4`, `[10, 20, 30, 40]`)**:\n   - **Second middle policy** (`targetIndex = Math.floor(n / 2) = 2`, loop guard `fast !== null && fast.next !== null`): reaches `N3` (`30`).\n   - **First middle policy** (`targetIndex = Math.floor((n - 1) / 2) = 1`, loop guard `fast.next !== null && fast.next.next !== null`): stops at `N2` (`20`), useful as the left-half split boundary for Linked List Merge Sort!\n\n## Execution trace & Fast/Slow vs Two-Pass comparison\n\n<ExecutionTraceTable algorithmId=\"find-middle-node\" preset=\"linked-list-middle-odd\" />\n\n<LinkedListOperationsComparison />\n\n- **Reference-Read Symmetry**: In Fast & Slow (`fast-slow`), every loop iteration performs 1 read for `slow.next` and 2 reads (`via = fast.next`, `via.next`) for `fast` ($\\approx 1.5n$ total `next` reads). In **Two-Pass Counting** (`two-pass`), Pass 1 takes $n$ reads to measure `n` and Pass 2 takes $\\text{targetIndex}$ reads ($\\approx 1.5n$ total reads as well), differing primarily by traversing in a single sweep vs two sweeps.\n- **Acyclic Precondition**: Cyclic linked lists cannot terminate under null-boundary loop guards; therefore Rabit validates acyclicity first and rejects cyclic topologies cleanly rather than entering an infinite loop.\n\n<ComplexityCard algorithmId=\"find-middle-node\" />\n<OperationCounter algorithmId=\"find-middle-node\" preset=\"linked-list-middle-odd\" />\n\n## Source code across languages\n\n<SourceCodeTabs algorithmId=\"find-middle-node\" />\n\n<AlgorithmLimitations algorithmId=\"find-middle-node\" />\n\n## Knowledge checks\n\n<LinkedListPointerAnalysisKnowledgeChecks algorithmKind=\"find-middle-node\" />\n\n<AlgorithmPlaygroundLink algorithmId=\"find-middle-node\" label=\"Open Find Middle Node playground\" />",
+      "codeExamples": [],
+      "diagrams": [
+        {
+          "id": "algorithms/linked-lists/find-middle-node#diagram-1",
+          "title": null,
+          "diagramType": "mermaid",
+          "source": "flowchart LR\n  H[\"HEAD\"] --> S[\"SLOW (+1 per step)\"]\n  H --> F[\"FAST (+2 via cached fast.next)\"]\n  S -. \"reaches middle when\" .-> M[\"FAST reaches tail / null\"]",
+          "section": "Intuition & invariant"
+        }
+      ]
+    },
+    {
+      "id": "cs.algorithms.linked-lists.index",
+      "articleId": "algorithms/linked-lists",
+      "slug": "algorithms/linked-lists",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Linked Lists",
+      "description": "Explore pointer-linked node structures, stable identities, simulated noncontiguous memory, and traversal across singly, doubly, and circular linked lists.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/linked-lists",
+      "tags": [
+        "Algorithms",
+        "Linked Lists",
+        "Nodes",
+        "Pointers",
+        "Data Structures"
+      ],
+      "difficulty": "Beginner",
+      "author": null,
+      "updated": null,
+      "prerequisites": [],
+      "related": [
+        "cs.algorithms.linked-lists.nodes-and-references",
+        "cs.algorithms.linked-lists.linked-list-traversal",
+        "cs.algorithms.arrays.index"
+      ],
+      "objectives": [
+        "Contrast noncontiguous linked-node storage with contiguous indexed arrays",
+        "Identify structural invariants for singly, doubly, and circular linked lists",
+        "Trace pointer-driven traversal with exact read, assignment, and visit metrics"
+      ],
+      "complexity": null,
+      "readingTimeMinutes": 1,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Introduction",
+          "anchor": "introduction"
+        },
+        {
+          "level": 2,
+          "title": "Unified operations comparison",
+          "anchor": "unified-operations-comparison"
+        },
+        {
+          "level": 2,
+          "title": "Contiguous arrays vs. linked lists",
+          "anchor": "contiguous-arrays-vs-linked-lists"
+        },
+        {
+          "level": 2,
+          "title": "Honest scope of this module",
+          "anchor": "honest-scope-of-this-module"
+        }
+      ],
+      "bodyMarkdown": "## Introduction\n\nA **linked list** stores an ordered sequence of elements across independent **nodes** connected by explicit object references (`next` and optionally `prev`), rather than inside a single contiguous slice of memory. Because logical ordering lives in explicit links instead of array indices, adding or removing a node only updates adjacent references when the neighbor pointer is known, whereas locating the $k$-th element requires walking pointer by pointer from an entry point (`head` or `tail`).\n\n<LinkedListsDirectory />\n\n## Unified operations comparison\n\n<LinkedListOperationsComparison />\n\n## Contiguous arrays vs. linked lists\n\nBefore selecting a linked structure over a contiguous dynamic array, examine access cost, memory overhead, cache behavior, and splice semantics side by side.\n\n<ArrayVsLinkedListExplorer />\n\n## Honest scope of this module\n\n- **Simulated addresses and node layouts** in Rabit use deterministic seeded addresses to visualize noncontiguous allocation; they do not expose internal JavaScript VM heap pointers.\n- **Metadata fields (`tail`, `size`)** are explicitly tracked by the Rabit state container for bidirectional convenience and validation, whereas minimal textbook singly linked lists sometimes maintain `head` only.\n- **Complete 10-module coverage**: All 10 Linked List algorithms (`linked-list-traversal` through `intersection-of-linked-lists`) run live deterministic traces with interactive visualizers, MCP tools, search integration, and automated property verification.",
+      "codeExamples": [],
+      "diagrams": []
+    },
+    {
+      "id": "cs.algorithms.linked-lists.intersection-of-linked-lists",
+      "articleId": "algorithms/linked-lists/intersection-of-linked-lists",
+      "slug": "algorithms/linked-lists/intersection-of-linked-lists",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Intersection of Linked Lists",
+      "description": "Detect the first shared NodeId identity across two linear singly linked lists in Θ(m + n) time and Θ(1) extra space using null-to-head pointer switching, compare length alignment and visited hash sets, and enforce strictly read-only execution.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/linked-lists/intersection-of-linked-lists",
+      "tags": [
+        "Algorithms",
+        "Linked Lists",
+        "Intersection",
+        "Y-Shape",
+        "Pointer Switching",
+        "Identity"
+      ],
+      "difficulty": "Intermediate",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.linked-lists.linked-list-traversal",
+        "cs.algorithms.linked-lists.find-middle-node"
+      ],
+      "related": [
+        "cs.algorithms.linked-lists.cycle-detection",
+        "cs.algorithms.linked-lists.merge-sorted-linked-lists",
+        "cs.algorithms.linked-lists.remove-nth-node-from-end"
+      ],
+      "objectives": [
+        "Distinguish shared object identity (a === b) from accidental scalar payload equality (a.value === b.value)",
+        "Prove why switching null pointers to opposite heads equalizes travel distances p + s + q = q + s + p",
+        "Understand the Y-shaped topology invariant for singly linked lists",
+        "Contrast Θ(1)-space Pointer Switching and Length Alignment against O(m) Identity Visited Sets"
+      ],
+      "complexity": {
+        "best": "Θ(1) shared heads · O(m + n + 1)",
+        "average": "Θ(m + n + 1)",
+        "worst": "Θ(m + n + 1)",
+        "space": "Θ(1) pointer switching / alignment · Θ(m + 1) visited set",
+        "notes": "Strictly read-only across all strategies: zero reference writes, zero allocations, and zero releases. Compares NodeId identities strictly."
+      },
+      "readingTimeMinutes": 3,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Intuition & Y-shape proof",
+          "anchor": "intuition-y-shape-proof"
+        },
+        {
+          "level": 2,
+          "title": "Interactive Intersection labs",
+          "anchor": "interactive-intersection-labs"
+        },
+        {
+          "level": 3,
+          "title": "Classic unequal Y-shape ($A[4, 1] + B[5, 6, 1] \\to C[8, 9]$)",
+          "anchor": "classic-unequal-y-shape-a4-1-b5-6-1-to-c8-9"
+        },
+        {
+          "level": 3,
+          "title": "Identity traps, Shared Head, Disjoint Equal Values & Strategy Comparison",
+          "anchor": "identity-traps-shared-head-disjoint-equal-values-strategy-comparison"
+        },
+        {
+          "level": 2,
+          "title": "Execution trace & strategy comparison",
+          "anchor": "execution-trace-strategy-comparison"
+        },
+        {
+          "level": 2,
+          "title": "Source code across languages",
+          "anchor": "source-code-across-languages"
+        },
+        {
+          "level": 2,
+          "title": "Knowledge checks",
+          "anchor": "knowledge-checks"
+        }
+      ],
+      "bodyMarkdown": "<AlgorithmHero algorithmId=\"intersection-of-linked-lists\" readingTimeMinutes={16} />\n\n<LearningObjectives\n  items={[\n    \"Compare reference identity (a === b) instead of payload value on equal-value prefixes\",\n    \"Visualize how Y-shaped singly chains share every downstream suffix node as a single object\",\n    \"Verify distance equalization (p + s + q = q + s + p) during null-to-opposite-head switching\",\n    \"Confirm 0 mutations, 0 allocations, and read-only execution across every strategy\",\n  ]}\n/>\n\n## Intuition & Y-shape proof\n\nBecause every singly linked node possesses **one outgoing `next` pointer**, once two linear paths intersect at shared node $C_1$, every downstream node $C_1 \\to C_2 \\to \\dots \\to C_s \\to \\text{null}$ is shared identically:\n\n```mermaid\nflowchart LR\n  A1[\"A1 (4)\"] --> A2[\"A2 (1)\"] --> C1[\"C1 (8) · INTERSECTION\"]\n  B1[\"B1 (5)\"] --> B2[\"B2 (6)\"] --> B3[\"B3 (1)\"] --> C1\n  C1 --> C2[\"C2 (9)\"] --> NL[\"null\"]\n```\n\nLet List $A$ have exclusive prefix length $p$, List $B$ have exclusive prefix length $q$, and their shared suffix have length $s \\ge 0$ (where $m = p + s$ and $n = q + s$):\n\n1. Initialize `a = headA` and `b = headB`. Compare **`a === b`** (`NodeId` identity, NEVER `a.value === b.value`) before stepping.\n2. In each iteration while `a !== b`, set `a = a === null ? headB : a.next` and `b = b === null ? headA : b.next`.\n3. **Why equal distances collide**:\n   - If $p = q$, both pointers already share equal offset; after $p$ iterations (`0` switches) both hit $C_1$ (if $s > 0$) or `null` simultaneously (if $s = 0$).\n   - If $p \\ne q$, pointer `a` traverses $p + s$ steps along $A$, transitions cleanly across `null` to `headB` (`headSwitches += 1`), and walks $q$ steps along $B$'s exclusive prefix. Total iterations before $C_1$ (or `null` when $s = 0$):\n     $$t = p + q + s + 1, \\qquad \\text{identityComparisons} = t + 1, \\qquad \\text{headSwitches} = 2, \\qquad \\text{nextReferenceReads} = 2t - 2.$$\n\n<LinkedListIntersectionExplorer />\n\n## Interactive Intersection labs\n\n### Classic unequal Y-shape ($A[4, 1] + B[5, 6, 1] \\to C[8, 9]$)\n\n<AlgorithmEmbed algorithmId=\"intersection-of-linked-lists\" preset=\"linked-list-intersection-classic\" mode=\"guided\" />\n\n<AlgorithmStepper\n  algorithmId=\"intersection-of-linked-lists\"\n  walkthroughId=\"linked-list-intersection-classic\"\n  preset=\"linked-list-intersection-classic\"\n/>\n\n### Identity traps, Shared Head, Disjoint Equal Values & Strategy Comparison\n\n<AlgorithmEmbed algorithmId=\"intersection-of-linked-lists\" preset=\"linked-list-intersection-disjoint\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"intersection-of-linked-lists\" preset=\"linked-list-intersection-equal-values\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"intersection-of-linked-lists\" preset=\"linked-list-intersection-shared-head\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"intersection-of-linked-lists\" preset=\"linked-list-intersection-classic\" variant=\"length-alignment\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"intersection-of-linked-lists\" preset=\"linked-list-intersection-classic\" variant=\"hash-set\" mode=\"compact\" />\n\n## Execution trace & strategy comparison\n\n<ExecutionTraceTable algorithmId=\"intersection-of-linked-lists\" preset=\"linked-list-intersection-classic\" />\n\n- **Identity vs. Value Trap**: On `A = [7, 7, 7(shared)]` and `B = [7, 7, 7, 7(shared)]`, scalar payloads match everywhere (`7 === 7`), yet distinct prefix objects `A1`, `A2`, `B1`, `B2`, `B3` reside at separate simulated addresses (`A1 !== B1`). Only `C1` passes strict identity comparison.\n- **Strictly read-only**: Unlike Merge or Removal, Intersection never mutates `.next` references; no *Apply result* transaction exists.\n\n<ComplexityCard algorithmId=\"intersection-of-linked-lists\" />\n<OperationCounter algorithmId=\"intersection-of-linked-lists\" preset=\"linked-list-intersection-classic\" />\n\n## Source code across languages\n\n<SourceCodeTabs algorithmId=\"intersection-of-linked-lists\" />\n\n<AlgorithmLimitations algorithmId=\"intersection-of-linked-lists\" />\n\n## Knowledge checks\n\n<LinkedListMultiListKnowledgeChecks algorithmKind=\"intersection-of-linked-lists\" />\n\n<AlgorithmPlaygroundLink algorithmId=\"intersection-of-linked-lists\" label=\"Open Intersection of Linked Lists playground\" />",
+      "codeExamples": [],
+      "diagrams": [
+        {
+          "id": "algorithms/linked-lists/intersection-of-linked-lists#diagram-1",
+          "title": null,
+          "diagramType": "mermaid",
+          "source": "flowchart LR\n  A1[\"A1 (4)\"] --> A2[\"A2 (1)\"] --> C1[\"C1 (8) · INTERSECTION\"]\n  B1[\"B1 (5)\"] --> B2[\"B2 (6)\"] --> B3[\"B3 (1)\"] --> C1\n  C1 --> C2[\"C2 (9)\"] --> NL[\"null\"]",
+          "section": "Intuition & Y-shape proof"
+        }
+      ]
+    },
+    {
+      "id": "cs.algorithms.linked-lists.linked-list-deletion",
+      "articleId": "algorithms/linked-lists/linked-list-deletion",
+      "slug": "algorithms/linked-lists/linked-list-deletion",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Linked List Deletion",
+      "description": "Detach boundary, indexed, identity-selected, first-matching, and all-matching nodes with simulated memory release tracking across singly, doubly, and circular linked lists.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/linked-lists/linked-list-deletion",
+      "tags": [
+        "Algorithms",
+        "Linked Lists",
+        "Deletion",
+        "Memory Release",
+        "Pointer Rewiring"
+      ],
+      "difficulty": "Beginner",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.linked-lists.linked-list-insertion",
+        "cs.algorithms.linked-lists.linked-list-traversal"
+      ],
+      "related": [
+        "cs.algorithms.linked-lists.linked-list-insertion",
+        "cs.algorithms.linked-lists.linked-list-reversal",
+        "cs.algorithms.arrays.array-deletion"
+      ],
+      "objectives": [
+        "Save target.next before overwriting predecessor links or releasing target",
+        "Explain why singly linked tail deletion takes Θ(n) even with maintained tail metadata",
+        "Execute single-pass delete-all safely on linear and circular lists including consecutive head deletions",
+        "Contrast identity-based deletion with the copy-successor-value shortcut and distinguish unlinking from physical GC reclamation"
+      ],
+      "complexity": {
+        "best": "Θ(1) (head, doubly tail/known-node, or empty)",
+        "average": "Θ(1) boundary · O(n) indexed · Θ(n) delete-all",
+        "worst": "Θ(n + 1)",
+        "space": "Θ(1)",
+        "notes": "Kernel pointer workspace is Θ(1); returned removedNodes metadata array scales as Θ(m) for m removed nodes."
+      },
+      "readingTimeMinutes": 3,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Intuition & execution lifecycle",
+          "anchor": "intuition-execution-lifecycle"
+        },
+        {
+          "level": 2,
+          "title": "Interactive deletion labs",
+          "anchor": "interactive-deletion-labs"
+        },
+        {
+          "level": 3,
+          "title": "Single-pass delete all matches (`[7, 3, 7, 9, 7]`, target `7`)",
+          "anchor": "single-pass-delete-all-matches-7-3-7-9-7-target-7"
+        },
+        {
+          "level": 3,
+          "title": "Boundary, indexed, first-match, singleton & circular embeds",
+          "anchor": "boundary-indexed-first-match-singleton-circular-embeds"
+        },
+        {
+          "level": 2,
+          "title": "Operation variants & edge-case behavior",
+          "anchor": "operation-variants-edge-case-behavior"
+        },
+        {
+          "level": 2,
+          "title": "Step-by-step execution trace",
+          "anchor": "step-by-step-execution-trace"
+        },
+        {
+          "level": 2,
+          "title": "Complexity & simulated memory release",
+          "anchor": "complexity-simulated-memory-release"
+        },
+        {
+          "level": 3,
+          "title": "Runtime release semantics across languages",
+          "anchor": "runtime-release-semantics-across-languages"
+        },
+        {
+          "level": 2,
+          "title": "Source code across languages",
+          "anchor": "source-code-across-languages"
+        },
+        {
+          "level": 2,
+          "title": "Knowledge checks",
+          "anchor": "knowledge-checks"
+        }
+      ],
+      "bodyMarkdown": "<AlgorithmHero algorithmId=\"linked-list-deletion\" readingTimeMinutes={14} />\n\n<LearningObjectives\n  items={[\n    \"Preserve successor references prior to detaching a target node\",\n    \"Understand why maintained tail metadata helps tail insertion Θ(1) but NOT singly tail deletion Θ(n)\",\n    \"Run bounded single-pass delete-all without losing track of moving heads or circular bounds\",\n    \"Contrast manual free()/destructors in C/C++ with GC reference-drop semantics in JS/Python/Java\",\n  ]}\n/>\n\n## Intuition & execution lifecycle\n\nLinked list deletion follows a disciplined transactional lifecycle rather than silently dropping items or copying neighbor payloads:\n\n```mermaid\nflowchart LR\n  L[\"1. Locate target & pred\"] --> S[\"2. Save target.next\"] --> R[\"3. Rewire neighbors & boundaries\"] --> D[\"4. Move target to Detached Lane\"] --> F[\"5. Simulated release & size--\"]\n```\n\n- **Detached vs. Released**: A unlinked node enters the **Detached Lane** while neighbor links finish updating, and then moves to **Simulated Release History** once `size` decrements cleanly.\n- **No copy-successor-value trick**: Copying `target.next.value` into `target` fails on tail nodes and breaks any external caller holding the original `NodeId` identity.\n\n## Interactive deletion labs\n\n### Single-pass delete all matches (`[7, 3, 7, 9, 7]`, target `7`)\n\n<AlgorithmEmbed algorithmId=\"linked-list-deletion\" preset=\"linked-list-delete-all\" mode=\"guided\" />\n\n<AlgorithmStepper\n  algorithmId=\"linked-list-deletion\"\n  walkthroughId=\"linked-list-delete-all\"\n  preset=\"linked-list-delete-all\"\n/>\n\n### Boundary, indexed, first-match, singleton & circular embeds\n\n<AlgorithmEmbed algorithmId=\"linked-list-deletion\" preset=\"linked-list-delete-head\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"linked-list-deletion\" preset=\"linked-list-delete-tail\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"linked-list-deletion\" preset=\"linked-list-delete-index\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"linked-list-deletion\" preset=\"linked-list-delete-first\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"linked-list-deletion\" preset=\"linked-list-delete-all-empty\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"linked-list-deletion\" preset=\"linked-list-delete-singleton\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"linked-list-deletion\" preset=\"linked-list-doubly\" variant=\"tail\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"linked-list-deletion\" preset=\"linked-list-circular\" variant=\"all-values\" mode=\"compact\" />\n\n## Operation variants & edge-case behavior\n\n- **`head`**: Saves `head.next`, resets `head = tail = null` if singleton, otherwise moves `head = head.next` (plus `tail.next = head` if circular, `head.prev = null` if linear doubly). **Θ(1)**.\n- **`tail`**: **Θ(1)** on doubly/circular-doubly via `tail.prev`; **Θ(n)** on singly because discovering `tail`'s predecessor still walks from `head`.\n- **`index`**: Validates `0 <= p < n`. Empty lists reject indexed requests upfront cleanly.\n- **`selected-node`**: Deletes exact `NodeId` identity (`O(n)` singly, `Θ(1)` doubly). Duplicate values on sibling nodes remain untouched.\n- **`first-value` / `all-values`**: Traverses bounded by original size `n` (never relying on moving `head === cur` termination when `head` itself gets deleted!), preserving survivor identities and order. Absent targets yield `removedCount = 0` with zero modifications.\n\n## Step-by-step execution trace\n\n<ExecutionTraceTable algorithmId=\"linked-list-deletion\" preset=\"linked-list-delete-all\" />\n\n## Complexity & simulated memory release\n\n<LinkedListOperationsComparison />\n\n<ComplexityCard algorithmId=\"linked-list-deletion\" />\n<OperationCounter algorithmId=\"linked-list-deletion\" preset=\"linked-list-delete-all\" />\n\n### Runtime release semantics across languages\n\n- **C**: Must save `target->next` **before** calling `free(target)` to avoid use-after-free undefined behavior.\n- **C++**: Transferring ownership (`head = std::move(head->next)`) destroys unreachable `unique_ptr<Node>` deterministically via destructor invocation.\n- **JavaScript / TypeScript / Java / Python**: Unlinking drops object references so the garbage collector / reference counter can reclaim memory asynchronously—never claiming instant physical OS page release inside JS.\n\n## Source code across languages\n\n<SourceCodeTabs algorithmId=\"linked-list-deletion\" />\n\n<AlgorithmLimitations algorithmId=\"linked-list-deletion\" />\n\n## Knowledge checks\n\n<LinkedListMutationKnowledgeChecks algorithmKind=\"deletion\" />\n\n<AlgorithmPlaygroundLink algorithmId=\"linked-list-deletion\" label=\"Open Linked List Deletion playground\" />",
+      "codeExamples": [],
+      "diagrams": [
+        {
+          "id": "algorithms/linked-lists/linked-list-deletion#diagram-1",
+          "title": null,
+          "diagramType": "mermaid",
+          "source": "flowchart LR\n  L[\"1. Locate target & pred\"] --> S[\"2. Save target.next\"] --> R[\"3. Rewire neighbors & boundaries\"] --> D[\"4. Move target to Detached Lane\"] --> F[\"5. Simulated release & size--\"]",
+          "section": "Intuition & execution lifecycle"
+        }
+      ]
+    },
+    {
+      "id": "cs.algorithms.linked-lists.linked-list-insertion",
+      "articleId": "algorithms/linked-lists/linked-list-insertion",
+      "slug": "algorithms/linked-lists/linked-list-insertion",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Linked List Insertion",
+      "description": "Allocate detached nodes cleanly and splice head, tail, indexed, node-relative, value-relative, and stable sorted insertions across singly, doubly, and circular linked lists.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/linked-lists/linked-list-insertion",
+      "tags": [
+        "Algorithms",
+        "Linked Lists",
+        "Insertion",
+        "Pointer Splicing",
+        "Node Allocation"
+      ],
+      "difficulty": "Beginner",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.linked-lists.index",
+        "cs.algorithms.linked-lists.nodes-and-references",
+        "cs.algorithms.linked-lists.linked-list-traversal"
+      ],
+      "related": [
+        "cs.algorithms.linked-lists.linked-list-deletion",
+        "cs.algorithms.linked-lists.linked-list-traversal",
+        "cs.algorithms.arrays.array-insertion"
+      ],
+      "objectives": [
+        "Connect newNode.next to successor before reassigning predecessor.next so no suffix becomes unreachable",
+        "Contrast Θ(1) head/tail splicing (with tail metadata) against Θ(n) discovery when tail metadata is absent",
+        "Execute before-node, after-node, value-relative, and stable sorted insertion cleanly",
+        "Preserve all existing NodeIds and simulated addresses while maintaining circular and doubly invariants"
+      ],
+      "complexity": {
+        "best": "Θ(1)",
+        "average": "Θ(1) boundary · O(n) indexed/sorted",
+        "worst": "O(n)",
+        "space": "Θ(1)",
+        "notes": "Kernel auxiliary workspace is Θ(1); exact 1 node allocation belongs to final list storage."
+      },
+      "readingTimeMinutes": 3,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Intuition and core invariant",
+          "anchor": "intuition-and-core-invariant"
+        },
+        {
+          "level": 2,
+          "title": "Interactive insertion labs",
+          "anchor": "interactive-insertion-labs"
+        },
+        {
+          "level": 3,
+          "title": "Indexed interior splice (`[10, 20, 30, 40]`, index `2` ← `25`)",
+          "anchor": "indexed-interior-splice-10-20-30-40-index-2-25"
+        },
+        {
+          "level": 3,
+          "title": "Boundary, doubly, circular, empty, value-relative & sorted embeds",
+          "anchor": "boundary-doubly-circular-empty-value-relative-sorted-embeds"
+        },
+        {
+          "level": 2,
+          "title": "Operation variants & validation rules",
+          "anchor": "operation-variants-validation-rules"
+        },
+        {
+          "level": 2,
+          "title": "Step-by-step execution trace",
+          "anchor": "step-by-step-execution-trace"
+        },
+        {
+          "level": 2,
+          "title": "Mathematical analysis & complexity comparison",
+          "anchor": "mathematical-analysis-complexity-comparison"
+        },
+        {
+          "level": 2,
+          "title": "Source code & runtime memory management",
+          "anchor": "source-code-runtime-memory-management"
+        },
+        {
+          "level": 2,
+          "title": "Edge cases, pitfalls & applications",
+          "anchor": "edge-cases-pitfalls-applications"
+        },
+        {
+          "level": 2,
+          "title": "Knowledge checks",
+          "anchor": "knowledge-checks"
+        }
+      ],
+      "bodyMarkdown": "<AlgorithmHero algorithmId=\"linked-list-insertion\" readingTimeMinutes={14} />\n\n<LearningObjectives\n  items={[\n    \"Connect newNode.next before mutating predecessor links so suffixes remain reachable\",\n    \"Distinguish node discovery cost O(n) from constant-time pointer rewiring Θ(1)\",\n    \"Maintain head.prev = null, tail.next = null, circular wraps, and doubly reciprocity\",\n    \"Explain why sorted insertion places duplicate keys stably after existing equal values\",\n  ]}\n/>\n\n## Intuition and core invariant\n\nInserting into a contiguous array at index $p$ requires shifting all $n - p$ suffix elements right in memory. A **linked list** leaves every existing node in place—retaining its stable `id` (`N1..Nn`) and `simulatedAddress`—allocates a single detached node, connects its outgoing link(s), and updates predecessor/successor references cleanly.\n\n```mermaid\nflowchart LR\n  A[\"A (pred)\"] -->|old: A.next -> B| B[\"B (succ)\"]\n  N[\"NEW (alloc)\"] -->|step 1: new.next = B| B\n  A -->|step 2: A.next = NEW| N\n```\n\n## Interactive insertion labs\n\n### Indexed interior splice (`[10, 20, 30, 40]`, index `2` ← `25`)\n\nWatch the detached node enter the **Allocation Lane** first, attach `newNode.next = N3`, and then splice `N2.next = NEW`.\n\n<AlgorithmEmbed algorithmId=\"linked-list-insertion\" preset=\"linked-list-insert-index\" mode=\"guided\" />\n\n<AlgorithmStepper\n  algorithmId=\"linked-list-insertion\"\n  walkthroughId=\"linked-list-insert-index\"\n  preset=\"linked-list-insert-index\"\n/>\n\n### Boundary, doubly, circular, empty, value-relative & sorted embeds\n\n<AlgorithmEmbed algorithmId=\"linked-list-insertion\" preset=\"linked-list-insert-head\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"linked-list-insertion\" preset=\"linked-list-insert-tail\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"linked-list-insertion\" preset=\"linked-list-insert-empty\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"linked-list-insertion\" preset=\"linked-list-insert-after-value\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"linked-list-insertion\" preset=\"linked-list-insert-sorted\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"linked-list-insertion\" preset=\"linked-list-doubly\" variant=\"index\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"linked-list-insertion\" preset=\"linked-list-circular\" variant=\"head\" mode=\"compact\" />\n\n## Operation variants & validation rules\n\n- **`head`**: Connects `newNode.next = oldHead`, updates `head = newNode` (plus `tail.next = newNode` when circular; initializes `tail = newNode` when empty).\n- **`tail`**: With maintained `tail` metadata, links `oldTail.next = newNode` and advances `tail = newNode` in **Θ(1)** (without `tail` metadata on singly lists, discovering the tail takes Θ(n)).\n- **`index` ($0 \\le p \\le n$)**: Dispatches $p = 0$ via head insertion, $p = n$ via tail insertion, or walks $p - 1$ links to predecessor (`useClosestEndpoint` optionally walks from `tail` in doubly lists). Rejects $p < 0$ or $p > n$.\n- **`after-node` / `before-node`**: Targets a selected `NodeId`. `after-node` is **Θ(1)** in both singly and doubly; `before-node` is **Θ(1)** in doubly via `node.prev`, versus **O(n)** in singly (must find predecessor).\n- **`after-value` / `before-value`**: Forward-scans for the first node holding `target`; rejects safely without partial mutation if absent.\n- **`sorted`**: Requires nondecreasing linear input (`singly` / `doubly`). Walks until `current.value > insertValue` (preserving existing duplicates stably before the new node).\n\n## Step-by-step execution trace\n\n<ExecutionTraceTable algorithmId=\"linked-list-insertion\" preset=\"linked-list-insert-index\" />\n\n## Mathematical analysis & complexity comparison\n\n<LinkedListOperationsComparison />\n\n- **Exact invariant proof**: After execution, `finalSize = originalSize + 1`, every existing node keeps its exact original `id` and `simulatedAddress`, relative order of existing nodes is untouched, and topology validation confirms zero dangling links or broken reciprocity.\n- **Complexity separation**: Input validation ($O(n)$ sorted check when sorted), node discovery ($0..p$ hops), and trace storage are tracked separately from the Θ(1) pointer splice kernel.\n\n<ComplexityCard algorithmId=\"linked-list-insertion\" />\n<OperationCounter algorithmId=\"linked-list-insertion\" preset=\"linked-list-insert-index\" />\n\n## Source code & runtime memory management\n\n- **C**: Explicit `malloc(sizeof(Node))` allocates uninitialized heap memory that must later be paired with `free()`.\n- **C++**: Smart pointers (`std::make_unique<Node>`) tie heap ownership directly to links, preventing orphaned leaks if an exception occurs.\n- **JavaScript / TypeScript / Java**: Object creation allocates on the managed heap and garbage collection keeps objects alive as long as reachable references remain.\n- **Python**: Object creation increments reference count and allocates via Python object allocator.\n\n<SourceCodeTabs algorithmId=\"linked-list-insertion\" />\n\n## Edge cases, pitfalls & applications\n\n- **Forgetting to save successor**: Writing `predecessor.next = newNode` before `newNode.next = successor` strands the entire remainder of the list.\n- **Empty & singleton boundaries**: Updating `head` alone leaves `tail === null` on an initially empty list unless handled explicitly.\n- **Circular head/tail misses**: Failing to set `tail.next = head` turns a circular list linear or corrupts ring traversal.\n- **Applications**: Intrusive kernel work queues, LRU cache entry insertion, free-list allocator blocks, adjacency lists, and undo history nodes.\n\n<AlgorithmLimitations algorithmId=\"linked-list-insertion\" />\n\n## Knowledge checks\n\n<LinkedListMutationKnowledgeChecks algorithmKind=\"insertion\" />\n\n<AlgorithmPlaygroundLink algorithmId=\"linked-list-insertion\" label=\"Open Linked List Insertion playground\" />",
+      "codeExamples": [],
+      "diagrams": [
+        {
+          "id": "algorithms/linked-lists/linked-list-insertion#diagram-1",
+          "title": null,
+          "diagramType": "mermaid",
+          "source": "flowchart LR\n  A[\"A (pred)\"] -->|old: A.next -> B| B[\"B (succ)\"]\n  N[\"NEW (alloc)\"] -->|step 1: new.next = B| B\n  A -->|step 2: A.next = NEW| N",
+          "section": "Intuition and core invariant"
+        }
+      ]
+    },
+    {
+      "id": "cs.algorithms.linked-lists.linked-list-reversal",
+      "articleId": "algorithms/linked-lists/linked-list-reversal",
+      "slug": "algorithms/linked-lists/linked-list-reversal",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Linked List Reversal",
+      "description": "Reverse node reference links in place across iterative, recursive call-stack, doubly, circular-singly, circular-doubly, and half-open sublist [start, end) ranges with zero node allocations.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/linked-lists/linked-list-reversal",
+      "tags": [
+        "Algorithms",
+        "Linked Lists",
+        "Reversal",
+        "Recursion",
+        "Sublist Reversal",
+        "Pointer Rewiring"
+      ],
+      "difficulty": "Intermediate",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.linked-lists.linked-list-traversal",
+        "cs.algorithms.linked-lists.linked-list-deletion"
+      ],
+      "related": [
+        "cs.algorithms.linked-lists.linked-list-traversal",
+        "cs.algorithms.arrays.array-reversal"
+      ],
+      "objectives": [
+        "Execute 3-pointer iterative reversal (PREVIOUS, CURRENT, NEXT) with 0 allocations and 0 releases",
+        "Trace recursive singly linked reversal call frames and explain why auxiliary space is Θ(n)",
+        "Reverse doubly and circular topologies preserving originalNext traversal order and circular wraps",
+        "Reverse half-open sublists [start, end) cleanly and reconnect outer boundaries"
+      ],
+      "complexity": {
+        "best": "Θ(n + 1) iterative/circular · O(n) sublist",
+        "average": "Θ(n + 1)",
+        "worst": "Θ(n + 1)",
+        "space": "Θ(1) iterative · Θ(n + 1) recursive stack",
+        "notes": "Iterative reversal performs 0 allocations and 0 releases. Recursive singly reversal uses Θ(n) call-stack frames."
+      },
+      "readingTimeMinutes": 3,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Intuition & canonical iterative kernel",
+          "anchor": "intuition-canonical-iterative-kernel"
+        },
+        {
+          "level": 2,
+          "title": "Interactive reversal labs",
+          "anchor": "interactive-reversal-labs"
+        },
+        {
+          "level": 3,
+          "title": "Canonical 3-pointer iterative reversal (`[10, 20, 30, 40]`)",
+          "anchor": "canonical-3-pointer-iterative-reversal-10-20-30-40"
+        },
+        {
+          "level": 3,
+          "title": "Recursive call-stack, doubly, circular & half-open sublist embeds",
+          "anchor": "recursive-call-stack-doubly-circular-half-open-sublist-embeds"
+        },
+        {
+          "level": 2,
+          "title": "Dry run (`10 -> 20 -> 30 -> 40 -> null`)",
+          "anchor": "dry-run-10---20---30---40---null"
+        },
+        {
+          "level": 2,
+          "title": "Supported reversal strategies",
+          "anchor": "supported-reversal-strategies"
+        },
+        {
+          "level": 2,
+          "title": "Step-by-step execution trace",
+          "anchor": "step-by-step-execution-trace"
+        },
+        {
+          "level": 2,
+          "title": "Exact metrics, correctness & double-reversal involution",
+          "anchor": "exact-metrics-correctness-double-reversal-involution"
+        },
+        {
+          "level": 2,
+          "title": "Source code across languages",
+          "anchor": "source-code-across-languages"
+        },
+        {
+          "level": 2,
+          "title": "Knowledge checks",
+          "anchor": "knowledge-checks"
+        }
+      ],
+      "bodyMarkdown": "<AlgorithmHero algorithmId=\"linked-list-reversal\" readingTimeMinutes={16} />\n\n<LearningObjectives\n  items={[\n    \"Save current.next before overwriting current.next = previous\",\n    \"Maintain the prefix/suffix partition invariant PREVIOUS ∪ CURRENT\",\n    \"Trace call-stack frames and unwinding in recursive singly linked reversal\",\n    \"Apply doubly field exchange (following originalNext) and half-open sublist [start, end) boundary reconnection\",\n  ]}\n/>\n\n## Intuition & canonical iterative kernel\n\nCanonical linked list reversal **never** swaps array values or allocates replacement nodes. Every node keeps its exact identity (`N1..Nn`) and simulated address; only link pointers flip direction:\n\n```mermaid\nflowchart LR\n  P[\"PREVIOUS (reversed prefix)\"] -->|<- flipped links| C[\"CURRENT\"]\n  C -->|NEXT = current.next| S[\"Unprocessed suffix -> null\"]\n```\n\n## Interactive reversal labs\n\n### Canonical 3-pointer iterative reversal (`[10, 20, 30, 40]`)\n\n<AlgorithmEmbed algorithmId=\"linked-list-reversal\" preset=\"linked-list-reverse-classic\" mode=\"guided\" />\n\n<AlgorithmStepper\n  algorithmId=\"linked-list-reversal\"\n  walkthroughId=\"linked-list-reverse-classic\"\n  preset=\"linked-list-reverse-classic\"\n/>\n\n### Recursive call-stack, doubly, circular & half-open sublist embeds\n\n<AlgorithmEmbed algorithmId=\"linked-list-reversal\" preset=\"linked-list-reverse-classic\" variant=\"recursive-singly\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"linked-list-reversal\" preset=\"linked-list-doubly\" variant=\"iterative-doubly\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"linked-list-reversal\" preset=\"linked-list-circular\" variant=\"circular-singly\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"linked-list-reversal\" preset=\"linked-list-reverse-sublist\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"linked-list-reversal\" preset=\"linked-list-reverse-duplicates\" mode=\"compact\" />\n\n## Dry run (`10 -> 20 -> 30 -> 40 -> null`)\n\n1. Start `PREVIOUS = null`, `CURRENT = N1`.\n2. Step 1: Save `NEXT = N2`, set `N1.next = null`, move `PREVIOUS = N1`, `CURRENT = N2`.\n3. Step 2: Save `NEXT = N3`, set `N2.next = N1`, move `PREVIOUS = N2`, `CURRENT = N3`.\n4. Step 3: Save `NEXT = N4`, set `N3.next = N2`, move `PREVIOUS = N3`, `CURRENT = N4`.\n5. Step 4: Save `NEXT = null`, set `N4.next = N3`, move `PREVIOUS = N4`, `CURRENT = null`.\n6. Finalize: `head = N4`, `tail = N1` (`40 -> 30 -> 20 -> 10 -> null`).\n\n## Supported reversal strategies\n\n- **`iterative-singly`**: Exact $n$ node visits, $n$ `next`-reads, $n$ `next`-writes, $0$ allocs, $0$ releases, $\\Theta(1)$ space.\n- **`recursive-singly`**: Pushes $n$ activation frames up to depth $n$ onto the real call stack (`recursionFrames`), then flips `successor.next = node` during unwinding (**Θ(n) auxiliary stack space**).\n- **`iterative-doubly` / `circular-doubly`**: Saves both `originalNext` and `originalPrev`, sets `current.next = originalPrev` and `current.prev = originalNext`, advances **exclusively via `originalNext`** (never follow newly written `current.next`!), and swaps `head` and `tail`.\n- **`circular-singly`**: Initializes `previous = oldTail` and `current = oldHead` with a `do ... while (current !== oldHead)` ring bound preserving `tail.next = head`.\n- **`sublist` (`[start, end)`)**: Validates $0 \\le \\text{start} \\le \\text{end} \\le n$, leaves intervals with length $\\le 1$ unchanged, reverses $k = \\text{end} - \\text{start}$ links, and reconnects both prefix (`beforeStart.next` or `head`) and suffix (`firstSub.next` and `tail` if `end === n`).\n\n## Step-by-step execution trace\n\n<ExecutionTraceTable algorithmId=\"linked-list-reversal\" preset=\"linked-list-reverse-classic\" />\n\n## Exact metrics, correctness & double-reversal involution\n\n<LinkedListOperationsComparison />\n\n- **Iterative Loop Invariant**: Before each iteration, `PREVIOUS` heads the reversed processed prefix, `CURRENT` heads the untouched original suffix, every node remains reachable across `{PREVIOUS} ∪ {CURRENT}`, and `allocations = releases = 0`.\n- **Involution Guarantee**: Executing reversal twice restores the exact original node values, `NodeId` sequence, `next`/`prev` pointers, `head`, and `tail`.\n\n<ComplexityCard algorithmId=\"linked-list-reversal\" />\n<OperationCounter algorithmId=\"linked-list-reversal\" preset=\"linked-list-reverse-classic\" />\n\n## Source code across languages\n\n<SourceCodeTabs algorithmId=\"linked-list-reversal\" />\n\n<AlgorithmLimitations algorithmId=\"linked-list-reversal\" />\n\n## Knowledge checks\n\n<LinkedListMutationKnowledgeChecks algorithmKind=\"reversal\" />\n\n<AlgorithmPlaygroundLink algorithmId=\"linked-list-reversal\" label=\"Open Linked List Reversal playground\" />",
+      "codeExamples": [],
+      "diagrams": [
+        {
+          "id": "algorithms/linked-lists/linked-list-reversal#diagram-1",
+          "title": null,
+          "diagramType": "mermaid",
+          "source": "flowchart LR\n  P[\"PREVIOUS (reversed prefix)\"] -->|<- flipped links| C[\"CURRENT\"]\n  C -->|NEXT = current.next| S[\"Unprocessed suffix -> null\"]",
+          "section": "Intuition & canonical iterative kernel"
+        }
+      ]
+    },
+    {
+      "id": "cs.algorithms.linked-lists.linked-list-traversal",
+      "articleId": "algorithms/linked-lists/linked-list-traversal",
+      "slug": "algorithms/linked-lists/linked-list-traversal",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Linked List Traversal",
+      "description": "Complete guide to pointer-driven Linked List Traversal across singly, doubly, and circular topologies with forward, backward, bounded, aggregation, frequency, and first-occurrence modes.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/linked-lists/linked-list-traversal",
+      "tags": [
+        "Algorithms",
+        "Linked Lists",
+        "Traversal",
+        "Pointers",
+        "Complexity"
+      ],
+      "difficulty": "Beginner",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.linked-lists.index",
+        "cs.algorithms.linked-lists.nodes-and-references",
+        "cs.algorithms.linked-lists.singly-linked-list"
+      ],
+      "related": [
+        "cs.algorithms.linked-lists.circular-linked-list",
+        "cs.algorithms.arrays.array-traversal",
+        "cs.algorithms.searching.linear-search"
+      ],
+      "objectives": [
+        "Execute null-terminated linear traversal and entry-guarded circular traversal safely",
+        "Explain read-only pointer walking (0 reference writes, O(1) auxiliary space)",
+        "Distinguish visit counts, value reads, next/prev reference reads, and pointer assignments",
+        "Trace visit, bounded(k), sum, count, min, max, average, frequency, and first-occurrence modes"
+      ],
+      "complexity": {
+        "best": "Θ(1) / Θ(n)",
+        "average": "Θ(n)",
+        "worst": "Θ(n)",
+        "space": "Θ(1)",
+        "notes": "Always performs 0 node structure writes. Best case is Θ(1) when bounded by k = 1 or first-occurrence hits at head."
+      },
+      "readingTimeMinutes": 3,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Guided interactive traversal workspace",
+          "anchor": "guided-interactive-traversal-workspace"
+        },
+        {
+          "level": 2,
+          "title": "Intuition and core invariant",
+          "anchor": "intuition-and-core-invariant"
+        },
+        {
+          "level": 2,
+          "title": "Supported topologies & traversal modes",
+          "anchor": "supported-topologies-traversal-modes"
+        },
+        {
+          "level": 3,
+          "title": "Aggregations & target lookups",
+          "anchor": "aggregations-target-lookups"
+        },
+        {
+          "level": 2,
+          "title": "Step-by-step execution trace table",
+          "anchor": "step-by-step-execution-trace-table"
+        },
+        {
+          "level": 2,
+          "title": "Correctness & termination proof",
+          "anchor": "correctness-termination-proof"
+        },
+        {
+          "level": 3,
+          "title": "Linear invariant ($n \\ge 0$)",
+          "anchor": "linear-invariant-n-ge-0"
+        },
+        {
+          "level": 3,
+          "title": "Circular invariant ($n \\ge 1$)",
+          "anchor": "circular-invariant-n-ge-1"
+        },
+        {
+          "level": 2,
+          "title": "Complexity analysis & operation counts",
+          "anchor": "complexity-analysis-operation-counts"
+        },
+        {
+          "level": 2,
+          "title": "Source code across languages",
+          "anchor": "source-code-across-languages"
+        },
+        {
+          "level": 2,
+          "title": "Edge cases, pitfalls & limitations",
+          "anchor": "edge-cases-pitfalls-limitations"
+        },
+        {
+          "level": 2,
+          "title": "Knowledge checks",
+          "anchor": "knowledge-checks"
+        }
+      ],
+      "bodyMarkdown": "<AlgorithmHero algorithmId=\"linked-list-traversal\" readingTimeMinutes={14} />\n\n<LearningObjectives\n  items={[\n    \"Walk singly, doubly, circular-singly, and circular-doubly lists using explicit next and prev dereferences\",\n    \"Avoid infinite loops on circular topologies and null dereference bugs on empty or singleton lists\",\n    \"Track exact execution accounting: node lookups, value reads, next/prev reference reads, and pointer writes (= 0)\",\n    \"Compare sequential pointer chasing Θ(n) with contiguous array traversal B + i·w\",\n  ]}\n/>\n\n## Guided interactive traversal workspace\n\nStep through linked list traversal live below. Click any node card to inspect its **stable ID**, **simulated address**, and **next/prev links**, or switch the stage view between **Linear**, **Ring / Arc**, and **Simulated Memory** layouts.\n\n<AlgorithmEmbed algorithmId=\"linked-list-traversal\" preset=\"linked-list-basic\" mode=\"guided\" />\n\n<AlgorithmStepper\n  algorithmId=\"linked-list-traversal\"\n  walkthroughId=\"linked-list-basic\"\n  preset=\"linked-list-basic\"\n/>\n\n## Intuition and core invariant\n\nArray traversal walks integer positions `i = 0, 1, ..., n - 1` because element locations obey $B + i \\cdot w$. Linked list traversal has **no random-access index**: a cursor reference `current` moves one link at a time:\n\n1. Bind `current` to the entry node (`head` forward, `tail` backward on doubly/circular-doubly).\n2. Read the current node payload **before** advancing `current` so values match the active node.\n3. Dereference the link field (`next` or `prev`) and assign `current = nextNode`.\n4. Terminate when `current === null` (linear), `current === entry` after finishing the ring (circular), `visited === k` (bounded), or `current.value === target` (`first-occurrence`).\n\n## Supported topologies & traversal modes\n\n| Axis | Supported options | Key constraint |\n| --- | --- | --- |\n| Topologies | `singly`, `doubly`, `circular-singly`, `circular-doubly` | Circular topologies require entry-stop guard |\n| Directions | `forward` (all kinds), `backward` (`doubly` & `circular-doubly` only) | Singly lists reject backward mode upfront |\n| Operations | `visit`, `bounded`, `sum`, `count`, `min`, `max`, `average`, `frequency`, `first-occurrence` | Empty `min`/`max`/`average` yield `null` cleanly |\n\n### Aggregations & target lookups\n\n- **`min` and `max`**: Seed `best` from the first visited node rather than `0`, so negative-only lists such as `[-12, -4, -19]` report `-4` and `-19` accurately.\n- **`first-occurrence`**: Short-circuits on the first `current.value === target` match without unnecessary trailing link reads; returns the matched `NodeId`, 1-based ordinal position, and `null` when absent.\n- **`frequency`**: Scans every reachable node (never short-circuits) to count every occurrence of `target`, keeping duplicate-value nodes distinct (`N1`, `N2`, ...).\n- **`bounded`**: Halts cleanly once `visited === k` (or earlier if the list ends cleanly before $k$).\n\n## Step-by-step execution trace table\n\n<ExecutionTraceTable algorithmId=\"linked-list-traversal\" preset=\"linked-list-basic\" />\n\n## Correctness & termination proof\n\n### Linear invariant ($n \\ge 0$)\n\n- **Initialization**: `current = head`, `visited = 0`, `seenIds = ∅`. No cycle exists by topological invariant ($n$ distinct reachable nodes terminating at `null`).\n- **Maintenance**: Each iteration picks an unvisited node in the acyclic chain, increments `visited` by 1, and follows `next` toward `tail.next === null` (or `.prev` toward `head.prev === null`).\n- **Termination**: After at most $\\min(n, k)$ visits, `current` reaches `null` (or `first-occurrence` hits), guaranteeing strict finite termination with zero structural writes (`referenceWrites === 0`).\n\n### Circular invariant ($n \\ge 1$)\n\n- Because `tail.next === head` (and `head.prev === tail` when doubly linked), no `null` link exists. Tracking `entry` (`head` forward / `tail` backward) with a post-step `current === entry` guard guarantees visiting each of the $n$ ring nodes **exactly once**.\n\n## Complexity analysis & operation counts\n\n<ComplexityCard algorithmId=\"linked-list-traversal\" />\n\n<OperationCounter algorithmId=\"linked-list-traversal\" preset=\"linked-list-basic\" />\n\n## Source code across languages\n\n<SourceCodeTabs algorithmId=\"linked-list-traversal\" />\n\n## Edge cases, pitfalls & limitations\n\n- **Empty list (`head = null`)**: Immediate termination with `0` visits, `0` value reads, `0` reference reads, and `null` for `min`/`max`/`average`/`first-occurrence`.\n- **Singleton linear (`n = 1`)**: Visits `N1`, reads `N1.next = null`, and halts cleanly.\n- **Singleton circular (`n = 1`)**: Visits `N1`, follows self-loop `N1.next = N1` back to `entry = N1`, and stops after exactly **1** visit rather than looping infinitely.\n- **Unreachable / cyclic corruption**: Rabit validates canonical list structure up front and surfaces explicit validation errors (`UNREACHABLE_NODE`, `UNEXPECTED_CYCLE`, `BROKEN_RECIPROCAL_LINK`, `INVALID_DIRECTION`) rather than silently hanging.\n\n<AlgorithmLimitations algorithmId=\"linked-list-traversal\" />\n\n## Knowledge checks\n\n<LinkedListKnowledgeChecks />\n\n<AlgorithmPlaygroundLink algorithmId=\"linked-list-traversal\" label=\"Launch full Linked List Traversal playground\" />",
+      "codeExamples": [],
+      "diagrams": []
+    },
+    {
+      "id": "cs.algorithms.linked-lists.merge-sorted-linked-lists",
+      "articleId": "algorithms/linked-lists/merge-sorted-linked-lists",
+      "slug": "algorithms/linked-lists/merge-sorted-linked-lists",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Merge Sorted Linked Lists",
+      "description": "Splice two disjoint nondecreasing singly linked lists in Θ(m + n) time and Θ(1) extra space via sentinel-free iterative rewiring, contrast recursive unwinding, and compare against educational copy-based merging.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/linked-lists/merge-sorted-linked-lists",
+      "tags": [
+        "Algorithms",
+        "Linked Lists",
+        "Merge",
+        "Two Pointers",
+        "Recursion",
+        "Stability"
+      ],
+      "difficulty": "Intermediate",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.linked-lists.linked-list-traversal",
+        "cs.algorithms.linked-lists.linked-list-insertion"
+      ],
+      "related": [
+        "cs.algorithms.linked-lists.remove-nth-node-from-end",
+        "cs.algorithms.linked-lists.intersection-of-linked-lists",
+        "cs.algorithms.sorting.merge-sort"
+      ],
+      "objectives": [
+        "Rewire existing next links across two sorted chains with 0 allocations and 0 releases",
+        "Enforce A-before-B cross-list stability using <= value comparisons",
+        "Explain why suffix attachment terminates in Θ(1) with zero additional comparisons",
+        "Compare iterative Θ(1) rewiring against recursive call-stack unwinding and copy-based merging"
+      ],
+      "complexity": {
+        "best": "Θ(1) empty input · Ω(min(m, n))",
+        "average": "Θ(m + n)",
+        "worst": "Θ(m + n)",
+        "space": "Θ(1) iterative · Θ(m + n) recursive/copy",
+        "notes": "Iterative & recursive variants reuse all existing NodeIds with 0 allocations and 0 releases. Copy variant allocates m + n new nodes to retain unmodified inputs."
+      },
+      "readingTimeMinutes": 3,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Intuition & mathematical invariants",
+          "anchor": "intuition-mathematical-invariants"
+        },
+        {
+          "level": 3,
+          "title": "Exact operation algebra (Iterative & Recursive)",
+          "anchor": "exact-operation-algebra-iterative-recursive"
+        },
+        {
+          "level": 2,
+          "title": "Interactive Merge labs",
+          "anchor": "interactive-merge-labs"
+        },
+        {
+          "level": 3,
+          "title": "Classic interleaved merge ($A = [1, 3, 5]$, $B = [2, 4, 6]$)",
+          "anchor": "classic-interleaved-merge-a-1-3-5-b-2-4-6"
+        },
+        {
+          "level": 3,
+          "title": "Stability ties, Recursive call stack & Educational Copy mode",
+          "anchor": "stability-ties-recursive-call-stack-educational-copy-mode"
+        },
+        {
+          "level": 2,
+          "title": "Execution trace & honest boundaries",
+          "anchor": "execution-trace-honest-boundaries"
+        },
+        {
+          "level": 2,
+          "title": "Source code across languages",
+          "anchor": "source-code-across-languages"
+        },
+        {
+          "level": 2,
+          "title": "Knowledge checks",
+          "anchor": "knowledge-checks"
+        }
+      ],
+      "bodyMarkdown": "<AlgorithmHero algorithmId=\"merge-sorted-linked-lists\" readingTimeMinutes={16} />\n\n<LearningObjectives\n  items={[\n    \"Guarantee A-before-B stability on duplicate keys via a.value <= b.value\",\n    \"Trace sentinel-free mergedHead / mergedTail initialization and O(1) suffix attachment\",\n    \"Understand why unsorted or overlapping inputs must be rejected cleanly without auto-fixing\",\n    \"Compare iterative Θ(1) space against recursive stack depth (c + 1 calls) and copy-based allocation\",\n  ]}\n/>\n\n## Intuition & mathematical invariants\n\nGiven two **disjoint** linear singly linked lists $A$ (size $m$) and $B$ (size $n$) already sorted in nondecreasing order:\n\n```mermaid\nflowchart LR\n  subgraph Input A\n    A1[\"A1 (1)\"] --> A2[\"A2 (3)\"] --> A3[\"A3 (5)\"] --> NA[\"null\"]\n  end\n  subgraph Input B\n    B1[\"B1 (2)\"] --> B2[\"B2 (4)\"] --> B3[\"B3 (6)\"] --> NB[\"null\"]\n  end\n```\n\n1. **Loop comparison ($a \\ne \\text{null} \\land b \\ne \\text{null}$)**: Compare `a.value <= b.value`. Using $\\le$ (never strict $<$) ensures equal elements from List $A$ always precede List $B$, guaranteeing cross-list stability.\n2. **Prefix rewiring**: Save the winner's `next` link before splicing (`mergedTail.next = selected`), preserving zero allocations and zero releases while advancing `POINTER A` or `POINTER B`.\n3. **$\\Theta(1)$ suffix attachment**: Once either input hits `null`, every element already appended to `MERGED` is $\\le$ the head of the non-empty remaining suffix, and the suffix itself is already sorted. Attaching `mergedTail.next = remaining` requires **zero further comparisons** and **zero extra writes inside the suffix**.\n\n### Exact operation algebra (Iterative & Recursive)\n\nFor any non-empty comparison count $c \\in [\\min(m, n), m + n - 1]$ (where $m > 0$ and $n > 0$):\n\n$$\\text{valueReads} = 2c, \\qquad \\text{comparisons} = c, \\qquad \\text{nextReferenceReads} = c, \\qquad \\text{nextReferenceWrites} = c.$$\n\nWhen $m = 0$ or $n = 0$, $c = 0$ and all four counts equal $0$.\n\n## Interactive Merge labs\n\n### Classic interleaved merge ($A = [1, 3, 5]$, $B = [2, 4, 6]$)\n\n<AlgorithmEmbed algorithmId=\"merge-sorted-linked-lists\" preset=\"linked-list-merge-classic\" mode=\"guided\" />\n\n<AlgorithmStepper\n  algorithmId=\"merge-sorted-linked-lists\"\n  walkthroughId=\"linked-list-merge-classic\"\n  preset=\"linked-list-merge-classic\"\n/>\n\n### Stability ties, Recursive call stack & Educational Copy mode\n\n<AlgorithmEmbed algorithmId=\"merge-sorted-linked-lists\" preset=\"linked-list-merge-equal\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"merge-sorted-linked-lists\" preset=\"linked-list-merge-classic\" variant=\"recursive\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"merge-sorted-linked-lists\" preset=\"linked-list-merge-classic\" variant=\"copy\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"merge-sorted-linked-lists\" preset=\"linked-list-merge-disjoint-ranges\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"merge-sorted-linked-lists\" preset=\"linked-list-merge-signed\" mode=\"compact\" />\n\n## Execution trace & honest boundaries\n\n<ExecutionTraceTable algorithmId=\"merge-sorted-linked-lists\" preset=\"linked-list-merge-classic\" />\n\n- **Disjoint ownership guard**: In-place rewiring requires disjoint node sets ($V(A) \\cap V(B) = \\emptyset$). Overlapping suffixes could mutate links awaited by the second cursor and are explicitly rejected (`OVERLAPPING_LISTS`).\n- **No silent auto-sorting**: Passing unsorted inputs (`[3, 1, 5]`) fails explicitly (`UNSORTED_INPUT`) rather than sorting behind the scenes.\n- **Transactional Apply Result**: Applying an in-place merge consumes $A$ and $B$ into `MERGED`; applying Copy retains the untouched originals alongside newly allocated nodes.\n\n<ComplexityCard algorithmId=\"merge-sorted-linked-lists\" />\n<OperationCounter algorithmId=\"merge-sorted-linked-lists\" preset=\"linked-list-merge-classic\" />\n\n## Source code across languages\n\n<SourceCodeTabs algorithmId=\"merge-sorted-linked-lists\" />\n\n<AlgorithmLimitations algorithmId=\"merge-sorted-linked-lists\" />\n\n## Knowledge checks\n\n<LinkedListMultiListKnowledgeChecks algorithmKind=\"merge-sorted-linked-lists\" />\n\n<AlgorithmPlaygroundLink algorithmId=\"merge-sorted-linked-lists\" label=\"Open Merge Sorted Linked Lists playground\" />",
+      "codeExamples": [],
+      "diagrams": [
+        {
+          "id": "algorithms/linked-lists/merge-sorted-linked-lists#diagram-1",
+          "title": null,
+          "diagramType": "mermaid",
+          "source": "flowchart LR\n  subgraph Input A\n    A1[\"A1 (1)\"] --> A2[\"A2 (3)\"] --> A3[\"A3 (5)\"] --> NA[\"null\"]\n  end\n  subgraph Input B\n    B1[\"B1 (2)\"] --> B2[\"B2 (4)\"] --> B3[\"B3 (6)\"] --> NB[\"null\"]\n  end",
+          "section": "Intuition & mathematical invariants"
+        }
+      ]
+    },
+    {
+      "id": "cs.algorithms.linked-lists.nodes-and-references",
+      "articleId": "algorithms/linked-lists/nodes-and-references",
+      "slug": "algorithms/linked-lists/nodes-and-references",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Nodes and References",
+      "description": "Understand stable node identity, payload vs. pointer fields, noncontiguous simulated memory allocation, and why linked lists cannot index in O(1) time.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/linked-lists/nodes-and-references",
+      "tags": [
+        "Linked Lists",
+        "Nodes",
+        "References",
+        "Memory Model"
+      ],
+      "difficulty": "Beginner",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.linked-lists.index"
+      ],
+      "related": [
+        "cs.algorithms.linked-lists.singly-linked-list",
+        "cs.algorithms.linked-lists.linked-list-traversal"
+      ],
+      "objectives": [
+        "Distinguish stable NodeId identity from mutable values, logical positions, and addresses",
+        "Contrast arithmetic base+offset array lookup against sequential pointer chasing",
+        "Compute illustrative struct sizes for 32-bit and 64-bit node layouts"
+      ],
+      "complexity": null,
+      "readingTimeMinutes": 2,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Node identity vs. value vs. position",
+          "anchor": "node-identity-vs-value-vs-position"
+        },
+        {
+          "level": 2,
+          "title": "Why linked lists lack O(1) random access",
+          "anchor": "why-linked-lists-lack-o1-random-access"
+        },
+        {
+          "level": 2,
+          "title": "Illustrative memory layout",
+          "anchor": "illustrative-memory-layout"
+        }
+      ],
+      "bodyMarkdown": "## Node identity vs. value vs. position\n\nEvery node in Rabit carries three distinct properties:\n\n| Property | Stable during traversal? | Shared across duplicate values? | Meaning |\n| --- | --- | --- | --- |\n| `id` (`N1`, `N2`, ...) | Yes | Never (unique per node) | Stable logical identity independent of value or rank |\n| `value` | Yes (during traversal) | Allowed (`[10, 10]` keeps distinct `N1`, `N2`) | Integer payload stored inside the node |\n| `simulatedAddress` | Yes | Never (unique aligned address) | Noncontiguous simulated location illustrating heap placement |\n\nNever equate two nodes simply because `a.value === b.value`! Two nodes holding `10` still occupy separate identities (`N1` and `N2`) with distinct outgoing links.\n\n## Why linked lists lack O(1) random access\n\nIn an array starting at base address $B$ with fixed element width $w$, the address of element $i$ is pure arithmetic:\n\n$$\\text{Address}(A[i]) = B + i \\cdot w$$\n\nBecause linked nodes can sit anywhere in memory, knowing `head` at `0x1040` tells you **nothing** about where node 3 lives without following `head.next`, then that node's `.next`, and so on.\n\n<LinkedListIndexedAccessExplorer />\n\n## Illustrative memory layout\n\nConsider a minimal C-style aligned layout with a 4-byte signed integer payload and an $r$-byte pointer reference ($r = 4$ on 32-bit, $r = 8$ on 64-bit) with alignment $a = r$:\n\n- **Singly node ($r = 8$)**: $4\\text{ B (value)} + 4\\text{ B (padding)} + 8\\text{ B (next)} = 16\\text{ B per node}$.\n- **Doubly node ($r = 8$)**: $4\\text{ B (value)} + 4\\text{ B (padding)} + 8\\text{ B (prev)} + 8\\text{ B (next)} = 24\\text{ B per node}$.\n\n<LinkedListMemoryCalculator />\n\n> **Model note:** These sizes illustrate aligned struct packing only. Managed runtimes such as V8/JavaScript, JVM, and CPython add object headers, GC mark bits, and allocator metadata beyond raw fields.",
+      "codeExamples": [],
+      "diagrams": []
+    },
+    {
+      "id": "cs.algorithms.linked-lists.remove-nth-node-from-end",
+      "articleId": "algorithms/linked-lists/remove-nth-node-from-end",
+      "slug": "algorithms/linked-lists/remove-nth-node-from-end",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Remove Nth Node from End",
+      "description": "Remove the N-th node from the tail of a linear singly linked list in Θ(L + 1) time and Θ(1) extra space using a fixed-gap two-pointer strategy, compare against two-pass counting, and handle the N = L head boundary safely.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/linked-lists/remove-nth-node-from-end",
+      "tags": [
+        "Algorithms",
+        "Linked Lists",
+        "Two Pointers",
+        "Fixed Gap",
+        "Deletion"
+      ],
+      "difficulty": "Intermediate",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.linked-lists.linked-list-deletion",
+        "cs.algorithms.linked-lists.find-middle-node"
+      ],
+      "related": [
+        "cs.algorithms.linked-lists.merge-sorted-linked-lists",
+        "cs.algorithms.linked-lists.intersection-of-linked-lists",
+        "cs.algorithms.linked-lists.linked-list-deletion"
+      ],
+      "objectives": [
+        "Maintain an exact fixed pointer offset fastIndex - slowIndex = N across lockstep steps",
+        "Handle the head removal boundary (fast === null after N initial steps) without a dummy node",
+        "Compare exact read/write counts between One-Pass Fixed-Gap and Two-Pass Counting",
+        "Preserve all surviving NodeIds and simulated memory addresses cleanly"
+      ],
+      "complexity": {
+        "best": "Θ(n + 1)",
+        "average": "Θ(n + 1)",
+        "worst": "Θ(n + 1)",
+        "space": "Θ(1)",
+        "notes": "Both sentinel-free One-Pass and Two-Pass perform identical nextReferenceReads (L + 1 when N = L; 2L - N + 1 when N < L). One-Pass runs in a single combined phase."
+      },
+      "readingTimeMinutes": 3,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Intuition & fixed-gap invariant",
+          "anchor": "intuition-fixed-gap-invariant"
+        },
+        {
+          "level": 2,
+          "title": "Interactive Fixed-Gap labs",
+          "anchor": "interactive-fixed-gap-labs"
+        },
+        {
+          "level": 3,
+          "title": "Classic interior removal (`[10, 20, 30, 40, 50]`, $N = 2$)",
+          "anchor": "classic-interior-removal-10-20-30-40-50-n-2"
+        },
+        {
+          "level": 3,
+          "title": "Head ($N = L$), Tail ($N = 1$), Singleton, Duplicates & Two-Pass comparison",
+          "anchor": "head-n-l-tail-n-1-singleton-duplicates-two-pass-comparison"
+        },
+        {
+          "level": 2,
+          "title": "Execution trace & read-count parity",
+          "anchor": "execution-trace-read-count-parity"
+        },
+        {
+          "level": 2,
+          "title": "Source code across languages",
+          "anchor": "source-code-across-languages"
+        },
+        {
+          "level": 2,
+          "title": "Knowledge checks",
+          "anchor": "knowledge-checks"
+        }
+      ],
+      "bodyMarkdown": "<AlgorithmHero algorithmId=\"remove-nth-node-from-end\" readingTimeMinutes={14} />\n\n<LearningObjectives\n  items={[\n    \"Understand 1-based end indexing where N = 1 targets tail (index L - 1) and N = L targets head (index 0)\",\n    \"Pre-advance fast by N links so fast.next === null leaves slow exactly at predecessor (index L - N - 1)\",\n    \"Verify the honest reference-read count identity (L + 1 for N = L; 2L - N + 1 for N < L) across both strategies\",\n    \"Enforce strict linear singly validation cleanly rejecting cyclic, empty, or out-of-range N inputs\",\n  ]}\n/>\n\n## Intuition & fixed-gap invariant\n\nGiven a linear singly linked list of length $L \\ge 1$ and valid offset $1 \\le N \\le L$, the node $N$ positions from the end resides at zero-based forward index $L - N$:\n\n```mermaid\nflowchart LR\n  N1[\"N1 (10)\"] --> N2[\"N2 (20)\"] --> N3[\"N3 (30) · SLOW (pred)\"] --> N4[\"N4 (40) · target N=2\"] --> N5[\"N5 (50) · FAST (tail)\"] --> NL[\"null\"]\n```\n\n1. **Establish gap ($N$ steps)**: Starting `slow = head` and `fast = head`, advance `fast = fast.next` exactly $N$ times. Now `fast` sits $N$ hops ahead of `slow`.\n2. **Head-removal boundary ($N = L$)**: If `fast === null` immediately after $N$ hops, the node $L$ steps from the end IS `head`. Detach `removed = head`, assign `head = removed.next` ($0$ `.next` writes, $1$ simulated release).\n3. **Synchronized lockstep ($N < L$)**: While `fast.next !== null`, advance `fast = fast.next` and `slow = slow.next` together. Because `fastIndex - slowIndex = N` stays invariant, when `fast` stops at `tail` (`index L - 1`), `slow` stops at `index L - 1 - N` — the exact **predecessor** of target index $L - N$.\n4. **Detachment & simulated release**: Save `removed = slow.next` and `successor = removed.next`, execute `slow.next = successor` ($1$ write), update `tail` if `N = 1`, and log simulated release of `removed`.\n\n## Interactive Fixed-Gap labs\n\n### Classic interior removal (`[10, 20, 30, 40, 50]`, $N = 2$)\n\n<AlgorithmEmbed algorithmId=\"remove-nth-node-from-end\" preset=\"linked-list-nth-classic\" mode=\"guided\" />\n\n<AlgorithmStepper\n  algorithmId=\"remove-nth-node-from-end\"\n  walkthroughId=\"linked-list-nth-classic\"\n  preset=\"linked-list-nth-classic\"\n/>\n\n### Head ($N = L$), Tail ($N = 1$), Singleton, Duplicates & Two-Pass comparison\n\n<AlgorithmEmbed algorithmId=\"remove-nth-node-from-end\" preset=\"linked-list-nth-head\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"remove-nth-node-from-end\" preset=\"linked-list-nth-tail\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"remove-nth-node-from-end\" preset=\"linked-list-nth-singleton\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"remove-nth-node-from-end\" preset=\"linked-list-nth-duplicates\" mode=\"compact\" />\n<AlgorithmEmbed algorithmId=\"remove-nth-node-from-end\" preset=\"linked-list-nth-classic\" variant=\"two-pass\" mode=\"compact\" />\n\n## Execution trace & read-count parity\n\n<ExecutionTraceTable algorithmId=\"remove-nth-node-from-end\" preset=\"linked-list-nth-classic\" />\n\n- **Honest comparison**: Under sentinel-free kernels, **both** One-Pass and Two-Pass perform the exact same number of `.next` reads ($L + 1$ when $N = L$; $2L - N + 1$ when $N < L$). One-pass achieves a single combined pass without first computing $L$ independently.\n- **Zero target leaks**: Neither UI badges nor trace initialization reveal the target node prior to `fast` reaching `null` or `tail`.\n\n<ComplexityCard algorithmId=\"remove-nth-node-from-end\" />\n<OperationCounter algorithmId=\"remove-nth-node-from-end\" preset=\"linked-list-nth-classic\" />\n\n## Source code across languages\n\n<SourceCodeTabs algorithmId=\"remove-nth-node-from-end\" />\n\n<AlgorithmLimitations algorithmId=\"remove-nth-node-from-end\" />\n\n## Knowledge checks\n\n<LinkedListMultiListKnowledgeChecks algorithmKind=\"remove-nth-node-from-end\" />\n\n<AlgorithmPlaygroundLink algorithmId=\"remove-nth-node-from-end\" label=\"Open Remove Nth Node from End playground\" />",
+      "codeExamples": [],
+      "diagrams": [
+        {
+          "id": "algorithms/linked-lists/remove-nth-node-from-end#diagram-1",
+          "title": null,
+          "diagramType": "mermaid",
+          "source": "flowchart LR\n  N1[\"N1 (10)\"] --> N2[\"N2 (20)\"] --> N3[\"N3 (30) · SLOW (pred)\"] --> N4[\"N4 (40) · target N=2\"] --> N5[\"N5 (50) · FAST (tail)\"] --> NL[\"null\"]",
+          "section": "Intuition & fixed-gap invariant"
+        }
+      ]
+    },
+    {
+      "id": "cs.algorithms.linked-lists.singly-linked-list",
+      "articleId": "algorithms/linked-lists/singly-linked-list",
+      "slug": "algorithms/linked-lists/singly-linked-list",
+      "subject": "algorithms",
+      "subjectTitle": "Algorithms",
+      "title": "Singly Linked Lists",
+      "description": "Formal invariants, null termination, edge cases (empty and singleton), and live forward visualization for singly linked lists.",
+      "canonicalUrl": "http://localhost:3000/docs/algorithms/linked-lists/singly-linked-list",
+      "tags": [
+        "Linked Lists",
+        "Singly Linked List",
+        "Next Pointer",
+        "Null Terminator"
+      ],
+      "difficulty": "Beginner",
+      "author": null,
+      "updated": null,
+      "prerequisites": [
+        "cs.algorithms.linked-lists.nodes-and-references"
+      ],
+      "related": [
+        "cs.algorithms.linked-lists.doubly-linked-list",
+        "cs.algorithms.linked-lists.linked-list-traversal"
+      ],
+      "objectives": [
+        "State the nonempty and empty invariants of a singly linked list",
+        "Verify termination guarantees along tail.next = null",
+        "Explain why backward traversal is unsupported natively in Θ(1) per step"
+      ],
+      "complexity": null,
+      "readingTimeMinutes": 1,
+      "headings": [
+        {
+          "level": 2,
+          "title": "Structure and invariants",
+          "anchor": "structure-and-invariants"
+        },
+        {
+          "level": 2,
+          "title": "Live singly linked visualization",
+          "anchor": "live-singly-linked-visualization"
+        }
+      ],
+      "bodyMarkdown": "## Structure and invariants\n\nA **singly linked list** links nodes strictly forward via a single `next` reference per node.\n\n- **Empty invariant**: `head === null`, `tail === null`, `size === 0`, and `nodes` is empty.\n- **Nonempty invariant**: `head !== null`, `tail !== null`, `tail.next === null`, and following `next` pointers starting from `head` visits **exact `size` distinct nodes**, terminating cleanly at `null` after visiting `tail`.\n- **Singleton edge case**: For $n = 1$, `head === tail` and `head.next === null`.\n- **No active `prev` pointer**: Singly nodes carry payload + `next` only. Without storing an extra reversal stack or starting over from `head` ($O(n^2)$ total), backward step-by-step walking is invalid.\n\n## Live singly linked visualization\n\n<AlgorithmEmbed algorithmId=\"linked-list-traversal\" preset=\"linked-list-basic\" mode=\"compact\" />\n\nNotice how **View Options** automatically omits backward `prev` reference toggles in singly mode because no previous references exist on the underlying state.",
+      "codeExamples": [],
+      "diagrams": []
     },
     {
       "id": "cs.algorithms.searching.binary-search",

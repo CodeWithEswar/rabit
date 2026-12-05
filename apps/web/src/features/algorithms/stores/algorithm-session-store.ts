@@ -466,6 +466,60 @@ export function useResolvedVisualizationOptions(
       VISUALIZATION_OPTIONS_REGISTRY.showSelfSwapSkips.defaultValue,
     showClassificationDecision:
       VISUALIZATION_OPTIONS_REGISTRY.showClassificationDecision.defaultValue,
+    showNodeIds: VISUALIZATION_OPTIONS_REGISTRY.showNodeIds.defaultValue,
+    showNextReferences:
+      VISUALIZATION_OPTIONS_REGISTRY.showNextReferences.defaultValue,
+    showPrevReferences:
+      VISUALIZATION_OPTIONS_REGISTRY.showPrevReferences.defaultValue,
+    showHeadPointer:
+      VISUALIZATION_OPTIONS_REGISTRY.showHeadPointer.defaultValue,
+    showTailPointer:
+      VISUALIZATION_OPTIONS_REGISTRY.showTailPointer.defaultValue,
+    showCurrentPointer:
+      VISUALIZATION_OPTIONS_REGISTRY.showCurrentPointer.defaultValue,
+    showVisitedNodes:
+      VISUALIZATION_OPTIONS_REGISTRY.showVisitedNodes.defaultValue,
+    showNullTerminators:
+      VISUALIZATION_OPTIONS_REGISTRY.showNullTerminators.defaultValue,
+    showTraversalOrder:
+      VISUALIZATION_OPTIONS_REGISTRY.showTraversalOrder.defaultValue,
+    showMemoryLayout:
+      VISUALIZATION_OPTIONS_REGISTRY.showMemoryLayout.defaultValue,
+    showLegend: VISUALIZATION_OPTIONS_REGISTRY.showLegend.defaultValue,
+    showTemporaryPointers:
+      VISUALIZATION_OPTIONS_REGISTRY.showTemporaryPointers.defaultValue,
+    showAllocationLane:
+      VISUALIZATION_OPTIONS_REGISTRY.showAllocationLane.defaultValue,
+    showDetachedNodes:
+      VISUALIZATION_OPTIONS_REGISTRY.showDetachedNodes.defaultValue,
+    showReleasedHistory:
+      VISUALIZATION_OPTIONS_REGISTRY.showReleasedHistory.defaultValue,
+    showRecursionStack:
+      VISUALIZATION_OPTIONS_REGISTRY.showRecursionStack.defaultValue,
+    showSlowPointer:
+      VISUALIZATION_OPTIONS_REGISTRY.showSlowPointer.defaultValue,
+    showFastPointer:
+      VISUALIZATION_OPTIONS_REGISTRY.showFastPointer.defaultValue,
+    showPointerTrails:
+      VISUALIZATION_OPTIONS_REGISTRY.showPointerTrails.defaultValue,
+    showCycleEntry:
+      VISUALIZATION_OPTIONS_REGISTRY.showCycleEntry.defaultValue,
+    showMeetingNode:
+      VISUALIZATION_OPTIONS_REGISTRY.showMeetingNode.defaultValue,
+    showCycleClosingEdge:
+      VISUALIZATION_OPTIONS_REGISTRY.showCycleClosingEdge.defaultValue,
+    showMathematicalPanel:
+      VISUALIZATION_OPTIONS_REGISTRY.showMathematicalPanel.defaultValue,
+    showVisitedMapInspector:
+      VISUALIZATION_OPTIONS_REGISTRY.showVisitedMapInspector.defaultValue,
+    showListProvenance:
+      VISUALIZATION_OPTIONS_REGISTRY.showListProvenance.defaultValue,
+    showFixedGapRuler:
+      VISUALIZATION_OPTIONS_REGISTRY.showFixedGapRuler.defaultValue,
+    showVisitedSetInspector:
+      VISUALIZATION_OPTIONS_REGISTRY.showVisitedSetInspector.defaultValue,
+    showHeadSwitchHighlight:
+      VISUALIZATION_OPTIONS_REGISTRY.showHeadSwitchHighlight.defaultValue,
     showComparison: VISUALIZATION_OPTIONS_REGISTRY.showComparison.defaultValue,
     autoScroll: VISUALIZATION_OPTIONS_REGISTRY.autoScroll.defaultValue,
     pauseAtCheckpoints:

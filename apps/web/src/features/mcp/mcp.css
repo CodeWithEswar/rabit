@@ -753,6 +753,12 @@
   align-items: center;
   gap: 0.625rem;
   min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.mcp-client-identity-copy {
+  flex: 1 1 0;
+  min-inline-size: 0;
 }
 
 .mcp-client-badge {
@@ -2136,6 +2142,7 @@ code.mcp-capability-row-description {
     .foundation-table[data-stacked-on-narrow]
     table {
     display: block;
+    inline-size: 100%;
     min-inline-size: 0 !important;
   }
 
@@ -2145,12 +2152,15 @@ code.mcp-capability-row-description {
 
   :is(.mcp-activity-log, .mcp-connections) .foundation-table tbody {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
     gap: 0.75rem;
   }
 
   :is(.mcp-activity-log, .mcp-connections) .foundation-table tbody tr {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-inline-size: 0;
     gap: 0.7rem 0.875rem;
     padding: 0.875rem;
     border: var(--border-width) solid var(--border-inner);
@@ -2163,6 +2173,7 @@ code.mcp-capability-row-description {
 
   :is(.mcp-activity-log, .mcp-connections) .foundation-table td {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: start;
     align-content: start;
     gap: 0.25rem;
@@ -2183,6 +2194,11 @@ code.mcp-capability-row-description {
     grid-column: 1 / -1;
   }
 
+  .mcp-connections .foundation-table td:nth-child(1) .mcp-client-identity {
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
   .mcp-connections .foundation-table td:nth-child(5) {
     grid-column: 1 / -1;
     display: flex;
@@ -2196,6 +2212,7 @@ code.mcp-capability-row-description {
 
   .mcp-connections .mcp-connection-app-link,
   .mcp-connections .mcp-connection-client-id {
+    inline-size: 100%;
     max-inline-size: 100%;
   }
 

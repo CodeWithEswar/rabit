@@ -1,0 +1,118 @@
+---
+id: "cs.algorithms.linked-lists.cycle-detection"
+title: "Floyd's Cycle Detection"
+description: "Detect cycles in Θ(1) extra space with Floyd's Tortoise and Hare algorithm, discover the exact entry node and cycle length λ, and compare against the Θ(n) Visited NodeId Map strategy."
+algorithmId: cycle-detection
+category: linked-lists
+subject: algorithms
+chapter: linked-lists
+order: 10
+difficulty: "intermediate"
+status: "published"
+tags: ["Algorithms", "Linked Lists", "Floyd", "Cycle Detection", "Tortoise and Hare", "Modular Arithmetic"]
+prerequisites:
+  - "cs.algorithms.linked-lists.find-middle-node"
+objectives:
+  - "Detect a cycle strictly via NodeId identity comparison rather than payload values"
+  - "Prove why Floyd Phase-1 meets at step t ≡ 0 (mod λ) and why Phase-2 converges at the entry node after μ steps"
+  - "Measure cycle length λ and prefix length μ without allocating an auxiliary visited hash set"
+  - "Contrast Θ(1)-space Floyd detection with Θ(n)-space Visited Map detection on linear, lasso, circular, and duplicate-value graphs"
+related:
+  - "cs.algorithms.linked-lists.cycle-removal"
+  - "cs.algorithms.linked-lists.find-middle-node"
+complexity:
+  best: "Θ(1) empty/self-loop · O(n) linear"
+  average: "Θ(μ + λ)"
+  worst: "Θ(μ + λ)"
+  space: "Θ(1) Floyd · Θ(n) Visited Map"
+  notes: "Zero reference writes and zero node allocations. Identity comparisons check NodeId equality strictly after moving pointers."
+references:
+  - title: "The Art of Computer Programming, Vol. 2 — Seminumerical Algorithms (Floyd's Cycle-Finding)"
+    author: "Donald E. Knuth"
+    organization: "Addison-Wesley"
+---
+
+<AlgorithmHero algorithmId="cycle-detection" readingTimeMinutes={18} />
+
+<LearningObjectives
+  items={[
+    "Compare pointer identities (NodeId === NodeId) safely on duplicate-value chains",
+    "Understand why comparing slow === fast BEFORE moving on iteration 0 produces false positives",
+    "Derive the Phase-2 entry discovery proof μ + (t - μ) ≡ 0 (mod λ)",
+    "Compare Floyd's Θ(1) extra space against Visited Map's Θ(n) hash/map storage",
+  ]}
+/>
+
+## Intuition & mathematical proof
+
+Consider a lasso-shaped linked list with a non-cyclic **prefix** of length $\mu \ge 0$ edges from `head` to the **cycle entry node**, followed by a closed directed **cycle** of length $\lambda \ge 1$ edges.
+
+```mermaid
+flowchart LR
+  H["HEAD (N1)"] --> N2["N2"]
+  N2 --> E["ENTRY (N3 · μ = 2)"]
+  E --> N4["N4"]
+  N4 --> N5["N5 (closing)"]
+  N5 -. "N5.next -> N3 (λ = 3)" .-> E
+```
+
+### Phase 1: Rendezvous ($d_{\text{fast}} = 2 \cdot d_{\text{slow}}$)
+
+1. Both `slow` and `fast` start at `head`. In each iteration, `slow` moves 1 step (`slow = slow.next`) and `fast` moves 2 steps (`via = fast.next`, `fast = via.next`). Only **after** moving do we test `slow === fast`.
+2. After $t \ge \mu$ steps, both cursors sit inside the cycle at offsets:
+   $$d_{\text{slow}} \text{ inside cycle} = (t - \mu) \bmod \lambda, \qquad d_{\text{fast}} \text{ inside cycle} = (2t - \mu) \bmod \lambda.$$
+3. They meet precisely when $(2t - \mu) \equiv (t - \mu) \pmod{\lambda} \iff t \equiv 0 \pmod{\lambda}$. Since $t \ge \mu$, the very first rendezvous occurs at $t = \lambda \cdot \max(1, \lceil \mu / \lambda \rceil) \le \mu + \lambda$.
+
+### Phase 2: Discovering the Cycle Entry Node
+
+Because the meeting step $t$ is a multiple of $\lambda$, resetting a `seeker` pointer to `head` while keeping `slow` at the meeting point and advancing both by **1 step per iteration**:
+- `seeker` travels $\mu$ steps from `head` to reach **entry**.
+- `slow` starts at offset $(t - \mu) \bmod \lambda$ inside the cycle and advances $\mu$ more steps, reaching offset $((t - \mu) + \mu) \bmod \lambda = t \bmod \lambda = 0$ — the **exact same entry node** simultaneously!
+
+### Phase 3: Measuring Cycle Length $\lambda$
+
+Advancing one cursor starting from `entry` until it returns to `entry` counts the exact cycle length $\lambda$ in $\lambda$ pointer reads.
+
+<LinkedListModularArithmeticExplorer />
+
+## Interactive Cycle Detection labs
+
+### Lasso cycle (`[10, 20, 30, 40, 50]`, entry `N3`: $\mu = 2, \lambda = 3$)
+
+<AlgorithmEmbed algorithmId="cycle-detection" preset="linked-list-cycle-lasso" mode="guided" />
+
+<AlgorithmStepper
+  algorithmId="cycle-detection"
+  walkthroughId="linked-list-cycle-lasso"
+  preset="linked-list-cycle-lasso"
+/>
+
+### Visited Map comparison, Head cycle, Self-loop, Duplicates & Linear list
+
+<AlgorithmEmbed algorithmId="cycle-detection" preset="linked-list-cycle-lasso" variant="visited-map" mode="compact" />
+<AlgorithmEmbed algorithmId="cycle-detection" preset="linked-list-cycle-head" mode="compact" />
+<AlgorithmEmbed algorithmId="cycle-detection" preset="linked-list-cycle-self-loop" mode="compact" />
+<AlgorithmEmbed algorithmId="cycle-detection" preset="linked-list-cycle-duplicates" mode="compact" />
+<AlgorithmEmbed algorithmId="cycle-detection" preset="linked-list-cycle-linear" mode="compact" />
+
+## Execution trace & strategy comparison
+
+<ExecutionTraceTable algorithmId="cycle-detection" preset="linked-list-cycle-lasso" />
+
+- **Identity vs. Value Trap**: On `[7, 7, 7]` without a cycle, every payload equals `7`, yet `N1`, `N2`, and `N3` are distinct identities (`tail.next === null`). Both Floyd and Visited Map compare `NodeId` identity cleanly and never confuse repeated values with cycles.
+- **Floyd ($\Theta(1)$ space) vs. Visited Map ($\Theta(n)$ space)**: Visited Map finishes faster on long tail-heavy cycles if entry discovery only scans once ($\mu + \lambda + 1$ steps total), whereas Floyd uses constant auxiliary memory and never stores past nodes.
+
+<ComplexityCard algorithmId="cycle-detection" />
+<OperationCounter algorithmId="cycle-detection" preset="linked-list-cycle-lasso" />
+
+## Source code across languages
+
+<SourceCodeTabs algorithmId="cycle-detection" />
+
+<AlgorithmLimitations algorithmId="cycle-detection" />
+
+## Knowledge checks
+
+<LinkedListPointerAnalysisKnowledgeChecks algorithmKind="cycle-detection" />
+
+<AlgorithmPlaygroundLink algorithmId="cycle-detection" label="Open Floyd's Cycle Detection playground" />

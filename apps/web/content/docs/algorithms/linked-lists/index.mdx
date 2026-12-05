@@ -1,0 +1,46 @@
+---
+id: "cs.algorithms.linked-lists.index"
+title: "Linked Lists"
+description: "Explore pointer-linked node structures, stable identities, simulated noncontiguous memory, and traversal across singly, doubly, and circular linked lists."
+category: "linked-lists"
+subject: "algorithms"
+chapter: "linked-lists"
+order: 0
+difficulty: "beginner"
+status: "published"
+tags: ["Algorithms", "Linked Lists", "Nodes", "Pointers", "Data Structures"]
+objectives:
+  - "Contrast noncontiguous linked-node storage with contiguous indexed arrays"
+  - "Identify structural invariants for singly, doubly, and circular linked lists"
+  - "Trace pointer-driven traversal with exact read, assignment, and visit metrics"
+related:
+  - "cs.algorithms.linked-lists.nodes-and-references"
+  - "cs.algorithms.linked-lists.linked-list-traversal"
+  - "cs.algorithms.arrays.index"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Elementary Data Structures: Linked Lists"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+## Introduction
+
+A **linked list** stores an ordered sequence of elements across independent **nodes** connected by explicit object references (`next` and optionally `prev`), rather than inside a single contiguous slice of memory. Because logical ordering lives in explicit links instead of array indices, adding or removing a node only updates adjacent references when the neighbor pointer is known, whereas locating the $k$-th element requires walking pointer by pointer from an entry point (`head` or `tail`).
+
+<LinkedListsDirectory />
+
+## Unified operations comparison
+
+<LinkedListOperationsComparison />
+
+## Contiguous arrays vs. linked lists
+
+Before selecting a linked structure over a contiguous dynamic array, examine access cost, memory overhead, cache behavior, and splice semantics side by side.
+
+<ArrayVsLinkedListExplorer />
+
+## Honest scope of this module
+
+- **Simulated addresses and node layouts** in Rabit use deterministic seeded addresses to visualize noncontiguous allocation; they do not expose internal JavaScript VM heap pointers.
+- **Metadata fields (`tail`, `size`)** are explicitly tracked by the Rabit state container for bidirectional convenience and validation, whereas minimal textbook singly linked lists sometimes maintain `head` only.
+- **Complete 10-module coverage**: All 10 Linked List algorithms (`linked-list-traversal` through `intersection-of-linked-lists`) run live deterministic traces with interactive visualizers, MCP tools, search integration, and automated property verification.

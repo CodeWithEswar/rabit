@@ -1,0 +1,116 @@
+---
+id: "cs.algorithms.linked-lists.find-middle-node"
+title: "Find Middle Node"
+description: "Locate the middle node of an acyclic linked list in a single pass using synchronized Fast (2×) and Slow (1×) pointers with explicit first vs. second even-length policy."
+algorithmId: find-middle-node
+category: linked-lists
+subject: algorithms
+chapter: linked-lists
+order: 9
+difficulty: "beginner"
+status: "published"
+tags: ["Algorithms", "Linked Lists", "Two Pointers", "Fast and Slow", "Middle Node"]
+prerequisites:
+  - "cs.algorithms.linked-lists.linked-list-traversal"
+objectives:
+  - "Explain why linked lists require Θ(n) traversal rather than O(1) indexed middle lookup"
+  - "Trace Fast (2× via cached fast.next) and Slow (1×) pointer motion across odd, even, singleton, and empty lists"
+  - "Distinguish explicit even-length middle policies between upper-middle (second, index floor(n/2)) and lower-middle (first, index floor((n-1)/2))"
+  - "Compare one-pass Fast/Slow traversal against Two-Pass counting and verify acyclic guard rejection"
+related:
+  - "cs.algorithms.linked-lists.cycle-detection"
+  - "cs.algorithms.linked-lists.linked-list-traversal"
+  - "cs.algorithms.arrays.two-pointers"
+complexity:
+  best: "Θ(1) empty/singleton · Θ(n) general"
+  average: "Θ(n)"
+  worst: "Θ(n)"
+  space: "Θ(1)"
+  notes: "Zero heap node allocations, zero reference mutations, and Θ(1) pointer workspace. Fast/Slow executes ~1.5n next-reads in one pass."
+references:
+  - title: "Algorithms — Linked List Two-Pointer Techniques (Tortoise & Hare)"
+    author: "Robert Sedgewick & Kevin Wayne"
+    organization: "Addison-Wesley"
+---
+
+<AlgorithmHero algorithmId="find-middle-node" readingTimeMinutes={14} />
+
+<LearningObjectives
+  items={[
+    "Understand why lacking direct index arithmetic makes midpoint lookup Θ(n)",
+    "Cache intermediate fast.next before reading fast.next.next so null boundaries are safe",
+    "Select between 'second' (upper-middle, ⌊n/2⌋) and 'first' (lower-middle, ⌊(n - 1)/2⌋) on even lengths",
+    "Verify acyclic topology validation before dispatching Fast/Slow or Two-Pass execution",
+  ]}
+/>
+
+## Intuition & invariant
+
+In a contiguous array, reading the midpoint takes $O(1)$ arithmetic: $\text{index} = \lfloor n / 2 \rfloor$. Because a linked list scatters nodes across arbitrary noncontiguous heap addresses, computing `length` or reaching node `k` always walks $\Theta(n)$ pointers from `head`.
+
+Rather than counting `n` in pass 1 and walking $\lfloor n / 2 \rfloor$ nodes in pass 2, **Fast and Slow pointers** race across the chain simultaneously:
+
+```mermaid
+flowchart LR
+  H["HEAD"] --> S["SLOW (+1 per step)"]
+  H --> F["FAST (+2 via cached fast.next)"]
+  S -. "reaches middle when" .-> M["FAST reaches tail / null"]
+```
+
+Whenever `slow` advances **1 step** and `fast` advances **2 steps**, the distance invariant satisfies $d_{\text{fast}} = 2 \cdot d_{\text{slow}}$ after every completed iteration. When `fast` reaches the end of the list, `slow` sits halfway.
+
+## Interactive Middle Node labs
+
+### Odd length (`[10, 20, 30, 40, 50]` -> `N3`)
+
+<AlgorithmEmbed algorithmId="find-middle-node" preset="linked-list-middle-odd" mode="guided" />
+
+<AlgorithmStepper
+  algorithmId="find-middle-node"
+  walkthroughId="linked-list-middle-odd"
+  preset="linked-list-middle-odd"
+/>
+
+### Even length, Two-Pass, Doubly & boundary scenarios
+
+<AlgorithmEmbed algorithmId="find-middle-node" preset="linked-list-middle-even" mode="compact" />
+<AlgorithmEmbed algorithmId="find-middle-node" preset="linked-list-middle-odd" variant="two-pass" mode="compact" />
+<AlgorithmEmbed algorithmId="find-middle-node" preset="linked-list-middle-duplicates" mode="compact" />
+<AlgorithmEmbed algorithmId="find-middle-node" preset="linked-list-doubly" mode="compact" />
+<AlgorithmEmbed algorithmId="find-middle-node" preset="linked-list-middle-singleton" mode="compact" />
+<AlgorithmEmbed algorithmId="find-middle-node" preset="linked-list-middle-empty" mode="compact" />
+
+## Dry run (`[10, 20, 30, 40, 50]` vs `[10, 20, 30, 40]`)
+
+1. **Odd (`n = 5`, `[10, 20, 30, 40, 50]`)**:
+   - Start: `SLOW = N1`, `FAST = N1`.
+   - Step 1: `FAST !== null && FAST.next !== null` (`N2 !== null`) $\Rightarrow$ `SLOW = N2`, `FAST = N3`.
+   - Step 2: `FAST !== null && FAST.next !== null` (`N4 !== null`) $\Rightarrow$ `SLOW = N3`, `FAST = N5`.
+   - Termination check: `FAST.next === null` stops loop. Result: `N3` (index `2`, unique middle).
+2. **Even (`n = 4`, `[10, 20, 30, 40]`)**:
+   - **Second middle policy** (`targetIndex = Math.floor(n / 2) = 2`, loop guard `fast !== null && fast.next !== null`): reaches `N3` (`30`).
+   - **First middle policy** (`targetIndex = Math.floor((n - 1) / 2) = 1`, loop guard `fast.next !== null && fast.next.next !== null`): stops at `N2` (`20`), useful as the left-half split boundary for Linked List Merge Sort!
+
+## Execution trace & Fast/Slow vs Two-Pass comparison
+
+<ExecutionTraceTable algorithmId="find-middle-node" preset="linked-list-middle-odd" />
+
+<LinkedListOperationsComparison />
+
+- **Reference-Read Symmetry**: In Fast & Slow (`fast-slow`), every loop iteration performs 1 read for `slow.next` and 2 reads (`via = fast.next`, `via.next`) for `fast` ($\approx 1.5n$ total `next` reads). In **Two-Pass Counting** (`two-pass`), Pass 1 takes $n$ reads to measure `n` and Pass 2 takes $\text{targetIndex}$ reads ($\approx 1.5n$ total reads as well), differing primarily by traversing in a single sweep vs two sweeps.
+- **Acyclic Precondition**: Cyclic linked lists cannot terminate under null-boundary loop guards; therefore Rabit validates acyclicity first and rejects cyclic topologies cleanly rather than entering an infinite loop.
+
+<ComplexityCard algorithmId="find-middle-node" />
+<OperationCounter algorithmId="find-middle-node" preset="linked-list-middle-odd" />
+
+## Source code across languages
+
+<SourceCodeTabs algorithmId="find-middle-node" />
+
+<AlgorithmLimitations algorithmId="find-middle-node" />
+
+## Knowledge checks
+
+<LinkedListPointerAnalysisKnowledgeChecks algorithmKind="find-middle-node" />
+
+<AlgorithmPlaygroundLink algorithmId="find-middle-node" label="Open Find Middle Node playground" />

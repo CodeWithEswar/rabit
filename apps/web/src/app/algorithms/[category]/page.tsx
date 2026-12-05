@@ -21,6 +21,7 @@ const DOCS_CATEGORY_HREF: Partial<Record<AlgorithmCategory, string>> = {
   sorting: "/docs/algorithms/sorting",
   searching: "/docs/algorithms/searching",
   arrays: "/docs/algorithms/arrays",
+  "linked-lists": "/docs/algorithms/linked-lists",
 }
 
 export async function generateMetadata({

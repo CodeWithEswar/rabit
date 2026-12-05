@@ -77,6 +77,16 @@ const FALLBACK_STRATEGY_BY_ID: Readonly<Record<string, string>> = {
   "sliding-window": "fixed-variable-frequency-and-monotonic-deque",
   kadane: "dynamic-programming-and-greedy-prefix-elimination",
   "dutch-national-flag": "three-way-in-place-partitioning",
+  "linked-list-traversal": "pointer-following-sequential-traversal",
+  "linked-list-insertion": "pointer-allocation-and-reference-rewiring",
+  "linked-list-deletion": "pointer-detachment-and-neighbor-reconnection",
+  "linked-list-reversal": "pointer-direction-reversal",
+  "find-middle-node": "fast-slow-two-pointer-midpoint",
+  "cycle-detection": "floyd-tortoise-and-hare-cycle-analysis",
+  "cycle-removal": "floyd-cycle-closing-predecessor-repair",
+  "merge-sorted-linked-lists": "two-pointer-stable-reference-merge",
+  "remove-nth-node-from-end": "fixed-gap-two-pointer-nth-removal",
+  "intersection-of-linked-lists": "null-to-head-pointer-switching-identity",
 }
 
 export function toAlgorithmDocumentationMapping(

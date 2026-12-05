@@ -74,6 +74,16 @@ describe("Phase 20.1.01 & 20.1.02 Bubble Sort + Selection Sort MCP Tools", () =>
       "sliding-window",
       "kadane",
       "dutch-national-flag",
+      "linked-list-traversal",
+      "linked-list-insertion",
+      "linked-list-deletion",
+      "linked-list-reversal",
+      "find-middle-node",
+      "cycle-detection",
+      "cycle-removal",
+      "merge-sorted-linked-lists",
+      "remove-nth-node-from-end",
+      "intersection-of-linked-lists",
     ])
 
     const traceTool = registry.findTool("get_algorithm_execution_trace")!
@@ -535,6 +545,75 @@ describe("Phase 20.1.01 & 20.1.02 Bubble Sort + Selection Sort MCP Tools", () =>
     expect(dnfOut.finalMetrics.physicalSwaps).toBe(2)
     expect(dnfOut.finalMetrics.skippedSelfSwaps).toBe(2)
     expect(dnfOut.finalMetrics.writes).toBe(4)
+
+    const mergeOut = (await traceTool.handler(
+      {
+        algorithmId: "merge-sorted-linked-lists",
+        input: { values: [] },
+        options: {
+          values_a: [1, 3, 5],
+          values_b: [2, 4, 6],
+          kind: "singly",
+          strategy: "iterative",
+        },
+      },
+      ctx,
+    )) as {
+      algorithmId: string
+      finalMetrics: { comparisons: number; nextReferenceWrites: number; nodeAllocations: number }
+    }
+    expect(mergeOut.algorithmId).toBe("merge-sorted-linked-lists")
+    expect(mergeOut.finalMetrics.comparisons).toBe(5)
+    expect(mergeOut.finalMetrics.nextReferenceWrites).toBe(5)
+    expect(mergeOut.finalMetrics.nodeAllocations).toBe(0)
+
+    const nthOut = (await traceTool.handler(
+      {
+        algorithmId: "remove-nth-node-from-end",
+        input: { values: [10, 20, 30, 40, 50] },
+        options: {
+          kind: "singly",
+          strategy: "one-pass",
+          requested_n: 2,
+        },
+      },
+      ctx,
+    )) as {
+      algorithmId: string
+      finalMetrics: { nextReferenceReads: number; nextReferenceWrites: number; nodeReleases: number }
+    }
+    expect(nthOut.algorithmId).toBe("remove-nth-node-from-end")
+    expect(nthOut.finalMetrics.nextReferenceReads).toBe(9)
+    expect(nthOut.finalMetrics.nextReferenceWrites).toBe(1)
+    expect(nthOut.finalMetrics.nodeReleases).toBe(1)
+
+    const intersectionOut = (await traceTool.handler(
+      {
+        algorithmId: "intersection-of-linked-lists",
+        input: { values: [] },
+        options: {
+          prefix_a: [4, 1],
+          prefix_b: [5, 6, 1],
+          shared_suffix: [8, 9],
+          kind: "singly",
+          strategy: "pointer-switching",
+        },
+      },
+      ctx,
+    )) as {
+      algorithmId: string
+      finalMetrics: {
+        identityComparisons: number
+        headSwitches: number
+        nextReferenceReads: number
+        nextReferenceWrites: number
+      }
+    }
+    expect(intersectionOut.algorithmId).toBe("intersection-of-linked-lists")
+    expect(intersectionOut.finalMetrics.identityComparisons).toBe(9)
+    expect(intersectionOut.finalMetrics.headSwitches).toBe(2)
+    expect(intersectionOut.finalMetrics.nextReferenceReads).toBe(14)
+    expect(intersectionOut.finalMetrics.nextReferenceWrites).toBe(0)
 
     // Fixtures must never be executable via MCP production tools
     await expect(

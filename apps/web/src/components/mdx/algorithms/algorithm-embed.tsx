@@ -282,7 +282,9 @@ export function AlgorithmEmbed({
                     if (ensureLoaded()) controller.seek(step)
                   }}
                 />
-              ) : def.category === "searching" || def.category === "arrays" ? (
+              ) : def.category === "searching" ||
+                def.category === "arrays" ||
+                def.category === "linked-lists" ? (
                 <RendererHost
                   rendererId={def.rendererId}
                   algorithmId={def.id}

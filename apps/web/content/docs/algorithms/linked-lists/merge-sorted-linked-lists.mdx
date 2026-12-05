@@ -1,0 +1,115 @@
+---
+id: "cs.algorithms.linked-lists.merge-sorted-linked-lists"
+title: "Merge Sorted Linked Lists"
+description: "Splice two disjoint nondecreasing singly linked lists in Θ(m + n) time and Θ(1) extra space via sentinel-free iterative rewiring, contrast recursive unwinding, and compare against educational copy-based merging."
+algorithmId: merge-sorted-linked-lists
+category: linked-lists
+subject: algorithms
+chapter: linked-lists
+order: 12
+difficulty: "intermediate"
+status: "published"
+tags: ["Algorithms", "Linked Lists", "Merge", "Two Pointers", "Recursion", "Stability"]
+prerequisites:
+  - "cs.algorithms.linked-lists.linked-list-traversal"
+  - "cs.algorithms.linked-lists.linked-list-insertion"
+objectives:
+  - "Rewire existing next links across two sorted chains with 0 allocations and 0 releases"
+  - "Enforce A-before-B cross-list stability using <= value comparisons"
+  - "Explain why suffix attachment terminates in Θ(1) with zero additional comparisons"
+  - "Compare iterative Θ(1) rewiring against recursive call-stack unwinding and copy-based merging"
+related:
+  - "cs.algorithms.linked-lists.remove-nth-node-from-end"
+  - "cs.algorithms.linked-lists.intersection-of-linked-lists"
+  - "cs.algorithms.sorting.merge-sort"
+complexity:
+  best: "Θ(1) empty input · Ω(min(m, n))"
+  average: "Θ(m + n)"
+  worst: "Θ(m + n)"
+  space: "Θ(1) iterative · Θ(m + n) recursive/copy"
+  notes: "Iterative & recursive variants reuse all existing NodeIds with 0 allocations and 0 releases. Copy variant allocates m + n new nodes to retain unmodified inputs."
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Merging Sorted Sequences"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+<AlgorithmHero algorithmId="merge-sorted-linked-lists" readingTimeMinutes={16} />
+
+<LearningObjectives
+  items={[
+    "Guarantee A-before-B stability on duplicate keys via a.value <= b.value",
+    "Trace sentinel-free mergedHead / mergedTail initialization and O(1) suffix attachment",
+    "Understand why unsorted or overlapping inputs must be rejected cleanly without auto-fixing",
+    "Compare iterative Θ(1) space against recursive stack depth (c + 1 calls) and copy-based allocation",
+  ]}
+/>
+
+## Intuition & mathematical invariants
+
+Given two **disjoint** linear singly linked lists $A$ (size $m$) and $B$ (size $n$) already sorted in nondecreasing order:
+
+```mermaid
+flowchart LR
+  subgraph Input A
+    A1["A1 (1)"] --> A2["A2 (3)"] --> A3["A3 (5)"] --> NA["null"]
+  end
+  subgraph Input B
+    B1["B1 (2)"] --> B2["B2 (4)"] --> B3["B3 (6)"] --> NB["null"]
+  end
+```
+
+1. **Loop comparison ($a \ne \text{null} \land b \ne \text{null}$)**: Compare `a.value <= b.value`. Using $\le$ (never strict $<$) ensures equal elements from List $A$ always precede List $B$, guaranteeing cross-list stability.
+2. **Prefix rewiring**: Save the winner's `next` link before splicing (`mergedTail.next = selected`), preserving zero allocations and zero releases while advancing `POINTER A` or `POINTER B`.
+3. **$\Theta(1)$ suffix attachment**: Once either input hits `null`, every element already appended to `MERGED` is $\le$ the head of the non-empty remaining suffix, and the suffix itself is already sorted. Attaching `mergedTail.next = remaining` requires **zero further comparisons** and **zero extra writes inside the suffix**.
+
+### Exact operation algebra (Iterative & Recursive)
+
+For any non-empty comparison count $c \in [\min(m, n), m + n - 1]$ (where $m > 0$ and $n > 0$):
+
+$$\text{valueReads} = 2c, \qquad \text{comparisons} = c, \qquad \text{nextReferenceReads} = c, \qquad \text{nextReferenceWrites} = c.$$
+
+When $m = 0$ or $n = 0$, $c = 0$ and all four counts equal $0$.
+
+## Interactive Merge labs
+
+### Classic interleaved merge ($A = [1, 3, 5]$, $B = [2, 4, 6]$)
+
+<AlgorithmEmbed algorithmId="merge-sorted-linked-lists" preset="linked-list-merge-classic" mode="guided" />
+
+<AlgorithmStepper
+  algorithmId="merge-sorted-linked-lists"
+  walkthroughId="linked-list-merge-classic"
+  preset="linked-list-merge-classic"
+/>
+
+### Stability ties, Recursive call stack & Educational Copy mode
+
+<AlgorithmEmbed algorithmId="merge-sorted-linked-lists" preset="linked-list-merge-equal" mode="compact" />
+<AlgorithmEmbed algorithmId="merge-sorted-linked-lists" preset="linked-list-merge-classic" variant="recursive" mode="compact" />
+<AlgorithmEmbed algorithmId="merge-sorted-linked-lists" preset="linked-list-merge-classic" variant="copy" mode="compact" />
+<AlgorithmEmbed algorithmId="merge-sorted-linked-lists" preset="linked-list-merge-disjoint-ranges" mode="compact" />
+<AlgorithmEmbed algorithmId="merge-sorted-linked-lists" preset="linked-list-merge-signed" mode="compact" />
+
+## Execution trace & honest boundaries
+
+<ExecutionTraceTable algorithmId="merge-sorted-linked-lists" preset="linked-list-merge-classic" />
+
+- **Disjoint ownership guard**: In-place rewiring requires disjoint node sets ($V(A) \cap V(B) = \emptyset$). Overlapping suffixes could mutate links awaited by the second cursor and are explicitly rejected (`OVERLAPPING_LISTS`).
+- **No silent auto-sorting**: Passing unsorted inputs (`[3, 1, 5]`) fails explicitly (`UNSORTED_INPUT`) rather than sorting behind the scenes.
+- **Transactional Apply Result**: Applying an in-place merge consumes $A$ and $B$ into `MERGED`; applying Copy retains the untouched originals alongside newly allocated nodes.
+
+<ComplexityCard algorithmId="merge-sorted-linked-lists" />
+<OperationCounter algorithmId="merge-sorted-linked-lists" preset="linked-list-merge-classic" />
+
+## Source code across languages
+
+<SourceCodeTabs algorithmId="merge-sorted-linked-lists" />
+
+<AlgorithmLimitations algorithmId="merge-sorted-linked-lists" />
+
+## Knowledge checks
+
+<LinkedListMultiListKnowledgeChecks algorithmKind="merge-sorted-linked-lists" />
+
+<AlgorithmPlaygroundLink algorithmId="merge-sorted-linked-lists" label="Open Merge Sorted Linked Lists playground" />

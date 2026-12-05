@@ -170,6 +170,20 @@ import type {
   DNFResult,
   DNFVariant,
 } from "../structures/arrays/dnf-state"
+import type {
+  LinkedListAccumulator,
+  LinkedListAnyResult,
+  LinkedListNode,
+  LinkedListOperationDetails,
+  LinkedListOperationMode,
+  LinkedListResult,
+  LinkedListState,
+  LinkedListTraversalDirection,
+  LinkedListTraversalOperation,
+  MultiListState,
+  NodeId,
+  NodeProvenance,
+} from "../structures/linked-list/types"
 
 export const EXECUTION_EVENT_TYPES = [
   "execution.started",
@@ -521,6 +535,53 @@ export const EXECUTION_EVENT_TYPES = [
   "dnf.initialized",
   "dnf.step",
   "dnf.result",
+  "linkedList.initialized",
+  "linkedList.traversalStarted",
+  "linkedList.nodeVisited",
+  "linkedList.nodeValueRead",
+  "linkedList.nodeCompared",
+  "linkedList.nodeMatched",
+  "linkedList.aggregateUpdated",
+  "linkedList.referenceRead",
+  "linkedList.pointerMoved",
+  "linkedList.traversalNullReached",
+  "linkedList.traversalStartReached",
+  "linkedList.traversalLimitReached",
+  "linkedList.traversalCompleted",
+  "linkedList.mutationInitialized",
+  "linkedList.nodeAllocated",
+  "linkedList.nodeInitialized",
+  "linkedList.nodeDetached",
+  "linkedList.nodeReleased",
+  "linkedList.referenceWritten",
+  "linkedList.temporaryReferenceSaved",
+  "linkedList.reciprocalReferenceUpdated",
+  "linkedList.headUpdated",
+  "linkedList.tailUpdated",
+  "linkedList.sizeUpdated",
+  "linkedList.phaseChanged",
+  "linkedList.mutationCompleted",
+  "linkedList.mutationFailed",
+  "linkedList.pointerInitialized",
+  "linkedList.nullChecked",
+  "linkedList.pointerIdentityCompared",
+  "linkedList.middleIdentified",
+  "linkedList.cycleDetected",
+  "linkedList.cycleEntryIdentified",
+  "linkedList.cycleLengthUpdated",
+  "linkedList.cyclePredecessorIdentified",
+  "linkedList.cycleEdgeRemoved",
+  "linkedList.visitedMapEntryAdded",
+  "linkedList.topologyValidated",
+  "linkedList.multiListInitialized",
+  "linkedList.rootUpdated",
+  "linkedList.nodeSelected",
+  "linkedList.mergePrefixExtended",
+  "linkedList.mergeSuffixAttached",
+  "linkedList.gapUpdated",
+  "linkedList.pointerSwitchedHead",
+  "linkedList.intersectionIdentified",
+  "linkedList.visitedSetEntryAdded",
   "checkpoint.created",
 ] as const
 
@@ -3936,6 +3997,489 @@ export type ExecutionEvent =
         metricsDelta?: Partial<Record<keyof DNFMetrics, number>>
       }
     >
+  | EventEnvelopeBase<
+      "linkedList.initialized",
+      {
+        list: LinkedListState
+        direction: LinkedListTraversalDirection
+        operation: LinkedListTraversalOperation
+        target?: number
+        visitLimit?: number
+        orderedNodeIds: readonly NodeId[]
+        startNodeId: NodeId | null
+        accumulator: LinkedListAccumulator
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.traversalStarted",
+      {
+        startNodeId: NodeId | null
+        direction: LinkedListTraversalDirection
+        pointerName: string
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.nodeVisited",
+      {
+        nodeId: NodeId
+        value: number
+        visitIndex: number
+        readsValue: boolean
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.nodeValueRead",
+      {
+        nodeId: NodeId
+        value: number
+        visitIndex: number
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.nodeCompared",
+      {
+        nodeId: NodeId
+        value: number
+        target: number
+        matched: boolean
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.nodeMatched",
+      {
+        nodeId: NodeId
+        value: number
+        visitIndex: number
+        target: number
+        accumulator: LinkedListAccumulator
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.aggregateUpdated",
+      {
+        operation: LinkedListTraversalOperation
+        accumulator: LinkedListAccumulator
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.referenceRead",
+      {
+        fromNodeId: NodeId
+        field: "next" | "prev"
+        toNodeId: NodeId | null
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.pointerMoved",
+      {
+        pointerName: string
+        pointerRole?: "head" | "tail" | "current" | "previous" | "next" | "auxiliary"
+        fromNodeId: NodeId | null
+        toNodeId: NodeId | null
+        viaNodeId?: NodeId | null
+        stepSize?: 1 | 2
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.traversalNullReached",
+      {
+        lastNodeId: NodeId | null
+        field: "next" | "prev"
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.traversalStartReached",
+      {
+        lastNodeId: NodeId
+        startNodeId: NodeId
+        field: "next" | "prev"
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.traversalLimitReached",
+      {
+        lastNodeId: NodeId | null
+        visitLimit: number
+        visitedCount: number
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.traversalCompleted",
+      {
+        accumulator: LinkedListAccumulator
+        result: LinkedListResult
+        summary: string
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.mutationInitialized",
+      {
+        algorithmKind: "insertion" | "deletion" | "reversal"
+        list: LinkedListState
+        operation: LinkedListOperationMode
+        orderedNodeIds: readonly NodeId[]
+        selectedNodeId?: NodeId | null
+        target?: number
+        insertValue?: number
+        insertIndex?: number
+        deleteIndex?: number
+        sublistStart?: number
+        sublistEnd?: number
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.nodeAllocated",
+      {
+        node: LinkedListNode
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.nodeInitialized",
+      {
+        nodeId: NodeId
+        value: number
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.nodeDetached",
+      {
+        node: LinkedListNode
+        orderedNodeIds: readonly NodeId[]
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.nodeReleased",
+      {
+        nodeId: NodeId
+        value: number
+        simulatedAddress: number
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.referenceWritten",
+      {
+        nodeId: NodeId
+        field: "next" | "prev"
+        previousTargetId: NodeId | null
+        newTargetId: NodeId | null
+        orderedNodeIds?: readonly NodeId[]
+        markReversed?: boolean
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.temporaryReferenceSaved",
+      {
+        pointerName: string
+        targetNodeId: NodeId | null
+        fromNodeId: NodeId | null
+        field: "next" | "prev" | null
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.reciprocalReferenceUpdated",
+      {
+        nodeId: NodeId
+        field: "next" | "prev"
+        previousTargetId: NodeId | null
+        newTargetId: NodeId | null
+        orderedNodeIds?: readonly NodeId[]
+        markReversed?: boolean
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.headUpdated",
+      {
+        previousHeadId: NodeId | null
+        newHeadId: NodeId | null
+        orderedNodeIds?: readonly NodeId[]
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.tailUpdated",
+      {
+        previousTailId: NodeId | null
+        newTailId: NodeId | null
+        orderedNodeIds?: readonly NodeId[]
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.sizeUpdated",
+      {
+        previousSize: number
+        newSize: number
+        orderedNodeIds?: readonly NodeId[]
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.phaseChanged",
+      {
+        phaseLabel: string
+        orderedNodeIds?: readonly NodeId[]
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.mutationCompleted",
+      {
+        list: LinkedListState
+        orderedNodeIds: readonly NodeId[]
+        result: LinkedListAnyResult
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.mutationFailed",
+      {
+        code: string
+        message: string
+        result: LinkedListAnyResult
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.pointerInitialized",
+      {
+        pointerName: string
+        role: "head" | "tail" | "current" | "previous" | "next" | "auxiliary"
+        targetNodeId: NodeId | null
+        resetTrails?: boolean
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.nullChecked",
+      {
+        pointerName: string
+        targetNodeId: NodeId | null
+        isNull: boolean
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.pointerIdentityCompared",
+      {
+        leftPointer: string
+        rightPointer: string
+        leftNodeId: NodeId | null
+        rightNodeId: NodeId | null
+        equal: boolean
+        phase:
+          | "detection"
+          | "entry-discovery"
+          | "cycle-length"
+          | "predecessor-discovery"
+          | "pointer-switching"
+          | "length-alignment"
+          | "hash-set"
+          | "fixed-gap"
+          | "merge"
+        iteration: number
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.middleIdentified",
+      {
+        nodeId: NodeId | null
+        value: number | null
+        index: number | null
+        policy: "first" | "second"
+        strategy: "fast-slow" | "two-pass"
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.cycleDetected",
+      {
+        meetingNodeId: NodeId
+        meetingValue: number
+        iterations: number
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.cycleEntryIdentified",
+      {
+        entryNodeId: NodeId
+        entryValue: number
+        prefixLength: number
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.cycleLengthUpdated",
+      {
+        currentNodeId: NodeId
+        entryNodeId: NodeId
+        cycleLength: number
+        finalized?: boolean
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.cyclePredecessorIdentified",
+      {
+        predecessorNodeId: NodeId
+        entryNodeId: NodeId
+        cycleLength: number
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.cycleEdgeRemoved",
+      {
+        fromNodeId: NodeId
+        previousTargetId: NodeId
+        entryNodeId: NodeId
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.visitedMapEntryAdded",
+      {
+        nodeId: NodeId
+        value: number
+        visitIndex: number
+        mapSize: number
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.topologyValidated",
+      {
+        structure: "empty" | "linear" | "circular" | "lasso"
+        valid: boolean
+        tailNodeId: NodeId | null
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.multiListInitialized",
+      {
+        algorithmKind:
+          | "merge-sorted-linked-lists"
+          | "remove-nth-node-from-end"
+          | "intersection-of-linked-lists"
+        operation: LinkedListOperationMode
+        multiList: MultiListState
+        provenanceByNodeId: Record<NodeId, NodeProvenance>
+        primaryRootId: string
+        requestedN?: number
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.rootUpdated",
+      {
+        rootId: string
+        label?: string
+        head: NodeId | null
+        tail: NodeId | null
+        size: number
+        orderedNodeIds?: readonly NodeId[]
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.nodeSelected",
+      {
+        nodeId: NodeId
+        value: number
+        sourceRoot: "A" | "B"
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.mergePrefixExtended",
+      {
+        nodeId: NodeId
+        mergedHead: NodeId
+        mergedTail: NodeId
+        newSize: number
+        orderedMergedIds: readonly NodeId[]
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.mergeSuffixAttached",
+      {
+        fromNodeId: NodeId | null
+        suffixHeadId: NodeId | null
+        sourceRoot: "A" | "B" | null
+        finalHead: NodeId | null
+        finalTail: NodeId | null
+        finalSize: number
+        orderedMergedIds: readonly NodeId[]
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.gapUpdated",
+      {
+        requestedN: number
+        slowIndex: number | null
+        fastIndex: number | null
+        currentGap: number | null
+        targetIndex: number | null
+        targetNodeId: NodeId | null
+        phase: string
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.pointerSwitchedHead",
+      {
+        pointerName: "A" | "B"
+        fromNodeId: NodeId | null
+        toHeadId: NodeId | null
+        toRootId: "A" | "B"
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.intersectionIdentified",
+      {
+        nodeId: NodeId | null
+        value: number | null
+        prefixA: number | null
+        prefixB: number | null
+        sharedLength: number | null
+        detail: LinkedListOperationDetails
+      }
+    >
+  | EventEnvelopeBase<
+      "linkedList.visitedSetEntryAdded",
+      {
+        nodeId: NodeId
+        value: number
+        setSize: number
+        detail: LinkedListOperationDetails
+      }
+    >
   | EventEnvelopeBase<"checkpoint.created", { reason: string }>
 
 export type ExecutionEventDraft = DistributiveOmit<
@@ -5773,6 +6317,58 @@ export function buildDeterministicExplanation(
       return {
         key: draft.type,
         summary: draft.payload.detail?.detail ?? `Executed ${draft.type}`,
+      }
+    case "linkedList.initialized":
+    case "linkedList.traversalStarted":
+    case "linkedList.nodeVisited":
+    case "linkedList.nodeValueRead":
+    case "linkedList.nodeCompared":
+    case "linkedList.nodeMatched":
+    case "linkedList.aggregateUpdated":
+    case "linkedList.referenceRead":
+    case "linkedList.pointerMoved":
+    case "linkedList.traversalNullReached":
+    case "linkedList.traversalStartReached":
+    case "linkedList.traversalLimitReached":
+    case "linkedList.traversalCompleted":
+    case "linkedList.mutationInitialized":
+    case "linkedList.nodeAllocated":
+    case "linkedList.nodeInitialized":
+    case "linkedList.nodeDetached":
+    case "linkedList.nodeReleased":
+    case "linkedList.referenceWritten":
+    case "linkedList.temporaryReferenceSaved":
+    case "linkedList.reciprocalReferenceUpdated":
+    case "linkedList.headUpdated":
+    case "linkedList.tailUpdated":
+    case "linkedList.sizeUpdated":
+    case "linkedList.phaseChanged":
+    case "linkedList.mutationCompleted":
+    case "linkedList.mutationFailed":
+    case "linkedList.pointerInitialized":
+    case "linkedList.nullChecked":
+    case "linkedList.pointerIdentityCompared":
+    case "linkedList.middleIdentified":
+    case "linkedList.cycleDetected":
+    case "linkedList.cycleEntryIdentified":
+    case "linkedList.cycleLengthUpdated":
+    case "linkedList.cyclePredecessorIdentified":
+    case "linkedList.cycleEdgeRemoved":
+    case "linkedList.visitedMapEntryAdded":
+    case "linkedList.topologyValidated":
+    case "linkedList.multiListInitialized":
+    case "linkedList.rootUpdated":
+    case "linkedList.nodeSelected":
+    case "linkedList.mergePrefixExtended":
+    case "linkedList.mergeSuffixAttached":
+    case "linkedList.gapUpdated":
+    case "linkedList.pointerSwitchedHead":
+    case "linkedList.intersectionIdentified":
+    case "linkedList.visitedSetEntryAdded":
+      return {
+        key: draft.type,
+        summary: draft.payload.detail.detail,
+        detail: draft.payload.detail.formula,
       }
     case "checkpoint.created":
       return {

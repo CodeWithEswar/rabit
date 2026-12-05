@@ -68,6 +68,38 @@ import {
   DNF_CLASSIC_VALUES,
   DNF_PRESET_SPECS,
   getDNFPresetInput,
+  getLinkedListTraversalPreset,
+  LINKED_LIST_TRAVERSAL_SCENARIO_PRESETS,
+  LINKED_LIST_TRAVERSAL_LIMITS,
+  getLinkedListInsertionPreset,
+  LINKED_LIST_INSERTION_SCENARIO_PRESETS,
+  LINKED_LIST_INSERTION_LIMITS,
+  getLinkedListDeletionPreset,
+  LINKED_LIST_DELETION_SCENARIO_PRESETS,
+  LINKED_LIST_DELETION_LIMITS,
+  getLinkedListReversalPreset,
+  LINKED_LIST_REVERSAL_SCENARIO_PRESETS,
+  LINKED_LIST_REVERSAL_LIMITS,
+  getFindMiddleNodePreset,
+  FIND_MIDDLE_NODE_SCENARIO_PRESETS,
+  getCycleDetectionPreset,
+  CYCLE_DETECTION_SCENARIO_PRESETS,
+  CYCLE_DETECTION_LIMITS,
+  getCycleRemovalPreset,
+  CYCLE_REMOVAL_SCENARIO_PRESETS,
+  CYCLE_REMOVAL_LIMITS,
+  getMergeSortedPreset,
+  MERGE_SORTED_SCENARIO_PRESETS,
+  MERGE_SORTED_CLASSIC_A,
+  MERGE_SORTED_CLASSIC_B,
+  getRemoveNthPreset,
+  REMOVE_NTH_SCENARIO_PRESETS,
+  REMOVE_NTH_LIMITS,
+  getIntersectionPreset,
+  INTERSECTION_SCENARIO_PRESETS,
+  INTERSECTION_CLASSIC_PREFIX_A,
+  INTERSECTION_CLASSIC_PREFIX_B,
+  INTERSECTION_CLASSIC_SHARED,
   LINEAR_SEARCH_CLASSIC_TARGET,
   validateAlgorithmEmbedProps,
   type AlgorithmEmbedMode,
@@ -257,6 +289,96 @@ export function resolvePresetValues(
       return [...dnfPreset.values]
     }
     return [...DNF_CLASSIC_VALUES]
+  }
+  if (def.id === "linked-list-traversal") {
+    const llPreset =
+      getLinkedListTraversalPreset(preset as InputPresetId) ??
+      LINKED_LIST_TRAVERSAL_SCENARIO_PRESETS.find((item) => item.id === preset)
+    if (llPreset) {
+      return [...llPreset.values]
+    }
+    return [...defaultValues]
+  }
+  if (def.id === "linked-list-insertion") {
+    const insPreset =
+      getLinkedListInsertionPreset(preset as InputPresetId) ??
+      LINKED_LIST_INSERTION_SCENARIO_PRESETS.find((item) => item.id === preset)
+    if (insPreset) {
+      return [...insPreset.values]
+    }
+    return [...defaultValues]
+  }
+  if (def.id === "linked-list-deletion") {
+    const delPreset =
+      getLinkedListDeletionPreset(preset as InputPresetId) ??
+      LINKED_LIST_DELETION_SCENARIO_PRESETS.find((item) => item.id === preset)
+    if (delPreset) {
+      return [...delPreset.values]
+    }
+    return [...defaultValues]
+  }
+  if (def.id === "linked-list-reversal") {
+    const revPreset =
+      getLinkedListReversalPreset(preset as InputPresetId) ??
+      LINKED_LIST_REVERSAL_SCENARIO_PRESETS.find((item) => item.id === preset)
+    if (revPreset) {
+      return [...revPreset.values]
+    }
+    return [...defaultValues]
+  }
+  if (def.id === "find-middle-node") {
+    const midPreset =
+      getFindMiddleNodePreset(preset as InputPresetId) ??
+      FIND_MIDDLE_NODE_SCENARIO_PRESETS.find((item) => item.id === preset)
+    if (midPreset) {
+      return [...midPreset.values]
+    }
+    return [...defaultValues]
+  }
+  if (def.id === "cycle-detection") {
+    const cycPreset =
+      getCycleDetectionPreset(preset as InputPresetId) ??
+      CYCLE_DETECTION_SCENARIO_PRESETS.find((item) => item.id === preset)
+    if (cycPreset) {
+      return [...cycPreset.values]
+    }
+    return [...defaultValues]
+  }
+  if (def.id === "cycle-removal") {
+    const remPreset =
+      getCycleRemovalPreset(preset as InputPresetId) ??
+      CYCLE_REMOVAL_SCENARIO_PRESETS.find((item) => item.id === preset)
+    if (remPreset) {
+      return [...remPreset.values]
+    }
+    return [...defaultValues]
+  }
+  if (def.id === "merge-sorted-linked-lists") {
+    const mrgPreset =
+      getMergeSortedPreset(preset as InputPresetId) ??
+      MERGE_SORTED_SCENARIO_PRESETS.find((item) => item.id === preset)
+    if (mrgPreset) {
+      return [...mrgPreset.valuesA]
+    }
+    return [...defaultValues]
+  }
+  if (def.id === "remove-nth-node-from-end") {
+    const nthPreset =
+      getRemoveNthPreset(preset as InputPresetId) ??
+      REMOVE_NTH_SCENARIO_PRESETS.find((item) => item.id === preset)
+    if (nthPreset) {
+      return [...nthPreset.values]
+    }
+    return [...defaultValues]
+  }
+  if (def.id === "intersection-of-linked-lists") {
+    const intPreset =
+      getIntersectionPreset(preset as InputPresetId) ??
+      INTERSECTION_SCENARIO_PRESETS.find((item) => item.id === preset)
+    if (intPreset) {
+      return [...intPreset.prefixA, ...intPreset.sharedSuffix]
+    }
+    return [...defaultValues]
   }
   if (!def.supportedPresets?.includes(preset as InputPresetId)) {
     throw new Error(`Unsupported preset "${preset}" for algorithm "${def.id}".`)
@@ -622,6 +744,165 @@ export function buildAlgorithmInputForDoc(
       values: vals,
     }
   }
+  if (def.id === "linked-list-traversal") {
+    const llPreset = preset
+      ? (getLinkedListTraversalPreset(preset as InputPresetId) ??
+        LINKED_LIST_TRAVERSAL_SCENARIO_PRESETS.find((item) => item.id === preset))
+      : undefined
+    return {
+      ...base,
+      values: resolvePresetValues(def, preset),
+      kind: llPreset?.kind ?? "singly",
+      direction: llPreset?.direction ?? "forward",
+      visitLimit:
+        llPreset?.visitLimit ?? LINKED_LIST_TRAVERSAL_LIMITS.defaultVisitLimit,
+      target: llPreset?.target ?? LINKED_LIST_TRAVERSAL_LIMITS.defaultTarget,
+    }
+  }
+  if (def.id === "linked-list-insertion") {
+    const insPreset = preset
+      ? (getLinkedListInsertionPreset(preset as InputPresetId) ??
+        LINKED_LIST_INSERTION_SCENARIO_PRESETS.find((item) => item.id === preset))
+      : undefined
+    const vals = resolvePresetValues(def, preset)
+    return {
+      ...base,
+      values: vals,
+      kind: insPreset?.kind ?? "singly",
+      ...(insPreset?.mode ? { mode: insPreset.mode } : {}),
+      insertValue:
+        insPreset?.insertValue ?? LINKED_LIST_INSERTION_LIMITS.defaultInsertValue,
+      insertIndex:
+        insPreset?.insertIndex ?? Math.min(2, vals.length),
+      selectedNodeId: insPreset?.selectedNodeId ?? (vals.length > 0 ? "N1" : null),
+      target: insPreset?.target ?? LINKED_LIST_INSERTION_LIMITS.defaultTarget,
+    }
+  }
+  if (def.id === "linked-list-deletion") {
+    const delPreset = preset
+      ? (getLinkedListDeletionPreset(preset as InputPresetId) ??
+        LINKED_LIST_DELETION_SCENARIO_PRESETS.find((item) => item.id === preset))
+      : undefined
+    const vals = resolvePresetValues(def, preset)
+    return {
+      ...base,
+      values: vals,
+      kind: delPreset?.kind ?? "singly",
+      ...(delPreset?.mode ? { mode: delPreset.mode } : {}),
+      deleteIndex:
+        delPreset?.deleteIndex ?? Math.min(2, Math.max(0, vals.length - 1)),
+      selectedNodeId: vals.length > 0 ? "N1" : null,
+      target: delPreset?.target ?? LINKED_LIST_DELETION_LIMITS.defaultTarget,
+    }
+  }
+  if (def.id === "linked-list-reversal") {
+    const revPreset = preset
+      ? (getLinkedListReversalPreset(preset as InputPresetId) ??
+        LINKED_LIST_REVERSAL_SCENARIO_PRESETS.find((item) => item.id === preset))
+      : undefined
+    const vals = resolvePresetValues(def, preset)
+    return {
+      ...base,
+      values: vals,
+      kind: revPreset?.kind ?? "singly",
+      ...(revPreset?.mode ? { mode: revPreset.mode } : {}),
+      sublistStart:
+        revPreset?.sublistStart ?? LINKED_LIST_REVERSAL_LIMITS.defaultSublistStart,
+      sublistEnd: revPreset?.sublistEnd ?? vals.length,
+    }
+  }
+  if (def.id === "find-middle-node") {
+    const midPreset = preset
+      ? (getFindMiddleNodePreset(preset as InputPresetId) ??
+        FIND_MIDDLE_NODE_SCENARIO_PRESETS.find((item) => item.id === preset))
+      : undefined
+    const vals = resolvePresetValues(def, preset)
+    return {
+      ...base,
+      values: vals,
+      kind: midPreset?.kind ?? "singly",
+      ...(midPreset?.strategy ? { strategy: midPreset.strategy } : {}),
+      policy: midPreset?.policy ?? "second",
+      cycleEnabled: false,
+    }
+  }
+  if (def.id === "cycle-detection") {
+    const cycPreset = preset
+      ? (getCycleDetectionPreset(preset as InputPresetId) ??
+        CYCLE_DETECTION_SCENARIO_PRESETS.find((item) => item.id === preset))
+      : undefined
+    const vals = resolvePresetValues(def, preset)
+    return {
+      ...base,
+      values: vals,
+      kind: cycPreset?.kind ?? "singly",
+      ...(cycPreset?.strategy ? { strategy: cycPreset.strategy } : {}),
+      analysisMode: cycPreset?.analysisMode ?? "complete",
+      cycleEnabled: cycPreset?.cycleEnabled ?? true,
+      cycleEntryIndex:
+        cycPreset?.cycleEnabled === false
+          ? null
+          : (cycPreset?.cycleEntryIndex ?? CYCLE_DETECTION_LIMITS.defaultCycleEntryIndex),
+    }
+  }
+  if (def.id === "cycle-removal") {
+    const remPreset = preset
+      ? (getCycleRemovalPreset(preset as InputPresetId) ??
+        CYCLE_REMOVAL_SCENARIO_PRESETS.find((item) => item.id === preset))
+      : undefined
+    const vals = resolvePresetValues(def, preset)
+    return {
+      ...base,
+      values: vals,
+      kind: remPreset?.kind ?? "singly",
+      cycleEnabled: remPreset?.cycleEnabled ?? true,
+      cycleEntryIndex:
+        remPreset?.cycleEnabled === false
+          ? null
+          : (remPreset?.cycleEntryIndex ?? CYCLE_REMOVAL_LIMITS.defaultCycleEntryIndex),
+    }
+  }
+  if (def.id === "merge-sorted-linked-lists") {
+    const mrgPreset = preset
+      ? (getMergeSortedPreset(preset as InputPresetId) ??
+        MERGE_SORTED_SCENARIO_PRESETS.find((item) => item.id === preset))
+      : undefined
+    return {
+      ...base,
+      valuesA: [...(mrgPreset?.valuesA ?? MERGE_SORTED_CLASSIC_A)],
+      valuesB: [...(mrgPreset?.valuesB ?? MERGE_SORTED_CLASSIC_B)],
+      kind: "singly",
+      ...(mrgPreset?.strategy ? { strategy: mrgPreset.strategy } : {}),
+    }
+  }
+  if (def.id === "remove-nth-node-from-end") {
+    const nthPreset = preset
+      ? (getRemoveNthPreset(preset as InputPresetId) ??
+        REMOVE_NTH_SCENARIO_PRESETS.find((item) => item.id === preset))
+      : undefined
+    const vals = resolvePresetValues(def, preset)
+    return {
+      ...base,
+      values: vals,
+      kind: "singly",
+      requestedN: nthPreset?.requestedN ?? REMOVE_NTH_LIMITS.defaultN,
+      ...(nthPreset?.strategy ? { strategy: nthPreset.strategy } : {}),
+    }
+  }
+  if (def.id === "intersection-of-linked-lists") {
+    const intPreset = preset
+      ? (getIntersectionPreset(preset as InputPresetId) ??
+        INTERSECTION_SCENARIO_PRESETS.find((item) => item.id === preset))
+      : undefined
+    return {
+      ...base,
+      prefixA: [...(intPreset?.prefixA ?? INTERSECTION_CLASSIC_PREFIX_A)],
+      prefixB: [...(intPreset?.prefixB ?? INTERSECTION_CLASSIC_PREFIX_B)],
+      sharedSuffix: [...(intPreset?.sharedSuffix ?? INTERSECTION_CLASSIC_SHARED)],
+      kind: "singly",
+      ...(intPreset?.strategy ? { strategy: intPreset.strategy } : {}),
+    }
+  }
   return {
     ...base,
     values: resolvePresetValues(def, preset),
@@ -716,6 +997,13 @@ export const SORTING_RELATED_MAP: Readonly<Record<string, readonly string[]>> =
     "sliding-window": ["kadane", "two-pointers", "prefix-sum", "difference-array"],
     kadane: ["prefix-sum", "sliding-window", "two-pointers", "array-traversal"],
     "dutch-national-flag": ["quick-sort", "counting-sort", "two-pointers", "array-reversal"],
+    "linked-list-traversal": ["linked-list-insertion", "linked-list-deletion", "linked-list-reversal", "find-middle-node"],
+    "linked-list-insertion": ["linked-list-traversal", "linked-list-deletion", "linked-list-reversal", "array-insertion"],
+    "linked-list-deletion": ["linked-list-traversal", "linked-list-insertion", "linked-list-reversal", "cycle-removal"],
+    "linked-list-reversal": ["linked-list-traversal", "linked-list-insertion", "linked-list-deletion", "find-middle-node"],
+    "find-middle-node": ["linked-list-traversal", "cycle-detection", "linked-list-reversal", "two-pointers"],
+    "cycle-detection": ["find-middle-node", "cycle-removal", "linked-list-traversal", "two-pointers"],
+    "cycle-removal": ["cycle-detection", "linked-list-deletion", "linked-list-traversal", "find-middle-node"],
   }
 
 export const ALGORITHM_LIMITATIONS_MAP: Readonly<
@@ -871,6 +1159,41 @@ export const ALGORITHM_LIMITATIONS_MAP: Readonly<
     "In-place three-pointer DNF is NOT stable: non-adjacent swaps reverse duplicate key identities such as [2a, 2b, 0] -> [0, 2b, 2a].",
     "Advancing mid after swapping A[mid] with A[high] skips inspecting the incoming element (e.g. turning [1, 2, 0] into [1, 0, 2]).",
     "Only generalized 3-way partitioning handles arbitrary signed pivots or more than three distinct values; restricted mode enforces {0, 1, 2} with fixed pivot = 1.",
+  ],
+  "linked-list-traversal": [
+    "No O(1) indexed access: reaching position k requires walking k pointer hops in Θ(k + 1) worst-case time.",
+    "Noncontiguous node placement sacrifices CPU spatial cache locality compared to contiguous arrays.",
+    "Singly linked lists cannot walk backward in O(1) per hop, and circular topologies loop indefinitely under naive while (current !== null) conditions.",
+  ],
+  "linked-list-insertion": [
+    "Inserting at an arbitrary interior index or before a known singly node still requires Θ(p) traversal work even though final reference splicing takes Θ(1).",
+    "Lists enforce the bounded 128-node educational capacity and reject allocation before mutating committed state.",
+    "Sorted insertion requires pre-validated nondecreasing linear input and does not silently sort unsorted inputs.",
+  ],
+  "linked-list-deletion": [
+    "Maintaining a tail pointer does NOT speed up tail deletion on a singly linked list: discovering tail's predecessor still takes Θ(n - 1) forward steps.",
+    "The classic copy-next-value interview shortcut breaks stable NodeId identity semantics and fails on tail nodes.",
+    "Simulated node release illustrates deallocation semantics, whereas JS, Python, and Java reclaim unreferenced objects via garbage collection.",
+  ],
+  "linked-list-reversal": [
+    "Recursive singly reversal allocates Θ(n + 1) call-stack frames and is restricted to linear singly lists rather than constant workspace.",
+    "Sublist reversal uses half-open interval [start, end) and requires discovering both boundaries on singly chains.",
+    "Overwriting current.next before caching current.next breaks connectivity to the remaining unprocessed suffix.",
+  ],
+  "find-middle-node": [
+    "Requires acyclic topology; cyclic singly or circular linked lists fail termination guard validation and are rejected cleanly.",
+    "Fast advances 2 steps by caching fast.next before following via.next; odd lengths align uniquely, whereas even lengths require explicit first vs second middle policy.",
+    "Because linked lists lack indexed addressing, finding the middle node still takes Θ(n) time despite needing only Θ(1) extra memory.",
+  ],
+  "cycle-detection": [
+    "Visited NodeId Map uses Θ(n) auxiliary space vs Floyd's Θ(1), and must key strictly on stable NodeId identity rather than node payload values.",
+    "Phase 2 entry discovery relies on the modular identity μ + (t - μ) ≡ 0 (mod λ), assuming slow resets to meeting point and seeker starts at head at speed 1×.",
+    "Without cycle-guard logic, naive traversal on cyclic graphs loops infinitely.",
+  ],
+  "cycle-removal": [
+    "Phase-3 predecessor discovery assumes an intact singly-linked cycle after Floyd's Phase-2 locates entryNode.",
+    "Intentional circular lists (tail.next === head) require explicit confirmation before linearizing via tail.next = null.",
+    "Doubly and circular doubly cycle repair remain rejected cleanly until bidirectional prev-pointer repair is explicitly specified.",
   ],
 }
 
@@ -1908,6 +2231,277 @@ export const WALKTHROUGH_STAGES: Readonly<
         description:
           "Confirm [0, low) < pivot, [low, mid) === pivot, and [mid, n) > pivot.",
         eventTypes: ["dnf.result", "execution.completed"],
+      },
+    ],
+  },
+  "linked-list-traversal": {
+    "linked-list-basic": [
+      {
+        id: "init-entry-pointer",
+        title: "Initialize current = head",
+        description:
+          "Start the cursor directly at head without indexing offsets and prepare zero-write read tracking.",
+        eventTypes: ["execution.started", "linkedList.traversalStarted", "linkedList.pointerMoved"],
+      },
+      {
+        id: "visit-node-value",
+        title: "Read and visit current node payload",
+        description:
+          "Record node N_i as visited and read current.value before advancing.",
+        eventTypes: ["linkedList.nodeVisited", "linkedList.nodeValueRead", "linkedList.nodeMatched"],
+      },
+      {
+        id: "advance-next-ref",
+        title: "Dereference current.next pointer",
+        description:
+          "Read next reference (or prev when walking backward) and assign current = nextNode until termination.",
+        eventTypes: ["linkedList.referenceRead", "linkedList.pointerMoved"],
+      },
+      {
+        id: "complete-walk",
+        title: "Terminate at null, tail/head cycle, or limit k",
+        description:
+          "Confirm list integrity (0 node mutations) and emit deterministic traversal summary.",
+        eventTypes: ["linkedList.traversalNullReached", "linkedList.traversalLimitReached", "linkedList.traversalCompleted", "execution.completed"],
+      },
+    ],
+  },
+  "linked-list-insertion": {
+    "linked-list-insert-index": [
+      {
+        id: "discover-boundary",
+        title: "Walk to predecessor p - 1 & save successor",
+        description:
+          "Locate predecessor node and cache successor pointer before modifying links.",
+        eventTypes: ["linkedList.mutationInitialized", "linkedList.pointerMoved", "linkedList.referenceRead", "linkedList.temporaryReferenceSaved"],
+      },
+      {
+        id: "allocate-detached",
+        title: "Allocate and initialize detached node",
+        description:
+          "Stage new node in Allocation Lane with fresh stable NodeId and simulated address.",
+        eventTypes: ["linkedList.nodeAllocated", "linkedList.nodeInitialized"],
+      },
+      {
+        id: "rewire-splice",
+        title: "Connect newNode.next = successor then predecessor.next = newNode",
+        description:
+          "Splice pointers safely and maintain circular/reciprocal tail or head boundaries.",
+        eventTypes: ["linkedList.referenceWritten", "linkedList.reciprocalReferenceUpdated", "linkedList.headUpdated", "linkedList.tailUpdated"],
+      },
+      {
+        id: "commit-insert",
+        title: "Increment size and verify invariants",
+        description:
+          "Confirm finalSize = originalSize + 1 with existing NodeIds intact.",
+        eventTypes: ["linkedList.sizeUpdated", "linkedList.mutationCompleted", "execution.completed"],
+      },
+    ],
+  },
+  "linked-list-deletion": {
+    "linked-list-delete-all": [
+      {
+        id: "scan-save-next",
+        title: "Compare target & save successor",
+        description:
+          "Bounded single-pass scan compares node.value and caches node.next before unlinking.",
+        eventTypes: ["linkedList.nodeVisited", "linkedList.temporaryReferenceSaved"],
+      },
+      {
+        id: "reconnect-neighbors",
+        title: "Reconnect predecessor & update boundaries",
+        description:
+          "Point surviving predecessor.next around target node and update head/tail when removing endpoints.",
+        eventTypes: ["linkedList.referenceWritten", "linkedList.reciprocalReferenceUpdated", "linkedList.headUpdated", "linkedList.tailUpdated"],
+      },
+      {
+        id: "detach-release",
+        title: "Detach node and record simulated release",
+        description:
+          "Move removed node to Detached Lane, decrement size, and record release metadata.",
+        eventTypes: ["linkedList.nodeDetached", "linkedList.sizeUpdated", "linkedList.nodeReleased"],
+      },
+      {
+        id: "commit-delete",
+        title: "Finalize deletion result",
+        description:
+          "Verify surviving nodes and report exact removed count & identities.",
+        eventTypes: ["linkedList.mutationCompleted", "execution.completed"],
+      },
+    ],
+  },
+  "linked-list-reversal": {
+    "linked-list-reverse-classic": [
+      {
+        id: "init-cursors",
+        title: "Initialize PREVIOUS = null & CURRENT = head",
+        description:
+          "Partition the list into an empty reversed prefix and full unprocessed suffix.",
+        eventTypes: ["linkedList.mutationInitialized", "linkedList.pointerMoved"],
+      },
+      {
+        id: "save-flip",
+        title: "Save NEXT = current.next & flip current.next = PREVIOUS",
+        description:
+          "Preserve remaining suffix in NEXT before reversing the current node's outgoing link.",
+        eventTypes: ["linkedList.nodeVisited", "linkedList.temporaryReferenceSaved", "linkedList.referenceWritten"],
+      },
+      {
+        id: "swap-boundaries",
+        title: "Exchange head and tail boundaries",
+        description:
+          "Set head = oldTail (PREVIOUS) and tail = oldHead cleanly with 0 allocations.",
+        eventTypes: ["linkedList.headUpdated", "linkedList.tailUpdated", "linkedList.mutationCompleted", "execution.completed"],
+      },
+    ],
+  },
+  "find-middle-node": {
+    "linked-list-middle-odd": [
+      {
+        id: "init-tortoise-hare",
+        title: "Initialize SLOW and FAST at head",
+        description:
+          "Validate acyclic list topology and position both slow and fast cursors at head.",
+        eventTypes: ["linkedList.pointerInitialized"],
+      },
+      {
+        id: "advance-1x-2x",
+        title: "Advance SLOW +1 and FAST +2 via cached fast.next",
+        description:
+          "Check fast !== null && fast.next !== null before reading intermediate via.next.",
+        eventTypes: ["linkedList.nullChecked", "linkedList.pointerMoved"],
+      },
+      {
+        id: "emit-middle",
+        title: "Identify middle node when fast reaches null boundary",
+        description:
+          "Record middleNodeId under second vs first policy in Θ(n) time and Θ(1) extra space.",
+        eventTypes: ["linkedList.middleIdentified", "execution.completed"],
+      },
+    ],
+  },
+  "cycle-detection": {
+    "linked-list-cycle-lasso": [
+      {
+        id: "floyd-phase-1",
+        title: "Phase 1 — Advance SLOW +1 and FAST +2 until rendezvous",
+        description:
+          "Compare pointer identities strictly after moving; detect meeting point inside cycle.",
+        eventTypes: ["linkedList.pointerInitialized", "linkedList.pointerMoved", "linkedList.pointerIdentityCompared", "linkedList.cycleDetected"],
+      },
+      {
+        id: "floyd-phase-2",
+        title: "Phase 2 — Reset SEEKER = head & walk 1× with SLOW",
+        description:
+          "After μ steps, seeker and slow arrive simultaneously at the cycle entry node.",
+        eventTypes: ["linkedList.cycleEntryIdentified"],
+      },
+      {
+        id: "floyd-phase-3",
+        title: "Measure cycle length λ around the loop",
+        description:
+          "Walk once around the cycle back to entry to measure λ and finalize μ + λ summary.",
+        eventTypes: ["linkedList.cycleLengthUpdated", "execution.completed"],
+      },
+    ],
+  },
+  "cycle-removal": {
+    "linked-list-cycle-lasso": [
+      {
+        id: "detect-entry",
+        title: "Phase 1–2 — Locate meeting point and cycle entry",
+        description:
+          "Run Floyd's algorithm to identify both rendezvous node and cycle entry without extra memory.",
+        eventTypes: ["linkedList.pointerInitialized", "linkedList.cycleDetected", "linkedList.cycleEntryIdentified"],
+      },
+      {
+        id: "find-predecessor",
+        title: "Phase 3 — Walk cycle to closing predecessor",
+        description:
+          "Follow pointers around the loop until cursor.next === entryNodeId.",
+        eventTypes: ["linkedList.cyclePredecessorIdentified"],
+      },
+      {
+        id: "sever-and-validate",
+        title: "Clear predecessor.next = null & restore linear tail",
+        description:
+          "Write null once with 0 allocations/releases and verify linear topology.",
+        eventTypes: ["linkedList.cycleEdgeRemoved", "linkedList.tailUpdated", "linkedList.topologyValidated", "execution.completed"],
+      },
+    ],
+  },
+  "merge-sorted-linked-lists": {
+    "linked-list-merge-classic": [
+      {
+        id: "init-multi-merge",
+        title: "Initialize POINTER A = headA, POINTER B = headB",
+        description:
+          "Validate disjoint ownership and nondecreasing ordering without auto-sorting.",
+        eventTypes: ["linkedList.multiListInitialized", "linkedList.pointerInitialized"],
+      },
+      {
+        id: "compare-tie-break",
+        title: "Compare a.value <= b.value (A-first stability)",
+        description:
+          "Break ties strictly toward List A and attach selected node to mergedTail with 0 allocations.",
+        eventTypes: ["linkedList.nodeCompared", "linkedList.nodeSelected", "linkedList.mergePrefixExtended"],
+      },
+      {
+        id: "attach-remaining-suffix",
+        title: "Attach non-empty suffix in Θ(1) without extra writes",
+        description:
+          "Connect remaining sorted chain in one reference write and finalize MERGED root.",
+        eventTypes: ["linkedList.mergeSuffixAttached", "linkedList.mutationCompleted"],
+      },
+    ],
+  },
+  "remove-nth-node-from-end": {
+    "linked-list-nth-classic": [
+      {
+        id: "establish-fixed-gap",
+        title: "Advance FAST by N steps to set fastIndex - slowIndex = N",
+        description:
+          "Check fast === null cleanly so head removal (N === L) avoids touching predecessor links.",
+        eventTypes: ["linkedList.pointerInitialized", "linkedList.gapUpdated"],
+      },
+      {
+        id: "sync-step-to-tail",
+        title: "Step FAST and SLOW synchronously until fast.next === null",
+        description:
+          "Maintain exact gap N until slow reaches the predecessor node at index L - N - 1.",
+        eventTypes: ["linkedList.referenceRead", "linkedList.pointerMoved", "linkedList.gapUpdated"],
+      },
+      {
+        id: "detach-release",
+        title: "Rewire slow.next = removed.next & release detached node",
+        description:
+          "Preserve surviving identities and record simulated node release cleanly.",
+        eventTypes: ["linkedList.referenceWritten", "linkedList.nodeDetached", "linkedList.nodeReleased", "linkedList.mutationCompleted"],
+      },
+    ],
+  },
+  "intersection-of-linked-lists": {
+    "linked-list-intersection-classic": [
+      {
+        id: "init-dual-pointers",
+        title: "Initialize POINTER A = headA, POINTER B = headB",
+        description:
+          "Validate Y-shaped linear singly topology and stage both read-only cursors.",
+        eventTypes: ["linkedList.multiListInitialized", "linkedList.pointerInitialized"],
+      },
+      {
+        id: "equalize-by-switching",
+        title: "Compare NodeId identity (a === b) and switch null -> opposite head",
+        description:
+          "Equalize unequal prefixes (p + s + q = q + s + p) without counting list lengths explicitly.",
+        eventTypes: ["linkedList.pointerIdentityCompared", "linkedList.pointerSwitchedHead"],
+      },
+      {
+        id: "emit-shared-identity",
+        title: "Identify shared NodeId (or simultaneous null) read-only",
+        description:
+          "Report exact shared identity C1 with zero reference mutations and zero allocations.",
+        eventTypes: ["linkedList.intersectionIdentified", "linkedList.mutationCompleted"],
       },
     ],
   },

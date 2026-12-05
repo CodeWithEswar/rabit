@@ -1,0 +1,129 @@
+---
+id: "cs.algorithms.linked-lists.linked-list-insertion"
+title: "Linked List Insertion"
+description: "Allocate detached nodes cleanly and splice head, tail, indexed, node-relative, value-relative, and stable sorted insertions across singly, doubly, and circular linked lists."
+algorithmId: linked-list-insertion
+category: linked-lists
+subject: algorithms
+chapter: linked-lists
+order: 6
+difficulty: "beginner"
+status: "published"
+tags: ["Algorithms", "Linked Lists", "Insertion", "Pointer Splicing", "Node Allocation"]
+prerequisites:
+  - "cs.algorithms.linked-lists.index"
+  - "cs.algorithms.linked-lists.nodes-and-references"
+  - "cs.algorithms.linked-lists.linked-list-traversal"
+objectives:
+  - "Connect newNode.next to successor before reassigning predecessor.next so no suffix becomes unreachable"
+  - "Contrast Θ(1) head/tail splicing (with tail metadata) against Θ(n) discovery when tail metadata is absent"
+  - "Execute before-node, after-node, value-relative, and stable sorted insertion cleanly"
+  - "Preserve all existing NodeIds and simulated addresses while maintaining circular and doubly invariants"
+related:
+  - "cs.algorithms.linked-lists.linked-list-deletion"
+  - "cs.algorithms.linked-lists.linked-list-traversal"
+  - "cs.algorithms.arrays.array-insertion"
+complexity:
+  best: "Θ(1)"
+  average: "Θ(1) boundary · O(n) indexed/sorted"
+  worst: "O(n)"
+  space: "Θ(1)"
+  notes: "Kernel auxiliary workspace is Θ(1); exact 1 node allocation belongs to final list storage."
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Linked Lists: Searching, Inserting, Deleting"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+<AlgorithmHero algorithmId="linked-list-insertion" readingTimeMinutes={14} />
+
+<LearningObjectives
+  items={[
+    "Connect newNode.next before mutating predecessor links so suffixes remain reachable",
+    "Distinguish node discovery cost O(n) from constant-time pointer rewiring Θ(1)",
+    "Maintain head.prev = null, tail.next = null, circular wraps, and doubly reciprocity",
+    "Explain why sorted insertion places duplicate keys stably after existing equal values",
+  ]}
+/>
+
+## Intuition and core invariant
+
+Inserting into a contiguous array at index $p$ requires shifting all $n - p$ suffix elements right in memory. A **linked list** leaves every existing node in place—retaining its stable `id` (`N1..Nn`) and `simulatedAddress`—allocates a single detached node, connects its outgoing link(s), and updates predecessor/successor references cleanly.
+
+```mermaid
+flowchart LR
+  A["A (pred)"] -->|old: A.next -> B| B["B (succ)"]
+  N["NEW (alloc)"] -->|step 1: new.next = B| B
+  A -->|step 2: A.next = NEW| N
+```
+
+## Interactive insertion labs
+
+### Indexed interior splice (`[10, 20, 30, 40]`, index `2` ← `25`)
+
+Watch the detached node enter the **Allocation Lane** first, attach `newNode.next = N3`, and then splice `N2.next = NEW`.
+
+<AlgorithmEmbed algorithmId="linked-list-insertion" preset="linked-list-insert-index" mode="guided" />
+
+<AlgorithmStepper
+  algorithmId="linked-list-insertion"
+  walkthroughId="linked-list-insert-index"
+  preset="linked-list-insert-index"
+/>
+
+### Boundary, doubly, circular, empty, value-relative & sorted embeds
+
+<AlgorithmEmbed algorithmId="linked-list-insertion" preset="linked-list-insert-head" mode="compact" />
+<AlgorithmEmbed algorithmId="linked-list-insertion" preset="linked-list-insert-tail" mode="compact" />
+<AlgorithmEmbed algorithmId="linked-list-insertion" preset="linked-list-insert-empty" mode="compact" />
+<AlgorithmEmbed algorithmId="linked-list-insertion" preset="linked-list-insert-after-value" mode="compact" />
+<AlgorithmEmbed algorithmId="linked-list-insertion" preset="linked-list-insert-sorted" mode="compact" />
+<AlgorithmEmbed algorithmId="linked-list-insertion" preset="linked-list-doubly" variant="index" mode="compact" />
+<AlgorithmEmbed algorithmId="linked-list-insertion" preset="linked-list-circular" variant="head" mode="compact" />
+
+## Operation variants & validation rules
+
+- **`head`**: Connects `newNode.next = oldHead`, updates `head = newNode` (plus `tail.next = newNode` when circular; initializes `tail = newNode` when empty).
+- **`tail`**: With maintained `tail` metadata, links `oldTail.next = newNode` and advances `tail = newNode` in **Θ(1)** (without `tail` metadata on singly lists, discovering the tail takes Θ(n)).
+- **`index` ($0 \le p \le n$)**: Dispatches $p = 0$ via head insertion, $p = n$ via tail insertion, or walks $p - 1$ links to predecessor (`useClosestEndpoint` optionally walks from `tail` in doubly lists). Rejects $p < 0$ or $p > n$.
+- **`after-node` / `before-node`**: Targets a selected `NodeId`. `after-node` is **Θ(1)** in both singly and doubly; `before-node` is **Θ(1)** in doubly via `node.prev`, versus **O(n)** in singly (must find predecessor).
+- **`after-value` / `before-value`**: Forward-scans for the first node holding `target`; rejects safely without partial mutation if absent.
+- **`sorted`**: Requires nondecreasing linear input (`singly` / `doubly`). Walks until `current.value > insertValue` (preserving existing duplicates stably before the new node).
+
+## Step-by-step execution trace
+
+<ExecutionTraceTable algorithmId="linked-list-insertion" preset="linked-list-insert-index" />
+
+## Mathematical analysis & complexity comparison
+
+<LinkedListOperationsComparison />
+
+- **Exact invariant proof**: After execution, `finalSize = originalSize + 1`, every existing node keeps its exact original `id` and `simulatedAddress`, relative order of existing nodes is untouched, and topology validation confirms zero dangling links or broken reciprocity.
+- **Complexity separation**: Input validation ($O(n)$ sorted check when sorted), node discovery ($0..p$ hops), and trace storage are tracked separately from the Θ(1) pointer splice kernel.
+
+<ComplexityCard algorithmId="linked-list-insertion" />
+<OperationCounter algorithmId="linked-list-insertion" preset="linked-list-insert-index" />
+
+## Source code & runtime memory management
+
+- **C**: Explicit `malloc(sizeof(Node))` allocates uninitialized heap memory that must later be paired with `free()`.
+- **C++**: Smart pointers (`std::make_unique<Node>`) tie heap ownership directly to links, preventing orphaned leaks if an exception occurs.
+- **JavaScript / TypeScript / Java**: Object creation allocates on the managed heap and garbage collection keeps objects alive as long as reachable references remain.
+- **Python**: Object creation increments reference count and allocates via Python object allocator.
+
+<SourceCodeTabs algorithmId="linked-list-insertion" />
+
+## Edge cases, pitfalls & applications
+
+- **Forgetting to save successor**: Writing `predecessor.next = newNode` before `newNode.next = successor` strands the entire remainder of the list.
+- **Empty & singleton boundaries**: Updating `head` alone leaves `tail === null` on an initially empty list unless handled explicitly.
+- **Circular head/tail misses**: Failing to set `tail.next = head` turns a circular list linear or corrupts ring traversal.
+- **Applications**: Intrusive kernel work queues, LRU cache entry insertion, free-list allocator blocks, adjacency lists, and undo history nodes.
+
+<AlgorithmLimitations algorithmId="linked-list-insertion" />
+
+## Knowledge checks
+
+<LinkedListMutationKnowledgeChecks algorithmKind="insertion" />
+
+<AlgorithmPlaygroundLink algorithmId="linked-list-insertion" label="Open Linked List Insertion playground" />
