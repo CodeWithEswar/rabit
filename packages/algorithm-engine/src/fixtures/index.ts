@@ -60,6 +60,10 @@ export {
   validateArrayFixturesManifest,
   type AlgorithmFixture,
 } from "./arrays-manifest"
+export {
+  LINKED_LIST_ALGORITHM_FIXTURES,
+  validateLinkedListFixturesManifest,
+} from "./linked-lists-manifest"
 
 /** Shared registry registering real production algorithms (and optionally dev fixtures). */
 export function createDefaultAlgorithmRegistry(options: {

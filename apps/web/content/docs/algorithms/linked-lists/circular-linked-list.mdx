@@ -5,7 +5,7 @@ description: "Closed-ring invariants (tail.next = head), singleton self-loops, i
 category: "linked-lists"
 subject: "algorithms"
 chapter: "linked-lists"
-order: 4
+order: 6
 difficulty: "beginner"
 status: "published"
 tags: ["Linked Lists", "Circular Linked List", "Ring Buffer", "Termination"]
@@ -17,17 +17,36 @@ objectives:
   - "Handle empty and singleton circular lists (node.next = node) cleanly"
 related:
   - "cs.algorithms.linked-lists.linked-list-traversal"
+  - "cs.algorithms.linked-lists.cycle-detection"
+  - "cs.algorithms.linked-lists.cycle-removal"
+references:
+  - title: "Algorithms (4th ed.) — Bags, Queues, and Linked Lists"
+    author: "Robert Sedgewick and Kevin Wayne"
+    organization: "Addison-Wesley"
 ---
 
-## Ring invariants
+<LearningObjectives
+  items={[
+    "Verify closed-ring invariants tail.next === head (circular singly) and head.prev === tail (circular doubly)",
+    "Prevent infinite loops with explicit empty guards and do ... while (cur !== entry) wrap checks",
+    "Differentiate valid intentional circular topologies from accidental lasso cycles in linear structures",
+  ]}
+/>
+
+## Ring Invariants
 
 In a **circular linked list**, there is no `null` terminator inside a nonempty ring:
+
+```mermaid
+flowchart LR
+  N1["N1 (head, 10)"] --> N2["N2 (20)"] --> N3["N3 (30)"] --> N4["N4 (tail, 40)"] --> N1
+```
 
 - **Circular singly invariant**: `tail.next === head`. Walking `next` from `head` visits exact `size` distinct nodes and wraps directly back to `head` without ever encountering `null` or entering a smaller disconnected cycle.
 - **Circular doubly invariant**: Both `tail.next === head` **and** `head.prev === tail`, with full reciprocal adjacency around the entire ring.
 - **Singleton ring ($n = 1$)**: `head === tail`, `head.next === head`, and in circular doubly lists `head.prev === head` (a true **self-loop**).
 
-## Why naive `while (current !== null)` fails
+## Why Naive `while (current !== null)` Fails
 
 Executing linear null-terminated traversal on any nonempty circular list loops forever because `current` **never becomes `null`**. Circular traversal instead advances with a `do ... while (current !== entry)` guard (or visited bound $k$):
 
@@ -36,6 +55,29 @@ Executing linear null-terminated traversal on any nonempty circular list loops f
 3. Process `current`, read `next` / `prev`, advance `current`.
 4. Stop as soon as `current === entry` after wrapping back cleanly (recording the wrap-around reference read cleanly without re-visiting `entry` a second time).
 
-## Live circular linked list visualization
+## Live Circular Linked List Visualization
 
 <AlgorithmEmbed algorithmId="linked-list-traversal" preset="linked-list-circular" mode="compact" />
+
+<KnowledgeCheck
+  id="ll-circular-kc-1"
+  question="Which traversal condition correctly visits every node of a nonempty circular singly list ONCE starting at cur = head?"
+  choices={[
+    "do { visit(cur); cur = cur.next; } while (cur !== head)",
+    "while (cur !== null) { visit(cur); cur = cur.next; }",
+    "while (cur !== head) { visit(cur); cur = cur.next; }",
+    "while (cur.next !== head) { visit(cur); cur = cur.next; } (without post-loop visit)",
+  ]}
+  answer={0}
+  explanation="while (cur !== head) skips the entire loop on iteration 0, while (cur.next !== head) skips tail, and while (cur !== null) runs forever."
+/>
+
+<References
+  items={[
+    {
+      title: "Algorithms (4th ed.)",
+      author: "Robert Sedgewick and Kevin Wayne",
+      organization: "Addison-Wesley",
+    },
+  ]}
+/>

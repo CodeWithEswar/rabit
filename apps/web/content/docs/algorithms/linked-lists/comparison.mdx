@@ -1,0 +1,73 @@
+---
+id: "cs.algorithms.linked-lists.comparison"
+title: "Linked List Algorithms Comparison Workspace"
+description: "Fair side-by-side comparisons across 8 shared problem contracts: Array vs List mutation, Singly vs Doubly tail delete, Iterative vs Recursive reversal, Two-Pass vs Fast-Slow middle, Floyd vs Visited Map, Merge strategies, Remove Nth, and Y-Intersection."
+subject: "algorithms"
+chapter: "linked-lists"
+order: 18
+difficulty: "intermediate"
+status: "published"
+tags:
+  [
+    "Algorithms",
+    "Linked Lists",
+    "Comparison",
+    "Benchmarks",
+    "Floyd",
+    "Two Pointers",
+  ]
+prerequisites:
+  - "cs.algorithms.linked-lists.complexity"
+  - "cs.algorithms.linked-lists.memory-model"
+objectives:
+  - "Compare only strategies solving an identical contract, ordering, and topology invariant"
+  - "Account honestly for stack frames, auxiliary identity maps, and hidden predecessor scans"
+  - "Inspect independent real execution metrics side-by-side with synchronized progress playback"
+related:
+  - "cs.algorithms.linked-lists.choosing-a-linked-list"
+  - "cs.algorithms.linked-lists.complexity"
+  - "cs.algorithms.arrays.comparison"
+references:
+  - title: "Algorithms (4th ed.) — Linked Data Structures & Analysis"
+    author: "Robert Sedgewick and Kevin Wayne"
+    organization: "Addison-Wesley"
+---
+
+## Problem-Based Head-to-Head Comparisons
+
+Two data structures or pointer algorithms should only be compared when both solve an identical input/output contract. Switch across all **8 fairness-checked comparison groups** below to run independent real `@rabit/algorithm-engine` traces side by side:
+
+<LinkedListComparisonWorkspace />
+
+## Topology Trade-Off Explorer (Array vs. Singly vs. Doubly)
+
+<ArrayVsLinkedListExplorer />
+
+## Fairness Guarantees & Hidden Cost Checklist
+
+- **Predecessor Discovery Cost:** Splicing a newly created node *after* a known reference runs in $\Theta(1)$, whereas "insert/delete at index $k$" includes $\Theta(\min(k, n-1-k))$ or $\Theta(k)$ traversal overhead first.
+- **Recursive vs. Iterative Space:** Zero heap allocations does **not** mean $\Theta(1)$ memory—always count call-stack depth (`Θ(n)` for recursion vs `Θ(1)` for iteration).
+- **Visited Sets vs. Pointer Tricks:** Hashing `NodeId` finds cycle entries (`Visited Set`) and intersections (`Hash Set`) immediately on first overlap, trading $\Theta(n)$ auxiliary memory against Floyd / Pointer Switching's $\Theta(1)$ extra space.
+
+<KnowledgeCheck
+  id="ll-comparison-kc-1"
+  question="Under identical maintained head + tail metadata, which operation truly drops from Θ(n) to Θ(1) simply by switching from Singly to Doubly Linked List?"
+  choices={[
+    "Tail deletion (and before-known-node insertion/deletion)",
+    "Indexed midpoint lookup at floor(n/2)",
+    "Appending at the end with maintained tail",
+    "Forward full traversal",
+  ]}
+  answer={0}
+  explanation="Tail insertion is already Θ(1) with maintained tail in singly lists, whereas tail deletion needs tail.prev (Θ(1) doubly vs Θ(n) singly)."
+/>
+
+<References
+  items={[
+    {
+      title: "Algorithms (4th ed.)",
+      author: "Robert Sedgewick and Kevin Wayne",
+      organization: "Addison-Wesley",
+    },
+  ]}
+/>

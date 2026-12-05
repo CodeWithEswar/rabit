@@ -1,0 +1,97 @@
+---
+id: "cs.algorithms.linked-lists.fundamentals"
+title: "Linked List Fundamentals"
+description: "Master dynamic node allocation, stable node identity, dummy sentinel heads, head/tail boundary metadata, and the 7 foundational linked list pointer patterns."
+subject: "algorithms"
+chapter: "linked-lists"
+order: 1
+difficulty: "beginner"
+status: "published"
+tags:
+  [
+    "Algorithms",
+    "Linked Lists",
+    "Fundamentals",
+    "Dummy Sentinel",
+    "Pointer Patterns",
+  ]
+prerequisites:
+  - "cs.algorithms.linked-lists.index"
+objectives:
+  - "Contrast noncontiguous reference chains against contiguous indexed arrays"
+  - "Use head, tail, size, and dummy sentinel nodes to eliminate boundary mutation bugs"
+  - "Identify which pointer technique matches any linked list problem contract"
+related:
+  - "cs.algorithms.linked-lists.nodes-and-references"
+  - "cs.algorithms.linked-lists.memory-model"
+  - "cs.algorithms.linked-lists.linked-list-traversal"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Linked Lists & Sentinels"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+Unlike contiguous arrays—where slots sit side-by-side at arithmetic offsets $\text{Address}(A[i]) = B + i \cdot w$—a **linked list** connects independent heap-allocated **nodes** through explicit references (`.next` and optionally `.prev`).
+
+<LearningObjectives
+  items={[
+    "Explain why inserting or removing a known predecessor takes Θ(1) pointer writes with 0 suffix shifts",
+    "Understand why head + tail metadata gives Θ(1) tail insertion in singly lists but still leaves tail deletion Θ(n)",
+    "Eliminate head-deletion special cases cleanly with pre-head Dummy Sentinel nodes",
+    "Recognize all 7 canonical pointer traversal and mutation patterns used across linked list algorithms",
+  ]}
+/>
+
+## Anatomy of a Linked Structure
+
+Every chain rests on three structural primitives:
+
+```mermaid
+flowchart LR
+  H["head ptr"] --> N1["N1: val=10 | next ->"] --> N2["N2: val=20 | next ->"] --> N3["N3 (tail): val=30 | next -> null"]
+```
+
+- **Node (`id`, `value`, `next`, optional `prev`)**: Each node owns a unique structural identity (`NodeId`) independent of its integer payload. Two nodes storing `10` (`N1`, `N2`) remain distinct objects.
+- **Boundary metadata (`head`, `tail`, `size`)**: Maintaining `head` and `tail` alongside `size` avoids walking the chain for empty checks or appends, though deleting the tail on a **singly** chain still requires locating `tail`'s predecessor from `head`.
+- **Dummy / Sentinel pre-head node**: When head itself can change or disappear (`linked-list-deletion`, `merge-sorted-linked-lists`, `remove-nth-node-from-end`, sublist reversal `[0, end)`), creating a stack/temporary `dummy` with `dummy.next = head` unifies `index === 0` with every interior write. Return `dummy.next` on completion so the sentinel never leaks into the real list!
+
+## Interactive Topology Builder & Invariant Checker
+
+Switch between **Singly**, **Doubly**, **Circular Singly**, and **Circular Doubly** topologies below, or enter custom integer values to inspect immutable node fields and formal boundary invariants:
+
+<LinkedListTopologyExplorer />
+
+## The 7 Canonical Pointer Patterns
+
+Across Rabit's 10 linked list algorithms, nearly every operation builds upon one of seven invariant templates:
+
+<LinkedListPointerTechniqueExplorer />
+
+## Deterministic Operation Prediction Drills
+
+Test your mental model against exact trace counts produced directly by `@rabit/algorithm-engine`:
+
+<LinkedListPredictionDrills />
+
+<KnowledgeCheck
+  id="ll-fundamentals-kc-1"
+  question="Why does maintaining a tail pointer make singly tail insertion Θ(1), yet singly tail deletion stays Θ(n)?"
+  choices={[
+    "Tail deletion requires updating tailPredecessor.next = null, which demands scanning from head because singly nodes lack a prev pointer",
+    "Tail pointers become invalid during any deletion",
+    "Singly linked lists prohibit deleting the final value",
+    "Deleting any node requires shifting remaining values left",
+  ]}
+  answer={0}
+  explanation="Reading tail directly lets tail.next = newNode run in O(1), whereas disconnecting tail requires reaching the second-to-last node via n - 2 forward hops."
+/>
+
+<References
+  items={[
+    {
+      title: "Introduction to Algorithms (4th ed.) — Linked Lists & Sentinels",
+      author: "Cormen, Leiserson, Rivest, and Stein",
+      organization: "MIT Press",
+    },
+  ]}
+/>

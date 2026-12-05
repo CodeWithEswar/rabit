@@ -1,14 +1,14 @@
 ---
 id: "cs.algorithms.linked-lists.doubly-linked-list"
 title: "Doubly Linked Lists"
-description: "Reciprocal next/prev pointer invariants, O(1) backward step semantics from tail, and bidirectional visualization."
+description: "Reciprocal next/prev pointer invariants, O(1) backward step semantics from tail, known-node detachment (LRU Cache), and bidirectional visualization."
 category: "linked-lists"
 subject: "algorithms"
 chapter: "linked-lists"
-order: 3
+order: 5
 difficulty: "beginner"
 status: "published"
-tags: ["Linked Lists", "Doubly Linked List", "Prev Pointer", "Bidirectional Traversal"]
+tags: ["Linked Lists", "Doubly Linked List", "Prev Pointer", "Bidirectional Traversal", "LRU Cache"]
 prerequisites:
   - "cs.algorithms.linked-lists.singly-linked-list"
 objectives:
@@ -18,21 +18,68 @@ objectives:
 related:
   - "cs.algorithms.linked-lists.circular-linked-list"
   - "cs.algorithms.linked-lists.linked-list-traversal"
+  - "cs.algorithms.linked-lists.linked-list-deletion"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Doubly Linked Lists"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
 ---
 
-## Reciprocal pointer invariants
+<LearningObjectives
+  items={[
+    "Verify reciprocal symmetry A.next = B <=> B.prev = A plus boundary head.prev = null, tail.next = null",
+    "Explain why O(1) arbitrary-node removal and LRU cache promotion require prev pointers",
+    "Compare bidirectional lookup min(k, n - 1 - k) against O(1) array indexing",
+  ]}
+/>
+
+## Reciprocal Pointer Invariants
 
 A **doubly linked list** stores both `prev` and `next` references inside every node:
+
+```mermaid
+flowchart LR
+  LN["null"] <-- "prev" --- N1["N1 (head, 12)"]
+  N1 -- "next" --> N2["N2 (7)"]
+  N2 -- "prev" --> N1
+  N2 -- "next" --> N3["N3 (tail, 25)"]
+  N3 -- "prev" --> N2
+  N3 -- "next" --> RN["null"]
+```
 
 - **Boundary invariants**: When nonempty, `head.prev === null` and `tail.next === null`.
 - **Reciprocity invariant**: For every pair of adjacent nodes $A, B$:
   $$A.\text{next} = B \iff B.\text{prev} = A$$
 - **Symmetry check**: Forward traversal (`head` via `.next`) reaches `tail`, backward traversal (`tail` via `.prev`) reaches `head`, and both paths visit the exact same set of node identities in reverse order.
+- **Splicing cost**: Interior insertion or deletion updates up to **4 pointers** (`prevNode.next`, `nextNode.prev`, `node.prev`, `node.next`) cleanly in $\Theta(1)$ once target node reference is held.
 
-## Live doubly linked visualization
+## Live Doubly Linked Visualization
 
 <AlgorithmEmbed algorithmId="linked-list-traversal" preset="linked-list-doubly" mode="compact" />
 
 In the full workspace playground, switch **Direction** to **Backward (tail ← prev)** to walk from `tail` back to `head.prev === null` using `prev` reference reads instead of `next`.
 
 > **Tail metadata note:** Starting backward traversal in $O(1)$ relies on maintaining a `tail` pointer. If an implementation stores `head` only, reaching the last node takes $\Theta(n)$ forward steps first.
+
+<KnowledgeCheck
+  id="ll-doubly-kc-1"
+  question="You hold a direct reference `node` pointing inside the middle of a doubly linked list with n = 1,000 nodes. How many pointer steps are required to unlink `node`?"
+  choices={[
+    "Θ(1) constant steps (using node.prev and node.next directly)",
+    "Θ(n) linear hops from head",
+    "Θ(log n) steps",
+    "Requires allocating 2 new nodes",
+  ]}
+  answer={0}
+  explanation="Holding `node` grants immediate O(1) access to both predecessor (`node.prev`) and successor (`node.next`)."
+/>
+
+<References
+  items={[
+    {
+      title: "Introduction to Algorithms (4th ed.)",
+      author: "Cormen, Leiserson, Rivest, and Stein",
+      organization: "MIT Press",
+    },
+  ]}
+/>

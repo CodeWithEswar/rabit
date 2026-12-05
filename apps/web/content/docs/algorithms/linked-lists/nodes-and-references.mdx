@@ -5,17 +5,19 @@ description: "Understand stable node identity, payload vs. pointer fields, nonco
 category: "linked-lists"
 subject: "algorithms"
 chapter: "linked-lists"
-order: 1
+order: 2
 difficulty: "beginner"
 status: "published"
 tags: ["Linked Lists", "Nodes", "References", "Memory Model"]
 prerequisites:
   - "cs.algorithms.linked-lists.index"
+  - "cs.algorithms.linked-lists.fundamentals"
 objectives:
   - "Distinguish stable NodeId identity from mutable values, logical positions, and addresses"
   - "Contrast arithmetic base+offset array lookup against sequential pointer chasing"
   - "Compute illustrative struct sizes for 32-bit and 64-bit node layouts"
 related:
+  - "cs.algorithms.linked-lists.memory-model"
   - "cs.algorithms.linked-lists.singly-linked-list"
   - "cs.algorithms.linked-lists.linked-list-traversal"
 references:
@@ -56,3 +58,30 @@ Consider a minimal C-style aligned layout with a 4-byte signed integer payload a
 <LinkedListMemoryCalculator />
 
 > **Model note:** These sizes illustrate aligned struct packing only. Managed runtimes such as V8/JavaScript, JVM, and CPython add object headers, GC mark bits, and allocator metadata beyond raw fields.
+
+## Synchronized Heap Layout View
+
+<LinkedListMemoryDiagram />
+
+<KnowledgeCheck
+  id="ll-nodes-refs-kc-1"
+  question="Two nodes in [10, 10] hold equal value 10 at addresses 0x1040 (N1) and 0x1188 (N2). Does checking a.value === b.value detect node equality accurately?"
+  choices={[
+    "No — equal scalar payloads occupy distinct node identities (N1 !== N2); identity checks must compare NodeId or pointer references",
+    "Yes — matching values always mean two references point to the exact same node",
+    "Only when addresses differ by 8 bytes",
+    "Yes, inside singly lists without tail pointers",
+  ]}
+  answer={0}
+  explanation="Duplicate values frequently appear across distinct list allocations. Identity-sensitive algorithms (cycle detection, intersection) compare NodeId or object reference identity exclusively."
+/>
+
+<References
+  items={[
+    {
+      title: "Computer Systems: A Programmer's Perspective — Data Alignment & Pointer Representation",
+      author: "Randal E. Bryant and David R. O'Hallaron",
+      organization: "Pearson",
+    },
+  ]}
+/>

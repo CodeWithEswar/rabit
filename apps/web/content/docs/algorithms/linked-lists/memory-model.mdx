@@ -1,0 +1,97 @@
+---
+id: "cs.algorithms.linked-lists.memory-model"
+title: "Linked List Memory Model"
+description: "Inspect simulated noncontiguous heap allocation, aligned 32-bit vs 64-bit pointer overhead, CPU cache locality trade-offs, detached/released node lifecycles, and Y-shared node aliasing."
+subject: "algorithms"
+chapter: "linked-lists"
+order: 3
+difficulty: "beginner"
+status: "published"
+tags:
+  [
+    "Algorithms",
+    "Linked Lists",
+    "Memory Model",
+    "Heap Allocation",
+    "Cache Locality",
+    "Garbage Collection",
+  ]
+prerequisites:
+  - "cs.algorithms.linked-lists.fundamentals"
+  - "cs.algorithms.linked-lists.nodes-and-references"
+objectives:
+  - "Contrast logical chain sequence against noncontiguous physical heap addresses"
+  - "Quantify payload bytes, pointer reference bytes, allocator headers, and alignment padding"
+  - "Explain CPU cache line prefetch effects between contiguous arrays and pointer-chasing linked lists"
+  - "Distinguish structural unlinking and tracing garbage collection from deterministic free()/delete"
+related:
+  - "cs.algorithms.linked-lists.nodes-and-references"
+  - "cs.algorithms.linked-lists.complexity"
+  - "cs.algorithms.linked-lists.comparison"
+references:
+  - title: "Computer Systems: A Programmer's Perspective — Memory Hierarchy & Struct Alignment"
+    author: "Randal E. Bryant and David R. O'Hallaron"
+    organization: "Pearson"
+---
+
+Logical sequence order in a linked list has **zero physical ordering requirement** in RAM. Newly allocated nodes can sit above, below, or between earlier nodes at scattered simulated heap addresses while still traversing cleanly from `head` to `tail`.
+
+<LearningObjectives
+  items={[
+    "Synchronize logical chain selections directly with simulated heap addresses and field links",
+    "Model per-node struct overhead (value, pointers, header metadata, alignment padding)",
+    "Understand why contiguous arrays achieve dramatically higher L1/L2 cache hit rates on linear scans",
+    "Differentiate unlinking a node cleanly from physical heap reclamation in GC vs manual runtimes",
+  ]}
+/>
+
+## Interactive Logical Chain ↔ Simulated Heap Inspector
+
+Explore five real lifecycle states (**Linear**, **Noncontiguous Heap**, **Inserted Splice**, **Detached & Released**, and **Y-Shared Aliasing**). Click any logical node or physical memory row to inspect how `NodeId` and `simulatedAddress` remain invariant:
+
+<LinkedListMemoryDiagram />
+
+## Theoretical Per-Node Memory Breakdown
+
+Adjust node count `n`, payload byte width `V`, pointer width `P`, optional allocator/object header overhead, alignment padding rule, and topology below to calculate exact theoretical byte breakdowns compared to a contiguous array of `n × V` bytes:
+
+<LinkedListMemoryCalculator />
+
+<Callout tone="warning" title="Illustrative theoretical layout vs. actual VM heaps">
+  Rabit's calculator computes **illustrative fixed-width C-style struct layouts** (plus optional simulated header bytes) to teach pointer ratio and struct padding clearly. Real managed engines—including V8 (JavaScript), HotSpot (JVM), and CPython—add object headers, hidden-class/type descriptors, pointer compression, and GC mark metadata not directly profiled inside browser traces.
+</Callout>
+
+## Spatial Cache Locality: Arrays vs. Pointer Chasing
+
+Even though iterating through a linked list and an array both execute **$\Theta(n)$ asymptotic steps**:
+1. **Contiguous array scan:** Reading `A[0]` loads an entire **64-byte cache line** (e.g., 16 contiguous `int32` elements at once), and hardware stream prefetchers fetch `A[16..31]` before your loop asks for them.
+2. **Linked list pointer chasing:** Reading `node.value` cannot even *compute* the address of `node.next` until `node.next` arrives from memory! Each noncontiguous hop across distant heap pages stalls the pipeline on dependent cache misses.
+
+## Unlinking vs. Deallocation (`free()` vs. GC)
+
+When Rabit removes a node during `linked-list-deletion` or `remove-nth-node-from-end`, it separates the operation into clear, honest phases:
+1. **Reconnect neighbors:** Predecessor `.next` (and successor `.prev` in doubly chains) bypass the target node while `target.next` is cleared cleanly.
+2. **Detached Lane → Simulated Release Log:** In **C/C++**, calling `free(node)` / `delete node` immediately returns memory to the allocator (forgetting breaks memory safety via leaks or use-after-free). In **JavaScript, Java, Python, and Go**, dropping every reachable reference allows tracing garbage collectors to reclaim unreachable heap blocks asynchronously later.
+
+<KnowledgeCheck
+  id="ll-memory-kc-1"
+  question="In a 64-bit C-style aligned struct storing a 4B int payload, 8B next pointer, and 8B prev pointer, why does a doubly node occupy 24B instead of 20B?"
+  choices={[
+    "8-byte pointer alignment pads the 4B int field with 4B of internal alignment padding before next and prev (4 + 4 + 8 + 8 = 24B)",
+    "Doubly lists double the integer payload automatically",
+    "tail metadata allocates 4 bytes per node",
+    "Heap allocators round every struct to 64B minimum",
+  ]}
+  answer={0}
+  explanation="Aligning 8-byte pointers after a 4-byte integer inserts 4 bytes of internal padding, summing cleanly to 24 bytes per node."
+/>
+
+<References
+  items={[
+    {
+      title: "Computer Systems: A Programmer's Perspective",
+      author: "Randal E. Bryant and David R. O'Hallaron",
+      organization: "Pearson",
+    },
+  ]}
+/>

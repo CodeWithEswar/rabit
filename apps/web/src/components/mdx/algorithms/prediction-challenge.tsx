@@ -14,10 +14,14 @@ import {
 } from "@rabit/algorithm-engine"
 import { Button, Card, CardContent, CardHeader, InlineMessage, Input, Stack, Text } from "@rabit/ui"
 import { useMemo, useState } from "react"
-import { resolveValidatedAlgorithm } from "./helpers"
+import {
+  buildAlgorithmInputForDoc,
+  resolveValidatedAlgorithm,
+} from "./helpers"
 
 export function PredictionChallenge({
   algorithmId,
+  preset,
   sampleValues,
   sampleTarget,
   variant,
@@ -39,6 +43,7 @@ export function PredictionChallenge({
   targetMetric = "comparisons",
 }: {
   algorithmId: string
+  preset?: string
   sampleValues?: readonly number[]
   sampleTarget?: number
   variant?: string
@@ -52,7 +57,7 @@ export function PredictionChallenge({
   deletionOccurrence?: "first" | "all"
   shrinkPolicy?: ShrinkPolicy
   storageMode?: ArrayStorageMode
-  strategy?: ReversalStrategy | RotationStrategy
+  strategy?: ReversalStrategy | RotationStrategy | string
   rangeMode?: ReversalRangeMode
   distance?: number
   rotationDirection?: RotationDirection
@@ -103,6 +108,16 @@ export function PredictionChallenge({
     | "duplicateSkips"
     | "bestUpdates"
     | "eliminatedElements"
+    | "referenceReads"
+    | "valueReads"
+    | "referenceWrites"
+    | "nodeAllocations"
+    | "nodeReleases"
+    | "nodeLookups"
+    | "pointerAssignments"
+    | "nullChecks"
+    | "identityComparisons"
+    | "headSwitches"
 }) {
   const def = useMemo(
     () => resolveValidatedAlgorithm({ algorithmId, variant }),
@@ -131,7 +146,14 @@ export function PredictionChallenge({
           }
 
     const input =
-      def.id === "dutch-national-flag"
+      def.category === "linked-lists"
+        ? {
+            ...buildAlgorithmInputForDoc(def, preset),
+            ...(sampleValues ? { values: values } : {}),
+            ...(strategy ? { strategy } : {}),
+            ...(distance !== undefined ? { requestedN: distance } : {}),
+          }
+        : def.id === "dutch-national-flag"
         ? {
             mode: "sort-three-values" as const,
             variant: "canonical" as const,
@@ -265,6 +287,7 @@ export function PredictionChallenge({
     insertionIndex,
     insertionValue,
     operation,
+    preset,
     rotationDirection,
     sampleTarget,
     sampleValues,

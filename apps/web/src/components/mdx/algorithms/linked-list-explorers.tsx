@@ -25,6 +25,7 @@ import {
   CardContent,
   CardHeader,
   InlineMessage,
+  Input,
   InsetPanel,
   Stack,
   Table,
@@ -34,310 +35,8 @@ import {
   TableRow,
   Text,
 } from "@rabit/ui"
-import Link from "next/link"
 import { useMemo, useState } from "react"
-
-export function LinkedListsDirectory() {
-  return (
-    <Stack gap={16}>
-      <Card>
-        <CardHeader>
-          <Text as="h3" variant="card">
-            Linked Lists Curriculum Roadmap
-          </Text>
-          <Text variant="caption" style={{ color: "var(--text-secondary)" }}>
-            Only implemented topics and playgrounds are active. Upcoming phases remain locked until full deterministic traces and visualizers land.
-          </Text>
-        </CardHeader>
-        <CardContent>
-          <Stack gap={12}>
-            <div className="rabit-ll-invariant-list">
-              <InsetPanel>
-                <Stack gap={8}>
-                  <Badge tone="success">Available · Foundation</Badge>
-                  <strong>Nodes &amp; References</strong>
-                  <Text variant="caption" style={{ color: "var(--text-secondary)" }}>
-                    Stable node identity, noncontiguous simulated memory, and dereferencing semantics.
-                  </Text>
-                  <Button asChild size="xs" variant="outline">
-                    <Link href="/docs/algorithms/linked-lists/nodes-and-references">
-                      Read chapter
-                    </Link>
-                  </Button>
-                </Stack>
-              </InsetPanel>
-
-              <InsetPanel>
-                <Stack gap={8}>
-                  <Badge tone="success">Available · Foundation</Badge>
-                  <strong>Singly Linked Lists</strong>
-                  <Text variant="caption" style={{ color: "var(--text-secondary)" }}>
-                    Forward-only chains, tail.next === null termination, and single-reference nodes.
-                  </Text>
-                  <Button asChild size="xs" variant="outline">
-                    <Link href="/docs/algorithms/linked-lists/singly-linked-list">
-                      Read chapter
-                    </Link>
-                  </Button>
-                </Stack>
-              </InsetPanel>
-
-              <InsetPanel>
-                <Stack gap={8}>
-                  <Badge tone="success">Available · Foundation</Badge>
-                  <strong>Doubly Linked Lists</strong>
-                  <Text variant="caption" style={{ color: "var(--text-secondary)" }}>
-                    Reciprocal prev/next invariants, head.prev === null, and bidirectional walks.
-                  </Text>
-                  <Button asChild size="xs" variant="outline">
-                    <Link href="/docs/algorithms/linked-lists/doubly-linked-list">
-                      Read chapter
-                    </Link>
-                  </Button>
-                </Stack>
-              </InsetPanel>
-
-              <InsetPanel>
-                <Stack gap={8}>
-                  <Badge tone="success">Available · Foundation</Badge>
-                  <strong>Circular Linked Lists</strong>
-                  <Text variant="caption" style={{ color: "var(--text-secondary)" }}>
-                    Closed-ring tail.next === head topology, singleton self-loops, and stop-on-head termination.
-                  </Text>
-                  <Button asChild size="xs" variant="outline">
-                    <Link href="/docs/algorithms/linked-lists/circular-linked-list">
-                      Read chapter
-                    </Link>
-                  </Button>
-                </Stack>
-              </InsetPanel>
-
-              <InsetPanel>
-                <Stack gap={8}>
-                  <Badge tone="note">Available · Playground + Guide</Badge>
-                  <strong>Linked List Traversal</strong>
-                  <Text variant="caption" style={{ color: "var(--text-secondary)" }}>
-                    Forward, backward, bounded, aggregation, and target frequency/search walks.
-                  </Text>
-                  <div className="rabit-algo-row">
-                    <Button asChild size="xs" variant="primary">
-                      <Link href="/algorithms/linked-lists/linked-list-traversal">
-                        Open playground
-                      </Link>
-                    </Button>
-                    <Button asChild size="xs" variant="outline">
-                      <Link href="/docs/algorithms/linked-lists/linked-list-traversal">
-                        Read guide
-                      </Link>
-                    </Button>
-                  </div>
-                </Stack>
-              </InsetPanel>
-
-              <InsetPanel>
-                <Stack gap={8}>
-                  <Badge tone="note">Available · Playground + Guide</Badge>
-                  <strong>Linked List Insertion</strong>
-                  <Text variant="caption" style={{ color: "var(--text-secondary)" }}>
-                    Head, tail, indexed, node-relative, value-relative, and sorted insertion with detached allocation lane.
-                  </Text>
-                  <div className="rabit-algo-row">
-                    <Button asChild size="xs" variant="primary">
-                      <Link href="/algorithms/linked-lists/linked-list-insertion">
-                        Open playground
-                      </Link>
-                    </Button>
-                    <Button asChild size="xs" variant="outline">
-                      <Link href="/docs/algorithms/linked-lists/linked-list-insertion">
-                        Read guide
-                      </Link>
-                    </Button>
-                  </div>
-                </Stack>
-              </InsetPanel>
-
-              <InsetPanel>
-                <Stack gap={8}>
-                  <Badge tone="note">Available · Playground + Guide</Badge>
-                  <strong>Linked List Deletion</strong>
-                  <Text variant="caption" style={{ color: "var(--text-secondary)" }}>
-                    Head, tail, indexed, selected-node, first-match, and single-pass delete-all with simulated release log.
-                  </Text>
-                  <div className="rabit-algo-row">
-                    <Button asChild size="xs" variant="primary">
-                      <Link href="/algorithms/linked-lists/linked-list-deletion">
-                        Open playground
-                      </Link>
-                    </Button>
-                    <Button asChild size="xs" variant="outline">
-                      <Link href="/docs/algorithms/linked-lists/linked-list-deletion">
-                        Read guide
-                      </Link>
-                    </Button>
-                  </div>
-                </Stack>
-              </InsetPanel>
-
-              <InsetPanel>
-                <Stack gap={8}>
-                  <Badge tone="note">Available · Playground + Guide</Badge>
-                  <strong>Linked List Reversal</strong>
-                  <Text variant="caption" style={{ color: "var(--text-secondary)" }}>
-                    Iterative, recursive call stack, doubly, circular, and half-open sublist [start, end) pointer reversal.
-                  </Text>
-                  <div className="rabit-algo-row">
-                    <Button asChild size="xs" variant="primary">
-                      <Link href="/algorithms/linked-lists/linked-list-reversal">
-                        Open playground
-                      </Link>
-                    </Button>
-                    <Button asChild size="xs" variant="outline">
-                      <Link href="/docs/algorithms/linked-lists/linked-list-reversal">
-                        Read guide
-                      </Link>
-                    </Button>
-                  </div>
-                </Stack>
-              </InsetPanel>
-
-              <InsetPanel>
-                <Stack gap={8}>
-                  <Badge tone="note">Available · Playground + Guide</Badge>
-                  <strong>Find Middle Node</strong>
-                  <Text variant="caption" style={{ color: "var(--text-secondary)" }}>
-                    Fast (2×) &amp; Slow (1×) pointers, Two-Pass counting, and explicit second vs first even-length policy.
-                  </Text>
-                  <div className="rabit-algo-row">
-                    <Button asChild size="xs" variant="primary">
-                      <Link href="/algorithms/linked-lists/find-middle-node">
-                        Open playground
-                      </Link>
-                    </Button>
-                    <Button asChild size="xs" variant="outline">
-                      <Link href="/docs/algorithms/linked-lists/find-middle-node">
-                        Read guide
-                      </Link>
-                    </Button>
-                  </div>
-                </Stack>
-              </InsetPanel>
-
-              <InsetPanel>
-                <Stack gap={8}>
-                  <Badge tone="note">Available · Playground + Guide</Badge>
-                  <strong>Floyd&apos;s Cycle Detection</strong>
-                  <Text variant="caption" style={{ color: "var(--text-secondary)" }}>
-                    Tortoise &amp; Hare rendezvous, Phase-2 entry discovery, cycle length λ measurement, and Θ(n) Visited Map comparison.
-                  </Text>
-                  <div className="rabit-algo-row">
-                    <Button asChild size="xs" variant="primary">
-                      <Link href="/algorithms/linked-lists/cycle-detection">
-                        Open playground
-                      </Link>
-                    </Button>
-                    <Button asChild size="xs" variant="outline">
-                      <Link href="/docs/algorithms/linked-lists/cycle-detection">
-                        Read guide
-                      </Link>
-                    </Button>
-                  </div>
-                </Stack>
-              </InsetPanel>
-
-              <InsetPanel>
-                <Stack gap={8}>
-                  <Badge tone="note">Available · Playground + Guide</Badge>
-                  <strong>Cycle Removal</strong>
-                  <Text variant="caption" style={{ color: "var(--text-secondary)" }}>
-                    Predecessor discovery and single-write predecessor.next = null repair with isolated transactional confirmation.
-                  </Text>
-                  <div className="rabit-algo-row">
-                    <Button asChild size="xs" variant="primary">
-                      <Link href="/algorithms/linked-lists/cycle-removal">
-                        Open playground
-                      </Link>
-                    </Button>
-                    <Button asChild size="xs" variant="outline">
-                      <Link href="/docs/algorithms/linked-lists/cycle-removal">
-                        Read guide
-                      </Link>
-                    </Button>
-                  </div>
-                </Stack>
-              </InsetPanel>
-
-              <InsetPanel>
-                <Stack gap={8}>
-                  <Badge tone="success">Available · Playground + Guide</Badge>
-                  <strong>Merge Sorted Linked Lists</strong>
-                  <Text variant="caption" style={{ color: "var(--text-secondary)" }}>
-                    Stable iterative reference rewiring, recursive stack unwinding, and copy-based provenance comparison.
-                  </Text>
-                  <div className="rabit-algo-row">
-                    <Button asChild size="xs" variant="primary">
-                      <Link href="/algorithms/linked-lists/merge-sorted-linked-lists">
-                        Open playground
-                      </Link>
-                    </Button>
-                    <Button asChild size="xs" variant="outline">
-                      <Link href="/docs/algorithms/linked-lists/merge-sorted-linked-lists">
-                        Read guide
-                      </Link>
-                    </Button>
-                  </div>
-                </Stack>
-              </InsetPanel>
-
-              <InsetPanel>
-                <Stack gap={8}>
-                  <Badge tone="success">Available · Playground + Guide</Badge>
-                  <strong>Remove Nth Node from End</strong>
-                  <Text variant="caption" style={{ color: "var(--text-secondary)" }}>
-                    One-pass fixed-gap fast/slow pointers, Two-Pass counting, head boundary (N=L), and release log.
-                  </Text>
-                  <div className="rabit-algo-row">
-                    <Button asChild size="xs" variant="primary">
-                      <Link href="/algorithms/linked-lists/remove-nth-node-from-end">
-                        Open playground
-                      </Link>
-                    </Button>
-                    <Button asChild size="xs" variant="outline">
-                      <Link href="/docs/algorithms/linked-lists/remove-nth-node-from-end">
-                        Read guide
-                      </Link>
-                    </Button>
-                  </div>
-                </Stack>
-              </InsetPanel>
-
-              <InsetPanel>
-                <Stack gap={8}>
-                  <Badge tone="success">Available · Playground + Guide</Badge>
-                  <strong>Intersection of Linked Lists</strong>
-                  <Text variant="caption" style={{ color: "var(--text-secondary)" }}>
-                    Read-only Y-shape shared suffix convergence via pointer switching, length alignment, and identity set.
-                  </Text>
-                  <div className="rabit-algo-row">
-                    <Button asChild size="xs" variant="primary">
-                      <Link href="/algorithms/linked-lists/intersection-of-linked-lists">
-                        Open playground
-                      </Link>
-                    </Button>
-                    <Button asChild size="xs" variant="outline">
-                      <Link href="/docs/algorithms/linked-lists/intersection-of-linked-lists">
-                        Read guide
-                      </Link>
-                    </Button>
-                  </div>
-                </Stack>
-              </InsetPanel>
-            </div>
-          </Stack>
-        </CardContent>
-      </Card>
-    </Stack>
-  )
-}
+export { LinkedListsDirectory } from "./linked-list-category-hub"
 
 export function ArrayVsLinkedListExplorer() {
   const [focus, setFocus] = useState<"access" | "memory" | "mutation">("access")
@@ -469,29 +168,50 @@ export function ArrayVsLinkedListExplorer() {
 export function LinkedListMemoryCalculator() {
   const [kind, setKind] = useState<LinkedListKind>("singly")
   const [nodeCount, setNodeCount] = useState(8)
+  const [valueBytes, setValueBytes] = useState<4 | 8 | 16>(4)
   const [refBytes, setRefBytes] = useState<4 | 8>(8)
+  const [overheadBytes, setOverheadBytes] = useState<0 | 8 | 16>(0)
+  const [alignMode, setAlignMode] = useState<"auto" | "compact">("auto")
 
   const breakdown = useMemo(
     () =>
       computeIllustrativeLinkedListMemory(kind, nodeCount, {
-        valueBytes: 4,
+        valueBytes,
         referenceBytes: refBytes,
-        alignmentBytes: refBytes,
+        alignmentBytes: alignMode === "auto" ? refBytes : 1,
       }),
-    [kind, nodeCount, refBytes],
+    [alignMode, kind, nodeCount, refBytes, valueBytes],
   )
 
-  const arrayBytes = nodeCount * 4
+  const overheadTotalBytes = nodeCount * overheadBytes
+  const totalBytes = breakdown.totalNodeStorageBytes + overheadTotalBytes
+  const arrayBytes = nodeCount * valueBytes
+  const nonPayloadBytes = Math.max(0, totalBytes - breakdown.valueStorageBytes)
+  const overheadSharePct = totalBytes > 0 ? Math.round((nonPayloadBytes / totalBytes) * 100) : 0
 
   return (
-    <Card>
+    <Card data-testid="linked-list-memory-calculator">
       <CardHeader>
-        <Text as="h3" variant="card">
-          Illustrative Node Memory Layout Calculator
-        </Text>
-        <Text variant="caption" style={{ color: "var(--text-secondary)" }}>
-          Explore educational struct sizing versus contiguous 4-byte integer arrays.
-        </Text>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "0.5rem",
+            width: "100%",
+          }}
+        >
+          <div>
+            <Text as="h3" variant="card">
+              Illustrative Node Memory Layout Calculator
+            </Text>
+            <Text variant="caption" style={{ color: "var(--text-secondary)" }}>
+              Explore educational payload, reference, metadata, and alignment bytes vs. contiguous arrays.
+            </Text>
+          </div>
+          <Badge tone="note">Theoretical Model</Badge>
+        </div>
       </CardHeader>
       <CardContent>
         <Stack gap={12}>
@@ -526,12 +246,68 @@ export function LinkedListMemoryCalculator() {
               </Button>
             </div>
 
+            <div className="rabit-ll-seg" role="group" aria-label="Payload width">
+              {([4, 8, 16] as const).map((v) => (
+                <Button
+                  key={v}
+                  size="xs"
+                  variant={valueBytes === v ? "primary" : "ghost"}
+                  onClick={() => setValueBytes(v)}
+                >
+                  Val {v}B
+                </Button>
+              ))}
+            </div>
+
+            <div className="rabit-ll-seg" role="group" aria-label="Per-node metadata overhead">
+              {([0, 8, 16] as const).map((h) => (
+                <Button
+                  key={h}
+                  size="xs"
+                  variant={overheadBytes === h ? "primary" : "ghost"}
+                  onClick={() => setOverheadBytes(h)}
+                >
+                  Header {h}B
+                </Button>
+              ))}
+            </div>
+
+            <div className="rabit-ll-seg" role="group" aria-label="Alignment padding rule">
+              <Button
+                size="xs"
+                variant={alignMode === "auto" ? "primary" : "ghost"}
+                onClick={() => setAlignMode("auto")}
+              >
+                Aligned ({refBytes}B)
+              </Button>
+              <Button
+                size="xs"
+                variant={alignMode === "compact" ? "primary" : "ghost"}
+                onClick={() => setAlignMode("compact")}
+              >
+                Packed (0B pad)
+              </Button>
+            </div>
+
+            <div style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap", alignItems: "center" }}>
+              {[8, 32, 100].map((presetN) => (
+                <Button
+                  key={presetN}
+                  size="xs"
+                  variant={nodeCount === presetN ? "primary" : "outline"}
+                  onClick={() => setNodeCount(presetN)}
+                >
+                  n = {presetN}
+                </Button>
+              ))}
+            </div>
+
             <label className="rabit-ll-slider-label">
               <span>Nodes (n = {nodeCount})</span>
               <input
                 type="range"
                 min={0}
-                max={64}
+                max={100}
                 value={nodeCount}
                 onChange={(e) => setNodeCount(Number(e.target.value))}
               />
@@ -541,28 +317,33 @@ export function LinkedListMemoryCalculator() {
           <div className="rabit-ll-calc-kpis">
             <div className="rabit-ll-kpi-card">
               <span className="rabit-ll-kpi-label">Per-node layout</span>
-              <strong className="rabit-ll-kpi-value">{breakdown.bytesPerNode} B</strong>
+              <strong className="rabit-ll-kpi-value">{breakdown.bytesPerNode + overheadBytes} B</strong>
             </div>
             <div className="rabit-ll-kpi-card">
-              <span className="rabit-ll-kpi-label">Value / Padding / Refs</span>
+              <span className="rabit-ll-kpi-label">Payload / Refs / Header / Pad</span>
               <strong className="rabit-ll-kpi-value">
-                {breakdown.valueStorageBytes}B / {breakdown.paddingStorageBytes}B /{" "}
-                {breakdown.referenceStorageBytes}B
+                {breakdown.valueStorageBytes}B / {breakdown.referenceStorageBytes}B /{" "}
+                {overheadTotalBytes}B / {breakdown.paddingStorageBytes}B
               </strong>
             </div>
             <div className="rabit-ll-kpi-card">
               <span className="rabit-ll-kpi-label">Total node bytes</span>
-              <strong className="rabit-ll-kpi-value">{breakdown.totalNodeStorageBytes} B</strong>
+              <strong className="rabit-ll-kpi-value">{totalBytes} B</strong>
             </div>
             <div className="rabit-ll-kpi-card">
-              <span className="rabit-ll-kpi-label">vs. Array (4B int)</span>
-              <strong className="rabit-ll-kpi-value">{arrayBytes} B</strong>
+              <span className="rabit-ll-kpi-label">Non-payload overhead</span>
+              <strong className="rabit-ll-kpi-value">{overheadSharePct}%</strong>
+            </div>
+            <div className="rabit-ll-kpi-card">
+              <span className="rabit-ll-kpi-label">vs. Array ({valueBytes}B/item)</span>
+              <strong className="rabit-ll-kpi-value">
+                {arrayBytes} B ({arrayBytes > 0 ? (totalBytes / arrayBytes).toFixed(1) : "0"}×)
+              </strong>
             </div>
           </div>
 
           <InlineMessage variant="note">
-            Illustrative educational model only — excludes VM object headers, heap allocator headers,
-            fragmentation, and runtime GC metadata.
+            Theoretical model only — illustrates struct field alignment, pointer ratio, and optional allocator header cost without measuring VM runtime JS/JVM heap objects.
           </InlineMessage>
         </Stack>
       </CardContent>
@@ -699,7 +480,7 @@ export function LinkedListKnowledgeChecks() {
                     )
                   })}
                 </div>
-                {answered && (
+                  {answered && (
                   <InlineMessage variant={isCorrect ? "success" : "warning"}>
                     <strong>{isCorrect ? "Correct:" : "Review:"}</strong> {q.explanation}
                   </InlineMessage>
@@ -863,7 +644,7 @@ export function LinkedListMutationKnowledgeChecks({
                     </Button>
                   ))}
                 </div>
-                {answered && (
+                  {answered && (
                   <InlineMessage variant={isCorrect ? "success" : "warning"}>
                     <strong>{isCorrect ? "Correct:" : "Review:"}</strong> {q.explanation}
                   </InlineMessage>
@@ -979,7 +760,7 @@ export function LinkedListPointerAnalysisKnowledgeChecks({
                     </Button>
                   ))}
                 </div>
-                {answered && (
+                  {answered && (
                   <InlineMessage variant={isCorrect ? "success" : "warning"}>
                     <strong>{isCorrect ? "Correct:" : "Review:"}</strong> {q.explanation}
                   </InlineMessage>
@@ -1112,7 +893,7 @@ export function LinkedListMultiListKnowledgeChecks({
                     </Button>
                   ))}
                 </div>
-                {answered && (
+                  {answered && (
                   <InlineMessage variant={isCorrect ? "success" : "warning"}>
                     <strong>{isCorrect ? "Correct:" : "Review:"}</strong> {q.explanation}
                   </InlineMessage>
@@ -1123,5 +904,493 @@ export function LinkedListMultiListKnowledgeChecks({
         )
       })}
     </Stack>
+  )
+}
+
+interface MemoryDiagramRow {
+  id: string
+  value: number
+  address: string
+  next: string
+  prev: string
+  status: "active" | "allocated" | "detached" | "released" | "shared"
+  role?: string
+}
+
+const MEMORY_DIAGRAM_SCENARIOS: Readonly<
+  Record<
+    "linear" | "noncontiguous" | "spliced" | "detached-released" | "shared-alias",
+    { label: string; description: string; rows: readonly MemoryDiagramRow[] }
+  >
+> = {
+  linear: {
+    label: "1. Linear Allocation",
+    description: "Four singly linked nodes reachable via head = N1 and tail = N4 -> null.",
+    rows: [
+      { id: "N1", value: 10, address: "0x1040", next: "N2", prev: "—", status: "active", role: "head" },
+      { id: "N2", value: 20, address: "0x1088", next: "N3", prev: "—", status: "active" },
+      { id: "N3", value: 30, address: "0x10C0", next: "N4", prev: "—", status: "active" },
+      { id: "N4", value: 40, address: "0x1108", next: "null", prev: "—", status: "active", role: "tail" },
+    ],
+  },
+  noncontiguous: {
+    label: "2. Noncontiguous Heap",
+    description: "Logical sequence N1 → N2 → N3 → N4 traverses backward & jumping simulated heap blocks.",
+    rows: [
+      { id: "N3", value: 30, address: "0x1018", next: "N4", prev: "—", status: "active" },
+      { id: "N1", value: 10, address: "0x1090", next: "N2", prev: "—", status: "active", role: "head" },
+      { id: "N4", value: 40, address: "0x1148", next: "null", prev: "—", status: "active", role: "tail" },
+      { id: "N2", value: 20, address: "0x12A0", next: "N3", prev: "—", status: "active" },
+    ],
+  },
+  spliced: {
+    label: "3. Inserted Node Splice",
+    description: "New node N5 (25) enters at fresh address 0x1300; N1..N4 keep original IDs and addresses unchanged.",
+    rows: [
+      { id: "N1", value: 10, address: "0x1040", next: "N2", prev: "—", status: "active", role: "head" },
+      { id: "N2", value: 20, address: "0x1088", next: "N5", prev: "—", status: "active" },
+      { id: "N5", value: 25, address: "0x1300", next: "N3", prev: "—", status: "allocated", role: "inserted" },
+      { id: "N3", value: 30, address: "0x10C0", next: "N4", prev: "—", status: "active" },
+      { id: "N4", value: 40, address: "0x1108", next: "null", prev: "—", status: "active", role: "tail" },
+    ],
+  },
+  "detached-released": {
+    label: "4. Detached & Released",
+    description: "N2 was unlinked (N1.next = N3) and moved to simulated release history while N1, N3 retain identities.",
+    rows: [
+      { id: "N1", value: 10, address: "0x1040", next: "N3", prev: "—", status: "active", role: "head" },
+      { id: "N2", value: 20, address: "0x1088", next: "null", prev: "—", status: "released", role: "released" },
+      { id: "N3", value: 30, address: "0x10C0", next: "null", prev: "—", status: "active", role: "tail" },
+    ],
+  },
+  "shared-alias": {
+    label: "5. Y-Shared Aliasing",
+    description: "Exclusive prefixes A (A1) and B (B1, B2) share common node identities C1 (8) → C2 (9) downstream.",
+    rows: [
+      { id: "A1", value: 4, address: "0x1040", next: "C1", prev: "—", status: "active", role: "headA" },
+      { id: "B1", value: 5, address: "0x1120", next: "B2", prev: "—", status: "active", role: "headB" },
+      { id: "B2", value: 6, address: "0x1188", next: "C1", prev: "—", status: "active" },
+      { id: "C1", value: 8, address: "0x1240", next: "C2", prev: "—", status: "shared", role: "intersection" },
+      { id: "C2", value: 9, address: "0x1298", next: "null", prev: "—", status: "shared", role: "shared tail" },
+    ],
+  },
+}
+
+export function LinkedListMemoryDiagram() {
+  const [scenario, setScenario] =
+    useState<keyof typeof MEMORY_DIAGRAM_SCENARIOS>("noncontiguous")
+  const [selectedId, setSelectedId] = useState<string>("N2")
+  const active = MEMORY_DIAGRAM_SCENARIOS[scenario]
+
+  return (
+    <Card variant="framed" data-testid="linked-list-memory-diagram">
+      <CardHeader>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "0.5rem",
+            width: "100%",
+          }}
+        >
+          <strong style={{ fontSize: "1rem" }}>
+            Logical Chain ↔ Simulated Memory Inspector
+          </strong>
+          <Badge tone="information">Identity &amp; Address Sync</Badge>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <Stack gap={12}>
+          <div style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap" }}>
+            {(Object.keys(MEMORY_DIAGRAM_SCENARIOS) as (keyof typeof MEMORY_DIAGRAM_SCENARIOS)[]).map(
+              (key) => (
+                <Button
+                  key={key}
+                  size="xs"
+                  variant={scenario === key ? "primary" : "outline"}
+                  onClick={() => {
+                    setScenario(key)
+                    setSelectedId(MEMORY_DIAGRAM_SCENARIOS[key].rows[0]?.id ?? "N1")
+                  }}
+                >
+                  {MEMORY_DIAGRAM_SCENARIOS[key].label}
+                </Button>
+              ),
+            )}
+          </div>
+
+          <Text variant="caption" style={{ color: "var(--text-secondary)" }}>
+            {active.description} Click any logical node or physical row to synchronize selection.
+          </Text>
+
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: "0.5rem",
+              alignItems: "center",
+              padding: "0.75rem",
+              borderRadius: 10,
+              border: "1px solid var(--border)",
+            }}
+          >
+            {active.rows.map((row) => (
+              <Button
+                key={`logical-${row.id}`}
+                size="sm"
+                variant={selectedId === row.id ? "primary" : "outline"}
+                onClick={() => setSelectedId(row.id)}
+                style={{
+                  borderStyle: row.status === "released" ? "dashed" : "solid",
+                  opacity: row.status === "released" ? 0.72 : 1,
+                }}
+              >
+                {row.id} ({row.value}) → {row.next}
+              </Button>
+            ))}
+          </div>
+
+          <div className="rabit-algo-matrix-scroll">
+            <Table label="Synchronized simulated heap node table">
+              <TableHeader>
+                <TableRow>
+                  <TableCell header>NodeId</TableCell>
+                  <TableCell header>Address</TableCell>
+                  <TableCell header>Payload</TableCell>
+                  <TableCell header>next ref</TableCell>
+                  <TableCell header>Status / Role</TableCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {active.rows.map((row) => {
+                  const isSel = selectedId === row.id
+                  return (
+                    <TableRow
+                      key={`mem-${row.id}`}
+                      onClick={() => setSelectedId(row.id)}
+                      style={{
+                        cursor: "pointer",
+                        background: isSel ? "var(--surface-elevated)" : undefined,
+                      }}
+                    >
+                      <TableCell>
+                        <strong>{row.id}</strong>
+                      </TableCell>
+                      <TableCell>
+                        <code>{row.address}</code>
+                      </TableCell>
+                      <TableCell>{row.value}</TableCell>
+                      <TableCell>
+                        <code>{row.next}</code>
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          tone={
+                            row.status === "shared" || row.status === "allocated"
+                              ? "success"
+                              : row.status === "released"
+                                ? "warning"
+                                : "note"
+                          }
+                        >
+                          {row.role ?? row.status}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        </Stack>
+      </CardContent>
+    </Card>
+  )
+}
+
+function buildTopologyPreview(draftValues: string, kind: LinkedListKind) {
+  const tokens = draftValues
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+  if (tokens.length === 0) {
+    return {
+      parsed: { ok: true as const, values: [] as number[] },
+      preview: createLinkedListState({ values: [], kind, seed: 20411 }),
+    }
+  }
+  if (tokens.length > 10) {
+    return {
+      parsed: { ok: false as const, error: "Preview supports up to 10 integers cleanly." },
+      preview: null,
+    }
+  }
+  const nums: number[] = []
+  for (const tok of tokens) {
+    if (!/^-?\d+$/.test(tok)) {
+      return {
+        parsed: { ok: false as const, error: `Invalid integer token "${tok}".` },
+        preview: null,
+      }
+    }
+    const n = Number(tok)
+    if (n < -999 || n > 999) {
+      return {
+        parsed: { ok: false as const, error: `Value ${n} must stay between -999 and 999.` },
+        preview: null,
+      }
+    }
+    nums.push(n)
+  }
+  return {
+    parsed: { ok: true as const, values: nums },
+    preview: createLinkedListState({ values: nums, kind, seed: 20411 }),
+  }
+}
+
+export function LinkedListTopologyExplorer() {
+  const [kind, setKind] = useState<LinkedListKind>("singly")
+  const [draftValues, setDraftValues] = useState("10, 20, 30, 40")
+
+  const { parsed, preview } = useMemo(
+    () => buildTopologyPreview(draftValues, kind),
+    [draftValues, kind],
+  )
+
+  const supportsPrev = kind === "doubly" || kind === "circular-doubly"
+  const isCircular = kind === "circular-singly" || kind === "circular-doubly"
+
+  return (
+    <Card variant="framed" data-testid="linked-list-topology-explorer">
+      <CardHeader>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "0.5rem",
+            width: "100%",
+          }}
+        >
+          <strong style={{ fontSize: "1rem" }}>
+            Linked List Topology &amp; Invariant Explorer
+          </strong>
+          <Badge tone="note">Immutable preview builder</Badge>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <Stack gap={12}>
+          <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
+            {LINKED_LIST_KINDS.map((k) => (
+              <Button
+                key={k.id}
+                size="xs"
+                variant={kind === k.id ? "primary" : "outline"}
+                onClick={() => setKind(k.id)}
+              >
+                {k.label}
+              </Button>
+            ))}
+          </div>
+
+          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
+            <Input
+              aria-label="Custom preview integer list"
+              value={draftValues}
+              onChange={(e) => setDraftValues(e.target.value)}
+              placeholder="e.g. 10, 20, 30, 40"
+              style={{ flex: "1 1 220px" }}
+            />
+            <Button size="xs" variant="outline" onClick={() => setDraftValues("42")}>
+              Singleton [42]
+            </Button>
+            <Button size="xs" variant="outline" onClick={() => setDraftValues("")}>
+              Empty []
+            </Button>
+          </div>
+
+          {!parsed.ok && (
+            <InlineMessage variant="warning">{parsed.error}</InlineMessage>
+          )}
+
+          <div className="rabit-algo-stat-grid">
+            <div className="rabit-algo-stat-card">
+              <span className="rabit-algo-kicker">Tail termination</span>
+              <strong>{isCircular ? "tail.next === head" : "tail.next === null"}</strong>
+            </div>
+            <div className="rabit-algo-stat-card">
+              <span className="rabit-algo-kicker">Backward prev links</span>
+              <strong>{supportsPrev ? (isCircular ? "head.prev === tail" : "head.prev === null") : "Unsupported"}</strong>
+            </div>
+            <div className="rabit-algo-stat-card">
+              <span className="rabit-algo-kicker">Traversal loop</span>
+              <strong>{isCircular ? "do ... while (c !== entry)" : "while (c !== null)"}</strong>
+            </div>
+          </div>
+
+          {preview && (
+            <div className="rabit-algo-matrix-scroll">
+              <Table label="Live topology node reference table">
+                <TableHeader>
+                  <TableRow>
+                    <TableCell header>NodeId</TableCell>
+                    <TableCell header>Value</TableCell>
+                    <TableCell header>Address</TableCell>
+                    <TableCell header>next</TableCell>
+                    {supportsPrev && <TableCell header>prev</TableCell>}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {preview.orderedNodeIds.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={supportsPrev ? 5 : 4}>
+                        Empty list: <code>head = null</code>, <code>tail = null</code>, <code>size = 0</code>
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    preview.orderedNodeIds.map((id) => {
+                      const node = preview.state.nodes[id]!
+                      return (
+                        <TableRow key={id}>
+                          <TableCell><strong>{node.id}</strong></TableCell>
+                          <TableCell>{node.value}</TableCell>
+                          <TableCell><code>{formatSimulatedAddress(node.simulatedAddress)}</code></TableCell>
+                          <TableCell><code>{node.next ?? "null"}</code></TableCell>
+                          {supportsPrev && (
+                            <TableCell><code>{node.prev ?? "null"}</code></TableCell>
+                          )}
+                        </TableRow>
+                      )
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </Stack>
+      </CardContent>
+    </Card>
+  )
+}
+
+const POINTER_PATTERNS = [
+  {
+    id: "single",
+    label: "1. Single Cursor",
+    pointers: "current",
+    invariant: "Reads current.value BEFORE assigning current = current.next",
+    guard: "while (current !== null) on linear; do ... while (current !== entry) on circular",
+    pitfall: "Running null-only loop on circular list hangs infinitely.",
+  },
+  {
+    id: "prev-cur-next",
+    label: "2. Prev / Cur / Next",
+    pointers: "previous, current, nextNode",
+    invariant: "Caches nextNode = cur.next BEFORE setting cur.next = previous",
+    guard: "Returns previous as new head once current === null",
+    pitfall: "Overwriting cur.next first drops the entire suffix chain.",
+  },
+  {
+    id: "slow-fast",
+    label: "3. Slow (1x) / Fast (2x)",
+    pointers: "slow (+1), fast (+2 via cached fast.next)",
+    invariant: "After step k: d_fast = 2 * d_slow",
+    guard: "Upper middle: fast && fast.next; Lower middle: fast.next && fast.next.next",
+    pitfall: "Calling fast.next.next without confirming fast !== null crashes on even lengths.",
+  },
+  {
+    id: "floyd",
+    label: "4. Floyd Seeker",
+    pointers: "slow, fast, seeker",
+    invariant: "μ + (t - μ) ≡ 0 (mod λ) aligns seeker@head with slow@meeting at entry",
+    guard: "Phase 1 stops on slow === fast; Phase 2 steps seeker & slow 1x until identical NodeId",
+    pitfall: "Assuming Phase 1 meeting node equals cycle entry or closing predecessor.",
+  },
+  {
+    id: "fixed-gap",
+    label: "5. Fixed-Gap (N+1)",
+    pointers: "dummy, slow, fast",
+    invariant: "distance(slow, fast) === N + 1 keeps slow directly on target predecessor",
+    guard: "Validate premature fast === null during setup to reject N > length safely",
+    pitfall: "Starting without dummy sentinel breaks head removal when N === L.",
+  },
+  {
+    id: "dual-merge",
+    label: "6. Dual-List Merge",
+    pointers: "dummy, tail, curA, curB",
+    invariant: "Pick A when curA.value <= curB.value; sorted merged prefix ends at tail",
+    guard: "Loop while (curA && curB); tail.next = curA ?? curB finishes suffix in Θ(1)",
+    pitfall: "Using strict < drops duplicate A-before-B tie stability.",
+  },
+  {
+    id: "switching",
+    label: "7. Pointer Switching",
+    pointers: "ptrA, ptrB",
+    invariant: "Total steps equalizes p + s + q (+1 null switch); meets at C1 or null",
+    guard: "ptrA = ptrA === null ? headB : ptrA.next (MUST visit null first!)",
+    pitfall: "Matching equal values or skipping null turns disjoint chains infinite.",
+  },
+] as const
+
+export function LinkedListPointerTechniqueExplorer() {
+  const [selectedId, setSelectedId] = useState<string>("floyd")
+  const active = POINTER_PATTERNS.find((p) => p.id === selectedId) ?? POINTER_PATTERNS[0]
+
+  return (
+    <Card variant="framed" data-testid="linked-list-pointer-technique-explorer">
+      <CardHeader>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "0.5rem",
+            width: "100%",
+          }}
+        >
+          <strong style={{ fontSize: "1rem" }}>
+            7 Core Linked List Pointer Invariant Patterns
+          </strong>
+          <Badge tone="note">Pattern taxonomy</Badge>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <Stack gap={12}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
+            {POINTER_PATTERNS.map((p) => (
+              <Button
+                key={p.id}
+                size="xs"
+                variant={selectedId === p.id ? "primary" : "outline"}
+                onClick={() => setSelectedId(p.id)}
+              >
+                {p.label}
+              </Button>
+            ))}
+          </div>
+
+          <InsetPanel style={{ padding: "0.85rem" }}>
+            <Stack gap={8}>
+              <Text variant="small" style={{ margin: 0 }}>
+                <strong>Pointers:</strong> <code>{active.pointers}</code>
+              </Text>
+              <Text variant="small" style={{ margin: 0 }}>
+                <strong>Invariant:</strong> {active.invariant}
+              </Text>
+              <Text variant="small" style={{ margin: 0 }}>
+                <strong>Termination &amp; Bounds Guard:</strong> {active.guard}
+              </Text>
+              <Text variant="caption" style={{ margin: 0, color: "var(--text-secondary)" }}>
+                <strong>Classic Bug Trap:</strong> {active.pitfall}
+              </Text>
+            </Stack>
+          </InsetPanel>
+        </Stack>
+      </CardContent>
+    </Card>
   )
 }

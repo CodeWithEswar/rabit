@@ -90,7 +90,27 @@ async function runValidate(strictLinksOnly = false) {
     await Promise.all(workers)
   }
 
-  if (!corpus.validation.ok) {
+  // Verify no duplicate <KnowledgeCheck id="..."> attributes across published MDX articles
+  const seenKcIds = new Map()
+  let hasExtraValidationError = false
+  const kcIdRegex = /<KnowledgeCheck[^>]*\bid=["']([^"']+)["']/g
+  for (const art of corpus.publishedArticles) {
+    let kcMatch
+    while ((kcMatch = kcIdRegex.exec(art.bodyMarkdown)) !== null) {
+      const kcId = kcMatch[1]
+      const prevPath = seenKcIds.get(kcId)
+      if (prevPath) {
+        console.error(
+          `ERROR [DUPLICATE_KNOWLEDGE_CHECK_ID] (${art.filePath}): Duplicate KnowledgeCheck id "${kcId}" also defined in ${prevPath}`,
+        )
+        hasExtraValidationError = true
+      } else {
+        seenKcIds.set(kcId, art.filePath)
+      }
+    }
+  }
+
+  if (!corpus.validation.ok || hasExtraValidationError) {
     process.exit(1)
   }
 }

@@ -48,7 +48,22 @@ export function ExecutionTraceTable({
   let state = outcome.trace.initialState
   for (const evt of outcome.trace.events) {
     state = applyUniversalEvent(state, evt)
+    const isLinkedList = def.category === "linked-lists"
+    const isLinkedListMilestone =
+      isLinkedList &&
+      (evt.type.startsWith("ll.") ||
+        evt.type.startsWith("linked-list.") ||
+        evt.type.includes("pointer") ||
+        evt.type.includes("cycle") ||
+        evt.type.includes("merge") ||
+        evt.type.includes("nth") ||
+        evt.type.includes("intersection") ||
+        evt.type.includes("reverse") ||
+        evt.type.includes("insert") ||
+        evt.type.includes("delete") ||
+        evt.type.includes("node"))
     const isHighlight =
+      isLinkedListMilestone ||
       evt.type === "element.swap" ||
       evt.type === "element.swap.completed" ||
       evt.type === "rotation.normalized" ||
@@ -144,10 +159,28 @@ export function ExecutionTraceTable({
       evt.type === "execution.completed"
     if (isHighlight && rows.length < maxRows) {
       const hs = state.hashSearchState
+      const ll = state.linkedListState
+      const isLL = def.category === "linked-lists"
+      const llNodes: string[] = []
+      if (isLL && ll?.list) {
+        let cur = ll.list.head
+        const seen = new Set<string>()
+        while (cur && !seen.has(cur) && llNodes.length < 8) {
+          seen.add(cur)
+          const node = ll.list.nodes[cur]
+          if (!node) break
+          llNodes.push(`${node.id}(${node.value})`)
+          cur = node.next
+        }
+      }
       const snapshotStr =
         isHashSearch && hs
           ? `m=${hs.capacity}, α=${hs.loadFactor.toFixed(2)}, B=${hs.activeBucketIndex ?? "—"}`
-          : `[${state.items.map((item) => item.value).join(", ")}]`
+          : isLL && ll?.list
+            ? llNodes.length > 0
+              ? `${llNodes.join(" → ")}${ll.list.size > llNodes.length ? " → …" : ""}`
+              : "empty (head = null)"
+            : `[${state.items.map((item) => item.value).join(", ")}]`
       rows.push({
         step: evt.stepIndex + 1,
         type: evt.type,
@@ -155,10 +188,14 @@ export function ExecutionTraceTable({
         arraySnapshot: snapshotStr,
         comparisons: isHashSearch
           ? state.metrics.hashEvaluations
-          : state.metrics.comparisons,
+          : isLL
+            ? (state.metrics.referenceReads || state.metrics.comparisons)
+            : state.metrics.comparisons,
         writes: isHashSearch
           ? state.metrics.bucketInspections
-          : state.metrics.writes,
+          : isLL
+            ? (state.metrics.referenceWrites || state.metrics.writes)
+            : state.metrics.writes,
       })
     }
   }
@@ -199,8 +236,8 @@ export function ExecutionTraceTable({
                 <TableCell header>Step</TableCell>
                 <TableCell header>Event</TableCell>
                 <TableCell header>Operation Summary</TableCell>
-                <TableCell header>{isHashSearch ? "Hash Table State" : "Array Snapshot"}</TableCell>
-                <TableCell header>{isHashSearch ? "Hash / Probes" : "Cmp / Writes"}</TableCell>
+                <TableCell header>{isHashSearch ? "Hash Table State" : def.category === "linked-lists" ? "Chain Snapshot" : "Array Snapshot"}</TableCell>
+                <TableCell header>{isHashSearch ? "Hash / Probes" : def.category === "linked-lists" ? "Link Reads / Ref Writes" : "Cmp / Writes"}</TableCell>
               </TableRow>
             </TableHeader>
             <TableBody>

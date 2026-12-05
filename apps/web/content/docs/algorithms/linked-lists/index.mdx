@@ -1,46 +1,95 @@
 ---
 id: "cs.algorithms.linked-lists.index"
-title: "Linked Lists"
-description: "Explore pointer-linked node structures, stable identities, simulated noncontiguous memory, and traversal across singly, doubly, and circular linked lists."
-category: "linked-lists"
+title: "Linked List Algorithms"
+description: "Understand dynamic node-based data structures through stable node identities, references, simulated heap memory, and 10 interactive pointer-driven execution visualizations."
 subject: "algorithms"
 chapter: "linked-lists"
 order: 0
 difficulty: "beginner"
 status: "published"
-tags: ["Algorithms", "Linked Lists", "Nodes", "Pointers", "Data Structures"]
+tags:
+  [
+    "Algorithms",
+    "Linked Lists",
+    "Nodes",
+    "References",
+    "Floyd Cycle Detection",
+    "Fast and Slow Pointers",
+    "Memory Model",
+  ]
+prerequisites:
+  - "cs.algorithms.arrays.index"
 objectives:
-  - "Contrast noncontiguous linked-node storage with contiguous indexed arrays"
-  - "Identify structural invariants for singly, doubly, and circular linked lists"
-  - "Trace pointer-driven traversal with exact read, assignment, and visit metrics"
+  - "Relate logical linked node sequences cleanly to noncontiguous simulated memory addresses"
+  - "Master singly, doubly, circular-singly, and circular-doubly structural invariants"
+  - "Trace pointer rewiring, Fast/Slow midpoints, Floyd cycles, merges, fixed-gap removal, and Y-intersections"
 related:
-  - "cs.algorithms.linked-lists.nodes-and-references"
-  - "cs.algorithms.linked-lists.linked-list-traversal"
+  - "cs.algorithms.linked-lists.fundamentals"
+  - "cs.algorithms.linked-lists.memory-model"
+  - "cs.algorithms.linked-lists.comparison"
+  - "cs.algorithms.linked-lists.practice"
   - "cs.algorithms.arrays.index"
 references:
-  - title: "Introduction to Algorithms (4th ed.) — Elementary Data Structures: Linked Lists"
+  - title: "Introduction to Algorithms (4th ed.) — Chapter 10: Linked Lists"
     author: "Cormen, Leiserson, Rivest, and Stein"
     organization: "MIT Press"
+  - title: "Algorithms (4th ed.) — Linked Structures"
+    author: "Robert Sedgewick and Kevin Wayne"
+    organization: "Addison-Wesley"
 ---
 
-## Introduction
+Understand dynamic node-based storage, reference rewiring, pointer algorithms, and multi-list identity across Rabit's complete **10-engine Linked List curriculum** and **21 comprehensive guides**.
 
-A **linked list** stores an ordered sequence of elements across independent **nodes** connected by explicit object references (`next` and optionally `prev`), rather than inside a single contiguous slice of memory. Because logical ordering lives in explicit links instead of array indices, adding or removing a node only updates adjacent references when the neighbor pointer is known, whereas locating the $k$-th element requires walking pointer by pointer from an entry point (`head` or `tail`).
+<LinkedListsLearningHub />
+
+## Learning Objectives
+
+<LearningObjectives
+  items={[
+    "Distinguish stable NodeId identity (N1, N2...) and heap allocation placement from mutable payload values",
+    "Prove singly, doubly reciprocal, and circular ring termination invariants without infinite loops",
+    "Execute zero-allocation pointer mutations (insertion, deletion, iterative/recursive/sublist reversal)",
+    "Apply two-pointer strategies: Fast/Slow middle, Floyd cycle detection & 1-write removal, stable sorted merge, N+1 gap removal, and Y-intersection",
+  ]}
+/>
+
+## All 10 Linked List Algorithms (Registry-Verified Directory)
+
+Filter every documented linked list algorithm and launch its guide or interactive visualization lab directly from `@rabit/algorithm-engine`:
 
 <LinkedListsDirectory />
 
-## Unified operations comparison
+## Recommended Study Path
 
-<LinkedListOperationsComparison />
+1. **Stage 1 — Foundations & Topologies:** [Fundamentals](/docs/algorithms/linked-lists/fundamentals) → [Nodes & References](/docs/algorithms/linked-lists/nodes-and-references) → [Memory Model](/docs/algorithms/linked-lists/memory-model) → [Singly](/docs/algorithms/linked-lists/singly-linked-list), [Doubly](/docs/algorithms/linked-lists/doubly-linked-list) & [Circular](/docs/algorithms/linked-lists/circular-linked-list)
+2. **Stage 2 — Core Operations:** [Traversal](/docs/algorithms/linked-lists/linked-list-traversal) → [Insertion](/docs/algorithms/linked-lists/linked-list-insertion) → [Deletion](/docs/algorithms/linked-lists/linked-list-deletion) → [Reversal](/docs/algorithms/linked-lists/linked-list-reversal)
+3. **Stage 3 — Pointer & Cycle Algorithms:** [Find Middle Node](/docs/algorithms/linked-lists/find-middle-node) → [Floyd's Cycle Detection](/docs/algorithms/linked-lists/cycle-detection) → [Cycle Removal](/docs/algorithms/linked-lists/cycle-removal)
+4. **Stage 4 — Multiple Lists & Identity:** [Merge Sorted Lists](/docs/algorithms/linked-lists/merge-sorted-linked-lists) → [Remove Nth Node from End](/docs/algorithms/linked-lists/remove-nth-node-from-end) → [Intersection of Linked Lists](/docs/algorithms/linked-lists/intersection-of-linked-lists)
+5. **Analysis & Mastery:** [Complexity Reference](/docs/algorithms/linked-lists/complexity) · [Comparison Workspace](/docs/algorithms/linked-lists/comparison) · [Choosing a Linked List](/docs/algorithms/linked-lists/choosing-a-linked-list) · [Interview Guide (42 Q&A)](/docs/algorithms/linked-lists/interview-guide) · [Practice Problems (32)](/docs/algorithms/linked-lists/practice)
 
-## Contiguous arrays vs. linked lists
-
-Before selecting a linked structure over a contiguous dynamic array, examine access cost, memory overhead, cache behavior, and splice semantics side by side.
+## Contiguous Arrays vs. Reference Chains
 
 <ArrayVsLinkedListExplorer />
 
-## Honest scope of this module
+<LinkedListOperationsComparison />
 
-- **Simulated addresses and node layouts** in Rabit use deterministic seeded addresses to visualize noncontiguous allocation; they do not expose internal JavaScript VM heap pointers.
-- **Metadata fields (`tail`, `size`)** are explicitly tracked by the Rabit state container for bidirectional convenience and validation, whereas minimal textbook singly linked lists sometimes maintain `head` only.
-- **Complete 10-module coverage**: All 10 Linked List algorithms (`linked-list-traversal` through `intersection-of-linked-lists`) run live deterministic traces with interactive visualizers, MCP tools, search integration, and automated property verification.
+<LinkedListNextCategoryPrep />
+
+<Callout tone="information" title="Deterministic memory & runtime note">
+  Rabit simulates node placement with deterministic noncontiguous heap addresses (e.g., <code>0x1040</code>, <code>0x1188</code>) and stable <code>NodeId</code> identities (<code>N1..Nn</code>). Struct byte breakdowns illustrate C-style aligned fields and do not profile live JavaScript V8 heap metadata.
+</Callout>
+
+<References
+  items={[
+    {
+      title: "Introduction to Algorithms (4th ed.)",
+      author: "Cormen, Leiserson, Rivest, and Stein",
+      organization: "MIT Press",
+    },
+    {
+      title: "Algorithms (4th ed.)",
+      author: "Robert Sedgewick and Kevin Wayne",
+      organization: "Addison-Wesley",
+    },
+  ]}
+/>

@@ -1,11 +1,11 @@
 ---
 id: "cs.algorithms.linked-lists.singly-linked-list"
 title: "Singly Linked Lists"
-description: "Formal invariants, null termination, edge cases (empty and singleton), and live forward visualization for singly linked lists."
+description: "Formal invariants, null termination, edge cases (empty and singleton), stack/queue fitness, and live forward visualization for singly linked lists."
 category: "linked-lists"
 subject: "algorithms"
 chapter: "linked-lists"
-order: 2
+order: 4
 difficulty: "beginner"
 status: "published"
 tags: ["Linked Lists", "Singly Linked List", "Next Pointer", "Null Terminator"]
@@ -14,23 +14,69 @@ prerequisites:
 objectives:
   - "State the nonempty and empty invariants of a singly linked list"
   - "Verify termination guarantees along tail.next = null"
-  - "Explain why backward traversal is unsupported natively in Θ(1) per step"
+  - "Explain why head ops and tail append are Θ(1) while tail deletion stays Θ(n)"
 related:
   - "cs.algorithms.linked-lists.doubly-linked-list"
   - "cs.algorithms.linked-lists.linked-list-traversal"
+  - "cs.algorithms.linked-lists.choosing-a-linked-list"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Elementary Data Structures"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
 ---
 
-## Structure and invariants
+<LearningObjectives
+  items={[
+    "Prove empty (head = tail = null) and nonempty (tail.next = null, size distinct nodes) singly invariants",
+    "Contrast Θ(1) head insert/delete and tail append against Θ(n) tail deletion on singly chains",
+    "Explain why naive backward traversal is unsupported without reversal stacks or O(n²) scans",
+  ]}
+/>
 
-A **singly linked list** links nodes strictly forward via a single `next` reference per node.
+## Structure and Invariants
+
+A **singly linked list** links nodes strictly forward via a single `next` reference per node:
+
+```mermaid
+flowchart LR
+  H["head"] --> N1["N1 (10)"] -->|next| N2["N2 (20)"] -->|next| N3["N3 (tail, 30)"] -->|next| X["null"]
+```
 
 - **Empty invariant**: `head === null`, `tail === null`, `size === 0`, and `nodes` is empty.
 - **Nonempty invariant**: `head !== null`, `tail !== null`, `tail.next === null`, and following `next` pointers starting from `head` visits **exact `size` distinct nodes**, terminating cleanly at `null` after visiting `tail`.
 - **Singleton edge case**: For $n = 1$, `head === tail` and `head.next === null`.
 - **No active `prev` pointer**: Singly nodes carry payload + `next` only. Without storing an extra reversal stack or starting over from `head` ($O(n^2)$ total), backward step-by-step walking is invalid.
 
-## Live singly linked visualization
+## When Singly Lists Win
+
+- **Minimal memory overhead:** Stores only 1 pointer (`next`) per node ($16\text{ B/node}$ under 64-bit aligned 4B-int structs vs $24\text{ B}$ doubly).
+- **LIFO Stack / FIFO Queue:** Using `head` for `push`/`pop` and maintained `tail` for `enqueue` executes cleanly in $\Theta(1)$ worst-case without array resizing copies.
+
+## Live Singly Linked Visualization
 
 <AlgorithmEmbed algorithmId="linked-list-traversal" preset="linked-list-basic" mode="compact" />
 
 Notice how **View Options** automatically omits backward `prev` reference toggles in singly mode because no previous references exist on the underlying state.
+
+<KnowledgeCheck
+  id="ll-singly-kc-1"
+  question="You maintain both head and tail pointers on a nonempty singly linked list of n >= 2 nodes. Which operation STILL costs Θ(n) time?"
+  choices={[
+    "Deleting the tail node (needs tail's predecessor to clear next = null)",
+    "Prepending a node before head",
+    "Appending a node after tail",
+    "Deleting the head node",
+  ]}
+  answer={0}
+  explanation="Prepend, head delete, and tail append (with maintained tail) run in Θ(1), whereas tail deletion requires walking from head to tail's predecessor."
+/>
+
+<References
+  items={[
+    {
+      title: "Introduction to Algorithms (4th ed.)",
+      author: "Cormen, Leiserson, Rivest, and Stein",
+      organization: "MIT Press",
+    },
+  ]}
+/>

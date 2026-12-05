@@ -2706,10 +2706,18 @@ export function buildCoreCommandItems(deps: CommandDependencies): SearchItem[] {
     },
     ...(
       [
+        ["linked-lists-fundamentals", "Open Linked List Fundamentals", "/docs/algorithms/linked-lists/fundamentals", "Dummy sentinels, head/tail metadata, and 7 core pointer invariant patterns", "Linked List Fundamentals", "Fundamentals"],
         ["linked-lists-nodes", "Open Nodes and References", "/docs/algorithms/linked-lists/nodes-and-references", "Stable node identities, payload vs reference fields, and noncontiguous simulated memory", "Nodes and References", "Linked List Memory"],
+        ["linked-lists-memory", "Open Linked List Memory Model", "/docs/algorithms/linked-lists/memory-model", "Noncontiguous heap placement, 32-bit/64-bit struct breakdown, cache locality, and GC release", "Linked List Memory Model", "Heap Layout"],
         ["linked-lists-singly", "Open Singly Linked Lists", "/docs/algorithms/linked-lists/singly-linked-list", "Forward next-reference chains and tail.next === null termination", "Singly Linked Lists", "Singly Linked List"],
         ["linked-lists-doubly", "Open Doubly Linked Lists", "/docs/algorithms/linked-lists/doubly-linked-list", "Reciprocal next/prev links and backward traversal from tail", "Doubly Linked Lists", "Doubly Linked List"],
         ["linked-lists-circular", "Open Circular Linked Lists", "/docs/algorithms/linked-lists/circular-linked-list", "Closed-ring tail.next === head topology and entry-guarded circular walks", "Circular Linked Lists", "Circular Linked List"],
+        ["linked-lists-complexity", "Open Linked List Complexity Reference", "/docs/algorithms/linked-lists/complexity", "Time, auxiliary space, call-stack frames, and mu/lambda cycle bounds across 10 engines", "Linked List Complexity", "Complexity"],
+        ["linked-lists-comparison", "Open Linked List Comparison Workspace", "/docs/algorithms/linked-lists/comparison", "8 fair side-by-side comparisons across array vs list, Floyd vs Visited Map, merge, and intersection", "Linked List Comparison", "Benchmarks"],
+        ["linked-lists-choosing", "Open Choosing a Linked List Guide", "/docs/algorithms/linked-lists/choosing-a-linked-list", "Deterministic architecture selector across Dynamic Array, Singly, Doubly, Circular, and Deque", "Choosing a Linked List", "Decision Guide"],
+        ["linked-lists-interview", "Open Linked Lists Interview Guide", "/docs/algorithms/linked-lists/interview-guide", "42 conceptual Q&A cards, common wrong answers, and top 7 interview pointer traps", "Linked Lists Interview Guide", "Interviews"],
+        ["linked-lists-practice", "Open Linked Lists Practice Problems", "/docs/algorithms/linked-lists/practice", "32 curated coding exercises, metric prediction drills, and 56 validated knowledge checks", "Linked Lists Practice", "Practice"],
+        ["continue-linked-list-learning", "Continue Linked List Learning", "/learning/roadmaps/linked-list-algorithms", "7-stage Linked List Algorithms Mastery roadmap and prerequisite progression graph", "Continue Linked List Learning", "Linked Lists Roadmap"],
       ] as const
     ).map(([id, title, href, summary, alias1, alias2]) => ({
       id: `cmd:doc:${id}`,
@@ -2719,7 +2727,7 @@ export function buildCoreCommandItems(deps: CommandDependencies): SearchItem[] {
       subtitle: "Docs · Linked Lists Knowledge Engine",
       href,
       breadcrumb: `Documentation / Linked Lists / ${alias1}`,
-      category: "Documentation",
+      category: id === "continue-linked-list-learning" ? "Learning" : "Documentation",
       icon: "book" as const,
       score: 15,
       sourceWeight: 15,
@@ -2727,7 +2735,7 @@ export function buildCoreCommandItems(deps: CommandDependencies): SearchItem[] {
       keywords: ["linked lists", id, alias1.toLowerCase(), alias2.toLowerCase()],
       preview: {
         summary,
-        commandGroup: "Documentation",
+        commandGroup: id === "continue-linked-list-learning" ? "Learning" : "Documentation",
       },
     })),
     ...buildAlgorithmDocMappings(

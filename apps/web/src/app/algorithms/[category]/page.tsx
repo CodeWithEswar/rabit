@@ -86,6 +86,19 @@ export default async function AlgorithmCategoryPage({
               </Button>
             </>
           )}
+          {category === "linked-lists" && (
+            <>
+              <Button asChild variant="outline" size="sm">
+                <Link href="/docs/algorithms/linked-lists/comparison">Compare algorithms</Link>
+              </Button>
+              <Button asChild variant="outline" size="sm">
+                <Link href="/docs/algorithms/linked-lists/interview-guide">Interview guide (42)</Link>
+              </Button>
+              <Button asChild variant="outline" size="sm">
+                <Link href="/docs/algorithms/linked-lists/practice">Practice (32)</Link>
+              </Button>
+            </>
+          )}
           {firstAlgo && (
             <Button asChild variant="primary" size="sm">
               <Link href={`/algorithms/${firstAlgo.category}/${firstAlgo.id}`}>
@@ -184,6 +197,11 @@ export default async function AlgorithmCategoryPage({
                       <Button asChild size="sm" variant="primary">
                         <Link href={`/algorithms/${algo.category}/${algo.id}`}>
                           Launch visualization
+                        </Link>
+                      </Button>
+                      <Button asChild size="sm" variant="outline">
+                        <Link href={`/docs/algorithms/${algo.category}/${algo.id}`}>
+                          Read guide
                         </Link>
                       </Button>
                     </div>

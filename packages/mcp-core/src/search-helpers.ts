@@ -61,10 +61,13 @@ export const SEARCH_SYNONYM_MAP: Readonly<Record<string, readonly string[]>> = {
   findmiddlenode: ["find middle node", "middle of linked list", "fast and slow pointers", "tortoise and hare"],
   cycledetection: ["cycle detection", "floyd cycle detection", "detect loop in linked list", "tortoise and hare", "cycle entry"],
   cycleremoval: ["cycle removal", "remove cycle", "break cycle", "remove loop in linked list"],
-  floyd: ["floyd cycle detection", "tortoise and hare", "cycle removal"],
+  floyd: ["floyd cycle detection", "tortoise and hare", "cycle removal", "entry detection"],
   mergesortedlists: ["merge sorted linked lists", "merge two sorted lists", "stable linked list merge"],
   removenthnode: ["remove nth node from end", "nth from end", "fixed gap two pointer"],
   linkedlistintersection: ["intersection of linked lists", "y intersection", "shared node identity", "pointer switching"],
+  memorymodel: ["linked list memory model", "noncontiguous heap", "pointer overhead", "alignment padding", "cache locality"],
+  dummysentinel: ["dummy sentinel", "pre-head sentinel", "linked list fundamentals", "remove nth node from end"],
+  choosinglinkedlist: ["choosing a linked list", "singly vs doubly", "array vs linked list", "lru cache"],
 }
 
 /**

@@ -1,0 +1,75 @@
+---
+id: "cs.algorithms.linked-lists.choosing-a-linked-list"
+title: "Choosing a Linked List vs. Array"
+description: "Deterministic problem-constraint assistant and workload selection guide mapping access patterns, directional traversal, memory budgets, and CPU cache locality cleanly to Dynamic Arrays, Singly, Doubly, Circular lists, or Deques."
+subject: "algorithms"
+chapter: "linked-lists"
+order: 19
+difficulty: "intermediate"
+status: "published"
+tags:
+  [
+    "Algorithms",
+    "Linked Lists",
+    "System Design",
+    "Selection Guide",
+    "Trade-offs",
+  ]
+prerequisites:
+  - "cs.algorithms.linked-lists.comparison"
+  - "cs.algorithms.linked-lists.memory-model"
+objectives:
+  - "Translate concrete latency, memory, and mutation workloads cleanly to the best linear container"
+  - "Catch hidden cache-miss and pointer-overhead costs before picking linked structures needlessly"
+  - "Bridge cleanly from head/tail linked primitives to Stacks, FIFO Queues, and LRU Caches"
+related:
+  - "cs.algorithms.linked-lists.comparison"
+  - "cs.algorithms.linked-lists.interview-guide"
+  - "cs.algorithms.arrays.choosing"
+references:
+  - title: "Introduction to Algorithms (4th ed.) — Stacks, Queues & Linked Lists"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+## Interactive Architecture Selector
+
+Toggle your workload's actual constraints—random access, backward navigation, tight per-node RAM limits, and L1 cache sensitivity—to get a deterministic rule-backed recommendation:
+
+<LinkedListDecisionExplorer />
+
+## Decision Matrix by Workload
+
+| Primary Workload | Recommended Structure | Key Strength | Critical Caveat |
+| --- | --- | --- | --- |
+| Indexed lookups `A[k]`, Binary Search, tight cache loops | **Contiguous Dynamic Array** | $\Theta(1)$ index access, $4\text{B}$ int stride, high L1 prefetching | Interior shifts cost $\Theta(n - p)$ |
+| LIFO Stack (`push`/`pop` at head) or FIFO Queue (`enqueue` at tail, `dequeue` at head) | **Singly Linked List (`head` + `tail`)** | $\Theta(1)$ worst-case push/pop/enqueue, half pointer overhead vs doubly | No $\Theta(1)$ `popBack()` or backward scan |
+| LRU Cache / Editor cursors / Deque (`popBack`, unlink known node) | **Doubly Linked List** | $\Theta(1)$ detach given node ref via `prev` & `next` | Higher memory ($2\times$ refs) & 4 link writes per splice |
+| Round-robin turn scheduling / persistent cycle buffer | **Circular Linked List** | Natural `tail.next === head` wrap without null resets | Never run naive `while (cur !== null)` |
+
+## Bridge to Upcoming Abstract Data Types
+
+<LinkedListNextCategoryPrep />
+
+<KnowledgeCheck
+  id="ll-choosing-kc-1"
+  question="You are building an LRU Cache where every hit promotes an arbitrary node via a Hash Map lookup in O(1) time. Which linear structure must back the eviction queue?"
+  choices={[
+    "Doubly Linked List (with head/tail sentinels) so unlinking an arbitrary node by reference takes Θ(1)",
+    "Singly Linked List with head pointer only",
+    "Contiguous unsorted Dynamic Array",
+    "Circular Singly Linked List",
+  ]}
+  answer={0}
+  explanation="Promoting an interior cache entry requires disconnecting it in Θ(1) from node.prev without scanning from head."
+/>
+
+<References
+  items={[
+    {
+      title: "Introduction to Algorithms (4th ed.) — Stacks, Queues & Linked Lists",
+      author: "Cormen, Leiserson, Rivest, and Stein",
+      organization: "MIT Press",
+    },
+  ]}
+/>

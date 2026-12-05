@@ -1004,6 +1004,9 @@ export const SORTING_RELATED_MAP: Readonly<Record<string, readonly string[]>> =
     "find-middle-node": ["linked-list-traversal", "cycle-detection", "linked-list-reversal", "two-pointers"],
     "cycle-detection": ["find-middle-node", "cycle-removal", "linked-list-traversal", "two-pointers"],
     "cycle-removal": ["cycle-detection", "linked-list-deletion", "linked-list-traversal", "find-middle-node"],
+    "merge-sorted-linked-lists": ["find-middle-node", "linked-list-traversal", "merge-sort"],
+    "remove-nth-node-from-end": ["find-middle-node", "linked-list-deletion", "linked-list-traversal"],
+    "intersection-of-linked-lists": ["cycle-detection", "find-middle-node", "linked-list-traversal"],
   }
 
 export const ALGORITHM_LIMITATIONS_MAP: Readonly<
@@ -1194,6 +1197,21 @@ export const ALGORITHM_LIMITATIONS_MAP: Readonly<
     "Phase-3 predecessor discovery assumes an intact singly-linked cycle after Floyd's Phase-2 locates entryNode.",
     "Intentional circular lists (tail.next === head) require explicit confirmation before linearizing via tail.next = null.",
     "Doubly and circular doubly cycle repair remain rejected cleanly until bidirectional prev-pointer repair is explicitly specified.",
+  ],
+  "merge-sorted-linked-lists": [
+    "Requires both input chains to be nondecreasing sorted linear singly linked lists; cyclic or unsorted chains are rejected cleanly.",
+    "Recursive merge adds Θ(n + m) call-stack frames compared to iterative sentinel dummy node merging's Θ(1) workspace.",
+    "Preserve duplicate stability by taking List A on equal keys (a.value <= b.value) without overwriting node values.",
+  ],
+  "remove-nth-node-from-end": [
+    "Rejects non-positive N, N exceeding list size, empty lists, and cyclic lists with zero partial mutation.",
+    "One-pass fixed-gap requires advancing fast by N + 1 from a pre-head dummy sentinel so head removal requires no special branch.",
+    "Maintains existing NodeIds for every surviving node while moving only the unlinked target into released-node history.",
+  ],
+  "intersection-of-linked-lists": [
+    "Matches strictly by shared NodeId identity / object reference rather than equal scalar values stored in separate allocations.",
+    "Assumes two acyclic linear singly chains converging into a shared tail suffix (disjoint lists terminate cleanly at both nulls).",
+    "Hash-set baseline consumes Θ(m) auxiliary identity storage versus Pointer Switching's Θ(1) extra space.",
   ],
 }
 

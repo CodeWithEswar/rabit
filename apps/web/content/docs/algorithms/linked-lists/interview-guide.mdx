@@ -1,0 +1,61 @@
+---
+id: "cs.algorithms.linked-lists.interview-guide"
+title: "Linked Lists Interview Guide (42 Q&A)"
+description: "42 curated conceptual interview questions, pointer-rewiring invariants, modular Floyd derivations, common wrong answers, and classic null/cycle traps across all linked list topics."
+subject: "algorithms"
+chapter: "linked-lists"
+order: 20
+difficulty: "intermediate"
+status: "published"
+tags:
+  [
+    "Algorithms",
+    "Linked Lists",
+    "Interviews",
+    "Debugging",
+    "Edge Cases",
+  ]
+prerequisites:
+  - "cs.algorithms.linked-lists.choosing-a-linked-list"
+  - "cs.algorithms.linked-lists.comparison"
+objectives:
+  - "Defend O(1) vs O(n) pointer bounds, stack vs heap space, and cache locality under technical scrutiny"
+  - "Articulate formal invariants for reversal, Fast/Slow midpoints, Floyd entry proofs, and Y-switching"
+  - "Spot subtle bugs like value equality confusion, pA.next ?? headB infinite loops, and singly tail deletion illusions"
+related:
+  - "cs.algorithms.linked-lists.practice"
+  - "cs.algorithms.linked-lists.cycle-detection"
+  - "cs.algorithms.linked-lists.intersection-of-linked-lists"
+references:
+  - title: "Introduction to Algorithms (4th ed.)"
+    author: "Cormen, Leiserson, Rivest, and Stein"
+    organization: "MIT Press"
+---
+
+## Interactive 42-Question Technical Interview Bank
+
+Filter by topic (`Fundamentals`, `Memory & References`, `Core Operations`, `Pointer Algorithms`, `Multiple Lists`) or difficulty, test your own reasoning first, and reveal expected explanations alongside **common wrong answers**:
+
+<LinkedListInterviewExplorer />
+
+## Top 7 Interview Bug Traps at a Glance
+
+| Pattern | Classic Bug | Correct Fix |
+| --- | --- | --- |
+| **Pointer Switching Intersection** | Switching early via `pA = pA.next ?? headB` skips `null` and loops forever on disjoint chains | Switch only when `pA === null`: `pA = pA ? pA.next : headB` |
+| **Node Equality vs Payload** | Using `visited.has(node.value)` or `curA.value === curB.value` | Key strictly on object reference / unique `NodeId` identity |
+| **Cycle Removal Phase 3** | Breaking `slow.next = null` at rendezvous or breaking when `seeker.next === slow.next` on $\mu = 0$ | Locate `entry` cleanly first, then walk `pred = entry` until `pred.next === entry` |
+| **Doubly Reversal** | Advancing `cur = cur.next` after swapping `next` and `prev` | Save `origNext = cur.next` before swapping fields and set `cur = origNext` |
+| **Delete-All Adjacent Matches** | Advancing `prev = cur` even when removing `cur` skips second consecutive head match | Advance `prev` only when keeping a node; use `dummy.next = head` |
+| **Merge Sort Split on Linked Lists** | Splitting with upper-middle (`second`) on 2-node `[A, B]` recurses infinitely | Split on **lower-middle** (`first`) via `fast.next && fast.next.next` |
+| **Singly Tail Deletion** | Assuming maintained `tail` pointer makes deleting tail `O(1)` | Singly deletion still scans `n - 2` hops to clear `predecessor.next = null` |
+
+<References
+  items={[
+    {
+      title: "Introduction to Algorithms (4th ed.)",
+      author: "Cormen, Leiserson, Rivest, and Stein",
+      organization: "MIT Press",
+    },
+  ]}
+/>
